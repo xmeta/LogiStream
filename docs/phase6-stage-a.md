@@ -39,7 +39,9 @@ model, and that negative result is recorded.
   candidate stays queued; `fair_every=k` forces every k-th firing to the
   longest-waiting candidate. VERIFIED only after `semantic_core.verify` on
   the extracted proof; NONDERIVED only after saturation; UNKNOWN on budget,
-  nonfinite, malformed or misaligned scores, or a failed check. Budget unit
+  nonfinite, malformed or misaligned scores, an exception from the scorer,
+  or a failed check. Score values are untrusted; the scorer code is trusted
+  not to reach search internals by introspection. Budget unit
   is rule firings. Scores requested are counted separately.
 
 ## 2. Grid and budgets (dev, fixed)
@@ -94,7 +96,8 @@ NumPy-only CI. float32 throughout.
 * Affine head on the rule state: `l_r(rule) = Linear(64, 1)([h_head, mean
   h_body])` (affine so the #55 hidden/logit equivalence can be tested).
 * Parameters: 352 + 8,288 + 8,288 + 64 + 65 = 17,057 (68,228 bytes). Recorded
-  per query: atom state bytes = atoms x 32 x 4 and rule-state bytes.
+  per query: atom state bytes = atoms x 32 x 4 and rule-state bytes =
+  rules x 64 x 4.
 * Initialization: PyTorch defaults after `torch.manual_seed(seed)`.
 * Scores are computed once per query from the initial snapshot (frozen
   candidate universe, no search feedback, §3 of the design) and passed to
@@ -108,8 +111,9 @@ NumPy-only CI. float32 throughout.
   extra head calls of `perdepth` are counted in its training cost.
 * Optimizer Adam (lr 3e-3, default betas, no weight decay, no schedule,
   no gradient clipping), 2,000 steps, batch of 30 tasks per step: 5 from each
-  of the six cells, train index drawn by `random.Random(f'stage-a-batch/{seed}')`
-  as `randrange(64000)` in cell order A..F per step. Same batch stream for
+  of the six cells. Per step, one `random.Random(f'stage-a-batch/{seed}')`
+  stream draws `randrange(64000)` five times for cell A, then five for B,
+  ..., then F (30 draws per step, never reseeded). Same batch stream for
   both variants of a seed. Model seeds 0..4.
 * Recorded: SHA-256 of the concatenated fingerprints of the training stream,
   weight SHA-256 per (seed, variant), saved float32 weights (small; under

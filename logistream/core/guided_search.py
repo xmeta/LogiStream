@@ -11,7 +11,11 @@ take the candidate that has waited longest, independent of the scores.
 Outcomes keep the existing semantics. VERIFIED requires the extracted proof to
 pass ``semantic_core.verify`` for this snapshot and query. NONDERIVED is
 reported only after complete saturation. Budget exhaustion, nonfinite or
-malformed scores, and a failed check give UNKNOWN. Scores never accept.
+malformed scores, an exception from ``order``, and a failed check give
+UNKNOWN. Scores never accept. Threat model: the score values are untrusted;
+the ``order`` code itself is trusted not to use introspection (frames,
+object.__setattr__) to reach the search's internals, which no in-process
+Python API can prevent.
 """
 from collections import defaultdict
 from dataclasses import dataclass
@@ -97,7 +101,7 @@ def search(snap, query, order=None, *, budget, fair_every=0):
                 return done('UNKNOWN', reason='malformed scores')
             try:
                 scores = [float(x) for x in raw]
-            except (OverflowError, TypeError, ValueError):
+            except Exception:  # overflow or a hostile __float__
                 return done('UNKNOWN', reason='malformed scores')
             if not all(math.isfinite(x) for x in scores):
                 return done('UNKNOWN', reason='nonfinite scores')
