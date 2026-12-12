@@ -34,7 +34,7 @@ VARIANTS = ('final', 'perdepth')
 DEPTHS = (1, 2, 4, 8, 16)
 R_TRAIN, STEPS, PER_CELL, TRAIN_INDICES, LR, D = 8, 2000, 5, 64000, 3e-3, 32
 CELLS = 'ABCDEF'
-BUDGET = dict(zip(CELLS, (4, 8, 24, 16, 48, 32)))  # results/stage_a_baselines.json
+BUDGET = dict(zip(CELLS, (4, 8, 24, 16, 48, 32)))  # = results/stage_a_baselines.json cell budgets (tested)
 DEV_TASKS, TEST_TASKS = 200, 500
 
 

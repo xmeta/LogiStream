@@ -1,6 +1,7 @@
 # Phase 6 Stage A: recurrent reference model, frozen manifest (#55)
 
-Status: MANIFEST FROZEN at the merge commit of this document (written
+Status: Stage A gate PASS (exploratory, §5). Manifest frozen at commit
+76b7499 (PR #63; written
 2026-12-13 JST; base commit 4c79cc6). Exploratory (5 seeds); not used for
 any SUPPORTED/REFUTED decision. A later change may only add measurements
 listed here as "recorded"; any other change must land before dev
@@ -161,3 +162,66 @@ or selection uses it.
   on this model and is reported as a negative result.
 * No seed is replaced or added after test results are seen. All raw rows,
   failures and timeouts are kept.
+
+## 5. Results (recorded)
+
+Training (CPU, torch 2.15.0, one thread; GPU was not needed): 10 runs,
+75-92 s each, within the 30-minute ceiling. Weight and training-stream
+SHA-256 per run: `results/stage-a/train.json`; weights
+`results/stage-a/{final,perdepth}-seed{0..4}.npz`.
+
+Dev selection (`results/stage-a/dev.json`, committed in c40e8b3 before
+the test split was generated): seed-mean dev accuracy averaged over cells
+
+| R | 1 | 2 | 4 | 8 | 16 |
+|---|---|---|---|---|---|
+| final | 0.707 | 0.746 | 0.798 | 0.806 | 0.806 |
+| perdepth | 0.849 | 0.861 | 0.862 | 0.862 | 0.862 |
+
+Selected: `perdepth`, R=4 (tie with R=8/16 broken toward smaller R).
+
+Leakage (`results/stage-a/leakage.json`, `reproduction/stage_a_leakage.py`):
+0 shape collisions between train indices 0..63,999 and the 500 test tasks
+in every cell.
+
+Test, 500 tasks per cell, accuracy at B (`results/stage-a/test.json`,
+rows `test-rows.jsonl.gz`, gate `gate.json` by `reproduction/stage_a_gate.py`):
+
+| cell | fifo | random | overlap | model (5-seed mean) | slice |
+|---|---|---|---|---|---|
+| A | 0.404 | 0.480 | 0.600 | 0.857 | 0.860 |
+| B | 0.310 | 0.356 | 0.434 | 0.789 | 0.788 |
+| C | 0.560 | 0.610 | 0.682 | 0.862 | 0.862 |
+| D | 0.326 | 0.414 | 0.530 | 0.820 | 0.820 |
+| E | 0.756 | 0.782 | 0.822 | 0.936 | 0.936 |
+| F | 0.322 | 0.384 | 0.484 | 0.770 | 0.770 |
+
+Gate: the model beats the comparator (overlap in every cell) in 6/6 cells;
+cell-averaged difference +0.247, two-level bootstrap 95% interval
+[0.232, 0.262]. Wrong VERIFIED/NONDERIVED over all routes and rows: 0.
+**Stage A gate: PASS (exploratory).**
+
+Interpretation and limits.
+
+* The learned order reaches the order-independent ceiling. Ordering by the
+  training labels themselves (a diagnostic that uses the oracle, not a
+  route) gives 0.860/0.788/0.862/0.820/0.936/0.770, equal to the model
+  within one task per cell. Every remaining error is a negative query whose
+  saturation needs more than B firings, which no order can fix.
+* The model learned what demand_core's exact backward slice computes. It
+  costs more: median scoring 1.12 ms per query at R=4 (CPU, one thread)
+  versus 0.094 ms for the complete checked direct evaluator, which also
+  answers the negatives. On this family the recurrent route is dominated;
+  no adoption is implied (§9 of the design, #44).
+* Consequence for #55: on this family a contrastive decoding gain of +3 pt
+  over w=0 is impossible (the ceiling is reached at R=1 to 4 for `perdepth`).
+  #55's confirmatory manifest needs a task family where the w=0 model is
+  below the ordering ceiling, for example where proof depth exceeds what
+  R_train message passing resolves, and should score positive coverage
+  separately from order-independent negatives.
+* `final`-only training benefits from depth (0.707 at R=1 to 0.806 at R=8),
+  `perdepth` reaches the ceiling earlier. Depth helps only up to the
+  propagation distance the task needs.
+* Synthetic tasks, 5 seeds, one CPU environment. Not a claim about other
+  logics, natural language or external benchmarks (#46), nor cross-platform
+  reproduction (#47).
