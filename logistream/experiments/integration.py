@@ -72,34 +72,43 @@ def neural_rank(model, snap, query):
 
 
 def replay_delta(model, original, revised, period):
-    """Reuse only identical prefix state. Position zero is always available."""
+    """Recompute projections. Reuse only byte-identical projected prefixes."""
     import torch
     import torch.nn.functional as F
     if model.kind != "role" or model.lm or period < 1:
-        raise ValueError("only the input-local role recurrence is supported")
+        raise ValueError("unsupported profile")
 
-    def advance(state, pair):
-        i, j = pair
-        x = model.token.weight[i]
-        h = x + model.role.weight[0] + model.value.weight[j]
-        key = F.normalize(model.key(x), dim=0)
-        error = model.payload(h) - state @ key
-        return state + model.beta(h).sigmoid() * torch.outer(error, key)
+    def project(pairs):
+        ids = torch.tensor([[x for x, y in pairs] + [q] for q in range(8)])
+        values = torch.tensor([[y for x, y in pairs] + [8]] * 8)
+        key = model.token(ids)
+        x = key + model.role(ids // 8) + model.value(values)
+        return F.normalize(model.key(key), dim=-1), model.payload(x), model.beta(x).sigmoid()
 
-    common = 0
-    for old, new in zip(original, revised):
-        if old != new:
-            break
-        common += 1
+    def advance(state, projection, t):
+        k, v, beta = projection
+        q = k[:, t, :, None]
+        err = v[:, t] - (state @ q).squeeze(-1)
+        return state + (beta[:, t] * err).unsqueeze(-1) @ q.transpose(1, 2)
+
     with torch.no_grad():
-        state = torch.zeros(16, 16)
+        old, new = project(original), project(revised)
+        common = 0
+        for i, (a, b) in enumerate(zip(original, revised)):
+            if a != b or any(not torch.equal(x[:, i], y[:, i]) for x, y in zip(old, new)):
+                break
+            common += 1
+        state = torch.zeros(8, 16, 16)
         saved = {0: state}
-        for i, pair in enumerate(original, 1):
-            state = advance(state, pair)
-            if i % period == 0:
-                saved[i] = state
+        for t in range(len(original)):
+            state = advance(state, old, t)
+            if (t + 1) % period == 0:
+                saved[t + 1] = state
         start = max(i for i in saved if i <= common)
         state = saved[start]
-        for pair in revised[start:]:
-            state = advance(state, pair)
-        return state, start, len(saved) * state.numel() * state.element_size()
+        for t in range(start, len(revised)):
+            state = advance(state, new, t)
+        readout = (state @ new[0][:, -1, :, None]).squeeze(-1)
+        return readout, start, len(saved) * state.numel() * state.element_size()
+
+

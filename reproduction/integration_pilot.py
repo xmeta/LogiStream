@@ -69,11 +69,9 @@ def replay(seed, model):
         ids = torch.tensor([[x for x, y in revised] + [q] for q in range(8)])
         vals = torch.tensor([[y for x, y in revised] + [8]] * 8)
         expected = model.features(ids, vals)[:, -1]
-        keys = torch.nn.functional.normalize(model.key(model.token.weight), dim=1)
         for period in (1, 4, 33):
             start = time.perf_counter_ns()
-            state, prefix, size = replay_delta(model, pairs, revised, period)
-            actual = keys @ state.T
+            actual, prefix, size = replay_delta(model, pairs, revised, period)
             elapsed = time.perf_counter_ns() - start
             yield dict(seed=seed, period=period, prefix=prefix, bytes=size, ns=elapsed,
                        error=(actual - expected).abs().max().item())
