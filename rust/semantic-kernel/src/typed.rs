@@ -14,19 +14,19 @@ pub enum Sort {
 pub type Domain = BTreeMap<String, Sort>;
 pub type Schema = BTreeMap<Predicate, [Sort; 2]>;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Term {
     Constant(String),
     Variable(usize),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Pattern {
     pub predicate: Predicate,
     pub args: [Term; 2],
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Template {
     pub source_id: u64,
     pub variables: Vec<Sort>,
@@ -46,7 +46,7 @@ pub enum GroundError {
     Exhausted,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Eq, PartialEq)]
 pub struct Grounded {
     pub rules: Vec<Rule>,
     /// One source ID and ordered variable substitution per ground rule.
@@ -208,3 +208,6 @@ pub fn fact(
     }
     Atom::new(predicate, x, y).map_err(|_| GroundError::Invalid)
 }
+
+mod checked;
+pub use checked::{check_lowering, Admission, TypedKnowledge, TypedProof};

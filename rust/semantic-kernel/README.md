@@ -43,3 +43,21 @@ snapshot and checks the final query; it never trusts knowledge from wire input.
 See WIRE.md. Byte/node/reference caps and verifier fuel are explicit; allocation
 capacity, snapshot cloning, input ownership, total CPU and process memory are
 not covered. Typed source provenance is not bound by this ground format.
+
+## Phase 1d candidate: checked typed admission
+
+The independent lowering checker does not call the producer. It validates
+schema, domain, range restriction, source uniqueness, substitution types and
+all ground head/body positions. Completeness follows from unique admitted
+(source, substitution) pairs and exact Cartesian-product cardinality, using
+checked arithmetic. A complete reordered lowering is allowed and its order
+is part of the ground identity. Empty-sort domains yield zero instances;
+constant-only templates yield one instance. Exhaustion rejects admission.
+
+TypedKnowledge admits a complete checked lowering and well-typed facts into
+an immutable context. TypedProof binds the complete schema, domain, templates,
+origins and ground snapshot by structural equality. It checks positive ground
+proofs against that admitted context. The existing ground APIs remain explicit
+lower-level APIs, not typed verification. Typed wire encoding and typed
+revision API remain open. Limits count declared operations, not all bytes,
+comparison costs or process memory. No independent review of this candidate yet.
