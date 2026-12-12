@@ -62,6 +62,15 @@ def routes(rows, selection):
     return table, {c: len(v) / 500 for c, v in sorted(solved.items())}
 
 
+def union_all(rows):
+    """Union over every archived row (all variants, depths, seeds and baselines)."""
+    solved = {}
+    for r in rows:
+        if r['status'] == r['expected']:
+            solved.setdefault(r['cell'], set()).add(r['index'])
+    return {c: len(v) / 500 for c, v in sorted(solved.items())}
+
+
 def label_order():
     out = {}
     for cell, cfg in zip(CELLS, GRID):
@@ -96,14 +105,17 @@ def timing(selection):
     return {'tasks': len(direct), 'direct_median_ms': statistics.median(direct) * 1e3,
             'model_scoring_median_ms': statistics.median(scoring) * 1e3, 'depth': depth,
             'mean_atom_state_bytes': statistics.mean(atoms) * 32 * 4,
+            # rule state = the head input [h_head, mean h_body], 2 x 32 floats per rule
             'mean_rule_state_bytes': statistics.mean(rules) * 64 * 4,
             'torch': torch.__version__}
 
 
 def main():
     selection = json.loads((OUT / 'selection.json').read_text())
-    table, union = routes(load('test'), selection)
+    table, union = routes(load('test'), selection)  # selected config + baselines
+    rows = load('test')
     result = {'selection': selection, 'routes': table, 'union_of_routes_accuracy': union,
+              'union_all_archived_accuracy': union_all(rows),
               'label_order_accuracy': label_order(), 'environment': {'timing': timing(selection)}}
     (OUT / 'diagnostics.json').write_text(json.dumps(result, indent=1, sort_keys=True) + '\n')
     return result

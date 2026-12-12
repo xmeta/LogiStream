@@ -206,23 +206,29 @@ Interpretation and limits (diagnostics: `reproduction/stage_a_diagnostics.py`
 
 * The learned order is close to an ordering ceiling, not at a proven one.
   Ordering by the oracle training labels (a diagnostic that uses the oracle,
-  never a route) gives 0.860/0.788/0.862/0.820/0.936/0.770, equal to the
-  5-seed model mean within one task per cell; the union of all archived
-  routes reaches 0.866 in A and 0.794 in B. In C-F the model has zero
-  positive errors: every remaining error is a negative whose saturation
-  needs more than B firings, which no order can fix. In A and B about 1% of
-  queries are order-dependent positive errors (27 and 28 over 5 seeds x
-  500 tasks; slice misses 4 and 6).
+  never a route) gives 0.860/0.788/0.862/0.820/0.936/0.770. The 5-seed
+  model mean equals it in C-F, is 0.4 tasks above it in B and 1.4 tasks
+  below it in A (per-seed correct in A: 428/431/428/428/428 of 500 versus
+  430); seed 1 exceeds it in A and B. The union of the selected
+  configuration and the baselines reaches 0.866 (A) and 0.794 (B); the
+  union over every archived row (all variants, depths and seeds) reaches
+  0.868 and 0.800. In C-F the model has zero positive errors: every
+  remaining error is a negative whose saturation needs more than B
+  firings, which no order can fix. In A and B about 1% of queries are
+  order-dependent positive errors (27 and 28 over 5 seeds x 500 tasks;
+  slice misses 4 and 6).
 * The model learned roughly what demand_core's exact backward slice
   computes, at higher cost: median scoring 1.13 ms per query at R=4 versus
   0.13 ms for the complete checked direct evaluator, which also answers the
   negatives (600 test tasks, CPU, one thread, warm; environment dependent,
   in `diagnostics.json` under `environment`). Mean state per query: 5.2 kB
-  atom state and 10.0 kB rule state at float32. On this family the
+  atom state and 10.0 kB rule state (the 64-float head input
+  [h_head, mean h_body] per rule) at float32. On this family the
   recurrent route is dominated; no adoption is implied (§9 of the design,
   #44).
 * Consequence for #55: the headroom between the w=0 model and the best
-  observed ordering is under 1 pt in every cell, so the +3 pt contrastive
+  observed ordering (any archived route) is at most 1.1 pt (A 1.08, B 1.12;
+  C-F 0), so the +3 pt contrastive
   target is practically unreachable here. #55's confirmatory manifest needs
   a task family where the w=0 model is well below that, for example where
   proof depth exceeds what R_train message passing resolves, and should

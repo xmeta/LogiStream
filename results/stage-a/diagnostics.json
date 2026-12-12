@@ -2,10 +2,10 @@
  "environment": {
   "timing": {
    "depth": 4,
-   "direct_median_ms": 0.12942250009473355,
+   "direct_median_ms": 0.1135205000082351,
    "mean_atom_state_bytes": 5185.92,
    "mean_rule_state_bytes": 10011.733333333334,
-   "model_scoring_median_ms": 1.1290410000128759,
+   "model_scoring_median_ms": 1.0133525001947419,
    "tasks": 600,
    "torch": "2.15.0+cu132"
   }
@@ -368,6 +368,14 @@
   "manifest": "docs/phase6-stage-a.md section 4",
   "selected_on": "dev",
   "variant": "perdepth"
+ },
+ "union_all_archived_accuracy": {
+  "A": 0.868,
+  "B": 0.8,
+  "C": 0.862,
+  "D": 0.82,
+  "E": 0.936,
+  "F": 0.77
  },
  "union_of_routes_accuracy": {
   "A": 0.866,
