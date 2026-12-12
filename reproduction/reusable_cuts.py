@@ -1,0 +1,100 @@
+"""Frozen moving-bridge experiment. See docs/reusable-cuts.md."""
+import json
+import platform
+from random import Random
+from statistics import median
+import sys
+import tracemalloc
+
+from logistream.experiments.reusable_cuts import CutMemory
+from reproduction.point_reachability import oracle, run
+
+ROUTES = ("early", "both", "filtered", "drop", "count")
+
+
+def stream(seed, groups, n=4096):
+    rng, questions = Random(seed), Random(seed + 10000)
+    vertices = list(range(n))
+    rng.shuffle(vertices)
+    width = n // groups
+    blocks = [vertices[i:i + width] for i in range(0, n, width)]
+    initial, bridges = [], []
+    for i, block in enumerate(blocks):
+        for j, x in enumerate(block):
+            initial.extend([(False, x, block[(j + 1) % width]),
+                            (False, x, rng.choice(block)), (False, x, rng.choice(block))])
+        initial[-1] = False, block[0], blocks[(i + 1) % groups][0]
+        bridges.append(len(initial) - 1)
+    batches = []
+    for step in range(128):
+        slot = bridges[step % groups]
+        fact = initial[slot] if step // groups % 2 else None
+        queries = [(questions.randrange(n), questions.randrange(n)) for _ in range(8)]
+        batches.append((slot, fact, queries))
+    return initial, batches
+
+
+def trial(groups, seed):
+    initial, batches = stream(seed, groups)
+    truth = oracle(initial, batches)
+    times = {r: [] for r in ROUTES}
+    hits = {"count": [], "drop": []}
+    peaks = {}
+    for rep in range(3):
+        offset = (seed + rep) % len(ROUTES)
+        for r in ROUTES[offset:] + ROUTES[:offset]:
+            factory = CutMemory if r in hits else None
+            times[r].append(run(r, initial, batches, truth, factory=factory, stats=hits.get(r)))
+    if seed == 411:
+        for r in ROUTES:
+            tracemalloc.start()
+            try:
+                peaks[r] = run(r, initial, batches, factory=CutMemory if r in hits else None)
+            finally:
+                tracemalloc.stop()
+    print(groups, seed, flush=True)
+    return dict(groups=groups, seed=seed, times=times, hits=hits, peaks=peaks,
+                absent=sum(not p for batch in truth for p, _ in batch))
+
+
+def summary(rows):
+    if len(rows) != 18:
+        raise ValueError("panel size")
+    for groups in (2, 8, 1):
+        panel = [r for r in rows if r["groups"] == groups]
+        if [r["seed"] for r in panel] != list(range(411, 417)):
+            raise ValueError("seeds")
+        values = []
+        ratios = []
+        for row in panel:
+            for r in ROUTES:
+                if len(row["times"][r]) != 3:
+                    raise ValueError("missing repetition")
+            for h in row["hits"].values():
+                if len(h) != 3 or len(set(map(tuple, h))) != 1 or not 0 <= h[0][1] <= h[0][0] <= row["absent"]:
+                    raise ValueError("invalid hit counts")
+            v = [[median(t[i] for t in row["times"][r]) / 1e6 for r in ROUTES]
+                 for i in (0, 2)]
+            values.append(v)
+            a, b, c, d, e = v[0]
+            ratios.append((e / (min(a, b, c) if groups != 1 else b), e / d))
+        print(groups, "absent", sum(r["absent"] for r in panel),
+              "hits/restored", [sum(r["hits"]["count"][0][i] for r in panel) for i in (0, 1)],
+              "drop", sum(r["hits"]["drop"][0][0] for r in panel))
+        for i in (0, 1):
+            print([round(median(v[i][j] for v in values), 2) for j in range(5)])
+        print([round(panel[0]["peaks"][r] / 2**20, 2) for r in ROUTES])
+        print("passes", sum((x <= 1.25 if groups == 1 else x <= .5 and y < 1) for x, y in ratios),
+              [(round(x, 3), round(y, 3)) for x, y in ratios])
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "summary":
+        with open(sys.argv[2], encoding="utf8") as f:
+            summary(json.load(f)["rows"])
+    else:
+        rows = [trial(g, s) for g in (2, 8, 1) for s in range(411, 417)]
+        with open(sys.argv[1], "x", encoding="utf8", newline="\n") as f:
+            json.dump(dict(python=sys.version, platform=platform.platform(), rows=rows), f, indent=2)
+            f.write("\n")
+        summary(rows)
