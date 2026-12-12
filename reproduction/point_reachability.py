@@ -110,7 +110,7 @@ def study(routes=ROUTES, first=211):
         runs = {r: [] for r in routes}
         for rep in range(3):
             k = (seed + rep) % len(routes)
-            for r in routes[k:] + ROUTES[:k]:
+            for r in routes[k:] + routes[:k]:
                 runs[r].append(run(r, initial, batches, labels))
         counts = Counter(f"{int(p)}{int(n)}" for batch in labels for p, n in batch)
         rows.append(dict(split=split, fixed=fixed, seed=seed, runs=runs, counts=counts))
