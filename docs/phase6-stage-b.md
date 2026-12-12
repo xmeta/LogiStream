@@ -1,22 +1,26 @@
 # Phase 6 Stage B: #55 Proof-LoopCD confirmatory manifest
 
-Status: PROPOSED manifest (frozen at the merge commit of this document;
+Status: PROPOSED manifest for the #55 confirmatory comparison (frozen at the merge commit of this document;
 written 2026-12-13 JST; base commit bdb459a). No Stage B data has been
 generated. Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)
 §3, §9 row #55; prerequisite [Stage A](phase6-stage-a.md) (gate PASS).
+"Stage B" here names this #55 confirmatory stage; it is not the design's
+§9 "Stage B (#56)", which remains a later, separate stage.
 
 ## 1. Why a new family
 
 Stage A's in-distribution cells leave at most 1.12 pt between the w=0 model
 and the best observed ordering, so a +3 pt contrastive gain cannot occur
-there. A probe of three deeper cells on 150 dev tasks each with the Stage A
+there. A probe of three deeper cells on dev indices 0..149 with the Stage A
 seed-0 models (exploration that motivated this manifest; not evidence and
-not reused for any selection) showed mean firings to the first proof:
-slice 9.6-14.8, overlap 71-156, random 92-204, and model routes whose cost
-is **non-monotone in depth R** (for example 15.6 at R=4 but 154 at R=16 for
-`perdepth` on the deepest cell). Early-correct/late-wrong recurrent states
-are the case LoopCD targets. Stage B therefore evaluates the frozen Stage A
-architecture and training on deeper, out-of-distribution proof depths.
+not reused for any selection) showed mean firings to the first proof on
+positives: slice 9.6-14.8, overlap 71-156, random 92-204, and model routes
+whose cost is **non-monotone in depth R** (for example `perdepth` on the
+deepest cell I: 78.1/22.5/34.5/125.9/154.2 at R=1/2/4/8/16). Per-query
+early-correct/late-wrong cases were not measured; the aggregate only shows
+that a later pass can order worse than an earlier one, the situation
+LoopCD targets. Stage B evaluates the frozen Stage A architecture and
+training on these deeper, out-of-distribution proof depths.
 
 ## 2. Tasks
 
@@ -29,16 +33,24 @@ Generator `horn-tasks-v1` (unchanged). Train on the six Stage A cells only
 | H | 6 | 2 | 3 | 24 |
 | I | 10 | 1 | 6 | 24 |
 
-The atom pool cannot run out: the worst-case atom count (two full target
-trees plus every distractor group at maximum length) is 306, 1,578 and 682
-for G, H and I, below the pools of 1,600, 2,304 and 2,304 atoms.
+The atom pool cannot run out: counted from `generate()`, the worst case
+(two full target trees plus every distractor group at maximum length) is
+305, 1,576 and 681 atoms for G, H and I, below the pools of 4 x 20^2 = 1,600,
+2,304 and 2,304.
 
-Dev: indices 0..199 per cell (the probe above used dev 0..149 of these
-cells with seed-0 Stage A weights only; this overlap is disclosed and
-accepted because it informed the family choice, not any parameter below).
-Test: indices 0..499 per cell, generated only after §5's selection is
-committed. Leakage: `shape` collisions between train indices 0..63,999 of
-every Stage A cell and the Stage B test tasks are reported per cell.
+Negatives in branch-1 cells are trivial: removing the single leaf of each
+chain empties the fact set, so G and I negatives reach NONDERIVED with zero
+firings under every order (review check on dev 0..199: 100/100 and 94/94), and in every cell
+a negative's firing count is order-independent (it must saturate). Negatives
+therefore cannot distinguish orders. They are reported, but the primary
+metric and the budget rule use positive queries only (§5, §6).
+
+Dev: indices 200..399 per cell (disjoint from the probe's 0..149). Test:
+indices 0..499 per cell, generated only after §5's selection is committed.
+SHA-256 of the concatenated task fingerprints is recorded per cell for dev
+and test. Leakage: `shape` collisions between train indices 0..63,999 of
+every Stage A cell and the Stage B test tasks are reported per cell;
+colliding test tasks are kept and also scored separately.
 
 ## 3. Models
 
@@ -46,7 +58,11 @@ Stage A architecture, `perdepth` training (Stage A's dev selection), all
 hyperparameters and the batch stream exactly as Stage A §3, with 20 model
 seeds 0..19. Seeds 0..4 are retrained and their weight SHA-256 must equal
 Stage A's (CPU, one thread); a mismatch is reported and the retrained
-weights are used. CPU training, 30-minute ceiling per run.
+weights are used. CPU training, 30-minute ceiling per run; evaluation
+processes 900 s each (split by cell or seed if needed). A run over a
+ceiling is recorded as a timeout and is not rerun with changed settings;
+its seed counts as missing (never replaced), and a missing seed makes the
+primary result UNRESOLVED.
 
 ## 4. Routes
 
@@ -56,49 +72,76 @@ For a trained model, per-depth logits l_1..l_16 are computed once per query.
 * CD (logits): score = l_R + w (l_R - l_j), 1 <= j < R.
 * hidden CD: h_CD = h_R + w (h_R - h_j), score = H(h_CD). The head is affine
   on [h_head, mean h_body], both linear in h, so hidden CD equals logits CD in
-  real arithmetic; it is computed only for an equivalence test (maximum
-  absolute difference reported), not as a separate comparison.
+  real arithmetic (the head is applied to h_CD directly; LayerNorm is not
+  re-applied, and the bias passes through as (1+w)b - wb = b); it is
+  computed only for an equivalence test (maximum absolute difference
+  reported), not as a separate comparison.
 * w_margin (secondary): w = w_max max(0, 1 - margin/m_0) per query, with
   margin = top1 - top2 of l_R over all rules, w_max and m_0 fixed on dev.
   No certified error bound E_R, E_j exists for this model, so the #59 cap
   w_bound is unavailable; every CD route is labelled HEURISTIC.
 * controls: fifo, random, overlap, slice, direct (exact checked evaluator).
 
-All routes use `guided_search.search` with the same budget; scores only
-order; VERIFIED needs the checker; R=1 or w=0 is exactly the base route.
+All routes use `guided_search.search` with the same budget and
+`fair_every=0`; scores only order; VERIFIED needs the checker; R=1 or w=0
+is exactly the base route.
 
 ## 5. Selection on dev (in this order, then committed before test)
 
+All selection uses all 20 seeds and dev indices 200..399; "positive" means
+the oracle labels the query VERIFIED.
+
 1. R*: the depth in {1, 2, 4, 8, 16} with the lowest seed-mean, cell-mean
-   number of firings to the first proof on dev positives (unbounded
-   budget) for w=0. Ties: smaller R.
+   number of firings to the first proof on dev positives (unbounded budget)
+   for w=0. Ties: smaller R. This picks the strongest w=0 depth, so the
+   comparator is not weakened.
 2. B per cell: the smallest budget in {8, 12, 16, 24, 32, 48, 64, 96, 128,
-   192, 256} at which the w=0, R* seed-mean dev accuracy lies in
-   [50%, 95%].
-3. (j, w): j in {1, 2, ..., R*-1} restricted to {1, 2, 4, 8} and w in
-   {0.25, 0.5, 1, 2}, maximizing seed-mean, cell-mean dev accuracy at B
-   minus that of w=0. Ties: smaller w, then larger j. If R* = 1, no CD
-   configuration exists: #55 is recorded UNRESOLVED (not testable at the
-   selected depth) and test is not generated for the primary comparison.
-4. w_margin: w_max in {0.5, 1, 2}, m_0 in {0.5, 1, 2} at the same R*, j.
+   192, 256} at which the w=0, R* seed-mean dev positive coverage lies in
+   [50%, 95%]. A cell with no such budget (including one that jumps over
+   the window) is excluded from the primary comparison and reported; if
+   all three cells are excluded, #55 is UNRESOLVED.
+3. (j, w): j in {1, 2, 4, 8} with j < R*, w in {0.25, 0.5, 1, 2},
+   maximizing the seed-mean, cell-mean dev positive coverage at B minus
+   that of w=0 (cells from step 2 only). Ties: smaller w, then larger j.
+   The best pair is selected even if its dev gain is <= 0. If R* = 1, no CD
+   configuration exists and #55 is UNRESOLVED (not testable at the
+   selected depth); test is not generated for the primary comparison. The
+   j grid extends the design's initial j=1 and is disclosed as such.
+4. w_margin (secondary): w_max in {0.5, 1, 2}, m_0 in {0.5, 1, 2} at R*, j,
+   maximizing the same dev objective; ties: smaller w_max, then smaller m_0.
 
 ## 6. Primary comparison and decision
 
-Primary metric: checked accuracy difference (percentage points), CD at
-(R*, j, w, B) minus w=0 at (R*, B), same trained model, paired per (seed,
-task). Interval: two-level bootstrap (10,000 replicates; resample the 20
-seeds, then tasks within each cell; same draw for both routes), cell-mean
-difference. This manifest schedules one interval-based primary comparison,
-so m = 1 and the interval is the two-sided 95% percentile interval.
+Primary metric: checked accuracy difference (percentage points) on
+positive queries, CD at (R*, j, w, B) minus w=0 at (R*, B), same trained
+model, paired per (seed, task), averaged over the included cells. On a
+positive query, checked accuracy is VERIFIED coverage. Restricting to
+positives tightens the design's metric: on negatives both routes give the
+same outcome at the same budget because saturation is order-independent,
+so including them only dilutes the difference. Full-population accuracy
+difference is reported as a secondary.
+
+Interval: two-level bootstrap (10,000 replicates, generator seed 55):
+resample the 20 seeds, then resample positive tasks within each cell once
+per replicate, shared across seeds; the same draw is applied to both
+routes. This manifest schedules one interval-based primary comparison, so
+m = 1 and the interval is the two-sided 95% percentile interval.
 SUPPORTED iff LB > +3; REFUTED iff UB < +3; otherwise UNRESOLVED
 (design §9). Seeds are not added or replaced after test results exist.
+Any wrong VERIFIED or wrong NONDERIVED on any route invalidates the run as
+a bug (status UNRESOLVED until fixed and the whole test is rerun from
+frozen weights). Test size: 500 tasks per cell gives about 250 positives
+per cell and 750 overall; with 20 seeds this resolves differences of a
+few points, adequate for a +3 pt threshold, and is fixed here, not tuned.
 
 Reported without status: per-cell accuracy, positive coverage, UNKNOWN,
 wrong VERIFIED/NONDERIVED (any nonzero count is a blocking bug), mean
 firings and scores requested, the strongest neural control (w=0 at the
 best R on test, flagged as test-selected), w_margin, slice and direct cost,
-hidden/logit equivalence, training cost, and scoring wall time (CPU, one
-thread, environment dependent). Beating w=0 alone does not change any
+hidden/logit equivalence, training cost, and scoring wall time (secondary
+only: CPU, one thread, warm, median over the first 100 test tasks per
+cell, model and direct measured alternately per task; environment
+dependent and excluded from exact replay). Beating w=0 alone does not change any
 default; system comparison remains under #44 and the design's default-change
 rule, against which the exact direct evaluator is expected to remain
 cheaper on this family.
