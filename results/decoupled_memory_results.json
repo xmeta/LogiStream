@@ -1,0 +1,186 @@
+{
+  "arithmetic": "fractions.Fraction (exact rational); float64 only in the NumPy agreement checks and the float_rounding negative example",
+  "cases": {
+    "active_bank_bound": 492,
+    "associativity": 272,
+    "bank_equals_embedded_block_step": 492,
+    "bank_split_merge_roundtrip": 150,
+    "boundary_norm_equals_alpha": 56,
+    "bounded_erase_exact_value": 432,
+    "bounded_erase_nonexpansive": 612,
+    "bounded_erase_range": 612,
+    "bounded_erase_weakened": 90,
+    "equal_state_entries": 150,
+    "frobenius_step_alpha": 1447,
+    "frobenius_step_general": 1628,
+    "geometric_bound": 905,
+    "geometric_tight": 180,
+    "identity_neutral": 6,
+    "inactive_banks_unchanged": 492,
+    "inactive_block_eigenvalue_one": 331,
+    "key_readout_identity": 1628,
+    "linear_growth_exact": 36,
+    "nonexpansive_norm_le_alpha": 589,
+    "norm_attained": 1428,
+    "numpy_decay_product_within_tol": 120,
+    "numpy_replay_within_tol": 120,
+    "numpy_summary_within_tol": 120,
+    "parameter_counts": 1,
+    "rayleigh": 1428,
+    "rejects_invalid_input": 22,
+    "rejects_nonfinite_or_nonreal": 63,
+    "spectral_norm_formula": 1428,
+    "spectrum_certificate": 1428,
+    "split_compose_equals_prefix_then_suffix": 312,
+    "split_compose_equals_replay": 312,
+    "summary_apply_equals_replay": 360,
+    "tied_equals_transition_core_formula": 561,
+    "tied_gate_range": 612,
+    "tree_fold_equals_left_fold": 360,
+    "unit_key_overwrite_exact": 44,
+    "zero_key_is_alpha_identity": 54
+  },
+  "diagnostics": {
+    "alpha_zero": 238,
+    "decoupled_trajectories": 234,
+    "erase_at_2alpha_boundary": 56,
+    "erase_weakened_small_key": 90,
+    "frobenius_step_tight": 1036,
+    "layout_b_differs_from_shared_padded_key": 91,
+    "noncontractive_steps": 599,
+    "nonexpansive_steps": 589,
+    "norm_exceeds_alpha": 633,
+    "outside_nonexpansive_condition": 839,
+    "tied_by_chance": 6,
+    "unit_key_overwrite": 44,
+    "zero_key": 54
+  },
+  "float_tolerance": "|float - exact| <= 1e-9 * max(1, max |exact entry|)",
+  "issue": 57,
+  "issue_57_status": "UNRESOLVED (the section 9 primary retrieval comparison is not run here)",
+  "math_status": "NO_VIOLATIONS",
+  "negative_controls_violated": {
+    "alpha_without_condition": 64,
+    "dk1_with_perp_eigenvalue": 171,
+    "drop_absolute_value": 804,
+    "drop_injection": 637,
+    "no_injection": 470,
+    "single_injection": 132,
+    "swap_composition_order": 159
+  },
+  "negative_examples": {
+    "alpha_one_linear_growth": {
+      "C": "1",
+      "exceeds": true,
+      "frobenius_sq": "100",
+      "steps": 10
+    },
+    "banks_no_global_decay": {
+      "exceeds": true,
+      "frobenius_sq": "4097/4096",
+      "rho": "1/2",
+      "steps": 6
+    },
+    "contextual_key_invalidation": {
+      "exceeds": true
+    },
+    "dk1_formula": {
+      "dk_ge_2_formula": "1",
+      "exceeds": true,
+      "true_norm": "0"
+    },
+    "erase_beyond_2alpha": {
+      "alpha": "1/2",
+      "exceeds": true,
+      "nonexpansive": false,
+      "norm": "5/2",
+      "state_norm": "5/2"
+    },
+    "float_rounding": {
+      "exceeds": true,
+      "real_arithmetic_result_is_not_a_float_certificate": true
+    },
+    "noncommutative": {
+      "exceeds": true
+    },
+    "write_only_interference": {
+      "delta_rule_readout_k2": "-1",
+      "exceeds": true,
+      "readout_k1": "2/5",
+      "target_k1": "1"
+    },
+    "write_only_repeat": {
+      "exceeds": true,
+      "readout": "2",
+      "target": "1"
+    }
+  },
+  "part": "mathematical tests of the scalar decoupled erase/write rule (section 5); no learning",
+  "scope": "real-arithmetic statements on exactly represented inputs; no gate is learned, no channel-wise rule, no retrieval accuracy or performance claim, and float execution needs a separate finite-precision bound",
+  "seed": 57,
+  "spec_findings": {
+    "tied_gate_vs_existing_check_contraction": {
+      "counts": {
+        "tied_beta_gt_2alpha": 78,
+        "tied_cases": 612,
+        "tied_key_norm_gt_1": 180,
+        "tied_rejected_by_check_contraction": 258,
+        "tied_rejections_explained": 612
+      },
+      "long_key": {
+        "beta_times_sq_norm": "2",
+        "sq_norm": "4",
+        "two_alpha": "2"
+      },
+      "note": "0 <= beta ||k||^2 <= 2 alpha holds, but numeric_contract.check_contraction also requires beta <= 2 alpha and ||k|| <= 1 + 1e-12, so it rejects these tied gates",
+      "short_key": {
+        "beta": "8",
+        "beta_le_2alpha": false,
+        "beta_times_sq_norm": "2",
+        "two_alpha": "2"
+      }
+    }
+  },
+  "total_cases": 19373,
+  "total_violations": 0,
+  "violations": {
+    "active_bank_bound": 0,
+    "associativity": 0,
+    "bank_equals_embedded_block_step": 0,
+    "bank_split_merge_roundtrip": 0,
+    "boundary_norm_equals_alpha": 0,
+    "bounded_erase_exact_value": 0,
+    "bounded_erase_nonexpansive": 0,
+    "bounded_erase_range": 0,
+    "bounded_erase_weakened": 0,
+    "equal_state_entries": 0,
+    "frobenius_step_alpha": 0,
+    "frobenius_step_general": 0,
+    "geometric_bound": 0,
+    "geometric_tight": 0,
+    "identity_neutral": 0,
+    "inactive_banks_unchanged": 0,
+    "inactive_block_eigenvalue_one": 0,
+    "key_readout_identity": 0,
+    "linear_growth_exact": 0,
+    "nonexpansive_norm_le_alpha": 0,
+    "norm_attained": 0,
+    "numpy_decay_product_within_tol": 0,
+    "numpy_replay_within_tol": 0,
+    "numpy_summary_within_tol": 0,
+    "parameter_counts": 0,
+    "rayleigh": 0,
+    "rejects_invalid_input": 0,
+    "rejects_nonfinite_or_nonreal": 0,
+    "spectral_norm_formula": 0,
+    "spectrum_certificate": 0,
+    "split_compose_equals_prefix_then_suffix": 0,
+    "split_compose_equals_replay": 0,
+    "summary_apply_equals_replay": 0,
+    "tied_equals_transition_core_formula": 0,
+    "tied_gate_range": 0,
+    "tree_fold_equals_left_fold": 0,
+    "unit_key_overwrite_exact": 0,
+    "zero_key_is_alpha_identity": 0
+  }
+}
