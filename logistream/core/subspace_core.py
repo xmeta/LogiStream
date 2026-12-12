@@ -2,8 +2,8 @@
 All input coefficients are fixed; SVD rank tests are numerical, not exact proofs.
 """
 import numpy as np
-from logistream.core.transition_core import replay, summarize, compose, apply, Tree
-from logistream.core.numeric_contract import real_array, event_inputs, check_contraction, checked_basis, real_scalar, integer_parameter, edit_inputs, state_input
+from logistream.core.transition_core import replay, summarize, compose, apply, Tree, checked_summary
+from logistream.core.numeric_contract import real_array, event_inputs, check_contraction, checked_basis, real_scalar, integer_parameter, edit_inputs, state_input, checked_index
 
 
 def span(rows, tol=1e-12):
@@ -48,7 +48,8 @@ def lift(summary, old, new):
     """Represent the same map in a containing orthonormal subspace."""
     g,R,C = summary
     T = new.T @ old
-    return g, g*np.eye(new.shape[1])+T@(R-g*np.eye(old.shape[1]))@T.T, C@T.T
+    with np.errstate(over='ignore',invalid='ignore'):
+        return checked_summary((g, g*np.eye(new.shape[1])+T@(R-g*np.eye(old.shape[1]))@T.T, C@T.T))
 
 
 class LocalTree:
@@ -80,7 +81,7 @@ class LocalTree:
         if u.shape[1]>self.cap: return None
         return u,compose(lift(a[1],a[0],u),lift(b[1],b[0],u))
     def replace(self,i,k,y,a,b):
-        if not 0<=i<len(self.keys): raise IndexError(i)
+        i=checked_index(i,len(self.keys))
         k,y,a,b=edit_inputs(k,y,a,b,self.keys.shape[1],self.values.shape[1])
         old=(self.keys[i].copy(),self.values[i].copy(),self.alpha[i],self.beta[i])
         changed={}

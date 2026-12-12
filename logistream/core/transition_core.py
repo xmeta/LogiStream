@@ -1,6 +1,6 @@
 """Reference affine delta transitions. Edits replace independent events, not contextual tokens."""
 import numpy as np
-from logistream.core.numeric_contract import real_array, event_inputs, check_contraction, checked_basis, integer_parameter, edit_inputs, state_input
+from logistream.core.numeric_contract import real_array, event_inputs, check_contraction, checked_basis, integer_parameter, edit_inputs, state_input, checked_index
 
 def replay(keys, values, alpha, beta, state):
     keys,values,alpha,beta,state=event_inputs(keys,values,alpha,beta,state)
@@ -12,9 +12,17 @@ def replay(keys, values, alpha, beta, state):
 
 def identity(r,v): return 1.,np.eye(r),np.zeros((v,r))
 
+def checked_summary(summary):
+    g,R,C=summary
+    if not (np.isfinite(g) and np.isfinite(R).all() and np.isfinite(C).all()):
+        raise ValueError('nonfinite summary')
+    return summary
+
+
 def compose(left,right):
     a,R,C=left; b,T,F=right
-    return a*b,R@T,C@T+F
+    with np.errstate(over='ignore',invalid='ignore'):
+        return checked_summary((a*b,R@T,C@T+F))
 
 def summarize(keys,values,alpha,beta):
     keys,values,alpha,beta=event_inputs(keys,values,alpha,beta)
@@ -23,8 +31,7 @@ def summarize(keys,values,alpha,beta):
         R=a*R-b*np.outer(R@k,k)
         C=a*C+b*np.outer(y-C@k,k)
         g*=a
-    if not (np.isfinite(g) and np.isfinite(R).all() and np.isfinite(C).all()): raise ValueError('nonfinite summary')
-    return g,R,C
+    return checked_summary((g,R,C))
 
 def apply(summary,state,basis=None):
     g,R,C=summary
@@ -46,7 +53,7 @@ class Tree:
         if self.basis is not None: k=k@self.basis
         return summarize(k,self.values[sl],self.alpha[sl],self.beta[sl])
     def replace(self,i,k,y,a,b):
-        if not 0<=i<len(self.keys): raise IndexError(i)
+        i=checked_index(i,len(self.keys))
         k,y,a,b=edit_inputs(k,y,a,b,self.keys.shape[1],self.v)
         old=(self.keys[i].copy(),self.values[i].copy(),self.alpha[i],self.beta[i])
         updates={}
@@ -78,11 +85,15 @@ class Checkpoints:
         self.keys=keys.copy(); self.values=values.copy(); self.alpha=alpha.copy(); self.beta=beta.copy()
         self.states=[state.copy()]; self.rebuild(0)
     def rebuild(self,j):
-        del self.states[j+1:]
+        j=checked_index(j,len(self.states))
+        states=[]; state=self.states[j]
         for i in range(j*self.block,len(self.keys),self.block):
-            sl=slice(i,i+self.block); self.states.append(replay(self.keys[sl],self.values[sl],self.alpha[sl],self.beta[sl],self.states[-1]))
+            sl=slice(i,i+self.block)
+            state=replay(self.keys[sl],self.values[sl],self.alpha[sl],self.beta[sl],state)
+            states.append(state)
+        self.states[j+1:]=states
     def replace(self,i,k,y,a,b):
-        if not 0<=i<len(self.keys): raise IndexError(i)
+        i=checked_index(i,len(self.keys))
         k,y,a,b=edit_inputs(k,y,a,b,self.keys.shape[1],self.values.shape[1])
         old=(self.keys[i].copy(),self.values[i].copy(),self.alpha[i],self.beta[i])
         start=i//self.block+1; suffix=self.states[start:]
@@ -116,17 +127,30 @@ class ReducedCheckpoints:
         keys,values,alpha,beta,state=event_inputs(keys,values,alpha,beta,state)
         self.block=integer_parameter(block,1)
         basis=checked_basis(basis,keys.shape[1])
-        self.basis=basis.copy(); self.state=state.copy(); self.outside=state-(state@basis)@basis.T
-        self.keys=keys@basis; self.values=values.copy(); self.alpha=alpha.copy(); self.beta=beta.copy()
-        self.states=[state@basis]; self.gates=[1.]; self.rebuild(0)
+        self.basis=basis.copy(); self.state=state.copy()
+        with np.errstate(over='ignore',invalid='ignore'):
+            reduced=state@basis
+            self.outside=state-reduced@basis.T
+            self.keys=keys@basis
+        if not all(np.isfinite(x).all() for x in (reduced,self.outside,self.keys)):
+            raise ValueError('nonfinite reduced cache')
+        self.values=values.copy(); self.alpha=alpha.copy(); self.beta=beta.copy()
+        self.states=[reduced]; self.gates=[1.]; self.rebuild(0)
     def rebuild(self,j):
-        del self.states[j+1:]; del self.gates[j+1:]
+        j=checked_index(j,len(self.states))
+        # Stage the suffix before publishing any derived cache data.
+        states=[]; gates=[]; state=self.states[j]; gate=self.gates[j]
         for i in range(j*self.block,len(self.keys),self.block):
             sl=slice(i,i+self.block)
-            self.states.append(replay(self.keys[sl],self.values[sl],self.alpha[sl],self.beta[sl],self.states[-1]))
-            self.gates.append(self.gates[-1]*float(np.prod(self.alpha[sl])))
+            state=replay(self.keys[sl],self.values[sl],self.alpha[sl],self.beta[sl],state)
+            with np.errstate(over='ignore',invalid='ignore'):
+                gate=gate*float(np.prod(self.alpha[sl]))
+            if not np.isfinite(gate): raise ValueError('nonfinite reduced decay')
+            states.append(state); gates.append(gate)
+        self._checked_final(state,gate)
+        self.states[j+1:]=states; self.gates[j+1:]=gates
     def replace(self,i,k,y,a,b):
-        if not 0<=i<len(self.keys): raise IndexError(i)
+        i=checked_index(i,len(self.keys))
         k,y,a,b=edit_inputs(k,y,a,b,self.basis.shape[0],self.values.shape[1])
         old=(self.keys[i].copy(),self.values[i].copy(),self.alpha[i],self.beta[i])
         start=i//self.block+1; suffix=self.states[start:]; gates=self.gates[start:]
@@ -137,7 +161,12 @@ class ReducedCheckpoints:
             self.keys[i],self.values[i],self.alpha[i],self.beta[i]=old
             self.states[start:]=suffix; self.gates[start:]=gates
             raise
-    def final(self): return self.gates[-1]*self.outside+self.states[-1]@self.basis.T
+    def _checked_final(self,state,gate):
+        with np.errstate(over='ignore',invalid='ignore'):
+            result=gate*self.outside+state@self.basis.T
+        if not np.isfinite(result).all(): raise ValueError('nonfinite reduced state')
+        return result
+    def final(self): return self._checked_final(self.states[-1],self.gates[-1])
     def payload(self): return sum(s.nbytes+8 for s in self.states)+self.basis.nbytes+self.outside.nbytes
 
 
@@ -169,7 +198,7 @@ class CertificateTree:
             result=bound_compose(result,(float(a),float(b*Y*P),float(b*r*(K+P)),float(b*r*Y)))
         return result
     def replace(self,i,k,y,a,b):
-        if not 0<=i<len(self.keys): raise IndexError(i)
+        i=checked_index(i,len(self.keys))
         k,y,a,b=edit_inputs(k,y,a,b,self.keys.shape[1],self.values.shape[1])
         check_contraction(a,b,np.linalg.norm(k))
         check_contraction(a,b,np.linalg.norm((k@self.basis)@self.basis.T))

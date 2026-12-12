@@ -39,6 +39,15 @@ def integer_parameter(x,minimum=0):
     return int(x)
 
 
+def checked_index(x,length):
+    """Single integer position only; no NumPy advanced indexing."""
+    if not isinstance(x,(int,np.integer)) or isinstance(x,(bool,np.bool_)):
+        raise ValueError('index must be an integer')
+    i=int(x)
+    if not 0<=i<length: raise IndexError(i)
+    return i
+
+
 def edit_inputs(k,y,a,b,d,v):
     k,y=map(real_array,(k,y))
     if k.shape!=(d,) or y.shape!=(v,):
@@ -52,14 +61,17 @@ def state_input(state,d,v):
     return s
 
 
-def event_inputs(keys,values,alpha,beta,state=None):
+_NO_STATE=object()
+
+
+def event_inputs(keys,values,alpha,beta,state=_NO_STATE):
     k,y,a,b=map(real_array,(keys,values,alpha,beta))
     if k.ndim!=2 or y.ndim!=2 or a.ndim!=1 or b.ndim!=1:
         raise ValueError('event dimensions')
     n,d=k.shape
     if len(y)!=n or a.shape!=(n,) or b.shape!=(n,):
         raise ValueError('event shape/length')
-    if state is None:
+    if state is _NO_STATE:
         return k,y,a,b
     return k,y,a,b,state_input(state,d,y.shape[1])
 

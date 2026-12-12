@@ -221,3 +221,70 @@ class Phase0Tests(unittest.TestCase):
             kk=k.astype(float); yy=y.astype(float); aa=a.astype(float); bb=b.astype(float)
             kk[0]=.5; yy[0]=.25; aa[0]=.75; bb[0]=.5
             np.testing.assert_allclose(final(),replay(kk,yy,aa,bb,s))
+
+    def test_single_index_contract_all_editors(self):
+        import copy
+        from logistream.core.transition_core import Tree, Checkpoints, ReducedCheckpoints
+        from logistream.core.subspace_core import LocalTree
+        k=y=np.zeros((2,1)); a=np.ones(2); b=np.zeros(2); s=np.zeros((1,1))
+        u=np.empty((1,0))
+        def factories(k,y,a,b):
+            return (Tree(k,y,a,b,1),Checkpoints(k,y,a,b,1,s),
+                    ReducedCheckpoints(k,y,a,b,1,s,u),LocalTree(k,y,a,b,1),
+                    CertificateTree(k,y,a,b,1,u))
+        for t in factories(k,y,a,b):
+            before=copy.deepcopy(vars(t))
+            for bad in (True,False,np.bool_(True),np.bool_(False),np.array(1),
+                        np.array([1]),np.array([True,False]),[1],slice(0,1),1.0):
+                with self.subTest(cls=type(t),bad=bad), self.assertRaises(ValueError):
+                    t.replace(bad,[1.],[1.],1.,.5)
+                np.testing.assert_equal(vars(t),before)
+            for bad in (-1,np.int64(-1),2,np.uint64(2)):
+                with self.assertRaises(IndexError): t.replace(bad,[1.],[1.],1.,.5)
+                np.testing.assert_equal(vars(t),before)
+        for idx in (0,np.int64(1),np.uint64(1)):
+            expected_k=k.copy(); expected_y=y.copy(); expected_b=b.copy()
+            expected_k[int(idx)]=1.; expected_y[int(idx)]=1.; expected_b[int(idx)]=.5
+            for t,ref in zip(factories(k,y,a,b),factories(expected_k,expected_y,a,expected_b),strict=True):
+                t.replace(idx,[1.],[1.],1.,.5)
+                np.testing.assert_equal(vars(t),vars(ref))
+                if isinstance(t,CertificateTree):
+                    self.assertGreaterEqual(t.bound(s),np.linalg.norm(replay(expected_k,expected_y,a,expected_b,s)))
+
+    def test_nonfinite_composed_cache_and_rollback(self):
+        import copy
+        from logistream.core.transition_core import Tree, ReducedCheckpoints
+        from logistream.core.subspace_core import LocalTree
+        k=y=np.zeros((2,1)); a=np.array([1e200,1.]); b=np.zeros(2); s=np.zeros((1,1)); u=np.eye(1)
+        for make in (lambda a: Tree(k,y,a,b,1),
+                     lambda a: ReducedCheckpoints(k,y,a,b,1,s,u),
+                     lambda a: LocalTree(k,y,a,b,1)):
+            with self.subTest(make=make), self.assertRaises(ValueError):
+                make(np.full(2,1e200))
+            t=make(a); before=copy.deepcopy(vars(t))
+            with self.assertRaises(ValueError): t.replace(np.int64(1),[0.],[0.],1e200,0.)
+            np.testing.assert_equal(vars(t),before)
+        # Full replay can remain finite even though the reduced decay is not representable.
+        np.testing.assert_array_equal(replay(k,y,np.full(2,1e200),b,s),s)
+
+    def test_reduced_nonfinite_projection_and_final(self):
+        from logistream.core.transition_core import ReducedCheckpoints
+        k=y=np.zeros((1,1)); a=np.array([1e200]); b=np.zeros(1)
+        with self.assertRaises(ValueError):
+            ReducedCheckpoints(k,y,a,b,1,np.array([[1e200]]),np.empty((1,0)))
+        u=np.array([[2**-.5],[2**-.5]])
+        with self.assertRaises(ValueError):
+            ReducedCheckpoints(np.zeros((1,2)),y,np.ones(1),b,1,np.full((1,2),1.7e308),u)
+        t=ReducedCheckpoints(k,y,np.ones(1),b,1,np.ones((1,1)),np.eye(1))
+        np.testing.assert_array_equal(t.final(),[[1.]])
+        # A public rebuild also rejects invalid positions without changing caches.
+        for bad in (True,np.bool_(True),np.array(0),-1):
+            with self.assertRaises((ValueError,IndexError)): t.rebuild(bad)
+        np.testing.assert_array_equal(t.final(),[[1.]])
+
+    def test_explicit_none_state_rejected(self):
+        from logistream.core.transition_core import Checkpoints, ReducedCheckpoints
+        k=y=np.zeros((1,1)); a=b=np.ones(1)
+        for fn in (lambda: replay(k,y,a,b,None),lambda: Checkpoints(k,y,a,b,1,None),
+                   lambda: ReducedCheckpoints(k,y,a,b,1,None,np.eye(1))):
+            with self.assertRaises(ValueError): fn()
