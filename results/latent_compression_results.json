@@ -1,0 +1,216 @@
+{
+  "argmax_from_compression": {
+    "abstained": 173,
+    "actual_agree": 733,
+    "certified": 627,
+    "requests": 800
+  },
+  "arithmetic": "exact integer / fractions.Fraction for storage, decisions and identities on Cayley bases; NUMERICAL families (prefix numerical_) use a NumPy SVD with tolerance 1e-09 and are not certified",
+  "byte_table": {
+    "d128_R16": {
+      "endpoint_only_bytes_ratio": "1/8",
+      "max_k_ratio_lt_0.80": 10,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 8,
+      "savings_threshold": "40/3"
+    },
+    "d128_R2": {
+      "endpoint_only_bytes_ratio": "1",
+      "max_k_ratio_lt_0.80": 0,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": null,
+      "savings_threshold": "64/65"
+    },
+    "d128_R32": {
+      "endpoint_only_bytes_ratio": "1/16",
+      "max_k_ratio_lt_0.80": 19,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 18,
+      "savings_threshold": "124/5"
+    },
+    "d128_R4": {
+      "endpoint_only_bytes_ratio": "1/2",
+      "max_k_ratio_lt_0.80": 2,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 0,
+      "savings_threshold": "32/11"
+    },
+    "d128_R8": {
+      "endpoint_only_bytes_ratio": "1/4",
+      "max_k_ratio_lt_0.80": 5,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 3,
+      "savings_threshold": "112/17"
+    },
+    "d256_R16": {
+      "endpoint_only_bytes_ratio": "1/8",
+      "max_k_ratio_lt_0.80": 11,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 9,
+      "savings_threshold": "240/17"
+    },
+    "d256_R2": {
+      "endpoint_only_bytes_ratio": "1",
+      "max_k_ratio_lt_0.80": 0,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": null,
+      "savings_threshold": "128/129"
+    },
+    "d256_R32": {
+      "endpoint_only_bytes_ratio": "1/16",
+      "max_k_ratio_lt_0.80": 21,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 20,
+      "savings_threshold": "248/9"
+    },
+    "d256_R4": {
+      "endpoint_only_bytes_ratio": "1/2",
+      "max_k_ratio_lt_0.80": 2,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 0,
+      "savings_threshold": "192/65"
+    },
+    "d256_R8": {
+      "endpoint_only_bytes_ratio": "1/4",
+      "max_k_ratio_lt_0.80": 5,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 3,
+      "savings_threshold": "224/33"
+    },
+    "d64_R16": {
+      "endpoint_only_bytes_ratio": "1/8",
+      "max_k_ratio_lt_0.80": 9,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 7,
+      "savings_threshold": "12"
+    },
+    "d64_R2": {
+      "endpoint_only_bytes_ratio": "1",
+      "max_k_ratio_lt_0.80": 0,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": null,
+      "savings_threshold": "32/33"
+    },
+    "d64_R32": {
+      "endpoint_only_bytes_ratio": "1/16",
+      "max_k_ratio_lt_0.80": 16,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 14,
+      "savings_threshold": "62/3"
+    },
+    "d64_R4": {
+      "endpoint_only_bytes_ratio": "1/2",
+      "max_k_ratio_lt_0.80": 2,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 0,
+      "savings_threshold": "48/17"
+    },
+    "d64_R8": {
+      "endpoint_only_bytes_ratio": "1/4",
+      "max_k_ratio_lt_0.80": 4,
+      "max_k_ratio_lt_0.80_with_2_endpoints_64B_meta": 2,
+      "savings_threshold": "56/9"
+    }
+  },
+  "cases": {
+    "R1_never_saves": 35,
+    "R2_only_rank_zero": 35,
+    "argmax_from_compression": 627,
+    "bytes_ratio": 100089,
+    "cayley_orthonormal": 200,
+    "contrast_from_compression": 800,
+    "decision_consistency": 6480,
+    "decision_rejects_large_error": 2160,
+    "decision_rejects_without_R_gt_2_workload": 3888,
+    "decision_state_bound_exact": 6480,
+    "decomposition_identity": 655,
+    "full_rank_lossless": 218,
+    "full_rank_no_savings": 1155,
+    "in_span_lossless": 335,
+    "max_rank": 3465,
+    "numerical_causal_prefix_fit": 40,
+    "numerical_changing_subspace_detected": 1,
+    "numerical_eckart_young": 40,
+    "numerical_orthonormal": 40,
+    "numerical_outlier_degrades_inliers": 1,
+    "numerical_svd_not_worse_than_random": 40,
+    "pythagoras": 655,
+    "rank_zero_residual": 212,
+    "rejects_invalid_input": 22,
+    "residual_orthogonal": 655,
+    "savings_condition": 1155,
+    "shared_basis_split": 1
+  },
+  "decision_grid": {
+    "allowed": 642,
+    "rejected": 5838
+  },
+  "diagnostics": {
+    "rejected_only_by_tau": 321
+  },
+  "issue": 60,
+  "issue_status": "NOT_EVALUATED (no R > 2 retained-state workload demonstrated; section 8 says reject before implementation; decision_grid is hypothetical)",
+  "negative_controls_violated": {
+    "contrast_drop_ej": 107,
+    "pythagoras_nonorthonormal_basis": 325
+  },
+  "negative_examples": {
+    "full_mean_not_causal": {
+      "exceeds": true,
+      "first_code_after": "-17",
+      "first_code_before": "-2"
+    },
+    "full_rank_counterexample": {
+      "R": 8,
+      "d": 16,
+      "exceeds": true,
+      "ratio": "25/8"
+    },
+    "loopcd_R2_rank0": {
+      "endpoint_error_sq": [
+        "6",
+        "6"
+      ],
+      "exceeds": true,
+      "ratio_with_exact_endpoints": "3/2",
+      "saves": true,
+      "saves_k1": false
+    },
+    "near_tie_flip": {
+      "approx_top_tied": true,
+      "certified": null,
+      "exact_top": 0,
+      "exceeds": true
+    }
+  },
+  "numerical_diagnostics": {
+    "changing_subspace_later_error_max": 1.62509,
+    "changing_subspace_prefix_error_le_1e-20": true,
+    "fits": 40,
+    "outlier_inlier_error_with": 11.9627,
+    "outlier_inlier_error_without_le_1e-20": true,
+    "stored_vs_float_residual_max_gap_le_1e-12": 40
+  },
+  "scope": "storage counts and real-arithmetic identities on exactly represented inputs; SVD fitting is numerical; no workload, learning or wall-time claim",
+  "seed": 60,
+  "statement_status": "NO_VIOLATION",
+  "total_exact_cases": 129322,
+  "total_exact_violations": 0,
+  "total_numerical_cases": 162,
+  "total_numerical_failures": 0,
+  "violations": {
+    "R1_never_saves": 0,
+    "R2_only_rank_zero": 0,
+    "argmax_from_compression": 0,
+    "bytes_ratio": 0,
+    "cayley_orthonormal": 0,
+    "contrast_from_compression": 0,
+    "decision_consistency": 0,
+    "decision_rejects_large_error": 0,
+    "decision_rejects_without_R_gt_2_workload": 0,
+    "decision_state_bound_exact": 0,
+    "decomposition_identity": 0,
+    "full_rank_lossless": 0,
+    "full_rank_no_savings": 0,
+    "in_span_lossless": 0,
+    "max_rank": 0,
+    "numerical_causal_prefix_fit": 0,
+    "numerical_changing_subspace_detected": 0,
+    "numerical_eckart_young": 0,
+    "numerical_orthonormal": 0,
+    "numerical_outlier_degrades_inliers": 0,
+    "numerical_svd_not_worse_than_random": 0,
+    "pythagoras": 0,
+    "rank_zero_residual": 0,
+    "rejects_invalid_input": 0,
+    "residual_orthogonal": 0,
+    "savings_condition": 0,
+    "shared_basis_split": 0
+  }
+}

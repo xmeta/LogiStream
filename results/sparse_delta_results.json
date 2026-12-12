@@ -1,0 +1,212 @@
+{
+  "arithmetic": "fractions.Fraction (exact rational); NumPy only proposes spectral-norm candidates (accepted after an exact PSD check) and runs the float64 drift negative example",
+  "cases": {
+    "all_channel_equivalence": 240,
+    "cached_invariant": 1440,
+    "cancellation_no_work": 21,
+    "identity": 240,
+    "invalidation": 150,
+    "mask_rule": 5,
+    "no_channel": 160,
+    "propagate_consistency": 349,
+    "psd_fixed": 5,
+    "rejects_invalid_input": 20,
+    "residual_bound_best": 240,
+    "residual_bound_columns": 240,
+    "residual_bound_frobenius": 240,
+    "residual_bound_spectral": 280,
+    "spectral_certificate": 80,
+    "stream_bound": 1440,
+    "stream_identity": 1440,
+    "trajectory_bound": 3906,
+    "trajectory_within_tau": 3906
+  },
+  "diagnostics": {
+    "noncontractive_trajectories": 18,
+    "nonzero_error_after_refresh": 211,
+    "refresh_with_carried_error": 221,
+    "spectral_frobenius_not_larger": 28,
+    "spectral_psd_certified": 52,
+    "spectral_slack_below_1e-6": 80,
+    "spectral_tight": 57
+  },
+  "drift_stream_final_error_sq": {
+    "cached_final_max": "28597/31250",
+    "last_actual_final_max": "1634921/1225"
+  },
+  "issue": 58,
+  "negative_controls_violated": {
+    "last_actual_delta": 934,
+    "omit_lipschitz_of_W": 8,
+    "omit_projection_residual": 993,
+    "refresh_resets_trajectory_error": 241,
+    "spectral_rounded_down": 40,
+    "stale_cache_after_weight_change": 30
+  },
+  "negative_examples": {
+    "float64_cache_drift": {
+      "drift_l2_upper_le_1e-9": true,
+      "exceeds": true,
+      "label": "NUMERICAL",
+      "real_bound": "0",
+      "status": "HEURISTIC"
+    },
+    "noncontractive_growth": {
+      "bound_after_20": "139429433/20971520",
+      "exceeds": true,
+      "status": "CERTIFIED"
+    },
+    "nonlinear_upstream_delta": {
+      "actual_sq": "4",
+      "bound": "0",
+      "exceeds": true,
+      "status": "HEURISTIC"
+    }
+  },
+  "policy_counts": {
+    "dense": {
+      "bound_evals": 360,
+      "cache_writes": 2200,
+      "dense_refresh": 360,
+      "mac": 3560,
+      "norm_precomputations": 36,
+      "steps": 360
+    },
+    "magnitude_1/10": {
+      "bound_evals": 360,
+      "dense_refresh": 7,
+      "mac": 3935,
+      "replay": 6,
+      "scanned": 1100,
+      "selected": 1039,
+      "steps": 360
+    },
+    "magnitude_1/2": {
+      "bound_evals": 360,
+      "dense_refresh": 150,
+      "mac": 4968,
+      "replay": 7,
+      "scanned": 1100,
+      "selected": 832,
+      "steps": 360
+    },
+    "threshold_0": {
+      "bound_evals": 324,
+      "cache_writes": 2096,
+      "dense_refresh": 36,
+      "mac": 3177,
+      "norm_precomputations": 36,
+      "scanned": 990,
+      "selected": 888,
+      "steps": 360
+    },
+    "threshold_1/10": {
+      "bound_evals": 315,
+      "cache_writes": 2040,
+      "dense_refresh": 126,
+      "invalidations": 11,
+      "mac": 3886,
+      "norm_precomputations": 36,
+      "replay": 11,
+      "scanned": 964,
+      "selected": 520,
+      "steps": 360
+    },
+    "threshold_1/2": {
+      "bound_evals": 317,
+      "cache_writes": 2001,
+      "dense_refresh": 215,
+      "invalidations": 8,
+      "mac": 3637,
+      "norm_precomputations": 36,
+      "replay": 8,
+      "scanned": 967,
+      "selected": 259,
+      "steps": 360
+    },
+    "threshold_1/50": {
+      "bound_evals": 322,
+      "cache_writes": 1918,
+      "dense_refresh": 41,
+      "invalidations": 3,
+      "mac": 3308,
+      "norm_precomputations": 36,
+      "replay": 3,
+      "scanned": 982,
+      "selected": 761,
+      "steps": 360
+    },
+    "topk_all": {
+      "bound_evals": 324,
+      "cache_writes": 2200,
+      "dense_refresh": 36,
+      "mac": 3560,
+      "norm_precomputations": 36,
+      "scanned": 990,
+      "selected": 990,
+      "steps": 360
+    },
+    "topk_half": {
+      "bound_evals": 316,
+      "cache_writes": 2682,
+      "dense_refresh": 214,
+      "invalidations": 8,
+      "mac": 3900,
+      "norm_precomputations": 36,
+      "replay": 8,
+      "scanned": 966,
+      "selected": 412,
+      "steps": 360
+    },
+    "topk_none": {
+      "bound_evals": 322,
+      "cache_writes": 1770,
+      "dense_refresh": 288,
+      "invalidations": 3,
+      "mac": 3241,
+      "norm_precomputations": 36,
+      "replay": 3,
+      "scanned": 982,
+      "selected": 0,
+      "steps": 360
+    },
+    "topk_one": {
+      "bound_evals": 317,
+      "cache_writes": 2743,
+      "dense_refresh": 233,
+      "invalidations": 8,
+      "mac": 3888,
+      "norm_precomputations": 36,
+      "replay": 8,
+      "scanned": 970,
+      "selected": 317,
+      "steps": 360
+    }
+  },
+  "scope": "real-arithmetic statements on exactly represented inputs; logical work counts, not wall time; the #58 primary metric (E2E p50 wall-time ratio on a measured workload) is not evaluated; float execution needs a separate e_cache bound",
+  "seed": 58,
+  "statement_status": "NO_VIOLATION",
+  "total_cases": 14402,
+  "total_violations": 0,
+  "violations": {
+    "all_channel_equivalence": 0,
+    "cached_invariant": 0,
+    "cancellation_no_work": 0,
+    "identity": 0,
+    "invalidation": 0,
+    "mask_rule": 0,
+    "no_channel": 0,
+    "propagate_consistency": 0,
+    "psd_fixed": 0,
+    "rejects_invalid_input": 0,
+    "residual_bound_best": 0,
+    "residual_bound_columns": 0,
+    "residual_bound_frobenius": 0,
+    "residual_bound_spectral": 0,
+    "spectral_certificate": 0,
+    "stream_bound": 0,
+    "stream_identity": 0,
+    "trajectory_bound": 0,
+    "trajectory_within_tau": 0
+  }
+}
