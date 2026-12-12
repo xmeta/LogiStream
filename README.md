@@ -52,7 +52,7 @@ Python 3.13.5、NumPy 2.3.5、CPU、OPENBLAS_NUM_THREADS=1で数値実験を実�
 bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module> で再実行し、reproduced/ に出力、テストと照合まで実行
 ```
 
-リポジトリのルートで実行してください。個別実行例（`reproduced/` は先に `mkdir reproduced` で作成）: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`（現在45件）。`reproduction/*.txt` と `reproduction_log.txt` は初版時点のログで、テスト件数は44件です（`test_subspace.py` に1件追加）。
+リポジトリのルートで実行してください。個別実行例（`reproduced/` は先に `mkdir reproduced` で作成）: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`（件数は実行結果を参照。Phase 0回帰テストを追加）。`reproduction/*.txt` と `reproduction_log.txt` は初版時点のログで、テスト件数は44件です（`test_subspace.py` に1件追加）。
 
 **環境依存の修正履歴:** 初版の `subspace_results.json` は、`rank_change` 条件の `frozen8` と `lagged8`（計240行）の値が実行環境に依存していました。最初のブロックの実効ランクは4で、5番目以降の特異値は約1e-16の丸め誤差であるにもかかわらず、SVDの上位8方向を基底に使っていたため、丸め誤差由来の4方向の向きがBLAS/LAPACKのビルドやCPUごとに変わっていました（Windows、WSL Ubuntu、初版の生成環境で3通りの値）。
 
@@ -69,3 +69,7 @@ bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module
 共有部分空間遷移木は入力決定型アフィン更新の独立イベント置換と終端状態のみを対象とする。文脈化キーの無効化・自動切替・版トランザクション・有限精度保証は未実装。数値キャッシュ量は実メモリではなく、上界木の係数数は複製入力を含まない。CPU計測はPython/NumPy単一BLASスレッドで、上界評価・基底学習・入力生成・全再生による検証を含まない。
 
 局所基底経路は観測済みブロック単位のSVDであり、トークン単位のオンラインPCAではない。ランク上限は全メモリ上限ではなく、数値ランク判定は実数上の完全一致の証明ではない。状態依存誤差上界経路は局所遷移木とは別実装で、近似状態からの厳密更新は既存誤差を消去しない。比較には低費用の葉キャッシュ・固定ランク・直接再生を含む。適応ランクは全条件で直接再生より遅い観測結果となった。
+
+## Phase 0 検証契約
+
+入力形状・有限値・予算を明示検証し、不正編集は証明キャッシュを変更しない。基底補完は要求ランクを検査する。実数演算の誤差上界は有限精度の証明ではなく、現実装は丸め誤差を認証しない。保存済み実験結果は変更しない。CI用の決定的再現のみを実行するには `LOGISTREAM_SKIP_TIMING=1 bash reproduction/run_all.sh`。壁時計計測はこの場合省略される。著者・ライセンスは別途確定する。

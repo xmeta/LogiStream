@@ -17,18 +17,28 @@ def top_basis(rows, r, tol=1e-12):
     Directions of near-zero singular value are rounding noise whose orientation depends on
     the BLAS/LAPACK build, so they are never taken from the SVD.
     """
+    rows=np.asarray(rows)
+    if rows.ndim!=2 or not np.isfinite(rows).all() or type(r) is not int or not 0<=r<=rows.shape[1] or not np.isfinite(tol) or tol<=0:
+        raise ValueError('basis shape/rank/tolerance')
     d = rows.shape[1]
+    if r==0: return np.zeros((d,0))
     _, sv, vt = np.linalg.svd(rows, full_matrices=False)
     keep = int(np.sum(sv[:r] > tol * max(1., float(sv[0]) if len(sv) else 0.)))
     cols = [vt[i] for i in range(keep)]
-    for i in range(d):
-        if len(cols) == r: break
-        e = np.zeros(d); e[i] = 1.
-        for _ in range(2):
-            for c in cols: e = e - (c @ e) * c
-        n = float(np.linalg.norm(e))
-        if n > .5: cols.append(e / n)
-    return np.array(cols).T
+    # Preserve the historical well-conditioned axis choices; a second pass
+    # covers diffuse complements for which no axis has residual norm > .5.
+    for cutoff in (.5, max(1e-12, 32*d*np.finfo(float).eps)):
+        for i in range(d):
+            if len(cols) == r: break
+            e = np.zeros(d); e[i] = 1.
+            for _ in range(2):
+                for c in cols: e = e - (c @ e) * c
+            n = float(np.linalg.norm(e))
+            if n > cutoff: cols.append(e / n)
+    if len(cols)!=r: raise ValueError('could not complete requested rank')
+    u=np.array(cols).T
+    if not np.allclose(u.T@u,np.eye(r),atol=1e-12,rtol=0): raise ValueError('nonorthogonal completion')
+    return u
 
 
 def lift(summary, old, new):
@@ -95,38 +105,61 @@ def defect_step(k,y,a,b,u,H,outside,g):
     return float(defect), a*H+b*np.outer(y-H@z,z), a*g
 
 
+def _block_inputs(keys,values,alpha,beta,state):
+    keys,values,alpha,beta,state=map(np.asarray,(keys,values,alpha,beta,state))
+    if keys.ndim!=2 or values.ndim!=2 or state.ndim!=2 or alpha.ndim!=1 or beta.ndim!=1:
+        raise ValueError('block dimensions')
+    n,d=keys.shape
+    if values.shape[0]!=n or alpha.shape!=(n,) or beta.shape!=(n,) or state.shape!=(values.shape[1],d):
+        raise ValueError('block shape/length')
+    if not all(np.isrealobj(x) and np.all(np.isfinite(x)) for x in (keys,values,alpha,beta,state)):
+        raise ValueError('nonfinite or nonreal block')
+    if not (np.all((alpha>=0)&(alpha<=1)) and np.all((beta>=0)&(beta<=2*alpha)) and np.all(np.linalg.norm(keys,axis=1)<=1+1e-12)):
+        raise ValueError('gate/key')
+    return keys,values,alpha,beta,state
+
+
 def projected_block(keys,values,alpha,beta,u,state,E=0.):
     """Return approximate state and posteriori bound with nonexpansive gates.
     Also return input-only comparison bound starting from the same state/error.
     This checks every key, so its arithmetic cost is not free.
     """
-    if not np.allclose(u.T@u,np.eye(u.shape[1]),atol=1e-12,rtol=0): raise ValueError('basis')
+    keys,values,alpha,beta,state=_block_inputs(keys,values,alpha,beta,state)
+    u=np.asarray(u)
+    if u.ndim!=2 or u.shape[0]!=keys.shape[1] or not np.isrealobj(u) or not np.isfinite(u).all() or not np.allclose(u.T@u,np.eye(u.shape[1]),atol=1e-12,rtol=0): raise ValueError('basis')
     if not np.isfinite(E) or E<0: raise ValueError('error')
-    if not all(np.all(np.isfinite(x)) for x in (keys,values,alpha,beta,u,state)): raise ValueError('nonfinite')
     H=state@u; outside=state-H@u.T; g=1.; old=E; M=float(np.linalg.norm(state))
-    for k,y,a,b in zip(keys,values,alpha,beta):
+    for k,y,a,b in zip(keys,values,alpha,beta,strict=True):
         if not(0<=a<=1 and 0<=b<=2*a and np.linalg.norm(k)<=1+1e-12): raise ValueError('gate/key')
         z=u.T@k; rho=np.linalg.norm(k-u@z); K=np.linalg.norm(k); P=np.linalg.norm(z); Y=np.linalg.norm(y)
         old=a*old+b*rho*((K+P)*M+Y); M=a*M+b*Y*P
         defect,H,g=defect_step(k,y,a,b,u,H,outside,g); E=a*E+defect
-    return H@u.T+g*outside,float(E),float(old)
+    result=H@u.T+g*outside
+    if not np.isfinite(result).all() or not np.isfinite([E,old]).all():
+        raise ValueError('nonfinite result/bound')
+    return result,float(E),float(old)
 
 
 def budget_block(keys,values,alpha,beta,state,E,eps,ranks,method='adaptive',prior=None):
     """Block barrier only: current block already observed. Test ranks in order.
     Reject unsafe approximation; exact replay contracts prior error but does not erase it.
     """
-    if not 0<=E<=eps: raise ValueError('initial budget')
+    if not np.isfinite([E,eps]).all() or not 0<=E<=eps: raise ValueError('initial budget')
+    keys,values,alpha,beta,state=_block_inputs(keys,values,alpha,beta,state)
     if method=='adaptive': _,_,vt=np.linalg.svd(keys,full_matrices=False); basis=vt.T
-    elif method=='prior': basis=prior
+    elif method=='prior':
+        basis=np.asarray(prior)
+        if basis.ndim!=2 or basis.shape[0]!=keys.shape[1] or not np.isrealobj(basis) or not np.isfinite(basis).all() or not np.allclose(basis.T@basis,np.eye(basis.shape[1]),atol=1e-12,rtol=0):
+            raise ValueError('prior basis')
     else: raise ValueError('method')
     trials=0
     for rank in ranks:
+        if not isinstance(rank,(int,np.integer)) or isinstance(rank,(bool,np.bool_)) or rank<0: raise ValueError('rank')
         if rank>basis.shape[1]: continue
         trials+=1; u=basis[:,:rank]
         s,e,old=projected_block(keys,values,alpha,beta,u,state,E)
         if e<=eps: return s,e,rank,trials,old
-    # validate even when no rank is tried
-    if not all(np.all(np.isfinite(x)) for x in (keys,values,alpha,beta,state)): raise ValueError('nonfinite')
-    if not (np.all((alpha>=0)&(alpha<=1)) and np.all((beta>=0)&(beta<=2*alpha)) and np.all(np.linalg.norm(keys,axis=1)<=1+1e-12)): raise ValueError('gate/key')
-    return replay(keys,values,alpha,beta,state),float(E*np.prod(alpha)),None,trials,None
+    result=replay(keys,values,alpha,beta,state)
+    error=float(E*np.prod(alpha))
+    if not np.isfinite(result).all() or not np.isfinite(error): raise ValueError('nonfinite fallback')
+    return result,error,None,trials,None

@@ -3,7 +3,7 @@ import numpy as np
 
 def replay(keys, values, alpha, beta, state):
     s = state.copy()
-    for k,v,a,b in zip(keys,values,alpha,beta):
+    for k,v,a,b in zip(keys,values,alpha,beta,strict=True):
         s = a*s+b*np.outer(v-s@k,k)
     return s
 
@@ -15,7 +15,7 @@ def compose(left,right):
 
 def summarize(keys,values,alpha,beta):
     g,R,C=identity(keys.shape[1],values.shape[1])
-    for k,y,a,b in zip(keys,values,alpha,beta):
+    for k,y,a,b in zip(keys,values,alpha,beta,strict=True):
         R=a*R-b*np.outer(R@k,k)
         C=a*C+b*np.outer(y-C@k,k)
         g*=a
@@ -66,7 +66,7 @@ class Checkpoints:
 def projected_error_bound(keys,values,alpha,beta,basis,state):
     """Real-arithmetic projection bound, not a floating-point roundoff bound."""
     proj=(keys@basis)@basis.T; M=float(np.linalg.norm(state)); E=0.
-    for k,p,y,a,b in zip(keys,proj,values,alpha,beta):
+    for k,p,y,a,b in zip(keys,proj,values,alpha,beta,strict=True):
         if not(0<=a<=1 and 0<=b<=2*a and np.linalg.norm(k)<=1+1e-12): raise ValueError('nonexpansion assumptions')
         resid=np.linalg.norm(k-p); Y=np.linalg.norm(y)
         E=a*E+b*resid*((np.linalg.norm(k)+np.linalg.norm(p))*M+Y)
@@ -110,16 +110,32 @@ class CertificateTree:
         sl=slice(i*self.block,(i+1)*self.block); k=self.keys[sl]; p=(k@self.basis)@self.basis.T; y=self.values[sl]
         nk=np.linalg.norm(k,axis=1); np_=np.linalg.norm(p,axis=1); ny=np.linalg.norm(y,axis=1); residual=np.linalg.norm(k-p,axis=1)
         result=(1.,0.,0.,0.)
-        for a,b,K,P,Y,r in zip(self.alpha[sl],self.beta[sl],nk,np_,ny,residual):
-            if not (0<=a<=1 and 0<=b<=2*a and K<=1+1e-12): raise ValueError('nonexpansion assumptions')
+        for a,b,K,P,Y,r in zip(self.alpha[sl],self.beta[sl],nk,np_,ny,residual,strict=True):
+            if not (np.isfinite([a,b,K,P,Y,r]).all() and 0<=a<=1 and 0<=b<=2*a and K<=1+1e-12): raise ValueError('nonexpansion assumptions')
             result=bound_compose(result,(float(a),float(b*Y*P),float(b*r*(K+P)),float(b*r*Y)))
         return result
     def replace(self,i,k,y,a,b):
         if not 0<=i<len(self.keys): raise IndexError(i)
-        self.keys[i]=k; self.values[i]=y; self.alpha[i]=a; self.beta[i]=b
-        j=self.size+i//self.block; self.nodes[j]=self.leaf(i//self.block)
-        while j>1:
-            j//=2; self.nodes[j]=bound_compose(self.nodes[2*j],self.nodes[2*j+1])
+        k,y=np.asarray(k),np.asarray(y)
+        if k.shape!=self.keys[i].shape or y.shape!=self.values[i].shape or np.ndim(a)!=0 or np.ndim(b)!=0:
+            raise ValueError('edit shape')
+        if not all(np.all(np.isfinite(x)) for x in (k,y,a,b)):
+            raise ValueError('nonfinite edit')
+        old=(self.keys[i].copy(),self.values[i].copy(),self.alpha[i],self.beta[i])
+        updates={}
+        try:
+            self.keys[i]=k; self.values[i]=y; self.alpha[i]=a; self.beta[i]=b
+            j=self.size+i//self.block
+            updates[j]=self.leaf(i//self.block)
+            while j>1:
+                j//=2
+                updates[j]=bound_compose(updates.get(2*j,self.nodes[2*j]),updates.get(2*j+1,self.nodes[2*j+1]))
+            if not all(np.isfinite(v).all() for v in updates.values()):
+                raise ValueError('nonfinite certificate')
+        except Exception:
+            self.keys[i],self.values[i],self.alpha[i],self.beta[i]=old
+            raise
+        for j,node in updates.items(): self.nodes[j]=node
     def bound(self,state):
         _,_,h,j=self.nodes[1]; return float(h*np.linalg.norm(state)+j)
     def coefficient_payload(self): return 4*8*(2*self.size-1)
