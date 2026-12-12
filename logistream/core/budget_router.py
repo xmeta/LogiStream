@@ -3,7 +3,7 @@ Work is the declared proxy, not a bound on time or memory.
 """
 import numpy as np
 from logistream.experiments.routing_experiment import X,D,C,V,MODES
-from logistream.core.numeric_contract import real_array
+from logistream.core.numeric_contract import real_array, real_scalar
 
 def validated_split(tr,va,q,ytr,yva):
     tr,va=np.asarray(tr),np.asarray(va)
@@ -29,10 +29,12 @@ def finite_score(pred,labels):
 
 class BudgetRouter:
     def __init__(self,budget,early=.2,accept=.1):
-        if not np.isfinite(budget) or budget<0: raise ValueError('budget')
+        budget=real_scalar(budget); early=real_scalar(early)
+        accept=real_scalar(accept,allow_positive_inf=True)
+        if budget<0: raise ValueError('budget')
         # Positive infinity is the explicit unfiltered finite-score reference mode.
         # Nonfinite scores/predictions still fail closed independently of thresholds.
-        if not np.isfinite(early) or early<0 or np.isnan(accept) or accept<0:
+        if early<0 or accept<0:
             raise ValueError('threshold')
         self.budget=budget; self.early=early; self.accept=accept
     def predict(self,tr,va,q,ytr,yva):

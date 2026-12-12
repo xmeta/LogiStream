@@ -140,3 +140,84 @@ class Phase0Tests(unittest.TestCase):
         self.assertIsNone(finite_score(np.full((1,2),9.9e153),np.full((1,2),1e154)))
         with self.assertRaises(ValueError):
             router.predict(tr,va,q,np.full((64,V),2**53+1,dtype=np.int64),np.zeros((32,V)))
+
+    def test_all_public_constructors_validate_before_slicing(self):
+        from logistream.core.transition_core import Tree, Checkpoints, ReducedCheckpoints
+        from logistream.core.subspace_core import LocalTree
+        k=y=np.ones((1,1)); a=b=np.ones(1); s=np.zeros((1,1)); u=np.eye(1)
+        factories=(lambda k,y,a,b,block: Tree(k,y,a,b,block),
+                   lambda k,y,a,b,block: Checkpoints(k,y,a,b,block,s),
+                   lambda k,y,a,b,block: ReducedCheckpoints(k,y,a,b,block,s,u),
+                   lambda k,y,a,b,block: LocalTree(k,y,a,b,block),
+                   lambda k,y,a,b,block: CertificateTree(k,y,a,b,block,u))
+        for make in factories:
+            for inputs in ((k,np.ones((2,1)),np.ones(2),np.ones(2),1),
+                           (k,y,a,np.ones(2),1),(k,y,a,b,True),(k,y,a,b,1.0),
+                           (k,np.array([[np.nan]]),a,b,1)):
+                with self.subTest(make=make,inputs=inputs), self.assertRaises(ValueError):
+                    make(*inputs)
+        for make in (lambda: Checkpoints(k,y,a,b,1,np.zeros((2,1))),
+                     lambda: ReducedCheckpoints(k,y,a,b,1,s,np.eye(2)),
+                     lambda: Tree(k,y,a,b,1,np.array([[1j]]))):
+            with self.assertRaises(ValueError): make()
+
+    def test_block_integer_boundary_and_empty(self):
+        from logistream.core.transition_core import Tree, Checkpoints, ReducedCheckpoints
+        from logistream.core.subspace_core import LocalTree
+        s=np.ones((1,1)); u=np.eye(1)
+        for n in (0,1,2,3):
+            k=y=np.ones((n,1)); a=b=np.ones(n)
+            for block in (1,np.int64(1),np.uint64(1)):
+                ref=replay(k,y,a,b,s)
+                for t in (Tree(k,y,a,b,block),Checkpoints(k,y,a,b,block,s),
+                          ReducedCheckpoints(k,y,a,b,block,s,u),CertificateTree(k,y,a,b,block,u)):
+                    self.assertIs(type(t.block),int)
+                    if isinstance(t,Tree): np.testing.assert_allclose(t.final(s),ref)
+                    elif isinstance(t,CertificateTree): self.assertEqual(t.bound(s),0.)
+                    else: np.testing.assert_allclose(t.final(),ref)
+                if n: np.testing.assert_allclose(LocalTree(k,y,a,b,block).final(s)[0],ref)
+                else:
+                    with self.assertRaises(ValueError): LocalTree(k,y,a,b,block)
+
+    def test_public_scalar_contract(self):
+        k=y=np.ones((1,1)); a=b=np.ones(1); s=np.zeros((1,1)); u=np.eye(1)
+        for bad in (1+0j,np.complex128(.2+1j),True,np.bool_(False),[.1],np.array([.1]),'1',np.nan,-np.inf):
+            for make in (lambda: BudgetRouter(bad),lambda: BudgetRouter(BUDGET,early=bad),
+                         lambda: BudgetRouter(BUDGET,accept=bad),
+                         lambda: projected_block(k,y,a,b,u,s,bad),
+                         lambda: budget_block(k,y,a,b,s,bad,.1,()),
+                         lambda: budget_block(k,y,a,b,s,0.,bad,()),
+                         lambda: top_basis(k,1,bad)):
+                with self.subTest(bad=bad,make=make), self.assertRaises(ValueError): make()
+        for x in (1,np.int64(1),np.float32(1),np.float64(1),np.array(1.)):
+            self.assertEqual(BudgetRouter(x).budget,1.)
+            self.assertEqual(projected_block(k,y,a,b,u,s,x)[1],1.)
+        self.assertEqual(BudgetRouter(BUDGET,accept=np.float64(np.inf)).accept,np.inf)
+        for make in (lambda: BudgetRouter(np.inf),lambda: BudgetRouter(BUDGET,early=np.inf),
+                     lambda: projected_block(k,y,a,b,u,s,np.inf),
+                     lambda: budget_block(k,y,a,b,s,0.,np.inf,())):
+            with self.assertRaises(ValueError): make()
+
+    def test_mixed_sequence_loss_and_edit_boundaries(self):
+        from logistream.core.numeric_contract import real_array
+        from logistream.core.transition_core import Tree, Checkpoints, ReducedCheckpoints
+        from logistream.core.subspace_core import LocalTree
+        for x in ([2**53+1,1.0],[[1.0,2**53+1]],[True,1.0],[[1+0j,1.0]]):
+            with self.assertRaises(ValueError): real_array(x)
+        np.testing.assert_array_equal(real_array([2**53,1.0]),[2**53,1.])
+        k=y=np.ones((2,1),dtype=int); a=b=np.ones(2,dtype=int); s=np.zeros((1,1)); u=np.eye(1)
+        for t in (Tree(k,y,a,b,1),Checkpoints(k,y,a,b,1,s),
+                  ReducedCheckpoints(k,y,a,b,1,s,u),LocalTree(k,y,a,b,1)):
+            def final():
+                if isinstance(t,Tree): return t.final(s)
+                if isinstance(t,LocalTree): return t.final(s)[0]
+                return t.final()
+            before=final().copy()
+            for args in (([1j],[1],1.,1.),([1],[1,2],1.,1.),([1],[1],True,1.)):
+                with self.assertRaises(ValueError): t.replace(0,*args)
+                np.testing.assert_array_equal(final(),before)
+                np.testing.assert_array_equal(t.keys,k)
+            t.replace(0,[.5],[.25],.75,.5)
+            kk=k.astype(float); yy=y.astype(float); aa=a.astype(float); bb=b.astype(float)
+            kk[0]=.5; yy[0]=.25; aa[0]=.75; bb[0]=.5
+            np.testing.assert_allclose(final(),replay(kk,yy,aa,bb,s))

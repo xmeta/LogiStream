@@ -3,10 +3,12 @@ All input coefficients are fixed; SVD rank tests are numerical, not exact proofs
 """
 import numpy as np
 from logistream.core.transition_core import replay, summarize, compose, apply, Tree
-from logistream.core.numeric_contract import real_array, event_inputs, check_contraction, checked_basis
+from logistream.core.numeric_contract import real_array, event_inputs, check_contraction, checked_basis, real_scalar, integer_parameter, edit_inputs, state_input
 
 
 def span(rows, tol=1e-12):
+    rows=real_array(rows); tol=real_scalar(tol)
+    if rows.ndim!=2 or tol<=0: raise ValueError('span shape/tolerance')
     _, s, vt = np.linalg.svd(rows, full_matrices=False)
     return vt[s > tol * max(1., float(s[0]) if len(s) else 0.)].T.copy()
 
@@ -18,8 +20,8 @@ def top_basis(rows, r, tol=1e-12):
     Directions of near-zero singular value are rounding noise whose orientation depends on
     the BLAS/LAPACK build, so they are never taken from the SVD.
     """
-    rows=real_array(rows)
-    if rows.ndim!=2 or not np.isfinite(rows).all() or type(r) is not int or not 0<=r<=rows.shape[1] or not np.isfinite(tol) or tol<=0:
+    rows=real_array(rows); r=integer_parameter(r); tol=real_scalar(tol)
+    if rows.ndim!=2 or r>rows.shape[1] or tol<=0:
         raise ValueError('basis shape/rank/tolerance')
     d = rows.shape[1]
     if r==0: return np.zeros((d,0))
@@ -55,9 +57,12 @@ class LocalTree:
     of above-tolerance singular directions. All input arrays retained for edits.
     """
     def __init__(self, keys, values, alpha, beta, block=32, cap=16, merge=True):
-        if len(keys)==0 or block<1 or cap<0: raise ValueError('shape/budget')
+        keys,values,alpha,beta=event_inputs(keys,values,alpha,beta)
+        if len(keys)==0: raise ValueError('empty LocalTree')
+        self.block=integer_parameter(block,1); self.cap=integer_parameter(cap)
+        if not isinstance(merge,(bool,np.bool_)): raise ValueError('merge flag')
         self.keys=keys.copy(); self.values=values.copy(); self.alpha=alpha.copy(); self.beta=beta.copy()
-        self.block=block; self.cap=cap; self.merge=merge; self.n=(len(keys)+block-1)//block
+        self.merge=bool(merge); self.n=(len(keys)+self.block-1)//self.block
         self.size=1<<(self.n-1).bit_length(); self.nodes=[None]*(2*self.size)
         for i in range(self.size): self.nodes[self.size+i]=self.leaf(i)
         for i in range(self.size-1,0,-1): self.nodes[i]=self.combine(i)
@@ -76,11 +81,22 @@ class LocalTree:
         return u,compose(lift(a[1],a[0],u),lift(b[1],b[0],u))
     def replace(self,i,k,y,a,b):
         if not 0<=i<len(self.keys): raise IndexError(i)
-        self.keys[i]=k; self.values[i]=y; self.alpha[i]=a; self.beta[i]=b
-        j=self.size+i//self.block; self.nodes[j]=self.leaf(i//self.block)
-        while j>1:
-            j//=2; self.nodes[j]=self.combine(j)
+        k,y,a,b=edit_inputs(k,y,a,b,self.keys.shape[1],self.values.shape[1])
+        old=(self.keys[i].copy(),self.values[i].copy(),self.alpha[i],self.beta[i])
+        changed={}
+        try:
+            self.keys[i],self.values[i],self.alpha[i],self.beta[i]=k,y,a,b
+            j=self.size+i//self.block; changed[j]=self.nodes[j]; self.nodes[j]=self.leaf(i//self.block)
+            while j>1:
+                j//=2; changed[j]=self.nodes[j]; self.nodes[j]=self.combine(j)
+            if not all(node is None or (np.isfinite(node[1][0]) and np.isfinite(node[1][1]).all() and np.isfinite(node[1][2]).all()) for node in (self.nodes[j] for j in changed)):
+                raise ValueError('nonfinite summary')
+        except Exception:
+            self.keys[i],self.values[i],self.alpha[i],self.beta[i]=old
+            for j,node in changed.items(): self.nodes[j]=node
+            raise
     def final(self,s):
+        s=state_input(s,self.keys.shape[1],self.values.shape[1])
         used=raw=0
         def visit(j,s):
             nonlocal used,raw
@@ -92,7 +108,9 @@ class LocalTree:
                 i=j-self.size; sl=slice(i*self.block,(i+1)*self.block); raw+=len(self.keys[sl])
                 return replay(self.keys[sl],self.values[sl],self.alpha[sl],self.beta[sl],s)
             return visit(2*j+1,visit(2*j,s))
-        return visit(1,s),used,raw
+        result=visit(1,s)
+        if not np.isfinite(result).all(): raise ValueError('nonfinite state')
+        return result,used,raw
     def payload(self):
         return sum(u.nbytes+8+R.nbytes+C.nbytes for node in self.nodes if node is not None for u,(g,R,C) in [node])
 
@@ -121,7 +139,8 @@ def projected_block(keys,values,alpha,beta,u,state,E=0.):
     u=checked_basis(u,keys.shape[1])
     check_contraction(alpha,beta,np.linalg.norm(keys@u,axis=1))
     check_contraction(alpha,beta,np.linalg.norm((keys@u)@u.T,axis=1))
-    if not np.isfinite(E) or E<0: raise ValueError('error')
+    E=real_scalar(E)
+    if E<0: raise ValueError('error')
     H=state@u; outside=state-H@u.T; g=1.; old=E; M=float(np.linalg.norm(state))
     for k,y,a,b in zip(keys,values,alpha,beta,strict=True):
         z=u.T@k; rho=np.linalg.norm(k-u@z); K=np.linalg.norm(k); P=np.linalg.norm(z); Y=np.linalg.norm(y)
@@ -137,7 +156,8 @@ def budget_block(keys,values,alpha,beta,state,E,eps,ranks,method='adaptive',prio
     """Block barrier only: current block already observed. Test ranks in order.
     Reject unsafe approximation; exact replay contracts prior error but does not erase it.
     """
-    if not np.isfinite([E,eps]).all() or not 0<=E<=eps: raise ValueError('initial budget')
+    E,eps=map(real_scalar,(E,eps))
+    if not 0<=E<=eps: raise ValueError('initial budget')
     keys,values,alpha,beta,state=_block_inputs(keys,values,alpha,beta,state)
     if method=='adaptive': _,_,vt=np.linalg.svd(keys,full_matrices=False); basis=vt.T
     elif method=='prior':
@@ -145,7 +165,7 @@ def budget_block(keys,values,alpha,beta,state,E,eps,ranks,method='adaptive',prio
     else: raise ValueError('method')
     trials=0
     for rank in ranks:
-        if not isinstance(rank,(int,np.integer)) or isinstance(rank,(bool,np.bool_)) or rank<0: raise ValueError('rank')
+        rank=integer_parameter(rank)
         if rank>basis.shape[1]: continue
         trials+=1; u=basis[:,:rank]
         s,e,old=projected_block(keys,values,alpha,beta,u,state,E)

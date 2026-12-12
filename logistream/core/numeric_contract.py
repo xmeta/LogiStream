@@ -4,6 +4,11 @@ import numpy as np
 
 def real_array(x):
     """Normalize real numeric inputs without silent lossy integer/extended casts."""
+    # Validate sequence leaves before NumPy infers a common dtype. Otherwise a
+    # large integer mixed with a float may round before the range check.
+    if isinstance(x,(list,tuple)):
+        for item in np.asarray(x,dtype=object).flat:
+            real_scalar(item)
     x=np.asarray(x)
     if x.dtype.kind not in 'iuf' or not np.isfinite(x).all():
         raise ValueError('expected finite real numeric array')
@@ -18,6 +23,35 @@ def real_array(x):
     return out
 
 
+def real_scalar(x, *, allow_positive_inf=False):
+    """Accept only rank-zero real numeric values, never bool or complex."""
+    raw=np.asarray(x)
+    if raw.ndim!=0 or raw.dtype.kind not in 'iuf':
+        raise ValueError('expected real scalar')
+    if allow_positive_inf and raw.dtype.kind=='f' and np.isposinf(raw):
+        return float('inf')
+    return float(real_array(raw))
+
+
+def integer_parameter(x,minimum=0):
+    if not isinstance(x,(int,np.integer)) or isinstance(x,(bool,np.bool_)) or x<minimum:
+        raise ValueError('integer parameter')
+    return int(x)
+
+
+def edit_inputs(k,y,a,b,d,v):
+    k,y=map(real_array,(k,y))
+    if k.shape!=(d,) or y.shape!=(v,):
+        raise ValueError('edit shape')
+    return k,y,real_scalar(a),real_scalar(b)
+
+
+def state_input(state,d,v):
+    s=real_array(state)
+    if s.shape!=(v,d): raise ValueError('state shape')
+    return s
+
+
 def event_inputs(keys,values,alpha,beta,state=None):
     k,y,a,b=map(real_array,(keys,values,alpha,beta))
     if k.ndim!=2 or y.ndim!=2 or a.ndim!=1 or b.ndim!=1:
@@ -27,10 +61,7 @@ def event_inputs(keys,values,alpha,beta,state=None):
         raise ValueError('event shape/length')
     if state is None:
         return k,y,a,b
-    s=real_array(state)
-    if s.shape!=(y.shape[1],d):
-        raise ValueError('state shape')
-    return k,y,a,b,s
+    return k,y,a,b,state_input(state,d,y.shape[1])
 
 
 def check_contraction(a,b,norm):
