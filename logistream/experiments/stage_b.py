@@ -3,6 +3,7 @@
     python -m logistream.experiments.stage_b train   # 20 perdepth seeds (Stage A recipe)
     python -m logistream.experiments.stage_b dev     # selection (section 5), writes selection.json
     python -m logistream.experiments.stage_b test    # only after selection.json is committed
+    python -m logistream.experiments.stage_b replay  # frozen replay-1 (post-merge audit, never overwrites)
 
 Per-depth logits l_1..l_16 are computed once per query. All routes use
 guided_search.search with fair_every=0. On dev every route is run once with
@@ -42,6 +43,45 @@ BUDGETS = (8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256)
 DEV = range(200, 400)
 TEST = range(500)
 UNBOUNDED = 10**9
+CEILING = 900  # seconds per evaluation process (manifest section 6)
+REPLAY = OUT / 'replay-1'
+
+
+def bounded_map(fn, items, processes):
+    """Pool map that records, instead of hiding, a process over CEILING or a failure.
+
+    Returns ({item: result}, {item: reason}). Every evaluation task reports its
+    own duration; the parent waits at most CEILING per scheduling round.
+    """
+    from multiprocessing import Pool
+    from multiprocessing.context import TimeoutError as PoolTimeout
+    items, done, missing = list(items), {}, {}
+    rounds = -(-len(items) // processes)
+    with Pool(processes) as pool:
+        jobs = {x: pool.apply_async(_timed, (fn, x)) for x in items}
+        deadline = time.monotonic() + CEILING * rounds
+        for x, job in jobs.items():
+            try:
+                seconds, out = job.get(timeout=max(0.0, deadline - time.monotonic()))
+            except PoolTimeout:
+                missing[x] = 'timeout'
+                continue
+            except Exception as e:  # recorded, never dropped
+                missing[x] = f'error: {type(e).__name__}: {e}'
+                continue
+            if seconds > CEILING:
+                missing[x] = f'over ceiling ({seconds:.1f} s)'
+            else:
+                done[x] = out
+        if missing:
+            pool.terminate()
+    return done, missing
+
+
+def _timed(fn, x):
+    t0 = time.perf_counter()
+    out = fn(x)
+    return time.perf_counter() - t0, out
 
 
 def _train_seed(seed):
@@ -54,15 +94,16 @@ def _train_seed(seed):
 
 
 def cmd_train():
-    from multiprocessing import Pool
     OUT.mkdir(parents=True, exist_ok=True)
     stage_a = {(r['seed'], r['variant']): r['weights_sha256']
                for r in json.loads((A.OUT / 'train.json').read_text())['runs']}
-    with Pool(4) as pool:  # one thread per process; each run is an independent process
-        runs = pool.map(_train_seed, list(SEEDS))
+    done, missing = bounded_map(_train_seed, SEEDS, 4)  # one thread per process
+    runs = [done[s] for s in SEEDS if s in done]
     for r in runs:
         r['matches_stage_a'] = stage_a[r['seed'], 'perdepth'] == r['weights_sha256'] if r['seed'] < 5 else None
     meta = {'torch': torch.__version__, 'device': 'cpu', 'variant': 'perdepth', 'runs': runs}
+    if missing:
+        meta['missing_seeds'] = {str(k): v for k, v in missing.items()}  # makes the run UNRESOLVED
     (OUT / 'train.json').write_text(json.dumps(meta, indent=1, sort_keys=True) + '\n')
 
 
@@ -98,6 +139,16 @@ def run(task, scores, budget):
     return r.status, r.firings
 
 
+def run_full(task, scores, budget):
+    return search(task.snapshot, task.query, lambda st, ids: [scores[k] for k in ids], budget=budget)
+
+
+def proof_firings(task, scores):
+    """Firings to the first proof of an unbounded run; None unless the run is VERIFIED."""
+    st, f = run(task, scores, UNBOUNDED)
+    return f if st == 'VERIFIED' else None
+
+
 def tasks(split, indices, cells=None):
     out = {}
     for c in cells or CELLS:
@@ -121,11 +172,11 @@ def _dev_cell(c):
         for s, m in ms.items():
             L = logits(m, t)
             for R in DEPTHS:
-                w0[f'{i}/{s}/{R}'] = run(t, L[R - 1], UNBOUNDED)[1]
+                w0[f'{i}/{s}/{R}'] = proof_firings(t, L[R - 1])
                 for j in JS:
                     if j < R:
                         for w in WS:
-                            cd[f'{i}/{s}/{R}/{j}/{w}'] = run(t, contrast(L[R - 1], L[j - 1], w), UNBOUNDED)[1]
+                            cd[f'{i}/{s}/{R}/{j}/{w}'] = proof_firings(t, contrast(L[R - 1], L[j - 1], w))
     return c, {'positives': [i for i, _ in ts], 'w0': w0, 'cd': cd, 'seconds': time.perf_counter() - t0}
 
 
@@ -145,16 +196,19 @@ def _margin_cell(args):
 
 
 def cmd_dev():
-    from multiprocessing import Pool
-    with Pool(len(CELLS)) as pool:
-        raw = dict(pool.map(_dev_cell, list(CELLS)))
+    done, missing = bounded_map(_dev_cell, CELLS, len(CELLS))
+    if missing:
+        sel = {'status': 'UNRESOLVED (missing dev process)', 'missing': missing}
+        (OUT / 'selection.json').write_text(json.dumps(sel, indent=1, sort_keys=True) + '\n')
+        return sel
+    raw = {c: done[c][1] for c in CELLS}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'dev-raw.json.gz').write_bytes(gzip.compress(json.dumps(raw, sort_keys=True).encode(), mtime=0))
     pos = {c: raw[c]['positives'] for c in CELLS}
 
     def cover(c, key, b):  # seed-mean positive coverage at budget b
         table = raw[c]['w0'] if len(key) == 1 else raw[c]['cd']
-        return float(np.mean([np.mean([table['/'.join(map(str, (i, s) + key))] <= b for i in pos[c]])
+        return float(np.mean([np.mean([_hit(table['/'.join(map(str, (i, s) + key))], b) for i in pos[c]])
                               for s in SEEDS]))
     fire = {R: float(np.mean([np.mean([raw[c]['w0'][f'{i}/{s}/{R}'] for i in pos[c] for s in SEEDS])
                               for c in CELLS])) for R in DEPTHS}
@@ -166,7 +220,11 @@ def cmd_dev():
            'positives': {c: len(pos[c]) for c in CELLS},
            'dev_sha256': {c: digest(tasks('dev', DEV, [c])[c]) for c in CELLS},
            'process_seconds': {c: raw[c]['seconds'] for c in CELLS}}
-    if Rs == 1 or not included:
+    unverified = sum(v is None for c in CELLS for t in ('w0', 'cd') for v in raw[c][t].values())
+    sel['unverified_unbounded_runs'] = unverified
+    if unverified:  # a positive with no proof under an unbounded budget: never counted as a hit
+        sel['status'] = 'UNRESOLVED (unbounded dev run not VERIFIED)'
+    elif Rs == 1 or not included:
         sel['status'] = 'UNRESOLVED (no testable configuration)'
     else:
         base = {c: cover(c, (Rs,), budget[c]) for c in included}
@@ -176,8 +234,13 @@ def cmd_dev():
         sel.update(j=j, w=w, dev_gain_positive_coverage=gains[j, w],
                    dev_base_positive_coverage=base,
                    gains={f'j{a}/w{b}': g for (a, b), g in sorted(gains.items())})
-        with Pool(len(included)) as pool:
-            wm_raw = dict(pool.map(_margin_cell, [(c, Rs, j, budget[c]) for c in included]))
+        jobs = [(c, Rs, j, budget[c]) for c in included]
+        done, missing = bounded_map(_margin_cell, jobs, len(included))
+        if missing:
+            sel['status'] = 'UNRESOLVED (missing w_margin dev process)'
+            (OUT / 'selection.json').write_text(json.dumps(sel, indent=1, sort_keys=True) + '\n')
+            return sel
+        wm_raw = dict(done[x] for x in jobs)
         wm = {k: float(np.mean([np.mean(wm_raw[c][k]) - base[c] for c in included])) for k in wm_raw[included[0]]}
         key = max(wm, key=lambda k: (wm[k], -float(k.split('/')[0]), -float(k.split('/')[1])))
         sel.update(w_max=float(key.split('/')[0]), m0=float(key.split('/')[1]), w_margin_gains=wm)
@@ -185,56 +248,119 @@ def cmd_dev():
     return sel
 
 
-def _test_cell(c):
-    torch.set_num_threads(1)
-    sel = json.loads((OUT / 'selection.json').read_text())
+def _rec(r):
+    return {'status': r.status, 'firings': r.firings, 'scored': r.scored, 'reason': r.reason}
+
+
+def direct(task):
+    """Exact checked evaluator outcome in search vocabulary (PROVED is verified by checked)."""
+    status, _, _ = Index(task.snapshot).checked(task.query)
+    return 'VERIFIED' if status == 'PROVED' else status
+
+
+def test_rows(c, sel, ms, split_indices=TEST):
+    """All primary/secondary rows of one cell, with scored/reason, plus direct outcomes."""
     Rs, j, w, b = sel['R_star'], sel['j'], sel['w'], sel['budget'][c]
-    ms, rows, timing, equiv, t0 = models(), [], [], [], time.perf_counter()
-    data = tasks('test', TEST, [c])[c]
+    rows, direct_out = [], []
+    data = tasks('test', split_indices, [c])[c]
     for i, (t, y) in enumerate(data):
         base = {'cell': c, 'index': i, 'expected': 'VERIFIED' if y else 'NONDERIVED'}
         for name, order in orders(t).items():
-            r = search(t.snapshot, t.query, order, budget=b)
-            rows.append({**base, 'route': name, 'status': r.status, 'firings': r.firings})
+            rows.append({**base, 'route': name, **_rec(search(t.snapshot, t.query, order, budget=b))})
         for s, m in ms.items():
             L = logits(m, t)
             for R in DEPTHS:
-                st, f = run(t, L[R - 1], b)
-                rows.append({**base, 'route': 'w0', 'seed': s, 'depth': R, 'status': st, 'firings': f})
-            st, f = run(t, contrast(L[Rs - 1], L[j - 1], w), b)
-            rows.append({**base, 'route': 'cd', 'seed': s, 'depth': Rs, 'status': st, 'firings': f})
+                rows.append({**base, 'route': 'w0', 'seed': s, 'depth': R, **_rec(run_full(t, L[R - 1], b))})
+            rows.append({**base, 'route': 'cd', 'seed': s, 'depth': Rs,
+                         **_rec(run_full(t, contrast(L[Rs - 1], L[j - 1], w), b))})
             ww = w_margin(L[Rs - 1], sel['w_max'], sel['m0'])
-            st, f = run(t, contrast(L[Rs - 1], L[j - 1], ww), b)
-            rows.append({**base, 'route': 'w_margin', 'seed': s, 'depth': Rs, 'w': ww, 'status': st, 'firings': f})
+            rows.append({**base, 'route': 'w_margin', 'seed': s, 'depth': Rs, 'w': ww,
+                         **_rec(run_full(t, contrast(L[Rs - 1], L[j - 1], ww), b))})
+        direct_out.append(direct(t))
+    return data, rows, direct_out
+
+
+def _test_cell(c):
+    torch.set_num_threads(1)
+    sel = json.loads((OUT / 'selection.json').read_text())
+    Rs, j, w = sel['R_star'], sel['j'], sel['w']
+    ms, timing, equiv, t0 = models(), [], [], time.perf_counter()
+    data, rows, direct_out = test_rows(c, sel, ms)
+    for i, (t, _) in enumerate(data[:100]):
         if i < 50:  # hidden/logit equivalence on seed 0
             L = logits(ms[0], t)
             hid = hidden_cd(ms[0], t, Rs, j, w)
-            equiv.append(max(abs(a - b) for a, b in zip(hid, contrast(L[Rs - 1], L[j - 1], w))))
-        if i < 100:  # secondary timing, model and direct alternately
-            a = time.perf_counter(); logits(ms[0], t); tm = time.perf_counter() - a
-            a = time.perf_counter(); Index(t.snapshot).checked(t.query); td = time.perf_counter() - a
-            timing.append((tm, td))
-    return c, {'rows': rows, 'timing': timing, 'hidden_logit_max_abs_diff': max(equiv), 'sha256': digest(data), 'positives': sum(y for _, y in data),
+            equiv.append(max(abs(p - q) for p, q in zip(hid, contrast(L[Rs - 1], L[j - 1], w))))
+        a = time.perf_counter(); logits(ms[0], t); tm = time.perf_counter() - a  # secondary timing
+        a = time.perf_counter(); Index(t.snapshot).checked(t.query); td = time.perf_counter() - a
+        timing.append((tm, td))
+    return c, {'rows': rows, 'direct': direct_out, 'timing': timing, 'hidden_logit_max_abs_diff': max(equiv),
+               'sha256': digest(data), 'positives': sum(y for _, y in data),
                'shapes': [shape(t.snapshot, t.query) for t, _ in data], 'seconds': time.perf_counter() - t0}
 
 
+def _replay_cell(c):
+    """Frozen replay-1 of one cell: test rows with scored/reason and direct outcomes,
+    plus the status of every unbounded dev run (the original archive kept firings only)."""
+    torch.set_num_threads(1)
+    sel = json.loads((OUT / 'selection.json').read_text())
+    ms, t0 = models(), time.perf_counter()
+    data, rows, direct_out = test_rows(c, sel, ms)
+    dev = {}
+    for i, t in [(i, t) for i, (t, y) in enumerate(tasks('dev', DEV, [c])[c]) if y]:
+        for s, m in ms.items():
+            L = logits(m, t)
+            for R in DEPTHS:
+                dev[f'{i}/{s}/{R}'] = run(t, L[R - 1], UNBOUNDED)
+                for jj in JS:
+                    if jj < R:
+                        for ww in WS:
+                            dev[f'{i}/{s}/{R}/{jj}/{ww}'] = run(t, contrast(L[R - 1], L[jj - 1], ww), UNBOUNDED)
+    return c, {'rows': rows, 'direct': direct_out, 'dev': dev, 'sha256': digest(data),
+               'seconds': time.perf_counter() - t0}
+
+
+def cmd_replay():
+    import subprocess
+    sel = json.loads((OUT / 'selection.json').read_text())
+    if REPLAY.exists():
+        sys.exit(f'{REPLAY} exists; a replay is written once and never overwritten')
+    done, missing = bounded_map(_replay_cell, sel['included_cells'], len(sel['included_cells']))
+    REPLAY.mkdir(parents=True)
+    rows = [r for c in sel['included_cells'] if c in done for r in done[c][1]['rows']]
+    data = ''.join(json.dumps(r, sort_keys=True) + '\n' for r in rows).encode()
+    (REPLAY / 'test-rows.jsonl.gz').write_bytes(gzip.compress(data, mtime=0))
+    dev = {c: done[c][1]['dev'] for c in done}
+    (REPLAY / 'dev-runs.json.gz').write_bytes(gzip.compress(json.dumps(dev, sort_keys=True).encode(), mtime=0))
+    commit = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True,
+                            cwd=OUT.parent.parent).stdout.strip()
+    meta = {'replay_id': 'replay-1', 'code_commit': commit, 'torch': torch.__version__,
+            'selection': sel, 'missing': missing,
+            'direct': {c: done[c][1]['direct'] for c in done},
+            'test_sha256': {c: done[c][1]['sha256'] for c in done},
+            'process_seconds': {c: done[c][1]['seconds'] for c in done}}
+    (REPLAY / 'meta.json').write_text(json.dumps(meta, indent=1, sort_keys=True) + '\n')
+
+
 def cmd_test():
-    from multiprocessing import Pool
     sel = json.loads((OUT / 'selection.json').read_text())
     if 'j' not in sel:
         sys.exit('no testable configuration; primary comparison not run')
-    with Pool(len(sel['included_cells'])) as pool:
-        res = dict(pool.map(_test_cell, sel['included_cells']))
+    done, missing = bounded_map(_test_cell, sel['included_cells'], len(sel['included_cells']))
+    if missing:  # the decision's exact-key validation then reports UNRESOLVED
+        (OUT / 'test-missing.json').write_text(json.dumps(missing, indent=1, sort_keys=True) + '\n')
+    res = dict(done.values())
     wanted = {h for r in res.values() for h in r['shapes']}
     hit = {shape(g.snapshot, g.query) for cfg in TRAIN_GRID for k in range(64000)
            for g in [generate('train', k, cfg)]} & wanted
-    rows = [row for c in sel['included_cells'] for row in res[c]['rows']]
-    timing = [x for c in sel['included_cells'] for x in res[c]['timing']]
+    rows = [row for c in sel['included_cells'] if c in res for row in res[c]['rows']]
+    timing = [x for c in sel['included_cells'] if c in res for x in res[c]['timing']]
     meta = {'selection': sel,
             'test_sha256': {c: r['sha256'] for c, r in res.items()},
             'positives': {c: r['positives'] for c, r in res.items()},
             'process_seconds': {c: r['seconds'] for c, r in res.items()},
             'hidden_logit_max_abs_diff': {c: r['hidden_logit_max_abs_diff'] for c, r in res.items()},
+            'direct': {c: r['direct'] for c, r in res.items()},
             'leakage_collisions': {c: [i for i, h in enumerate(r['shapes']) if h in hit] for c, r in res.items()},
             'environment': {'timing_median_ms': {
                 'model_logits_R16': float(np.median([a for a, _ in timing]) * 1e3),
@@ -247,4 +373,4 @@ def cmd_test():
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     {'train': cmd_train, 'dev': lambda: print(json.dumps(cmd_dev(), indent=1, default=float)),
-     'test': cmd_test}.get(cmd, lambda: sys.exit(__doc__))()
+     'test': cmd_test, 'replay': cmd_replay}.get(cmd, lambda: sys.exit(__doc__))()

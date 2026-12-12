@@ -23,19 +23,87 @@ def load():
         return [json.loads(line) for line in f]
 
 
+STATUSES = ('VERIFIED', 'NONDERIVED', 'UNKNOWN')
+BASELINES = ('fifo', 'random', 'overlap', 'slice')
+DEPTHS = (1, 2, 4, 8, 16)
+
+
+def _int(v, lo, hi, what):
+    if type(v) is not int or not lo <= v < hi:  # rejects bool, float, -1 aliasing
+        raise ValueError(f'bad {what}: {v!r}')
+    return v
+
+
+def expected_keys(sel):
+    """The exact (cell, route, seed, depth, index) set a complete archive must hold."""
+    Rs, keys = sel['R_star'], set()
+    for c in sel['included_cells']:
+        for i in range(N):
+            keys.update((c, b, None, None, i) for b in BASELINES)
+            for s in range(SEEDS):
+                keys.update((c, 'w0', s, R, i) for R in DEPTHS)
+                keys.update(((c, 'cd', s, Rs, i), (c, 'w_margin', s, Rs, i)))
+    return keys
+
+
+def validate(rows, sel, labels=None):
+    """Raise ValueError unless rows are exactly one complete, well-typed Stage B archive.
+
+    labels: optional {cell: [expected label by index]} regenerated independently
+    from the generator and oracle; without it, labels must at least agree
+    across all rows of a task. Returns the per-task expected labels.
+    """
+    cells, Rs = sel['included_cells'], sel['R_star']
+    seen, expected = set(), {}
+    for r in rows:
+        c = r.get('cell')
+        if c not in cells:
+            raise ValueError(f'bad cell: {c!r}')
+        i = _int(r.get('index'), 0, N, 'index')
+        route = r.get('route')
+        if route in BASELINES:
+            if 'seed' in r or 'depth' in r:
+                raise ValueError('baseline row with seed/depth')
+            key = (c, route, None, None, i)
+        elif route in ('w0', 'cd', 'w_margin'):
+            s = _int(r.get('seed'), 0, SEEDS, 'seed')
+            R = _int(r.get('depth'), 1, 17, 'depth')
+            if (route == 'w0' and R not in DEPTHS) or (route != 'w0' and R != Rs):
+                raise ValueError(f'bad depth {R} for {route}')
+            key = (c, route, s, R, i)
+        else:
+            raise ValueError(f'bad route: {route!r}')
+        if key in seen:
+            raise ValueError(f'duplicate row {key}')
+        seen.add(key)
+        if r.get('status') not in STATUSES:
+            raise ValueError(f'bad status: {r.get("status")!r}')
+        _int(r.get('firings'), 0, sel['budget'][c] + 1, 'firings')
+        if r.get('expected') not in ('VERIFIED', 'NONDERIVED'):
+            raise ValueError(f'bad expected: {r.get("expected")!r}')
+        if expected.setdefault((c, i), r['expected']) != r['expected']:
+            raise ValueError(f'inconsistent expected label for {(c, i)}')
+    want = expected_keys(sel)
+    if seen != want:
+        raise ValueError(f'missing rows: {len(want - seen)}; unexpected rows: {len(seen - want)}')
+    if labels is not None:
+        for c in cells:
+            if [expected[c, i] for i in range(N)] != list(labels[c]):
+                raise ValueError(f'expected labels disagree with the oracle in cell {c}')
+    return expected
+
+
 def matrix(rows, cells, pick):
+    """cells x seeds x tasks hit matrix; call only on rows that passed validate."""
     out = {c: np.zeros((SEEDS, N), bool) for c in cells}
-    seen = set()
+    filled = {c: np.zeros((SEEDS, N), bool) for c in cells}
     for r in rows:
         if pick(r):
-            key = (r['cell'], r['seed'], r['index'])
-            if key in seen:
-                raise ValueError('duplicate row')
-            seen.add(key)
             out[r['cell']][r['seed'], r['index']] = r['status'] == r['expected']
-    if len(seen) != len(cells) * SEEDS * N:
+            filled[r['cell']][r['seed'], r['index']] = True
+    if not all(f.all() for f in filled.values()):
         raise ValueError('missing rows')
-    return np.stack([out[c] for c in cells]).astype(float)  # cells x seeds x tasks
+    return np.stack([out[c] for c in cells]).astype(float)
 
 
 def interval(diff, positive=None, seed=55):
@@ -55,9 +123,13 @@ def interval(diff, positive=None, seed=55):
     return [float(x) for x in np.percentile(stats, [2.5, 97.5])]
 
 
-def decide(rows, meta):
+def decide(rows, meta, labels=None):
     sel = meta['selection']
     cells, Rs = sel['included_cells'], sel['R_star']
+    try:
+        validate(rows, sel, labels)
+    except ValueError as e:
+        return {'selection': sel, 'status': f'UNRESOLVED (invalid archive: {e})'}
     cd = matrix(rows, cells, lambda r: r['route'] == 'cd')
     w0 = matrix(rows, cells, lambda r: r['route'] == 'w0' and r['depth'] == Rs)
     wm = matrix(rows, cells, lambda r: r['route'] == 'w_margin')
