@@ -63,3 +63,12 @@ allocator capacity are not bounded by verifier fuel. Ground proof bytes remain
 unchanged; a typed envelope cannot be accepted by the ground decoder. The
 format is experimental, not an authenticated source history or a network
 security boundary. It discloses the complete typed/ground context.
+
+## Compatibility fixture
+
+The immutable test vector pair in reproduction/fixtures/wire_v1.json records
+the exact v1 encoding for the fixture specified in reproduction/rust_wire_interop.py.
+The Python test codec constructs the trusted fixture independently, verifies
+Rust-produced bytes, and compares Rust decoder decisions for Python-generated
+valid, malformed and context-mismatched inputs. This is compatibility evidence
+for the tested fixture, not exhaustive wire security or general typed admission.
