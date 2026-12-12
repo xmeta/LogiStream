@@ -78,10 +78,7 @@ fn structured_and_controlled_agree_on_ordered_pairs() {
             let expected = atom(Predicate::Prami, x, y);
             for (format, source) in [
                 (Format::Structured, format!("prami({x},{y})")),
-                (
-                    Format::ControlledLojban,
-                    format!("la .{x}. prami la .{y}."),
-                ),
+                (Format::ControlledLojban, format!("la .{x}. prami la .{y}.")),
                 (
                     Format::ControlledLojban,
                     format!("la .{y}. se prami la .{x}."),
@@ -110,7 +107,9 @@ fn structured_and_controlled_agree_on_ordered_pairs() {
 #[test]
 fn strict_rejection_and_byte_boundaries() {
     let k = context(true, true);
-    use CompileError::{MissingSignature, Syntax, TypeMismatch, UnknownConstant, UnsupportedPredicate};
+    use CompileError::{
+        MissingSignature, Syntax, TypeMismatch, UnknownConstant, UnsupportedPredicate,
+    };
     use Format::{ControlledLojban as C, Structured as S};
     let cases = [
         (S, "", Syntax),
@@ -160,7 +159,10 @@ fn strict_rejection_and_byte_boundaries() {
         compile(&k, S, "あ", 2).unwrap_err(),
         CompileError::InputLimit
     );
-    println!("COMPILER_REJECT cases={} plus byte boundaries", cases.len() + 1);
+    println!(
+        "COMPILER_REJECT cases={} plus byte boundaries",
+        cases.len() + 1
+    );
 }
 
 #[test]
@@ -206,7 +208,10 @@ fn downstream_rule_and_verifier_budget() {
         panic!("expected rule proof");
     };
     assert!(k.verify(compiled.atom(), &proof, L));
-    let no_fuel = Limits { fuel: 0, nodes: 100 };
+    let no_fuel = Limits {
+        fuel: 0,
+        nodes: 100,
+    };
     assert!(matches!(compiled.evaluate(&k, no_fuel, L), Answer::Unknown));
     assert!(matches!(compiled.evaluate(&k, L, no_fuel), Answer::Unknown));
     let likes = compile(&k, Format::Structured, "likes(a,o)", 100).unwrap();
