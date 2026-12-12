@@ -217,3 +217,111 @@ fn downstream_rule_and_verifier_budget() {
     let likes = compile(&k, Format::Structured, "likes(a,o)", 100).unwrap();
     assert!(matches!(likes.evaluate(&k, L, L), Answer::Nonderived));
 }
+
+#[test]
+fn stream_prefix_and_recovery() {
+    use logistream_semantic_kernel::stream::{Decoder, Event};
+    let k = context(true, false);
+    let valid = b"parent(a,b)\n";
+    for prefix in [
+        b"\xff\n".as_slice(),
+        "語\n".as_bytes(),
+        b"parent(a,b)x\n",
+        b"\n",
+    ] {
+        let input = [prefix, valid].concat();
+        for split in 0..=input.len() {
+            let mut d = Decoder::new(k.clone(), 7, Format::Structured, 11);
+            let mut trace = vec![];
+            for chunk in [&input[..split], &input[split..]] {
+                for &b in chunk {
+                    if let Some(e) = d.push(b) {
+                        trace.push(match e {
+                            Event::Reject => None,
+                            Event::Propose(p) => Some(p.candidate().atom().clone()),
+                        });
+                    }
+                    assert!(d.pending() <= 11);
+                }
+            }
+            assert_eq!(trace, vec![None, Some(atom(Predicate::Parent, "a", "b"))]);
+            assert!(d.finish().is_none());
+        }
+    }
+    for cap in [0, 10, 11] {
+        let mut d = Decoder::new(k.clone(), 7, Format::Structured, cap);
+        for &b in &valid[..11] {
+            assert!(d.push(b).is_none());
+        }
+        assert!(matches!(d.finish(), Some(Event::Reject)));
+    }
+}
+
+#[test]
+fn stream_explicit_atomic_admission_and_replay() {
+    use logistream_semantic_kernel::stream::{Checkpoint, Decoder, Event, Failure};
+    use EditKind::{Add, Delete};
+    let f = Format::Structured;
+    let base = Checkpoint {
+        knowledge: context(true, false),
+        epoch: 7,
+        position: 0,
+    };
+    let propose = |s: &Checkpoint| {
+        let mut d = Decoder::new(s.knowledge.clone(), s.epoch, f, 11);
+        match b"parent(b,c)\n".iter().find_map(|&b| d.push(b)) {
+            Some(Event::Propose(p)) => p,
+            _ => panic!(),
+        }
+    };
+    let p = propose(&base);
+    assert!(matches!(
+        p.candidate().evaluate(&base.knowledge, L, L),
+        Answer::Nonderived
+    ));
+    assert_eq!(base.admit(&[(Add, &p)], 0).unwrap_err(), Failure::Exhausted);
+    assert_eq!(
+        base.admit(&[(Add, &p), (Delete, &p), (Delete, &p)], 3)
+            .unwrap_err(),
+        Failure::Invalid
+    );
+    let changed = Checkpoint {
+        epoch: 8,
+        ..base.clone()
+    };
+    assert_eq!(changed.admit(&[(Add, &p)], 1).unwrap_err(), Failure::Stale);
+    let next = base.admit(&[(Add, &p)], 1).unwrap();
+    assert_eq!(next.admit(&[(Delete, &p)], 1).unwrap_err(), Failure::Stale);
+    let q = propose(&next);
+    let Answer::Verified(proof) = q.candidate().evaluate(&next.knowledge, L, L) else {
+        panic!()
+    };
+    let last = next.admit(&[(Delete, &q)], 1).unwrap();
+    assert!(!last.knowledge.verify(q.candidate().atom(), &proof, L));
+    let records = [
+        (1, 7, Add, f, "parent(b,c)"),
+        (2, 7, Delete, f, "parent(b,c)"),
+    ];
+    assert_eq!(
+        base.replay(2, &records, 2, 11).unwrap().knowledge,
+        last.knowledge
+    );
+    assert_eq!(
+        next.replay(2, &records[1..], 1, 11).unwrap().knowledge,
+        last.knowledge
+    );
+    for partial in [&records[..1], &records[1..]] {
+        assert_eq!(
+            base.replay(2, partial, 2, 11).unwrap_err(),
+            Failure::MissingHistory
+        );
+    }
+    assert_eq!(
+        base.replay(2, &records, 1, 11).unwrap_err(),
+        Failure::Exhausted
+    );
+    assert_eq!(
+        base.replay(2, &records, 2, 10).unwrap_err(),
+        Failure::Invalid
+    );
+}

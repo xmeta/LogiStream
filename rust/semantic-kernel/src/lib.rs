@@ -8,6 +8,7 @@ pub mod bounded;
 pub mod compiler;
 mod indexed;
 pub mod prepared;
+pub mod stream;
 pub mod typed;
 pub mod wire;
 pub use indexed::{derive_indexed, Mode};

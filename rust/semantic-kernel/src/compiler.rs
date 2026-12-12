@@ -118,6 +118,9 @@ pub fn compile(
 }
 
 impl CompiledAtom {
+    pub(crate) fn matches(&self, current: &Arc<TypedKnowledge>) -> bool {
+        current.as_ref() == self.knowledge.as_ref()
+    }
     pub fn atom(&self) -> &Atom {
         &self.atom
     }
@@ -139,7 +142,7 @@ impl CompiledAtom {
         kind: EditKind,
         max_edits: usize,
     ) -> Result<Arc<TypedKnowledge>, CommitError> {
-        if current.as_ref() != self.knowledge.as_ref() {
+        if !self.matches(current) {
             return Err(CommitError::WrongContext);
         }
         let edit = match kind {
