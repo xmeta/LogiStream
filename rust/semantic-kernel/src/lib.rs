@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 pub mod bounded;
+pub mod compiler;
 mod indexed;
 pub mod prepared;
 pub mod typed;

@@ -265,6 +265,14 @@ impl TypedKnowledge {
         }))
     }
 
+    pub(crate) fn signature(&self, predicate: crate::Predicate) -> Option<&[Sort; 2]> {
+        self.schema.get(&predicate)
+    }
+
+    pub(crate) fn sort_of(&self, constant: &str) -> Option<Sort> {
+        self.domain.get(constant).copied()
+    }
+
     pub fn snapshot(&self) -> &Arc<Snapshot> {
         &self.snapshot
     }
