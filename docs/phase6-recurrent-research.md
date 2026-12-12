@@ -530,7 +530,7 @@ and frozen in the manifest.
 | #57 | exact retrieval accuracy difference (pt), layout (a) | tied control of §5, equal state bytes and parameters | same training steps | none | LB > +2 | UB < +2 |
 | #58 | E2E p50 wall-time ratio (sparse / dense) | dense projection, same bound budget | workloads where dense projection is >=50% of measured request time on dev | checked accuracy difference LB > -1 pt | ratio UB < 0.80 and constraint met | ratio LB >= 0.80, or accuracy difference UB < -1 pt |
 | #59 | bound violations (count) on constructed cases in exact rational arithmetic (fractions.Fraction) | stated real-arithmetic bound | all §7 boundary cases | none | 0 violations | any violation (bound as stated is wrong) |
-| #60 | stored bytes ratio (low-rank incl. mu, U, codes, endpoints, metadata / full retained history R*d) | full retained history, same tau | only if an R>2 workload exists; shared-basis amortization reported separately, not in the primary ratio | every request within the #59 bound tau, 100% argmax agreement with full history | ratio < 0.80 and constraint met | no frozen k gives ratio < 0.80 with the constraint met |
+| #60 | stored bytes ratio (low-rank incl. mu, U, codes, endpoints, metadata / full retained history R*d) | full retained history, same tau | only if an R>2 workload exists; shared-basis amortization reported separately, not in the primary ratio | every request within the #59 bound tau, 100% argmax agreement with full history | ratio < 0.80 and constraint met | the frozen k gives ratio >= 0.80, or the constraint fails |
 
 Decimal arithmetic may be used for #59 diagnostics only with directed-
 rounding intervals; plain Decimal rounding is never counted as a violation.
@@ -545,6 +545,9 @@ semantics; zero observed incorrect VERIFIED/NONDERIVED on the finite test;
 under #44's protocol and budget, E2E time ratio versus both the
 shortest-witness route and repeat WitnessSession with UB < 0.90 on every
 #44 workload; process peak memory ratio UB <= 1.00 versus those routes;
+these intervals use #44's paired 10,000-replicate bootstrap with Bonferroni
+adjustment over (#44 workloads x 2 comparators x 2 metrics), separate from
+the phase family m and fixed in the manifest;
 measure all costs. Beating only a neural control never justifies a
 default change. Maintain per-workload non-dominated set,
 no weighted single score hiding a regression. A strict verifier is
