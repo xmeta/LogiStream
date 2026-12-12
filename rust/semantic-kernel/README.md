@@ -103,3 +103,24 @@ zero memory. Raw samples and point-estimate frontier are printed to CI logs.
 No timing acceptance gate; 3 samples are a pilot, not statistical superiority.
 No allocator instrumentation or hard process-memory bound. Broader workload,
 repeated independent hosts, uncertainty and actual deployment selection remain open.
+
+## Phase 1g candidate: independent general Horn oracle and allocation probe
+
+General Horn validation uses a fixed xorshift seed 20261212, 1024 finite systems
+with eight atoms across four predicates, up to 24 ordered rules of body length
+1–4, including cycles and repeated premises. The independent oracle enumerates
+all 256 Boolean assignments and intersects satisfying models, rather than
+reimplementing forward chaining. Each of eight queries is evaluated by all
+four modes under ample and randomized restricted budgets (65536 evaluations).
+Every candidate must verify; no false nonderived is accepted; UNKNOWN is allowed
+only for restricted budgets. This is finite synthetic validation, not a general
+proof of implementation correctness.
+
+The standalone release allocation_probe instruments the Rust global allocator
+with a System-forwarding wrapper and a positive allocation/deallocation control.
+Eight bounded derive/verify paths are measured after snapshot/workspace setup:
+candidate, valid/invalid/exhausted verifier, nonderived, and three exhaustion
+reasons. All four allocator call counters must be zero for each measured path.
+Unsafe code is restricted to the test executable's allocator forwarding; the
+production library retains forbid(unsafe_code). No claim about allocations
+bypassing the global allocator, stack, initialization, or whole-process RSS.
