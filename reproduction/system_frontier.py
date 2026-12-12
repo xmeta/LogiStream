@@ -23,6 +23,10 @@ LOADS = ("single", "repeat", "vary", "revoke")
 SEEDS = range(11, 16)
 
 
+def design(followup):
+    return (("witness", "reuse"), range(21, 26)) if followup else (ROUTES, SEEDS)
+
+
 def scenario(seed, case, load):
     rng = random.Random(440000 + 100 * seed + case)
     people = rng.sample(DOMAIN, 8)
@@ -91,10 +95,10 @@ def prepare(route, seed):
     return model, dict(retained=size, build_ns=elapsed, weights=stats["weights"], torch=torch.__version__)
 
 
-def worker(route):
+def worker(route, followup):
     import psutil
     proc = psutil.Process()
-    for seed in SEEDS:
+    for seed in design(followup)[1]:
         model, setup = prepare(route, seed)
         rows = []
         for case in range(20):
@@ -117,29 +121,31 @@ def worker(route):
         del model
 
 
-def summary(runs):
+def summary(runs, followup=False):
+    routes, seeds = design(followup)
     panel = {(r["route"], r["seed"], row["case"], row["load"]): (r["setup"], row)
              for r in runs for row in r["rows"]}
-    if len(panel) != 2400 or len(runs) != 30 or any(len(r["rows"]) != 80 for r in runs):
+    if (len(panel) != 400 * len(routes) or len(runs) != 5 * len(routes)
+            or any(len(r["rows"]) != 80 for r in runs)):
         raise ValueError("incomplete grid")
-    for seed in SEEDS:
+    for seed in seeds:
         for case in range(20):
             for load in LOADS:
                 raw, expected = scenario(seed, case, load)
-                baseline = panel["scan", seed, case, load][1]
+                baseline = panel[routes[0], seed, case, load][1]
                 if baseline["data"] != sha256(raw).hexdigest() or baseline["expected"] != expected:
                     raise ValueError("scenario mismatch")
     report = {}
     for load in LOADS:
         stats, medians = {}, {}
-        for route in ROUTES:
+        for route in routes:
             times, memory, medians[route] = [], [], []
             total = correct = false_accept = within_time = within_space = 0
-            for seed in SEEDS:
+            for seed in seeds:
                 sample = []
                 for case in range(20):
                     setup, row = panel[route, seed, case, load]
-                    base = panel["scan", seed, case, load][1]
+                    base = panel[routes[0], seed, case, load][1]
                     if (row["data"] != base["data"] or row["expected"] != base["expected"]
                             or len(row["outputs"]) != (1 if load == "single" else 8)
                             or any(type(v) is not int or v <= 0 for v in (row["ns"], row["heap"], row["rss"]))
@@ -185,26 +191,27 @@ def summary(runs):
     return report
 
 
-def run(folder):
+def run(folder, followup):
     if git("status", "--porcelain"):
         raise ValueError("clean checkout required")
     folder.mkdir(parents=True, exist_ok=False)
-    meta = dict(head=git("rev-parse", "HEAD"), python=sys.version, cpu=platform.processor(),
+    meta = dict(head=git("rev-parse", "HEAD"), python=sys.version, cpu=platform.processor(), followup=followup,
                 rules_suffix=len(PREPARED.suffix), status="started")
     manifest = folder / "manifest.json"
     runs = []
     try:
-        for route in ROUTES:
+        for route in design(followup)[0]:
             path = folder / (route + ".jsonl")
             with path.open("w") as out:
-                subprocess.run([sys.executable, "-m", "reproduction.system_frontier", "--worker", route],
+                subprocess.run([sys.executable, "-m", "reproduction.system_frontier", "--worker", route,
+                                "followup" if followup else "original"],
                                stdout=out, check=True, timeout=900)
             meta[route] = sha256(path.read_bytes()).hexdigest()
             runs.extend(map(json.loads, path.read_bytes().splitlines()))
             print(route, "finished", flush=True)
         if git("rev-parse", "HEAD") != meta["head"] or git("diff", "--name-only", "HEAD"):
             raise RuntimeError("checkout changed during measurement")
-        meta.update(status="complete", summary=summary(runs))
+        meta.update(status="complete", summary=summary(runs, followup))
     except BaseException as exc:
         meta.update(status="failed", reason=str(exc))
         raise
@@ -217,7 +224,8 @@ def audit(folder):
     if meta["status"] != "complete":
         raise ValueError("unfinished run")
     runs = []
-    for route in ROUTES:
+    followup = meta.get("followup", False)
+    for route in design(followup)[0]:
         data = (folder / (route + ".jsonl")).read_bytes()
         if sha256(data).hexdigest() != meta[route]:
             raise ValueError("worker digest mismatch")
@@ -225,7 +233,7 @@ def audit(folder):
         if any(r["route"] != route for r in workers):
             raise ValueError("worker mislabelled")
         runs.extend(workers)
-    result = summary(runs)
+    result = summary(runs, followup)
     if result != meta["summary"]:
         raise ValueError("aggregate mismatch")
     return result
@@ -233,8 +241,8 @@ def audit(folder):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--worker":
-        worker(sys.argv[2])
+        worker(sys.argv[2], sys.argv[3] == "followup")
     elif sys.argv[1] == "--audit":
         print(json.dumps(audit(Path(sys.argv[2])), indent=2))
     else:
-        run(Path(sys.argv[1]))
+        run(Path(sys.argv[1]), "--followup" in sys.argv[2:])
