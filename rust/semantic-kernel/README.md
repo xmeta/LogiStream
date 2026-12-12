@@ -195,3 +195,25 @@ not heap/byte bounds. Old DAG/facts scans and cloning remain; no speedup claim.
 Two targeted tests plus 256 systems with 4096 single-fact revisions, 34816
 full-budget query checks against truth-assignment intersection, and zero-fuel
 query rejection. No rule edits, typed cache integration or performance adoption.
+
+## Phase 1l candidate: revision workload performance pilot
+
+Compare Prepared All/Demand with complete closure rebuild and incremental
+rebind over identical 128-step chain plus 256 independent distractor rules.
+Twelve alternating delete/add updates target a distractor (local) or chain
+root (global); 1 or 16 queries per update, mixed positive/absent queries for
+16. Every expected outcome and positive proof is checked. Nine randomized
+blocks per case with fresh process per mode (144 processes/run), release
+build. Separate setup, update (snapshot revision, rebind/rebuild, destruction
+of old engine), inference, verifier, proof drop and final engine teardown.
+Total is the sum of measured phases, not external elapsed wall time; excludes
+CLI, printing, validation outside timers and fixed orchestration. GNU time
+peak RSS includes old/new overlap, allocator/runtime, not live heap alone.
+Raw records, medians, total/RSS and query/RSS descriptive frontiers and paired
+median incremental/other ratios with 2000 bootstrap draws are printed. Ratio
+>1 favors other; percentile intervals are exploratory, same-host blocks,
+not independent hosts or multiple-comparison-adjusted claims. No default
+change. This compares revision-capable modes, not all possible baselines.
+Additionally 2048 arbitrary fact-set rebinds at unchanged version across
+128 generated systems are compared to the existing independent oracle
+(16384 queries). No production changes or new dependencies.
