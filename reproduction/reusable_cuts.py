@@ -1,5 +1,6 @@
 """Frozen moving-bridge experiment. See docs/reusable-cuts.md."""
 import json
+from pathlib import Path
 import platform
 from random import Random
 from statistics import median
@@ -108,9 +109,13 @@ if __name__ == "__main__":
         with open(sys.argv[2], encoding="utf8") as f:
             summary(json.load(f)["rows"])
     else:
+        output = Path(sys.argv[1])
+        output.parent.mkdir(parents=True, exist_ok=True)
+        if output.exists():
+            raise FileExistsError(output)
         first = 511 if "--portal" in sys.argv else 411
         rows = [trial(g, s) for g in (2, 8, 1) for s in range(first, first + 6)]
-        with open(sys.argv[1], "x", encoding="utf8", newline="\n") as f:
+        with output.open("x", encoding="utf8", newline="\n") as f:
             json.dump(dict(python=sys.version, platform=platform.platform(), rows=rows), f, indent=2)
             f.write("\n")
         summary(rows)
