@@ -24,6 +24,26 @@ class Archive(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("torch"), "optional CPU experiment")
 class Projection(unittest.TestCase):
+    def test_single_pass_ranking(self):
+        import torch
+        from logistream.experiments.learning import Sequence
+        from logistream.experiments.compact import CompactRecall
+        from logistream.experiments.integration import scenario, reconstruct, neural_rank
+        from logistream.core.ledger import solve, parse
+        model = Sequence("role").eval()
+        frozen = CompactRecall(model)
+        for keys, vals in (([], []), ([0, 8, 0, 7, 15], [0, 3, 1, 6, 4])):
+            original = model(torch.tensor([keys + [q] for q in range(16)]),
+                             torch.tensor([vals + [8]] * 16))
+            torch.testing.assert_close(original, frozen.all_queries(keys, vals), atol=1e-5, rtol=0)
+        for seed in (0, 2, 7):
+            records, text = scenario(seed)
+            snap, tip = reconstruct(records)
+            rank = neural_rank(frozen, snap, parse(text, "ancestor"))
+            answer = solve(snap, tip, text, rank)
+            self.assertEqual(answer.status, solve(snap, tip, text).status)
+            self.assertEqual(answer.recheck(snap, tip, text), seed != 0)
+
     def test_all_queries(self):
         import torch
         from logistream.experiments.learning import Sequence

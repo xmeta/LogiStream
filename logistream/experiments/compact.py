@@ -38,6 +38,24 @@ class CompactRecall(nn.Module):
         return self.keys.new_zeros(batch, 2, 8, self.keys.size(1))
 
     @torch.no_grad()
+    def all_queries(self, ids, values):
+        """Consume a single write stream once, then read all 16 addresses."""
+        if not self.gram or len(ids) != len(values):
+            raise ValueError("requires Gram projection and aligned writes")
+        state = self.initial(1)[0]
+        for addr, val in zip(ids, values):
+            if type(addr) is not int or not 0 <= addr < 16 or type(val) is not int or not 0 <= val < 8:
+                raise ValueError("invalid write")
+            role, token = divmod(addr, 8)
+            bank = state[role]
+            err = self.base[addr] + self.value[val] - bank[:, token]
+            bank.add_(torch.outer(self.gate[addr, val] * err, self.keys[token]))
+        logits = state.transpose(1, 2).reshape(16, 8) + self.bias
+        if not logits.isfinite().all():
+            raise ArithmeticError("nonfinite readout")
+        return logits
+
+    @torch.no_grad()
     def forward(self, ids, values):
         if (ids.shape != values.shape or ids.ndim != 2 or min(ids.shape) < 1 or
                 any(x.dtype != torch.long or x.device.type != "cpu" for x in (ids, values)) or
