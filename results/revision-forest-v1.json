@@ -1,0 +1,1801 @@
+{
+  "python": "3.13.12 (tags/v3.13.12:1cbe481, Feb  3 2026, 18:22:25) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "rows": [
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": true,
+      "seed": 101,
+      "labels": {
+        "10": 101,
+        "00": 155
+      },
+      "runs": {
+        "fresh": {
+          "ns": 7120800,
+          "setup_ns": 750700,
+          "p95_ns": 53100,
+          "builds": 256,
+          "history_bytes": 6226,
+          "peak": 85340
+        },
+        "flush": {
+          "ns": 6836300,
+          "setup_ns": 641600,
+          "p95_ns": 53400,
+          "builds": 256,
+          "history_bytes": 6226,
+          "peak": 85332
+        },
+        "retain": {
+          "ns": 5342000,
+          "setup_ns": 640800,
+          "p95_ns": 45800,
+          "builds": 67,
+          "history_bytes": 6226,
+          "peak": 85522
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": true,
+      "seed": 102,
+      "labels": {
+        "10": 160,
+        "00": 96
+      },
+      "runs": {
+        "fresh": {
+          "ns": 8568500,
+          "setup_ns": 696500,
+          "p95_ns": 46900,
+          "builds": 256,
+          "history_bytes": 6251,
+          "peak": 91749
+        },
+        "retain": {
+          "ns": 6770100,
+          "setup_ns": 630400,
+          "p95_ns": 44900,
+          "builds": 100,
+          "history_bytes": 6251,
+          "peak": 92030
+        },
+        "flush": {
+          "ns": 8539900,
+          "setup_ns": 607700,
+          "p95_ns": 45800,
+          "builds": 256,
+          "history_bytes": 6251,
+          "peak": 91790
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": true,
+      "seed": 103,
+      "labels": {
+        "10": 52,
+        "00": 204
+      },
+      "runs": {
+        "flush": {
+          "ns": 5923100,
+          "setup_ns": 684400,
+          "p95_ns": 60200,
+          "builds": 256,
+          "history_bytes": 6252,
+          "peak": 82126
+        },
+        "fresh": {
+          "ns": 5355600,
+          "setup_ns": 617200,
+          "p95_ns": 53500,
+          "builds": 256,
+          "history_bytes": 6252,
+          "peak": 82118
+        },
+        "retain": {
+          "ns": 4282700,
+          "setup_ns": 651900,
+          "p95_ns": 43100,
+          "builds": 45,
+          "history_bytes": 6252,
+          "peak": 82433
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": true,
+      "seed": 104,
+      "labels": {
+        "10": 41,
+        "00": 209,
+        "11": 2,
+        "01": 4
+      },
+      "runs": {
+        "flush": {
+          "ns": 5631600,
+          "setup_ns": 723700,
+          "p95_ns": 58000,
+          "builds": 256,
+          "history_bytes": 6170,
+          "peak": 82518
+        },
+        "retain": {
+          "ns": 4618100,
+          "setup_ns": 646600,
+          "p95_ns": 51300,
+          "builds": 39,
+          "history_bytes": 6170,
+          "peak": 82842
+        },
+        "fresh": {
+          "ns": 4958000,
+          "setup_ns": 618100,
+          "p95_ns": 54400,
+          "builds": 256,
+          "history_bytes": 6170,
+          "peak": 82518
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": true,
+      "seed": 105,
+      "labels": {
+        "00": 181,
+        "10": 75
+      },
+      "runs": {
+        "retain": {
+          "ns": 5472500,
+          "setup_ns": 727400,
+          "p95_ns": 52100,
+          "builds": 52,
+          "history_bytes": 6240,
+          "peak": 83989
+        },
+        "fresh": {
+          "ns": 6241600,
+          "setup_ns": 659400,
+          "p95_ns": 54700,
+          "builds": 256,
+          "history_bytes": 6240,
+          "peak": 83784
+        },
+        "flush": {
+          "ns": 7286300,
+          "setup_ns": 652000,
+          "p95_ns": 76300,
+          "builds": 256,
+          "history_bytes": 6240,
+          "peak": 83784
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": true,
+      "seed": 106,
+      "labels": {
+        "00": 172,
+        "10": 81,
+        "11": 2,
+        "01": 1
+      },
+      "runs": {
+        "retain": {
+          "ns": 6084600,
+          "setup_ns": 725100,
+          "p95_ns": 51500,
+          "builds": 53,
+          "history_bytes": 6246,
+          "peak": 85768
+        },
+        "flush": {
+          "ns": 6148600,
+          "setup_ns": 642600,
+          "p95_ns": 54100,
+          "builds": 256,
+          "history_bytes": 6246,
+          "peak": 85509
+        },
+        "fresh": {
+          "ns": 6231400,
+          "setup_ns": 625700,
+          "p95_ns": 51800,
+          "builds": 256,
+          "history_bytes": 6246,
+          "peak": 85440
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": false,
+      "seed": 101,
+      "labels": {
+        "00": 180,
+        "10": 75,
+        "01": 1
+      },
+      "runs": {
+        "fresh": {
+          "ns": 6465500,
+          "setup_ns": 747700,
+          "p95_ns": 56900,
+          "builds": 256,
+          "history_bytes": 6169,
+          "peak": 83669
+        },
+        "flush": {
+          "ns": 6178900,
+          "setup_ns": 762700,
+          "p95_ns": 53200,
+          "builds": 256,
+          "history_bytes": 6169,
+          "peak": 83669
+        },
+        "retain": {
+          "ns": 7877300,
+          "setup_ns": 648800,
+          "p95_ns": 70400,
+          "builds": 208,
+          "history_bytes": 6169,
+          "peak": 90692
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": false,
+      "seed": 102,
+      "labels": {
+        "10": 112,
+        "00": 143,
+        "01": 1
+      },
+      "runs": {
+        "fresh": {
+          "ns": 7551600,
+          "setup_ns": 658900,
+          "p95_ns": 57300,
+          "builds": 256,
+          "history_bytes": 6213,
+          "peak": 86692
+        },
+        "retain": {
+          "ns": 7719500,
+          "setup_ns": 648900,
+          "p95_ns": 56100,
+          "builds": 213,
+          "history_bytes": 6213,
+          "peak": 91782
+        },
+        "flush": {
+          "ns": 7354900,
+          "setup_ns": 631100,
+          "p95_ns": 56600,
+          "builds": 256,
+          "history_bytes": 6213,
+          "peak": 86692
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": false,
+      "seed": 103,
+      "labels": {
+        "00": 168,
+        "10": 86,
+        "11": 1,
+        "01": 1
+      },
+      "runs": {
+        "flush": {
+          "ns": 6198400,
+          "setup_ns": 728500,
+          "p95_ns": 48600,
+          "builds": 256,
+          "history_bytes": 6198,
+          "peak": 85876
+        },
+        "fresh": {
+          "ns": 6008700,
+          "setup_ns": 604800,
+          "p95_ns": 48100,
+          "builds": 256,
+          "history_bytes": 6198,
+          "peak": 85819
+        },
+        "retain": {
+          "ns": 6536600,
+          "setup_ns": 627800,
+          "p95_ns": 49300,
+          "builds": 204,
+          "history_bytes": 6198,
+          "peak": 91739
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": false,
+      "seed": 104,
+      "labels": {
+        "00": 200,
+        "10": 56
+      },
+      "runs": {
+        "flush": {
+          "ns": 5203500,
+          "setup_ns": 650100,
+          "p95_ns": 43900,
+          "builds": 256,
+          "history_bytes": 6140,
+          "peak": 82753
+        },
+        "retain": {
+          "ns": 5420000,
+          "setup_ns": 617700,
+          "p95_ns": 40900,
+          "builds": 202,
+          "history_bytes": 6140,
+          "peak": 89267
+        },
+        "fresh": {
+          "ns": 4935400,
+          "setup_ns": 594300,
+          "p95_ns": 42500,
+          "builds": 256,
+          "history_bytes": 6140,
+          "peak": 82555
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": false,
+      "seed": 105,
+      "labels": {
+        "00": 177,
+        "10": 79
+      },
+      "runs": {
+        "retain": {
+          "ns": 6802200,
+          "setup_ns": 676000,
+          "p95_ns": 57400,
+          "builds": 220,
+          "history_bytes": 6270,
+          "peak": 87418
+        },
+        "fresh": {
+          "ns": 6098900,
+          "setup_ns": 607200,
+          "p95_ns": 54100,
+          "builds": 256,
+          "history_bytes": 6270,
+          "peak": 82762
+        },
+        "flush": {
+          "ns": 6162100,
+          "setup_ns": 612000,
+          "p95_ns": 53900,
+          "builds": 256,
+          "history_bytes": 6270,
+          "peak": 82762
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 1,
+      "fixed": false,
+      "seed": 106,
+      "labels": {
+        "00": 184,
+        "10": 72
+      },
+      "runs": {
+        "retain": {
+          "ns": 6230100,
+          "setup_ns": 678100,
+          "p95_ns": 46500,
+          "builds": 223,
+          "history_bytes": 6197,
+          "peak": 89023
+        },
+        "flush": {
+          "ns": 5587500,
+          "setup_ns": 611200,
+          "p95_ns": 46100,
+          "builds": 256,
+          "history_bytes": 6197,
+          "peak": 85791
+        },
+        "fresh": {
+          "ns": 5513300,
+          "setup_ns": 616500,
+          "p95_ns": 43500,
+          "builds": 256,
+          "history_bytes": 6197,
+          "peak": 85735
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": true,
+      "seed": 101,
+      "labels": {
+        "10": 1161,
+        "00": 2935
+      },
+      "runs": {
+        "fresh": {
+          "ns": 49372500,
+          "setup_ns": 700100,
+          "p95_ns": 420600,
+          "builds": 4096,
+          "history_bytes": 6208,
+          "peak": 84505
+        },
+        "flush": {
+          "ns": 26050200,
+          "setup_ns": 619000,
+          "p95_ns": 236900,
+          "builds": 256,
+          "history_bytes": 6208,
+          "peak": 84576
+        },
+        "retain": {
+          "ns": 25298100,
+          "setup_ns": 624200,
+          "p95_ns": 229300,
+          "builds": 48,
+          "history_bytes": 6208,
+          "peak": 84808
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": true,
+      "seed": 102,
+      "labels": {
+        "10": 1327,
+        "11": 13,
+        "00": 2716,
+        "01": 40
+      },
+      "runs": {
+        "fresh": {
+          "ns": 53136400,
+          "setup_ns": 648300,
+          "p95_ns": 556300,
+          "builds": 4096,
+          "history_bytes": 6162,
+          "peak": 84287
+        },
+        "retain": {
+          "ns": 25241200,
+          "setup_ns": 644900,
+          "p95_ns": 272800,
+          "builds": 53,
+          "history_bytes": 6162,
+          "peak": 84486
+        },
+        "flush": {
+          "ns": 26244600,
+          "setup_ns": 607400,
+          "p95_ns": 275700,
+          "builds": 256,
+          "history_bytes": 6162,
+          "peak": 84254
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": true,
+      "seed": 103,
+      "labels": {
+        "10": 2059,
+        "00": 2037
+      },
+      "runs": {
+        "flush": {
+          "ns": 37502200,
+          "setup_ns": 658800,
+          "p95_ns": 301600,
+          "builds": 256,
+          "history_bytes": 6257,
+          "peak": 85093
+        },
+        "fresh": {
+          "ns": 76773700,
+          "setup_ns": 600800,
+          "p95_ns": 560400,
+          "builds": 4096,
+          "history_bytes": 6257,
+          "peak": 84693
+        },
+        "retain": {
+          "ns": 36037700,
+          "setup_ns": 627800,
+          "p95_ns": 295000,
+          "builds": 79,
+          "history_bytes": 6257,
+          "peak": 85325
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": true,
+      "seed": 104,
+      "labels": {
+        "10": 692,
+        "00": 3378,
+        "01": 25,
+        "11": 1
+      },
+      "runs": {
+        "flush": {
+          "ns": 20133200,
+          "setup_ns": 653000,
+          "p95_ns": 256600,
+          "builds": 256,
+          "history_bytes": 6172,
+          "peak": 82572
+        },
+        "retain": {
+          "ns": 19385300,
+          "setup_ns": 624300,
+          "p95_ns": 257400,
+          "builds": 26,
+          "history_bytes": 6172,
+          "peak": 82804
+        },
+        "fresh": {
+          "ns": 33420800,
+          "setup_ns": 601600,
+          "p95_ns": 447700,
+          "builds": 4096,
+          "history_bytes": 6172,
+          "peak": 82156
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": true,
+      "seed": 105,
+      "labels": {
+        "00": 1613,
+        "10": 2483
+      },
+      "runs": {
+        "retain": {
+          "ns": 42264100,
+          "setup_ns": 703300,
+          "p95_ns": 271700,
+          "builds": 82,
+          "history_bytes": 6312,
+          "peak": 87547
+        },
+        "fresh": {
+          "ns": 91788000,
+          "setup_ns": 633400,
+          "p95_ns": 543900,
+          "builds": 4096,
+          "history_bytes": 6312,
+          "peak": 86766
+        },
+        "flush": {
+          "ns": 46042100,
+          "setup_ns": 658200,
+          "p95_ns": 281700,
+          "builds": 256,
+          "history_bytes": 6312,
+          "peak": 87054
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": true,
+      "seed": 106,
+      "labels": {
+        "00": 3562,
+        "10": 517,
+        "01": 17
+      },
+      "runs": {
+        "retain": {
+          "ns": 18961200,
+          "setup_ns": 689000,
+          "p95_ns": 391600,
+          "builds": 21,
+          "history_bytes": 6066,
+          "peak": 79764
+        },
+        "flush": {
+          "ns": 19170800,
+          "setup_ns": 615800,
+          "p95_ns": 384900,
+          "builds": 256,
+          "history_bytes": 6066,
+          "peak": 79532
+        },
+        "fresh": {
+          "ns": 34282600,
+          "setup_ns": 605700,
+          "p95_ns": 716700,
+          "builds": 4096,
+          "history_bytes": 6066,
+          "peak": 79404
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": false,
+      "seed": 101,
+      "labels": {
+        "00": 2845,
+        "10": 1239,
+        "01": 11,
+        "11": 1
+      },
+      "runs": {
+        "fresh": {
+          "ns": 56772300,
+          "setup_ns": 680300,
+          "p95_ns": 415900,
+          "builds": 4096,
+          "history_bytes": 6226,
+          "peak": 82965
+        },
+        "flush": {
+          "ns": 69275800,
+          "setup_ns": 637900,
+          "p95_ns": 537900,
+          "builds": 3631,
+          "history_bytes": 6226,
+          "peak": 100372
+        },
+        "retain": {
+          "ns": 46925200,
+          "setup_ns": 650500,
+          "p95_ns": 376100,
+          "builds": 1550,
+          "history_bytes": 6226,
+          "peak": 145705
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": false,
+      "seed": 102,
+      "labels": {
+        "10": 1247,
+        "00": 2828,
+        "11": 3,
+        "01": 18
+      },
+      "runs": {
+        "fresh": {
+          "ns": 53146700,
+          "setup_ns": 693400,
+          "p95_ns": 420700,
+          "builds": 4096,
+          "history_bytes": 6256,
+          "peak": 85394
+        },
+        "retain": {
+          "ns": 44194800,
+          "setup_ns": 625400,
+          "p95_ns": 357900,
+          "builds": 1510,
+          "history_bytes": 6256,
+          "peak": 145054
+        },
+        "flush": {
+          "ns": 50095400,
+          "setup_ns": 608500,
+          "p95_ns": 393800,
+          "builds": 3610,
+          "history_bytes": 6256,
+          "peak": 94982
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": false,
+      "seed": 103,
+      "labels": {
+        "00": 2863,
+        "10": 1216,
+        "11": 5,
+        "01": 12
+      },
+      "runs": {
+        "flush": {
+          "ns": 52748200,
+          "setup_ns": 670000,
+          "p95_ns": 478300,
+          "builds": 3633,
+          "history_bytes": 6305,
+          "peak": 97667
+        },
+        "fresh": {
+          "ns": 55542600,
+          "setup_ns": 613700,
+          "p95_ns": 487200,
+          "builds": 4096,
+          "history_bytes": 6305,
+          "peak": 89102
+        },
+        "retain": {
+          "ns": 49821700,
+          "setup_ns": 645200,
+          "p95_ns": 419200,
+          "builds": 1514,
+          "history_bytes": 6305,
+          "peak": 152477
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": false,
+      "seed": 104,
+      "labels": {
+        "00": 3099,
+        "10": 974,
+        "11": 4,
+        "01": 19
+      },
+      "runs": {
+        "flush": {
+          "ns": 43685200,
+          "setup_ns": 661100,
+          "p95_ns": 363300,
+          "builds": 3661,
+          "history_bytes": 6209,
+          "peak": 96650
+        },
+        "retain": {
+          "ns": 37397700,
+          "setup_ns": 619500,
+          "p95_ns": 326700,
+          "builds": 1441,
+          "history_bytes": 6209,
+          "peak": 124609
+        },
+        "fresh": {
+          "ns": 44517800,
+          "setup_ns": 627000,
+          "p95_ns": 371800,
+          "builds": 4096,
+          "history_bytes": 6209,
+          "peak": 86662
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": false,
+      "seed": 105,
+      "labels": {
+        "00": 2860,
+        "10": 1210,
+        "11": 8,
+        "01": 18
+      },
+      "runs": {
+        "retain": {
+          "ns": 44449000,
+          "setup_ns": 678700,
+          "p95_ns": 345600,
+          "builds": 1584,
+          "history_bytes": 6162,
+          "peak": 134408
+        },
+        "fresh": {
+          "ns": 54555600,
+          "setup_ns": 612600,
+          "p95_ns": 392700,
+          "builds": 4096,
+          "history_bytes": 6162,
+          "peak": 85193
+        },
+        "flush": {
+          "ns": 52027200,
+          "setup_ns": 645900,
+          "p95_ns": 358900,
+          "builds": 3656,
+          "history_bytes": 6162,
+          "peak": 102494
+        }
+      }
+    },
+    {
+      "length": 256,
+      "count": 16,
+      "fixed": false,
+      "seed": 106,
+      "labels": {
+        "00": 2547,
+        "10": 1538,
+        "11": 1,
+        "01": 10
+      },
+      "runs": {
+        "retain": {
+          "ns": 57480200,
+          "setup_ns": 673500,
+          "p95_ns": 528900,
+          "builds": 1948,
+          "history_bytes": 6298,
+          "peak": 156886
+        },
+        "flush": {
+          "ns": 64816200,
+          "setup_ns": 633700,
+          "p95_ns": 556100,
+          "builds": 3671,
+          "history_bytes": 6298,
+          "peak": 104904
+        },
+        "fresh": {
+          "ns": 66330500,
+          "setup_ns": 622000,
+          "p95_ns": 561000,
+          "builds": 4096,
+          "history_bytes": 6298,
+          "peak": 88385
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": true,
+      "seed": 101,
+      "labels": {
+        "10": 273,
+        "00": 1764,
+        "01": 11
+      },
+      "runs": {
+        "fresh": {
+          "ns": 28652000,
+          "setup_ns": 762100,
+          "p95_ns": 30000,
+          "builds": 2048,
+          "history_bytes": 33835,
+          "peak": 193463
+        },
+        "flush": {
+          "ns": 28298600,
+          "setup_ns": 623800,
+          "p95_ns": 30000,
+          "builds": 2048,
+          "history_bytes": 33835,
+          "peak": 193467
+        },
+        "retain": {
+          "ns": 24365700,
+          "setup_ns": 655100,
+          "p95_ns": 27200,
+          "builds": 229,
+          "history_bytes": 33835,
+          "peak": 193823
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": true,
+      "seed": 102,
+      "labels": {
+        "10": 227,
+        "00": 1810,
+        "01": 10,
+        "11": 1
+      },
+      "runs": {
+        "fresh": {
+          "ns": 25802200,
+          "setup_ns": 695500,
+          "p95_ns": 34100,
+          "builds": 2048,
+          "history_bytes": 33912,
+          "peak": 184580
+        },
+        "retain": {
+          "ns": 22093300,
+          "setup_ns": 643200,
+          "p95_ns": 26100,
+          "builds": 196,
+          "history_bytes": 33912,
+          "peak": 185100
+        },
+        "flush": {
+          "ns": 25915000,
+          "setup_ns": 611600,
+          "p95_ns": 33700,
+          "builds": 2048,
+          "history_bytes": 33912,
+          "peak": 184580
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": true,
+      "seed": 103,
+      "labels": {
+        "10": 212,
+        "00": 1825,
+        "01": 11
+      },
+      "runs": {
+        "flush": {
+          "ns": 26458600,
+          "setup_ns": 695900,
+          "p95_ns": 28100,
+          "builds": 2048,
+          "history_bytes": 33861,
+          "peak": 188684
+        },
+        "fresh": {
+          "ns": 25369700,
+          "setup_ns": 632200,
+          "p95_ns": 27500,
+          "builds": 2048,
+          "history_bytes": 33861,
+          "peak": 188684
+        },
+        "retain": {
+          "ns": 21998000,
+          "setup_ns": 671600,
+          "p95_ns": 22400,
+          "builds": 181,
+          "history_bytes": 33861,
+          "peak": 189044
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": true,
+      "seed": 104,
+      "labels": {
+        "10": 193,
+        "00": 1833,
+        "11": 2,
+        "01": 20
+      },
+      "runs": {
+        "flush": {
+          "ns": 25854200,
+          "setup_ns": 682200,
+          "p95_ns": 26400,
+          "builds": 2048,
+          "history_bytes": 33902,
+          "peak": 192168
+        },
+        "retain": {
+          "ns": 21998700,
+          "setup_ns": 640500,
+          "p95_ns": 22500,
+          "builds": 180,
+          "history_bytes": 33902,
+          "peak": 192528
+        },
+        "fresh": {
+          "ns": 26696700,
+          "setup_ns": 611600,
+          "p95_ns": 27500,
+          "builds": 2048,
+          "history_bytes": 33902,
+          "peak": 192168
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": true,
+      "seed": 105,
+      "labels": {
+        "00": 1856,
+        "10": 157,
+        "01": 34,
+        "11": 1
+      },
+      "runs": {
+        "retain": {
+          "ns": 21057200,
+          "setup_ns": 685700,
+          "p95_ns": 21400,
+          "builds": 129,
+          "history_bytes": 33841,
+          "peak": 188819
+        },
+        "fresh": {
+          "ns": 23686200,
+          "setup_ns": 663100,
+          "p95_ns": 24500,
+          "builds": 2048,
+          "history_bytes": 33841,
+          "peak": 188171
+        },
+        "flush": {
+          "ns": 23869200,
+          "setup_ns": 611700,
+          "p95_ns": 24700,
+          "builds": 2048,
+          "history_bytes": 33841,
+          "peak": 188171
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": true,
+      "seed": 106,
+      "labels": {
+        "00": 1799,
+        "10": 235,
+        "11": 2,
+        "01": 12
+      },
+      "runs": {
+        "retain": {
+          "ns": 22356200,
+          "setup_ns": 681600,
+          "p95_ns": 24000,
+          "builds": 194,
+          "history_bytes": 34122,
+          "peak": 188629
+        },
+        "flush": {
+          "ns": 27100400,
+          "setup_ns": 607500,
+          "p95_ns": 28900,
+          "builds": 2048,
+          "history_bytes": 34122,
+          "peak": 187981
+        },
+        "fresh": {
+          "ns": 30941900,
+          "setup_ns": 614600,
+          "p95_ns": 30300,
+          "builds": 2048,
+          "history_bytes": 34122,
+          "peak": 187981
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": false,
+      "seed": 101,
+      "labels": {
+        "00": 1854,
+        "10": 174,
+        "01": 19,
+        "11": 1
+      },
+      "runs": {
+        "fresh": {
+          "ns": 25541500,
+          "setup_ns": 681600,
+          "p95_ns": 26600,
+          "builds": 2048,
+          "history_bytes": 33803,
+          "peak": 189258
+        },
+        "flush": {
+          "ns": 25928000,
+          "setup_ns": 614200,
+          "p95_ns": 27700,
+          "builds": 2048,
+          "history_bytes": 33803,
+          "peak": 189258
+        },
+        "retain": {
+          "ns": 32060500,
+          "setup_ns": 635900,
+          "p95_ns": 31700,
+          "builds": 1344,
+          "history_bytes": 33803,
+          "peak": 194538
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": false,
+      "seed": 102,
+      "labels": {
+        "10": 204,
+        "00": 1823,
+        "01": 19,
+        "11": 2
+      },
+      "runs": {
+        "fresh": {
+          "ns": 26748300,
+          "setup_ns": 661100,
+          "p95_ns": 33000,
+          "builds": 2048,
+          "history_bytes": 33913,
+          "peak": 192582
+        },
+        "retain": {
+          "ns": 33002600,
+          "setup_ns": 654600,
+          "p95_ns": 35000,
+          "builds": 1321,
+          "history_bytes": 33913,
+          "peak": 201398
+        },
+        "flush": {
+          "ns": 27406000,
+          "setup_ns": 620000,
+          "p95_ns": 35000,
+          "builds": 2048,
+          "history_bytes": 33913,
+          "peak": 192582
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": false,
+      "seed": 103,
+      "labels": {
+        "00": 1849,
+        "10": 191,
+        "11": 1,
+        "01": 7
+      },
+      "runs": {
+        "flush": {
+          "ns": 27989500,
+          "setup_ns": 700300,
+          "p95_ns": 33400,
+          "builds": 2048,
+          "history_bytes": 33656,
+          "peak": 185425
+        },
+        "fresh": {
+          "ns": 26738600,
+          "setup_ns": 648600,
+          "p95_ns": 30500,
+          "builds": 2048,
+          "history_bytes": 33656,
+          "peak": 185425
+        },
+        "retain": {
+          "ns": 32216600,
+          "setup_ns": 638700,
+          "p95_ns": 33200,
+          "builds": 1298,
+          "history_bytes": 33656,
+          "peak": 190909
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": false,
+      "seed": 104,
+      "labels": {
+        "00": 1857,
+        "10": 177,
+        "01": 14
+      },
+      "runs": {
+        "flush": {
+          "ns": 25358500,
+          "setup_ns": 689000,
+          "p95_ns": 25300,
+          "builds": 2048,
+          "history_bytes": 33747,
+          "peak": 186327
+        },
+        "retain": {
+          "ns": 30598100,
+          "setup_ns": 622800,
+          "p95_ns": 27600,
+          "builds": 1362,
+          "history_bytes": 33747,
+          "peak": 191191
+        },
+        "fresh": {
+          "ns": 26434500,
+          "setup_ns": 618300,
+          "p95_ns": 26700,
+          "builds": 2048,
+          "history_bytes": 33747,
+          "peak": 186327
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": false,
+      "seed": 105,
+      "labels": {
+        "00": 1827,
+        "10": 206,
+        "01": 14,
+        "11": 1
+      },
+      "runs": {
+        "retain": {
+          "ns": 34002600,
+          "setup_ns": 686000,
+          "p95_ns": 34900,
+          "builds": 1353,
+          "history_bytes": 33731,
+          "peak": 193154
+        },
+        "fresh": {
+          "ns": 28271600,
+          "setup_ns": 885000,
+          "p95_ns": 32400,
+          "builds": 2048,
+          "history_bytes": 33731,
+          "peak": 186930
+        },
+        "flush": {
+          "ns": 29219600,
+          "setup_ns": 617600,
+          "p95_ns": 32400,
+          "builds": 2048,
+          "history_bytes": 33731,
+          "peak": 186930
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 1,
+      "fixed": false,
+      "seed": 106,
+      "labels": {
+        "00": 1788,
+        "10": 249,
+        "01": 11
+      },
+      "runs": {
+        "retain": {
+          "ns": 32954500,
+          "setup_ns": 699900,
+          "p95_ns": 33000,
+          "builds": 1381,
+          "history_bytes": 34015,
+          "peak": 193770
+        },
+        "flush": {
+          "ns": 27474300,
+          "setup_ns": 647000,
+          "p95_ns": 29600,
+          "builds": 2048,
+          "history_bytes": 34015,
+          "peak": 188586
+        },
+        "fresh": {
+          "ns": 27191000,
+          "setup_ns": 613800,
+          "p95_ns": 30000,
+          "builds": 2048,
+          "history_bytes": 34015,
+          "peak": 188586
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": true,
+      "seed": 101,
+      "labels": {
+        "10": 3962,
+        "00": 28805,
+        "01": 1
+      },
+      "runs": {
+        "fresh": {
+          "ns": 228555100,
+          "setup_ns": 854900,
+          "p95_ns": 325900,
+          "builds": 32768,
+          "history_bytes": 33562,
+          "peak": 183783
+        },
+        "flush": {
+          "ns": 128623900,
+          "setup_ns": 648300,
+          "p95_ns": 171500,
+          "builds": 2048,
+          "history_bytes": 33562,
+          "peak": 183892
+        },
+        "retain": {
+          "ns": 112383300,
+          "setup_ns": 649100,
+          "p95_ns": 136400,
+          "builds": 204,
+          "history_bytes": 33562,
+          "peak": 184092
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": true,
+      "seed": 102,
+      "labels": {
+        "10": 4189,
+        "11": 16,
+        "00": 28352,
+        "01": 211
+      },
+      "runs": {
+        "fresh": {
+          "ns": 265486200,
+          "setup_ns": 1132500,
+          "p95_ns": 384100,
+          "builds": 32768,
+          "history_bytes": 33685,
+          "peak": 194940
+        },
+        "retain": {
+          "ns": 153059100,
+          "setup_ns": 824000,
+          "p95_ns": 203200,
+          "builds": 202,
+          "history_bytes": 33685,
+          "peak": 195300
+        },
+        "flush": {
+          "ns": 155750200,
+          "setup_ns": 1077800,
+          "p95_ns": 206800,
+          "builds": 2048,
+          "history_bytes": 33685,
+          "peak": 194940
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": true,
+      "seed": 103,
+      "labels": {
+        "10": 4824,
+        "00": 27590,
+        "01": 342,
+        "11": 12
+      },
+      "runs": {
+        "flush": {
+          "ns": 148510300,
+          "setup_ns": 751700,
+          "p95_ns": 191200,
+          "builds": 2048,
+          "history_bytes": 33689,
+          "peak": 189601
+        },
+        "fresh": {
+          "ns": 252159700,
+          "setup_ns": 672500,
+          "p95_ns": 345900,
+          "builds": 32768,
+          "history_bytes": 33689,
+          "peak": 189601
+        },
+        "retain": {
+          "ns": 132306200,
+          "setup_ns": 732500,
+          "p95_ns": 164700,
+          "builds": 237,
+          "history_bytes": 33689,
+          "peak": 190121
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": true,
+      "seed": 104,
+      "labels": {
+        "10": 3288,
+        "00": 29272,
+        "01": 204,
+        "11": 4
+      },
+      "runs": {
+        "flush": {
+          "ns": 113998400,
+          "setup_ns": 1060400,
+          "p95_ns": 146100,
+          "builds": 2048,
+          "history_bytes": 33738,
+          "peak": 192499
+        },
+        "retain": {
+          "ns": 118861600,
+          "setup_ns": 654600,
+          "p95_ns": 160000,
+          "builds": 154,
+          "history_bytes": 33738,
+          "peak": 192859
+        },
+        "fresh": {
+          "ns": 198177100,
+          "setup_ns": 651800,
+          "p95_ns": 299400,
+          "builds": 32768,
+          "history_bytes": 33738,
+          "peak": 192499
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": true,
+      "seed": 105,
+      "labels": {
+        "00": 29003,
+        "10": 3672,
+        "01": 93
+      },
+      "runs": {
+        "retain": {
+          "ns": 117510600,
+          "setup_ns": 752700,
+          "p95_ns": 198000,
+          "builds": 159,
+          "history_bytes": 33901,
+          "peak": 191277
+        },
+        "fresh": {
+          "ns": 218149000,
+          "setup_ns": 703300,
+          "p95_ns": 463600,
+          "builds": 32768,
+          "history_bytes": 33901,
+          "peak": 190757
+        },
+        "flush": {
+          "ns": 120495400,
+          "setup_ns": 656800,
+          "p95_ns": 210000,
+          "builds": 2048,
+          "history_bytes": 33901,
+          "peak": 190757
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": true,
+      "seed": 106,
+      "labels": {
+        "00": 30186,
+        "10": 2507,
+        "01": 74,
+        "11": 1
+      },
+      "runs": {
+        "retain": {
+          "ns": 101401700,
+          "setup_ns": 774200,
+          "p95_ns": 106900,
+          "builds": 162,
+          "history_bytes": 33896,
+          "peak": 196432
+        },
+        "flush": {
+          "ns": 103450700,
+          "setup_ns": 861000,
+          "p95_ns": 101300,
+          "builds": 2048,
+          "history_bytes": 33896,
+          "peak": 195912
+        },
+        "fresh": {
+          "ns": 166062100,
+          "setup_ns": 806700,
+          "p95_ns": 196200,
+          "builds": 32768,
+          "history_bytes": 33896,
+          "peak": 195912
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": false,
+      "seed": 101,
+      "labels": {
+        "00": 28769,
+        "10": 3775,
+        "01": 208,
+        "11": 16
+      },
+      "runs": {
+        "fresh": {
+          "ns": 232395400,
+          "setup_ns": 709900,
+          "p95_ns": 270800,
+          "builds": 32768,
+          "history_bytes": 33649,
+          "peak": 191347
+        },
+        "flush": {
+          "ns": 222310200,
+          "setup_ns": 676300,
+          "p95_ns": 263500,
+          "builds": 29187,
+          "history_bytes": 33649,
+          "peak": 192901
+        },
+        "retain": {
+          "ns": 194989600,
+          "setup_ns": 668300,
+          "p95_ns": 232100,
+          "builds": 7185,
+          "history_bytes": 33649,
+          "peak": 214039
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": false,
+      "seed": 102,
+      "labels": {
+        "10": 3610,
+        "00": 28922,
+        "11": 18,
+        "01": 218
+      },
+      "runs": {
+        "fresh": {
+          "ns": 211716100,
+          "setup_ns": 673100,
+          "p95_ns": 244300,
+          "builds": 32768,
+          "history_bytes": 34061,
+          "peak": 198516
+        },
+        "retain": {
+          "ns": 179467700,
+          "setup_ns": 664600,
+          "p95_ns": 209700,
+          "builds": 7078,
+          "history_bytes": 34061,
+          "peak": 227730
+        },
+        "flush": {
+          "ns": 203301800,
+          "setup_ns": 634400,
+          "p95_ns": 225300,
+          "builds": 29149,
+          "history_bytes": 34061,
+          "peak": 202415
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": false,
+      "seed": 103,
+      "labels": {
+        "00": 29018,
+        "10": 3526,
+        "11": 17,
+        "01": 207
+      },
+      "runs": {
+        "flush": {
+          "ns": 223859100,
+          "setup_ns": 724400,
+          "p95_ns": 217700,
+          "builds": 29146,
+          "history_bytes": 33991,
+          "peak": 193358
+        },
+        "fresh": {
+          "ns": 263456800,
+          "setup_ns": 660200,
+          "p95_ns": 266800,
+          "builds": 32768,
+          "history_bytes": 33991,
+          "peak": 193362
+        },
+        "retain": {
+          "ns": 196854700,
+          "setup_ns": 710200,
+          "p95_ns": 219500,
+          "builds": 6958,
+          "history_bytes": 33991,
+          "peak": 209296
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": false,
+      "seed": 104,
+      "labels": {
+        "00": 29583,
+        "10": 2922,
+        "11": 17,
+        "01": 246
+      },
+      "runs": {
+        "flush": {
+          "ns": 193120700,
+          "setup_ns": 741900,
+          "p95_ns": 192300,
+          "builds": 29249,
+          "history_bytes": 34014,
+          "peak": 193614
+        },
+        "retain": {
+          "ns": 162826100,
+          "setup_ns": 661100,
+          "p95_ns": 178900,
+          "builds": 6389,
+          "history_bytes": 34014,
+          "peak": 215006
+        },
+        "fresh": {
+          "ns": 187858100,
+          "setup_ns": 643000,
+          "p95_ns": 201500,
+          "builds": 32768,
+          "history_bytes": 34014,
+          "peak": 193614
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": false,
+      "seed": 105,
+      "labels": {
+        "00": 29216,
+        "10": 3326,
+        "11": 22,
+        "01": 204
+      },
+      "runs": {
+        "retain": {
+          "ns": 173611100,
+          "setup_ns": 744200,
+          "p95_ns": 199000,
+          "builds": 6725,
+          "history_bytes": 33832,
+          "peak": 218636
+        },
+        "fresh": {
+          "ns": 211200800,
+          "setup_ns": 699100,
+          "p95_ns": 239200,
+          "builds": 32768,
+          "history_bytes": 33832,
+          "peak": 193036
+        },
+        "flush": {
+          "ns": 192844400,
+          "setup_ns": 663600,
+          "p95_ns": 231300,
+          "builds": 29268,
+          "history_bytes": 33832,
+          "peak": 198054
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "count": 16,
+      "fixed": false,
+      "seed": 106,
+      "labels": {
+        "00": 28717,
+        "10": 3833,
+        "11": 21,
+        "01": 197
+      },
+      "runs": {
+        "retain": {
+          "ns": 199796700,
+          "setup_ns": 728100,
+          "p95_ns": 212500,
+          "builds": 7438,
+          "history_bytes": 33792,
+          "peak": 216096
+        },
+        "flush": {
+          "ns": 235867400,
+          "setup_ns": 655400,
+          "p95_ns": 294600,
+          "builds": 29231,
+          "history_bytes": 33792,
+          "peak": 196989
+        },
+        "fresh": {
+          "ns": 219179900,
+          "setup_ns": 655200,
+          "p95_ns": 230600,
+          "builds": 32768,
+          "history_bytes": 33792,
+          "peak": 196321
+        }
+      }
+    }
+  ]
+}
