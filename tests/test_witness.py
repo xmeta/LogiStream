@@ -1,4 +1,6 @@
 from dataclasses import replace
+import json
+from pathlib import Path
 from itertools import product
 import unittest
 from unittest.mock import patch
@@ -21,6 +23,21 @@ def distances(vertices, edges):
 
 
 class TestWitness(unittest.TestCase):
+    def test_paired_archives(self):
+        from reproduction.witness_study import summarize
+        root = Path(__file__).resolve().parents[1] / "results"
+        original, prepared = [json.loads((root / f"witness-v{v}.json").read_bytes())["rows"]
+                              for v in (1, 2)]
+        for rows in (original, prepared):
+            report = summarize(rows)
+            self.assertEqual(report["graphs"]["witness"]["nodes"], 920)
+        for a, b in zip(original, prepared, strict=True):
+            for route in ("scan", "witness"):
+                self.assertEqual(a[route][1:], b[route][1:])
+        original[0]["witness"][1] = "VERIFIED"
+        with self.assertRaises(ValueError):
+            summarize(original)
+
     def test_prepared_rules_require_identical_validated_tuple(self):
         prepared = PreparedRules(RULES)
         facts = frozenset({("parent", "a", "b")})
