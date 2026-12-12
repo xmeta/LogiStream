@@ -7,7 +7,7 @@ import statistics
 import subprocess
 import tempfile
 
-MODES = ("scan", "all", "demand", "bounded")
+MODES = ("scan", "all", "demand", "bounded", "prepared_all", "prepared_demand")
 CASES = ((64, 0, "hit"), (64, 512, "hit"), (128, 1024, "miss"))
 REPEATS = 20
 PROCESSES = 3
@@ -58,6 +58,9 @@ def main():
                 "setup_ns_median": statistics.median(r["setup_ns"] for r in subset),
                 "query_ns_median": statistics.median(
                     (r["infer_ns"] + r["verify_ns"] + r["drop_ns"]) / REPEATS for r in subset),
+                "amortized_ns_median": statistics.median(
+                    (r["setup_ns"] + r["infer_ns"] + r["verify_ns"] + r["drop_ns"]) / REPEATS
+                    for r in subset),
                 "rss_kib_median": statistics.median(r["rss_kib"] for r in subset),
                 "cpu_s_median": statistics.median(r["user_s"] + r["sys_s"] for r in subset),
                 "workspace_bytes": subset[0]["workspace_bytes"],
@@ -72,8 +75,8 @@ def main():
             for k, other in summary.items() if k != m)]
         print("BENCH_SUMMARY", json.dumps({"case": [n, noise, kind], "modes": summary,
                                           "pilot_frontier": frontier}, sort_keys=True))
-    assert len(records) == 36
-    print("PASS benchmark pilot: 36 processes; no timing threshold or default change")
+    assert len(records) == len(MODES) * len(CASES) * PROCESSES
+    print(f"PASS benchmark pilot: {len(records)} processes; no timing threshold or default change")
 
 
 if __name__ == "__main__":

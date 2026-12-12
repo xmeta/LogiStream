@@ -124,3 +124,23 @@ reasons. All four allocator call counters must be zero for each measured path.
 Unsafe code is restricted to the test executable's allocator forwarding; the
 production library retains forbid(unsafe_code). No claim about allocations
 bypassing the global allocator, stack, initialization, or whole-process RSS.
+
+## Phase 1h candidate: reusable rule indices
+
+PreparedIndex owns a snapshot and shared rule-only head/occurrence maps.
+Build charges each rule and body occurrence. Rebind checks exact ordered
+rule equality, including repeated premises, under a separate fuel cap.
+Facts/version may change; rule mismatch rejects reuse. Every query starts
+from current facts and fresh counters, with no cached conclusions/proofs.
+Demand seed lookups use only relevant atoms. Global occurrence notifications
+are charged even for unselected rules. Query fuel excludes index preparation
+and is not directly comparable to other modes or a byte/CPU cap.
+
+The general Horn oracle now covers six modes (98304 evaluations) and tests
+rebind after deletions/additions, old proofs, rule changes and budget failures.
+The repeated-query pilot adds prepared_all and prepared_demand (54 processes
+per run), including setup-amortized latency at 20 queries. This is index reuse,
+not incremental truth maintenance or arbitrary rule-edit acceleration. Setup
+includes index allocation; RSS includes retained index memory. No default
+selection or robust dominance claim. Existing four-mode Python differential
+and allocation probe remain unchanged.

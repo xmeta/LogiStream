@@ -1,9 +1,11 @@
 //! Independent truth-assignment oracle, not a second forward-chaining algorithm.
 use logistream_semantic_kernel::bounded;
+use logistream_semantic_kernel::prepared::PreparedIndex;
 use logistream_semantic_kernel::{
     derive, derive_indexed, verify, Atom, Limits, Mode, Outcome, Predicate, Rule, Snapshot,
 };
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 const N: usize = 8;
 const SYSTEMS: usize = 1024;
@@ -57,9 +59,9 @@ fn model_intersection(facts: u16, rules: &[(usize, Vec<usize>)]) -> u16 {
 }
 
 #[test]
-fn general_horn_four_modes_against_model_intersection() {
+fn general_horn_six_modes_against_model_intersection() {
     let mut rng = Rng(20261212);
-    let mut counts = [[0_usize; 3]; 4];
+    let mut counts = [[0_usize; 3]; 6];
     for case in 0..SYSTEMS {
         let fact_mask = rng.next(1 << N) as u16;
         let rule_count = rng.next(25);
@@ -82,6 +84,7 @@ fn general_horn_four_modes_against_model_intersection() {
             })
             .collect();
         let snapshot = Snapshot::new(case as u64, facts, rules);
+        let prepared = PreparedIndex::build(Arc::clone(&snapshot), FULL.fuel).unwrap();
         for i in 0..N {
             let query = atom(i);
             let entailed = expected & bit(i) != 0;
@@ -97,6 +100,8 @@ fn general_horn_four_modes_against_model_intersection() {
                     derive(&snapshot, &query, limits),
                     derive_indexed(&snapshot, &query, limits, Mode::All),
                     derive_indexed(&snapshot, &query, limits, Mode::Demand),
+                    prepared.derive(&query, limits, Mode::All),
+                    prepared.derive(&query, limits, Mode::Demand),
                 ]
                 .into_iter()
                 .enumerate()
@@ -139,7 +144,7 @@ fn general_horn_four_modes_against_model_intersection() {
                         2
                     }
                 };
-                counts[3][status] += 1;
+                counts[5][status] += 1;
             }
         }
     }
@@ -150,6 +155,6 @@ fn general_horn_four_modes_against_model_intersection() {
     println!(
         "GENERAL_HORN seed=20261212 systems={SYSTEMS} queries={} evaluations={} counts={counts:?}",
         SYSTEMS * N,
-        SYSTEMS * N * 8
+        SYSTEMS * N * 12
     );
 }
