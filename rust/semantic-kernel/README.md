@@ -175,3 +175,23 @@ ordered ground rule changes, same-version fact changes and version changes.
 Python reconstructs the known admitted fixture separately and checks proofs
 with its ground verifier. This is not a general Python typed admission API or
 production network decoder. Golden vector changes require explicit review.
+
+## Phase 1k candidate: witness-based incremental closure
+
+ClosureCache builds a complete positive ground Horn closure using PreparedIndex.
+The cache stores one acyclic witness per entailed atom. Rebind to an immutable
+snapshot with exactly equal ordered rules scans old witnesses in topological
+order, retaining only surviving facts and rules with surviving dependencies.
+Invalidated heads schedule all their alternative rules. Newly seeded/derived
+atoms schedule rules containing them; a deduplicated pending set permits
+re-evaluation after later premises become true. No unsupported cycle is kept.
+Every new witness is sound. At quiescence, a rule with a missing head either
+had an invalidated head (scheduled), a newly inserted premise (scheduled), or
+was already unsatisfied in the old complete closure. Thus the new closure is
+complete. No partial cache is published on budget failure. Queries produce
+ordinary snapshot-bound proof prefixes, independently verifiable; absence in
+a complete cache gives NONDERIVED. Separate index/query/update fuel, node cap,
+not heap/byte bounds. Old DAG/facts scans and cloning remain; no speedup claim.
+Two targeted tests plus 256 systems with 4096 single-fact revisions, 34816
+full-budget query checks against truth-assignment intersection, and zero-fuel
+query rejection. No rule edits, typed cache integration or performance adoption.

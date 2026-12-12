@@ -1,8 +1,8 @@
 //! Independent truth-assignment oracle, not a second forward-chaining algorithm.
 use logistream_semantic_kernel::bounded;
-use logistream_semantic_kernel::prepared::PreparedIndex;
+use logistream_semantic_kernel::prepared::{ClosureCache, PreparedIndex};
 use logistream_semantic_kernel::{
-    derive, derive_indexed, verify, Atom, Limits, Mode, Outcome, Predicate, Rule, Snapshot,
+    derive, derive_indexed, verify, Atom, Edit, Limits, Mode, Outcome, Predicate, Rule, Snapshot,
 };
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -157,4 +157,68 @@ fn general_horn_six_modes_against_model_intersection() {
         SYSTEMS * N,
         SYSTEMS * N * 12
     );
+}
+
+#[test]
+fn incremental_revisions_against_model_intersection() {
+    let mut rng = Rng(20261213);
+    let mut queries = 0;
+    let mut retained = 0;
+    let mut invalidated = 0;
+    for case in 0..256 {
+        let mut mask = rng.next(1 << N) as u16;
+        let mut raw = Vec::new();
+        for _ in 0..rng.next(25) {
+            let head = rng.next(N);
+            let arity = 1 + rng.next(4);
+            raw.push((head, (0..arity).map(|_| rng.next(N)).collect::<Vec<_>>()));
+        }
+        let facts = (0..N).filter(|i| mask & bit(*i) != 0).map(atom).collect();
+        let rules = raw
+            .iter()
+            .map(|(head, body)| {
+                Rule::new(atom(*head), body.iter().copied().map(atom).collect()).unwrap()
+            })
+            .collect();
+        let snapshot = Snapshot::new(case, facts, rules);
+        let (mut cache, _) = ClosureCache::build(snapshot, FULL.fuel, FULL).unwrap();
+        for revision in 0..=16 {
+            let expected = model_intersection(mask, &raw);
+            for i in 0..N {
+                let query = atom(i);
+                let entailed = expected & bit(i) != 0;
+                match cache.derive(&query, FULL) {
+                    Outcome::Candidate(proof) => {
+                        assert!(entailed);
+                        assert!(verify(cache.snapshot(), &query, &proof, FULL));
+                    }
+                    Outcome::Nonderived => assert!(!entailed),
+                    Outcome::Unknown => panic!("complete cache exhausted"),
+                }
+                assert!(matches!(
+                    cache.derive(&query, Limits { fuel: 0, nodes: N }),
+                    Outcome::Unknown
+                ));
+                queries += 1;
+            }
+            if revision == 16 {
+                break;
+            }
+            let i = rng.next(N);
+            let edit = if mask & bit(i) != 0 {
+                Edit::Delete(atom(i))
+            } else {
+                Edit::Add(atom(i))
+            };
+            mask ^= bit(i);
+            let next = cache.snapshot().revise(&[edit], 1).unwrap();
+            let (updated, stats) = cache.rebind(next, FULL.fuel, FULL).unwrap();
+            retained += stats.retained;
+            invalidated += stats.invalidated;
+            cache = updated;
+        }
+    }
+    assert_eq!(queries, 256 * 17 * N);
+    assert!(retained > 0 && invalidated > 0);
+    println!("INCREMENTAL_HORN systems=256 revisions=4096 queries={queries} retained={retained} invalidated={invalidated}");
 }

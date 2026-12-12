@@ -207,3 +207,6 @@ impl PreparedIndex {
         Outcome::Nonderived
     }
 }
+
+mod incremental;
+pub use incremental::{CacheError, ClosureCache, UpdateStats};
