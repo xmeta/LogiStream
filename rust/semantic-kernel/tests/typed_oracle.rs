@@ -119,10 +119,7 @@ fn fixture() -> (Schema, Domain, Vec<Template>, Vec<Atom>) {
     (schema, domain, templates, universe)
 }
 
-fn explicit_instances(
-    templates: &[Template],
-    universe: &[Atom],
-) -> (Grounded, Vec<(u16, u16)>) {
+fn explicit_instances(templates: &[Template], universe: &[Atom]) -> (Grounded, Vec<(u16, u16)>) {
     use Predicate::{Ancestor, Likes, Parent, Prami};
     let mut expected = Grounded {
         rules: Vec::new(),
@@ -134,10 +131,9 @@ fn explicit_instances(
         let mut emit = |bindings: &[&str], head: Atom, body: Vec<Atom>| {
             clauses.push((mask(&head), body.iter().fold(0, |m, a| m | mask(a))));
             expected.rules.push(Rule::new(head, body).unwrap());
-            expected.origins.push((
-                t.source_id,
-                bindings.iter().map(|s| (*s).into()).collect(),
-            ));
+            expected
+                .origins
+                .push((t.source_id, bindings.iter().map(|s| (*s).into()).collect()));
         };
         // Source-specific explicit products; no traversal of production patterns.
         match t.source_id {
@@ -174,11 +170,7 @@ fn explicit_instances(
             14 => emit(&[], atom(Prami, "e", "e"), vec![atom(Likes, "a", "o")]),
             15 => {
                 for x in PEOPLE {
-                    emit(
-                        &[x],
-                        atom(Likes, x, "p"),
-                        vec![atom(Likes, x, "o"); 2],
-                    );
+                    emit(&[x], atom(Likes, x, "p"), vec![atom(Likes, x, "o"); 2]);
                 }
             }
             _ => unreachable!(),
@@ -333,12 +325,23 @@ fn typed_cartesian_overflow_and_empty_sort() {
             &domain,
             &[template.clone()],
             &empty,
-            GroundLimits { fuel: G.fuel, rules: usize::MAX },
+            GroundLimits {
+                fuel: G.fuel,
+                rules: usize::MAX
+            },
         ),
         Err(GroundError::Exhausted)
     );
     assert_eq!(
-        ground(&schema, &domain, &[template.clone()], GroundLimits { fuel: G.fuel, rules: 1 }),
+        ground(
+            &schema,
+            &domain,
+            &[template.clone()],
+            GroundLimits {
+                fuel: G.fuel,
+                rules: 1
+            }
+        ),
         Err(GroundError::Exhausted)
     );
     template.variables.push(Object);
@@ -347,5 +350,8 @@ fn typed_cartesian_overflow_and_empty_sort() {
         ground(&schema, &domain, &[template.clone()], G).unwrap(),
         empty
     );
-    assert_eq!(check_lowering(&schema, &domain, &[template], &empty, G), Ok(()));
+    assert_eq!(
+        check_lowering(&schema, &domain, &[template], &empty, G),
+        Ok(())
+    );
 }
