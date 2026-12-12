@@ -53,7 +53,9 @@ sha256sum -c SHA256SUMS
 bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module> で再実行し、reproduced/ に出力、テストと照合まで実行
 ```
 
-**環境依存の注記:** 保存済み結果はLinux（Python 3.13.5、NumPy 2.3.5）で生成されています。Windows（Python 3.13.12）で再実行すると、`subspace_results.json` の `bounds[228].error`（1.1258 対 1.0915）が許容差を超えて不一致になり、`verify_reproduction.py` はこの時点で停止します。他の12件の結果ファイルは一致します。リファクタリング前後のコードで同一環境の出力が完全一致することは確認済みで、原因は実装ではなくプラットフォーム差（SVD等の数値実装）と推測していますが、Linuxでの再確認は未実施です。完全一致の照合はLinux環境で行ってください。
+**環境依存の注記:** 保存済み結果はLinux（Python 3.13.5、NumPy 2.3.5）で生成されています。Windows（Python 3.13.12、MSVCビルドのOpenBLAS）で再実行すると、`subspace_results.json` の `bounds` のうち `rank_change` 条件の `frozen8` と `lagged8`（各160行中120行）だけが許容差を超えて不一致になります（例: `bounds[228].error` が 1.1258 対 1.0915）。他の条件・方式の `bounds` と、他の12件の結果ファイルは一致します。`verify_reproduction.py` は最初の不一致で停止します。
+
+原因: `rank_change` の最初の入力ブロック（32行）の実効ランクは4で、5番目以降の特異値は約1e-16の丸め誤差です。`frozen8` と `lagged8` はこのブロックのSVDの上位8方向を基底に使うため、5〜8番目は丸め誤差由来の方向になり、その向きはLAPACK/OpenBLASのビルドやSIMDカーネルごとに異なります。他の方式は実効ランクの方向のみを使うかランクを試して選ぶので影響を受けません。リファクタリング前後のコードで同一環境の出力が完全一致することは確認済みで、実装の誤りではなく、この条件が数値的に不安定な方向に依存する性質です。Linuxでの再確認は未実施です。完全一致の照合はLinux環境で行ってください。
 
 個別実行例: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`。
 
