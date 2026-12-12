@@ -201,27 +201,42 @@ cell-averaged difference +0.247, two-level bootstrap 95% interval
 [0.232, 0.262]. Wrong VERIFIED/NONDERIVED over all routes and rows: 0.
 **Stage A gate: PASS (exploratory).**
 
-Interpretation and limits.
+Interpretation and limits (diagnostics: `reproduction/stage_a_diagnostics.py`
+-> `results/stage-a/diagnostics.json`; not part of the gate).
 
-* The learned order reaches the order-independent ceiling. Ordering by the
-  training labels themselves (a diagnostic that uses the oracle, not a
-  route) gives 0.860/0.788/0.862/0.820/0.936/0.770, equal to the model
-  within one task per cell. Every remaining error is a negative query whose
-  saturation needs more than B firings, which no order can fix.
-* The model learned what demand_core's exact backward slice computes. It
-  costs more: median scoring 1.12 ms per query at R=4 (CPU, one thread)
-  versus 0.094 ms for the complete checked direct evaluator, which also
-  answers the negatives. On this family the recurrent route is dominated;
-  no adoption is implied (§9 of the design, #44).
-* Consequence for #55: on this family a contrastive decoding gain of +3 pt
-  over w=0 is impossible (the ceiling is reached at R=1 to 4 for `perdepth`).
-  #55's confirmatory manifest needs a task family where the w=0 model is
-  below the ordering ceiling, for example where proof depth exceeds what
-  R_train message passing resolves, and should score positive coverage
-  separately from order-independent negatives.
+* The learned order is close to an ordering ceiling, not at a proven one.
+  Ordering by the oracle training labels (a diagnostic that uses the oracle,
+  never a route) gives 0.860/0.788/0.862/0.820/0.936/0.770, equal to the
+  5-seed model mean within one task per cell; the union of all archived
+  routes reaches 0.866 in A and 0.794 in B. In C-F the model has zero
+  positive errors: every remaining error is a negative whose saturation
+  needs more than B firings, which no order can fix. In A and B about 1% of
+  queries are order-dependent positive errors (27 and 28 over 5 seeds x
+  500 tasks; slice misses 4 and 6).
+* The model learned roughly what demand_core's exact backward slice
+  computes, at higher cost: median scoring 1.13 ms per query at R=4 versus
+  0.13 ms for the complete checked direct evaluator, which also answers the
+  negatives (600 test tasks, CPU, one thread, warm; environment dependent,
+  in `diagnostics.json` under `environment`). Mean state per query: 5.2 kB
+  atom state and 10.0 kB rule state at float32. On this family the
+  recurrent route is dominated; no adoption is implied (§9 of the design,
+  #44).
+* Consequence for #55: the headroom between the w=0 model and the best
+  observed ordering is under 1 pt in every cell, so the +3 pt contrastive
+  target is practically unreachable here. #55's confirmatory manifest needs
+  a task family where the w=0 model is well below that, for example where
+  proof depth exceeds what R_train message passing resolves, and should
+  score positive coverage separately from order-independent negatives.
 * `final`-only training benefits from depth (0.707 at R=1 to 0.806 at R=8),
   `perdepth` reaches the ceiling earlier. Depth helps only up to the
   propagation distance the task needs.
 * Synthetic tasks, 5 seeds, one CPU environment. Not a claim about other
   logics, natural language or external benchmarks (#46), nor cross-platform
   reproduction (#47).
+
+Implementation notes recorded with the results: the training loss is the
+mean BCE over all rules in the 30-task batch (rules pooled across tasks, so
+larger tasks weigh more); `stage_a_gate.py` additionally requires zero wrong
+VERIFIED/NONDERIVED for PASS, which the manifest already requires to be 0.
+Per-cell positive coverage, error split, mean firings and scores requested
+for every route are in `diagnostics.json`.

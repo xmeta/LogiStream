@@ -51,6 +51,14 @@ class TestStageAResults(unittest.TestCase):
                         x = search(t.snapshot, t.query, orders(t)[r['route']], budget=BUDGET[cell])
                         self.assertEqual((x.status, x.firings), (r['status'], r['firings']))
 
+    def test_diagnostics_recompute(self):
+        from reproduction.stage_a_diagnostics import label_order, routes
+        saved = json.loads((OUT / 'diagnostics.json').read_text())
+        table, union = routes(self.rows, self.selection)
+        self.assertEqual(json.loads(json.dumps(table)), saved['routes'])
+        self.assertEqual(json.loads(json.dumps(union)), saved['union_of_routes_accuracy'])
+        self.assertEqual(label_order(), saved['label_order_accuracy'])
+
     @unittest.skipUnless(importlib.util.find_spec('torch'), 'optional PyTorch pilot')
     def test_model_rows_replay_from_saved_weights(self):
         import torch

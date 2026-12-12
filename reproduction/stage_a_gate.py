@@ -4,7 +4,9 @@ Comparator per cell = the better of random and overlap on test. PASS iff the
 selected model's seed-mean accuracy beats it in >= 5 of 6 cells and the
 cell-averaged difference has a two-level bootstrap 95% LB > 0 (10,000
 replicates: resample model seeds, then tasks within each cell; the same task
-draw is applied to model and comparator). Output: results/stage-a/gate.json.
+draw is applied to model and comparator). PASS additionally requires zero wrong
+VERIFIED/NONDERIVED over all routes, which the manifest requires to be 0.
+Output: results/stage-a/gate.json.
 """
 import gzip
 import json
