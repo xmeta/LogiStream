@@ -1,0 +1,147 @@
+{
+  "arithmetic": "fractions.Fraction (exact rational); floats appear only in the float32 negative example",
+  "cases": {
+    "argmax": 286,
+    "argmax_boundary": 3,
+    "contrast_bound": 840,
+    "head_bound": 250,
+    "monotonicity": 524,
+    "propagate": 80,
+    "rejects_negative_or_empty": 4,
+    "rejects_nonfinite_or_nonreal": 21,
+    "sqrt_upper": 5,
+    "w_cap": 414,
+    "w_cap_boundary": 7
+  },
+  "diagnostics": {
+    "argmax_abstained": 114,
+    "argmax_certified": 286,
+    "argmax_near_tie": 159,
+    "contrast_cancellation_slack": 150,
+    "contrast_tight": 324,
+    "noncontractive_steps": 220,
+    "w_cap_none": 93
+  },
+  "issue": 59,
+  "negative_controls_violated": {
+    "cap_without_er_in_denominator": 198,
+    "drop_w_ej": 212,
+    "drop_w_er": 213,
+    "head_min_row_norm": 100,
+    "head_sqrt_rounded_down": 100,
+    "margin_ge_2eps": 1,
+    "margin_gt_eps": 1,
+    "omit_memory_read": 14
+  },
+  "negative_examples": {
+    "agreement_not_correctness": {
+      "certified_index": 0,
+      "exceeds": true,
+      "label": 1
+    },
+    "changed_length_rejected": true,
+    "distribution_shift": {
+      "calibrated_eps": "1/10",
+      "exceeds": true,
+      "status": "HEURISTIC",
+      "test_max": "21/200"
+    },
+    "float32_rounding": {
+      "exceeds": true,
+      "real_bound": "0",
+      "residual": "25/484442112",
+      "status": "HEURISTIC"
+    },
+    "lipschitz_outside_domain": {
+      "actual": "5/4",
+      "bound": "1",
+      "exceeds": true,
+      "status": "HEURISTIC"
+    },
+    "normalization_near_zero": {
+      "actual": "2",
+      "bound": "1/500000000",
+      "exceeds": true,
+      "status": "HEURISTIC"
+    },
+    "reorder_without_ids": {
+      "exceeds": true,
+      "ids_check_rejects": true
+    },
+    "route_switch": {
+      "actual": "499/100",
+      "bound": "3/100",
+      "exceeds": true,
+      "status": "HEURISTIC"
+    },
+    "unordered_container_rejected": true
+  },
+  "policy_toy": {
+    "adaptive_w": {
+      "agree_dense_wmax": 166,
+      "bound_evals": 361,
+      "certified": 199,
+      "dense_recomputes": 39,
+      "requests": 200,
+      "within_tau": 200
+    },
+    "capped_w": {
+      "agree_dense_wmax": 180,
+      "bound_evals": 361,
+      "certified": 197,
+      "dense_recomputes": 39,
+      "requests": 200,
+      "within_tau": 200
+    },
+    "dense_refresh": {
+      "agree_dense_wmax": 200,
+      "bound_evals": 0,
+      "certified": 200,
+      "dense_recomputes": 200,
+      "requests": 200,
+      "within_tau": 200
+    },
+    "fixed_w": {
+      "agree_dense_wmax": 196,
+      "bound_evals": 200,
+      "certified": 190,
+      "dense_recomputes": 0,
+      "requests": 200,
+      "within_tau": 31
+    },
+    "margin_w": {
+      "agree_dense_wmax": 160,
+      "bound_evals": 200,
+      "certified": 193,
+      "dense_recomputes": 0,
+      "requests": 200,
+      "within_tau": 134
+    },
+    "no_contrast": {
+      "agree_dense_wmax": 140,
+      "bound_evals": 200,
+      "certified": 193,
+      "dense_recomputes": 0,
+      "requests": 200,
+      "within_tau": 161
+    }
+  },
+  "scope": "real-arithmetic bounds on exactly represented inputs; argmax agreement is with the dense contrast reference, not correctness; float execution needs a separate finite-precision bound",
+  "seed": 59,
+  "status": "SUPPORTED",
+  "total_cases": 2434,
+  "total_violations": 0,
+  "violations": {
+    "argmax": 0,
+    "argmax_boundary": 0,
+    "contrast_bound": 0,
+    "head_bound": 0,
+    "monotonicity": 0,
+    "propagate": 0,
+    "rejects_negative_or_empty": 0,
+    "rejects_nonfinite_or_nonreal": 0,
+    "sqrt_upper": 0,
+    "w_cap": 0,
+    "w_cap_boundary": 0
+  }
+}

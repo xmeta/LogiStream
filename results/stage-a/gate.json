@@ -1,0 +1,123 @@
+{
+ "bootstrap_seed": 55,
+ "cells": {
+  "A": {
+   "beats": true,
+   "comparator": "overlap",
+   "comparator_accuracy": 0.6,
+   "fifo_accuracy": 0.404,
+   "model_per_seed": [
+    0.856,
+    0.862,
+    0.856,
+    0.856,
+    0.856
+   ],
+   "model_seed_mean": 0.8572,
+   "overlap_accuracy": 0.6,
+   "random_accuracy": 0.48,
+   "slice_accuracy": 0.86
+  },
+  "B": {
+   "beats": true,
+   "comparator": "overlap",
+   "comparator_accuracy": 0.434,
+   "fifo_accuracy": 0.31,
+   "model_per_seed": [
+    0.788,
+    0.792,
+    0.788,
+    0.788,
+    0.788
+   ],
+   "model_seed_mean": 0.7888,
+   "overlap_accuracy": 0.434,
+   "random_accuracy": 0.356,
+   "slice_accuracy": 0.788
+  },
+  "C": {
+   "beats": true,
+   "comparator": "overlap",
+   "comparator_accuracy": 0.682,
+   "fifo_accuracy": 0.56,
+   "model_per_seed": [
+    0.862,
+    0.862,
+    0.862,
+    0.862,
+    0.862
+   ],
+   "model_seed_mean": 0.862,
+   "overlap_accuracy": 0.682,
+   "random_accuracy": 0.61,
+   "slice_accuracy": 0.862
+  },
+  "D": {
+   "beats": true,
+   "comparator": "overlap",
+   "comparator_accuracy": 0.53,
+   "fifo_accuracy": 0.326,
+   "model_per_seed": [
+    0.82,
+    0.82,
+    0.82,
+    0.82,
+    0.82
+   ],
+   "model_seed_mean": 0.82,
+   "overlap_accuracy": 0.53,
+   "random_accuracy": 0.414,
+   "slice_accuracy": 0.82
+  },
+  "E": {
+   "beats": true,
+   "comparator": "overlap",
+   "comparator_accuracy": 0.822,
+   "fifo_accuracy": 0.756,
+   "model_per_seed": [
+    0.936,
+    0.936,
+    0.936,
+    0.936,
+    0.936
+   ],
+   "model_seed_mean": 0.936,
+   "overlap_accuracy": 0.822,
+   "random_accuracy": 0.782,
+   "slice_accuracy": 0.936
+  },
+  "F": {
+   "beats": true,
+   "comparator": "overlap",
+   "comparator_accuracy": 0.484,
+   "fifo_accuracy": 0.322,
+   "model_per_seed": [
+    0.77,
+    0.77,
+    0.77,
+    0.77,
+    0.77
+   ],
+   "model_seed_mean": 0.77,
+   "overlap_accuracy": 0.484,
+   "random_accuracy": 0.384,
+   "slice_accuracy": 0.77
+  }
+ },
+ "cells_beaten": 6,
+ "ci95": [
+  0.232,
+  0.2620683333333333
+ ],
+ "difference": 0.247,
+ "gate": "PASS",
+ "replicates": 10000,
+ "selection": {
+  "depth": 4,
+  "dev_mean_accuracy": 0.8623333333333334,
+  "manifest": "docs/phase6-stage-a.md section 4",
+  "selected_on": "dev",
+  "variant": "perdepth"
+ },
+ "wrong_decided_all_routes": 0
+}

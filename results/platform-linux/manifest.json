@@ -1,0 +1,31 @@
+{
+  "head": "24e6ba9016c16e84bb55d7cdd23903d8db6e4104",
+  "tree": "abf84e0a7316533acc3bde1cad9eba81139d8ba4",
+  "system": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "python": "3.13.5",
+  "numpy": "2.3.5",
+  "blas": "scipy-openblas",
+  "version": "0.3.30",
+  "configuration": "OpenBLAS 0.3.30  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+  "openblas_threads_env": 1,
+  "role-controls": {
+    "original": "14a7bcee929779e1894744f4c0b3d4694f8c4110bbfeea045c0c57635953acdf",
+    "replay": "db517aadc0eca485e4be8490d25f1e719439f88422e3297db72900852ebb48a5",
+    "cells": 240,
+    "counts": 720,
+    "max_weight_delta": 1.2212453270876722e-15,
+    "key_hash_changes": 0,
+    "route_hash_changes": 11
+  },
+  "role-minimum": {
+    "original": "7574247769ccaf49bc96aa7a8c439c976da165ca349febc6e3d8eb0964765a5e",
+    "replay": "613b6a02f95f1200b35308798c8237433fac55d072f4e4f83c08269ad890463e",
+    "cells": 200,
+    "counts": 600,
+    "max_weight_delta": 1.3322676295501878e-15,
+    "key_hash_changes": 0,
+    "route_hash_changes": 13
+  },
+  "status": "pass"
+}

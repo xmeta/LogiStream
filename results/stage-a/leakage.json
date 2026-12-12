@@ -1,0 +1,32 @@
+{
+ "A": {
+  "collisions": [],
+  "test_tasks": 500,
+  "train_indices": 64000
+ },
+ "B": {
+  "collisions": [],
+  "test_tasks": 500,
+  "train_indices": 64000
+ },
+ "C": {
+  "collisions": [],
+  "test_tasks": 500,
+  "train_indices": 64000
+ },
+ "D": {
+  "collisions": [],
+  "test_tasks": 500,
+  "train_indices": 64000
+ },
+ "E": {
+  "collisions": [],
+  "test_tasks": 500,
+  "train_indices": 64000
+ },
+ "F": {
+  "collisions": [],
+  "test_tasks": 500,
+  "train_indices": 64000
+ }
+}

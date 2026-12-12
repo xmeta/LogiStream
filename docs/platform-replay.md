@@ -11,3 +11,36 @@ Windows Python 3.13.12 と GitHub Actions Ubuntu 24.04 Python 3.13.5
 各セルの実測係数、正答数、時刻ではなく所要時間、Python・CPU・BLAS 情報、
 コミット、入力ファイルのハッシュを残す。外部利用許諾の方針は変更しない。
 CI と開発側の別担当による再実行は外部研究者による追試とは区別する。
+
+## 観測
+
+両方の実行ツリーは abf84e0a7316533acc3bde1cad9eba81139d8ba4。
+[Windows](../results/platform-win/manifest.json) は 9cef39d、
+[Linux](../results/platform-linux/manifest.json) は PR の合成マージ 24e6ba9
+（[実行ログ](https://github.com/xmeta/LogiStream/actions/runs/49005498570)）。
+OpenBLAS 0.3.30、Windows AMD64 Family 23、Linux Xeon Platinum 8573C。
+ビルドの MAX_THREADS は各 24 と 64。実行時には環境変数で 1 を指定した。
+
+|項目|Windows|Linux|
+|---|---:|---:|
+|元の正答数と一致したセル別・分割別集計|1320/1320|1320/1320|
+|最小干渉割当の一致|40/40|40/40|
+|係数の最大絶対差|0|1.34e-15 未満|
+|キー表のハッシュ差|0|0|
+|経路表のハッシュ差|0|24|
+
+差があったのは角度を sin と cos で変換する circle のみ。初回 11/20、
+追試 13/20 シードでバイト列が異なる。両試験とも circle を各 40 セルで
+学習した。Linux では circle の全 80 セルで少なくとも 1 個の係数が元の
+Windows 記録と異なり、最大差は初回 1.23e-15 未満、追試 1.12e-15 未満。
+個々の入力の予測一致やビット完全一致は結論に含めない。
+外部研究者からの独立報告・利用許諾は未取得。#47 はこの点で未完了。
+
+## 再現手順
+
+指定した Python と NumPy を使用し、クリーンなルートで
+`OPENBLAS_NUM_THREADS=1 python -m reproduction.platform_replay reproduced/new-platform`
+を実行する。PowerShell では先に `$env:OPENBLAS_NUM_THREADS='1'` を設定する。
+保存済み比較の検証は `python -m unittest tests.test_platform_replay`。
+CI では実行ごとの role-replay 成果物を 7 日間保持する。上記 2 環境の記録は
+manifest と同じフォルダに残した。公開用合成データだけを対象とする。

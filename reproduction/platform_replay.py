@@ -1,0 +1,80 @@
+"""Re-fit both frozen role panels. Only use the public synthetic archives."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import platform
+import sys
+
+import numpy as np
+
+from logistream.experiments.role_controls import run_seed
+from reproduction.learning_pilot import git
+from reproduction.role_controls import summary
+
+
+def compare(original, replica, followup):
+    for rows in (original, replica):
+        summary(rows, followup)
+    metrics = dict(cells=0, counts=0, max_weight_delta=0., key_hash_changes=0, route_hash_changes=0)
+    for expected, actual in zip(original, replica, strict=True):
+        if actual["data"] != expected["data"]:
+            raise ValueError("input drift")
+        for field, metric in (("keys", "key_hash_changes"), ("routes", "route_hash_changes")):
+            if expected[field].keys() != actual[field].keys():
+                raise ValueError("missing table")
+            metrics[metric] += sum(actual[field][k] != v for k, v in expected[field].items())
+        if followup:
+            for condition in ("independent", "correlated"):
+                if expected["setup"][condition]["banks"] != actual["setup"][condition]["banks"]:
+                    raise ValueError("assignment drift")
+        for a, b in zip(expected["rows"], actual["rows"], strict=True):
+            if any(a[k] != b[k] for k in ("condition", "route", "correct")):
+                raise ValueError("wrong cell or counts")
+            delta = float(np.abs(np.subtract(a["weights"], b["weights"])).max())
+            if not delta <= 1e-10:
+                raise ValueError("weight tolerance exceeded")
+            metrics["max_weight_delta"] = max(metrics["max_weight_delta"], delta)
+            metrics["cells"] += 1
+            metrics["counts"] += len(b["correct"])
+    return metrics
+
+
+def run(folder):
+    if os.environ.get("OPENBLAS_NUM_THREADS") != "1" or np.__version__ != "2.3.5":
+        raise ValueError("use NumPy 2.3.5 and OPENBLAS_NUM_THREADS=1")
+    if git("status", "--porcelain"):
+        raise ValueError("clean checkout required")
+    folder.mkdir(parents=True, exist_ok=False)
+    blas = np.show_config(mode="dicts")["Build Dependencies"]["blas"]
+    cpu = platform.processor()
+    if sys.platform.startswith("linux"):
+        cpu = next((s.split(":", 1)[1].strip() for s in Path("/proc/cpuinfo").read_text().splitlines()
+                    if s.startswith("model name")), cpu)
+    meta = dict(head=git("rev-parse", "HEAD"), tree=git("rev-parse", "HEAD^{tree}"),
+                system=platform.platform(), cpu=cpu, python=platform.python_version(),
+                numpy=np.__version__, blas=blas["name"], version=blas["version"],
+                configuration=blas.get("openblas configuration"), openblas_threads_env=1)
+    try:
+        for followup, name in enumerate(("role-controls", "role-minimum")):
+            raw = Path(f"results/{name}.json").read_bytes()
+            original = json.loads(raw)["runs"]
+            seeds = range(201, 221) if followup else range(101, 121)
+            rows = [run_seed(seed, bool(followup)) for seed in seeds]
+            actual = json.dumps(rows, allow_nan=False, separators=(",", ":")).encode()
+            (folder / f"{name}.json").write_bytes(actual)
+            meta[name] = dict(original=sha256(raw).hexdigest(), replay=sha256(actual).hexdigest())
+            meta[name].update(compare(original, rows, followup))
+        if git("rev-parse", "HEAD") != meta["head"] or git("diff", "HEAD", "--name-only"):
+            raise ValueError("source changed")
+        meta["status"] = "pass"
+    except BaseException as error:
+        meta.update(status="failed", error=str(error))
+        raise
+    finally:
+        (folder / "manifest.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        print(json.dumps(meta))
+
+
+if __name__ == "__main__":
+    run(Path(sys.argv[1]))
