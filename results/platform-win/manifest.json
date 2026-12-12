@@ -1,0 +1,31 @@
+{
+  "head": "9cef39d0b33ad885ac90ec460e4bd93b6dbf9333",
+  "tree": "abf84e0a7316533acc3bde1cad9eba81139d8ba4",
+  "system": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "python": "3.13.12",
+  "numpy": "2.3.5",
+  "blas": "scipy-openblas",
+  "version": "0.3.30",
+  "configuration": "OpenBLAS 0.3.30  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=24",
+  "openblas_threads_env": 1,
+  "role-controls": {
+    "original": "14a7bcee929779e1894744f4c0b3d4694f8c4110bbfeea045c0c57635953acdf",
+    "replay": "0b07ce3493a631eb112595a2237fbe51d0efc7a78803abb11b1be6460af4611b",
+    "cells": 240,
+    "counts": 720,
+    "max_weight_delta": 0.0,
+    "key_hash_changes": 0,
+    "route_hash_changes": 0
+  },
+  "role-minimum": {
+    "original": "7574247769ccaf49bc96aa7a8c439c976da165ca349febc6e3d8eb0964765a5e",
+    "replay": "4e05f96da052bc0f3fba27a95408df6e5b2342d1dafe602066f015cb1bed7726",
+    "cells": 200,
+    "counts": 600,
+    "max_weight_delta": 0.0,
+    "key_hash_changes": 0,
+    "route_hash_changes": 0
+  },
+  "status": "pass"
+}
