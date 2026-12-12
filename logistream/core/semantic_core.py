@@ -1,7 +1,7 @@
 """Restricted reference semantics: explicit LF-delimited frames, immutable ground Horn snapshots.
 Not a general Lojban parser, not a production trust boundary.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, InitVar, field
 from functools import cached_property
 from types import MappingProxyType
 import hashlib, json, re
@@ -30,15 +30,32 @@ def valid(a):
     return (type(a) is tuple and len(a)>0 and all(type(x) is str and TOKEN.fullmatch(x) for x in a)
             and ARITY.get(a[0]) == len(a)-1)
 
+@dataclass(frozen=True, slots=True)
+class PreparedRules:
+    """A validated immutable tuple and its exact v1 JSON suffix."""
+    rules: tuple
+    suffix: bytes = field(init=False, repr=False)
+
+    def __post_init__(self):
+        Snapshot(0, frozenset(), self.rules)
+        encoded = json.dumps(self.rules, separators=(',', ':'), ensure_ascii=True)
+        object.__setattr__(self, 'suffix', (',' + encoded + ']').encode())
+
+
 @dataclass(frozen=True)
 class Snapshot:
     version: int
     facts: frozenset
     rules: tuple  # explicitly grounded rule instances: (head, body tuple)
-    def __post_init__(self):
+    prepared: InitVar[PreparedRules | None] = None
+
+    def __post_init__(self, prepared):
         if type(self.version) is not int or self.version < 0 or type(self.facts) is not frozenset or type(self.rules) is not tuple:
             raise ValueError('snapshot type')
         if not all(valid(a) for a in self.facts): raise ValueError('invalid fact')
+        if type(prepared) is PreparedRules and self.rules is prepared.rules:
+            object.__setattr__(self, '_suffix', prepared.suffix)
+            return
         for rule in self.rules:
             if type(rule) is not tuple or len(rule)!=2: raise ValueError('rule must be immutable pair')
             h,b=rule
@@ -46,8 +63,16 @@ class Snapshot:
                 raise ValueError('invalid rule')
     @cached_property
     def identity(self):
-        data = json.dumps(['ground-horn-v1', sorted(ARITY.items()), self.version, sorted(self.facts), self.rules], separators=(',',':'), ensure_ascii=True)
-        return hashlib.sha256(data.encode()).hexdigest()
+        fields = ['ground-horn-v1', sorted(ARITY.items()), self.version, sorted(self.facts)]
+        suffix = getattr(self, '_suffix', None)
+        if suffix is None:
+            fields.append(self.rules)
+        data = json.dumps(fields, separators=(',', ':'), ensure_ascii=True).encode()
+        if suffix is None:
+            return hashlib.sha256(data).hexdigest()
+        digest = hashlib.sha256(data[:-1])
+        digest.update(suffix)
+        return digest.hexdigest()
 
 class Compiler:
     """All events emitted only at LF. Invalid/overflow frame discarded through next LF."""

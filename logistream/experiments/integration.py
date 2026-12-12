@@ -2,7 +2,7 @@
 import random
 from dataclasses import replace
 
-from logistream.core.ledger import DOMAIN, GENESIS, RULES, Record, encode, transition
+from logistream.core.ledger import DOMAIN, GENESIS, PREPARED, RULES, Record, encode, transition
 from logistream.core.semantic_core import Snapshot
 
 
@@ -29,7 +29,7 @@ def reconstruct(records):
     for event in records:
         transition(history, active, event)
         _, tip = encode(tip, event)
-    return Snapshot(len(history), frozenset(active.values()), RULES), tip
+    return Snapshot(len(history), frozenset(active.values()), RULES, PREPARED), tip
 
 
 def reachable(snap, query):

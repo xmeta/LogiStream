@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from logistream.core.ledger import GENESIS, RULES
-from logistream.core.semantic_core import Snapshot
+from logistream.core.semantic_core import PreparedRules, Snapshot
 from logistream.core.witness import solve_witness
 
 
@@ -21,6 +21,25 @@ def distances(vertices, edges):
 
 
 class TestWitness(unittest.TestCase):
+    def test_prepared_rules_require_identical_validated_tuple(self):
+        prepared = PreparedRules(RULES)
+        facts = frozenset({("parent", "a", "b")})
+        for rules in ((), RULES, RULES[::-1], tuple(list(RULES))):
+            snap = Snapshot(7, facts, rules, prepared)
+            self.assertEqual(snap.identity, Snapshot(7, facts, rules).identity)
+            self.assertEqual(hasattr(snap, "_suffix"), rules is RULES)
+        for invalid in ((("broken", ()),), ((("parent", "a", "b"), []),)):
+            with self.assertRaises(ValueError):
+                PreparedRules(invalid)
+            with self.assertRaises(ValueError):
+                Snapshot(0, facts, invalid, prepared)
+        with self.assertRaises(ValueError):
+            Snapshot(-1, facts, RULES, prepared)
+        with self.assertRaises(ValueError):
+            Snapshot(0, frozenset({("bad",)}), RULES, prepared)
+        empty = Snapshot(0, frozenset(), (), PreparedRules(()))
+        self.assertEqual(empty.identity, Snapshot(0, frozenset(), ()).identity)
+
     def test_all_three_vertex_graphs(self):
         vertices = "abc"
         pairs = list(product(vertices, repeat=2))

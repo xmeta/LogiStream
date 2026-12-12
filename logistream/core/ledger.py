@@ -5,10 +5,11 @@ import json
 import re
 import sqlite3
 
-from logistream.core.semantic_core import Snapshot, ancestor_rules, atom, verify
+from logistream.core.semantic_core import PreparedRules, Snapshot, ancestor_rules, atom, verify
 
 DOMAIN = tuple("abcdefgh")
 RULES = ancestor_rules(DOMAIN)
+PREPARED = PreparedRules(RULES)
 GENESIS = sha256(b"parents-v1/abcdefgh").hexdigest()
 MAX_EVENTS = 128
 
@@ -113,7 +114,7 @@ class Ledger:
 
     def read(self, tip, version=None):
         events, active, digest = self._load(tip, version)
-        return Snapshot(len(events), frozenset(active.values()), RULES), tuple(events), digest
+        return Snapshot(len(events), frozenset(active.values()), RULES, PREPARED), tuple(events), digest
 
 
 @dataclass(frozen=True)

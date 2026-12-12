@@ -9,7 +9,8 @@ from time import perf_counter_ns
 
 import numpy as np
 
-from logistream.core.ledger import DOMAIN, Record, solve
+from logistream.core.ledger import DOMAIN, RULES, Record, solve
+from logistream.core.semantic_core import PreparedRules, Snapshot
 from logistream.core.witness import solve_witness
 from logistream.experiments.integration import reconstruct, scenario
 from reproduction.learning_pilot import git
@@ -103,8 +104,14 @@ def run(path):
     if git("status", "--porcelain"):
         raise ValueError("clean checkout required")
     routes = [("scan", solve), ("witness", solve_witness)]
+    start = perf_counter_ns()
+    prepared = PreparedRules(RULES)
+    build_ns = perf_counter_ns() - start
     rows = []
     for group, events, text in cases():
+        snap, _ = reconstruct(events)
+        if snap.identity != Snapshot(snap.version, snap.facts, snap.rules).identity:
+            raise ValueError("prepared identity changed")
         row = dict(group=group, query=text)
         for name, route in routes:
             row[name] = timed(route, events, text)
@@ -113,6 +120,7 @@ def run(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x") as out:
         json.dump(dict(head=git("rev-parse", "HEAD"), python=sys.version,
+                       build_ns=build_ns, suffix_bytes=len(prepared.suffix),
                        cpu=platform.processor(), rows=rows), out, indent=1)
     print(summarize(rows))
 
