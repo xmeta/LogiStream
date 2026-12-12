@@ -1,0 +1,303 @@
+{
+  "head": "97e0159de0b4f89c76f78eef0f8e9aa811943887",
+  "python": "3.13.12 (tags/v3.13.12:1cbe481, Feb  3 2026, 18:22:25) [MSC v.1944 64 bit (AMD64)]",
+  "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "rules_suffix": 36099,
+  "status": "complete",
+  "scan": "ed9df7487a8f9a30630a452cd0eceed8e840c3f3e82e9b0b0e5f992ef519e6bb",
+  "witness": "469c945156ddaf2fb2a6356276067e9a71c91cebe37b7ef302ca65e14930cc4a",
+  "reuse": "52211dd7732f517e46025584569f1eaec593e03900a1aea527b4f15fc58193fa",
+  "transformer": "8f29b095c4408bc0adfaab07f17f223fe9f39541519a0ad92deab88b87f27542",
+  "gated": "5c6a304710386f75e57691916fcb52ec7414c37af4cb7e9fa5f61249cbce3e9c",
+  "compact": "d8a57b5f3c01be716f1da32a50b4d79b79aa7df7939ae0633ec2db020601fa4f",
+  "summary": {
+    "single": {
+      "routes": {
+        "scan": {
+          "n": 100,
+          "correct": 100,
+          "false_accept": 0,
+          "time_correct": 50,
+          "memory_correct": 100,
+          "p50": 1.0213999999999999,
+          "p95": 2.9979649999999998,
+          "bytes": 27717
+        },
+        "witness": {
+          "n": 100,
+          "correct": 100,
+          "false_accept": 0,
+          "time_correct": 100,
+          "memory_correct": 100,
+          "p50": 0.2864,
+          "p95": 0.43202999999999997,
+          "bytes": 11603
+        },
+        "reuse": {
+          "n": 100,
+          "correct": 100,
+          "false_accept": 0,
+          "time_correct": 100,
+          "memory_correct": 100,
+          "p50": 0.3004,
+          "p95": 0.5021899999999999,
+          "bytes": 11691
+        },
+        "transformer": {
+          "n": 100,
+          "correct": 100,
+          "false_accept": 0,
+          "time_correct": 0,
+          "memory_correct": 100,
+          "p50": 2.3557,
+          "p95": 4.768244999999999,
+          "bytes": 74964
+        },
+        "gated": {
+          "n": 100,
+          "correct": 100,
+          "false_accept": 0,
+          "time_correct": 0,
+          "memory_correct": 100,
+          "p50": 5.398,
+          "p95": 10.150134999999999,
+          "bytes": 52471
+        },
+        "compact": {
+          "n": 100,
+          "correct": 100,
+          "false_accept": 0,
+          "time_correct": 1,
+          "memory_correct": 100,
+          "p50": 2.68765,
+          "p95": 5.6602049999999995,
+          "bytes": 49372
+        }
+      },
+      "frontier": [
+        "witness"
+      ],
+      "ratio": 1.027695623429009,
+      "interval": [
+        0.990540902950141,
+        1.0624013714613632
+      ]
+    },
+    "repeat": {
+      "routes": {
+        "scan": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 456,
+          "memory_correct": 800,
+          "p50": 6.451700000000001,
+          "p95": 21.53073,
+          "bytes": 40032
+        },
+        "witness": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 800,
+          "memory_correct": 800,
+          "p50": 0.9176500000000001,
+          "p95": 1.452535,
+          "bytes": 16982
+        },
+        "reuse": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 800,
+          "memory_correct": 800,
+          "p50": 0.69485,
+          "p95": 1.1723999999999999,
+          "bytes": 15034
+        },
+        "transformer": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 56,
+          "memory_correct": 800,
+          "p50": 15.43805,
+          "p95": 31.97856999999999,
+          "bytes": 91831
+        },
+        "gated": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 0,
+          "memory_correct": 800,
+          "p50": 38.3179,
+          "p95": 74.24714499999999,
+          "bytes": 69152
+        },
+        "compact": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 48,
+          "memory_correct": 800,
+          "p50": 18.884549999999997,
+          "p95": 42.28901,
+          "bytes": 73083
+        }
+      },
+      "frontier": [
+        "reuse"
+      ],
+      "ratio": 0.7872815612180465,
+      "interval": [
+        0.7495058545601505,
+        0.8250572678759426
+      ]
+    },
+    "vary": {
+      "routes": {
+        "scan": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 504,
+          "memory_correct": 800,
+          "p50": 6.03085,
+          "p95": 15.299344999999999,
+          "bytes": 36451
+        },
+        "witness": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 800,
+          "memory_correct": 800,
+          "p50": 0.49834999999999996,
+          "p95": 0.91801,
+          "bytes": 13402
+        },
+        "reuse": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 800,
+          "memory_correct": 800,
+          "p50": 0.5417,
+          "p95": 1.05303,
+          "bytes": 13682
+        },
+        "transformer": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 0,
+          "memory_correct": 800,
+          "p50": 16.363500000000002,
+          "p95": 25.820195000000002,
+          "bytes": 87788
+        },
+        "gated": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 0,
+          "memory_correct": 800,
+          "p50": 39.34365,
+          "p95": 64.115015,
+          "bytes": 64091
+        },
+        "compact": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 0,
+          "memory_correct": 800,
+          "p50": 18.53775,
+          "p95": 29.881594999999997,
+          "bytes": 59187
+        }
+      },
+      "frontier": [
+        "witness"
+      ],
+      "ratio": 1.0759625102982688,
+      "interval": [
+        1.0387893193090938,
+        1.1105120885694362
+      ]
+    },
+    "revoke": {
+      "routes": {
+        "scan": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 488,
+          "memory_correct": 800,
+          "p50": 6.8505,
+          "p95": 18.060105,
+          "bytes": 37801
+        },
+        "witness": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 800,
+          "memory_correct": 800,
+          "p50": 0.821,
+          "p95": 1.2274599999999998,
+          "bytes": 20660
+        },
+        "reuse": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 800,
+          "memory_correct": 800,
+          "p50": 0.7223999999999999,
+          "p95": 1.137865,
+          "bytes": 20246
+        },
+        "transformer": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 0,
+          "memory_correct": 800,
+          "p50": 16.24935,
+          "p95": 28.767959999999995,
+          "bytes": 86412
+        },
+        "gated": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 0,
+          "memory_correct": 800,
+          "p50": 37.8147,
+          "p95": 68.70581,
+          "bytes": 66361
+        },
+        "compact": {
+          "n": 800,
+          "correct": 800,
+          "false_accept": 0,
+          "time_correct": 8,
+          "memory_correct": 800,
+          "p50": 18.483800000000002,
+          "p95": 35.21655,
+          "bytes": 60522
+        }
+      },
+      "frontier": [
+        "reuse"
+      ],
+      "ratio": 0.8872417320529715,
+      "interval": [
+        0.8157822678800832,
+        0.9646732046958835
+      ]
+    }
+  }
+}

@@ -5,6 +5,29 @@ from logistream.core.ledger import Answer, RULES, _validate_request
 from logistream.core.semantic_core import verify
 
 
+class WitnessSession:
+    """One caller-owned positive proof. Every lookup checks the current request."""
+    def __init__(self):
+        self._last = None
+        self._text = None
+        self.hits = 0
+
+    def query(self, snap, tip, text):
+        if self._last is not None and type(text) is str and text == self._text:
+            _validate_request(snap, tip, text, 128, 8, 1)
+            if self._last.recheck(snap, tip, text):
+                self.hits += 1
+                return Answer("VERIFIED", tip, snap.identity, self._last.query,
+                              self._last.proof, 0, 1, self._last.depth)
+        self._last = None
+        self._text = None
+        answer = solve_witness(snap, tip, text)
+        if answer.status == "VERIFIED":
+            self._last = answer
+            self._text = text
+        return answer
+
+
 def solve_witness(snap, tip, text, *, fuel=128, max_depth=8, max_checks=1):
     """Find one shortest path backwards. Only a complete traversal rules one out.
 
