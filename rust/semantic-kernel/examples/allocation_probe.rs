@@ -147,7 +147,12 @@ fn main() {
     let bytes = workspace_bytes(slots.len(), refs.len()).unwrap();
     begin();
     let result = black_box(derive_with_byte_limit(
-        &snapshot, &q, &mut slots, &mut refs, 100, bytes - 1,
+        &snapshot,
+        &q,
+        &mut slots,
+        &mut refs,
+        100,
+        bytes - 1,
     ));
     let measured = end();
     assert!(matches!(result, Outcome::Unknown(Exhaustion::Bytes)));

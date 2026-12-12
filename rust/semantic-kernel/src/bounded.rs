@@ -260,7 +260,6 @@ pub fn verify_with_byte_limit(
     fuel: usize,
     max_bytes: usize,
 ) -> bool {
-    workspace_bytes(proof.nodes.len(), proof.references.len())
-        .is_some_and(|n| n <= max_bytes)
+    workspace_bytes(proof.nodes.len(), proof.references.len()).is_some_and(|n| n <= max_bytes)
         && verify(snapshot, query, proof, fuel)
 }

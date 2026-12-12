@@ -197,8 +197,16 @@ fn explicit_byte_budget_is_checked_before_writes() {
         panic!("exact byte cap should succeed");
     };
     assert!(verify_with_byte_limit(&snapshot, &q, &proof, FUEL, bytes));
-    assert!(!verify_with_byte_limit(&snapshot, &q, &proof, FUEL, bytes - 1));
-    assert!(!verify_with_byte_limit(&snapshot, &miss, &proof, FUEL, bytes));
+    assert!(!verify_with_byte_limit(
+        &snapshot,
+        &q,
+        &proof,
+        FUEL,
+        bytes - 1
+    ));
+    assert!(!verify_with_byte_limit(
+        &snapshot, &miss, &proof, FUEL, bytes
+    ));
     assert!(matches!(
         derive_with_byte_limit(&snapshot, &q, &mut nodes, &mut refs, 0, bytes),
         Outcome::Unknown(Exhaustion::Fuel)
