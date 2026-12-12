@@ -1,8 +1,8 @@
 # Phase 6 Stage C: #56 adaptive recurrent depth, frozen manifest
 
-Status: PROPOSED manifest (frozen at the merge commit of this document;
-written 2026-12-13 JST; base commit e07179c). No Stage C data have been
-generated. Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)
+Status: manifest frozen at the merge commit of PR #67 (written 2026-12-13
+JST; base commit e07179c); results recorded in section 9 (outcome:
+UNRESOLVED). Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)
 §4 and §9 row #56. "Stage C" names this #56 experiment; the design's §9
 stage letters are not reused. Scope: the adaptive-depth half of #56. The
 transactional workspace (snapshot/tip/request capture, isolated
@@ -181,3 +181,58 @@ at most.
   fixed-first / adaptive-first by seed parity; torch single-threaded.
 * Archives are written once; any supplementary data use a new replay ID
   and never overwrite them.
+
+## 9. Results (recorded)
+
+Harness: `logistream/core/adaptive_depth.py` (stop rule, MAC weights),
+`logistream/experiments/stage_c.py`, decision
+`reproduction/stage_c_decision.py`, tests `tests/test_adaptive_depth.py`,
+`tests/test_stage_c.py`, `tests/test_stage_c_results.py`. All 20 weight
+hashes matched `results/stage-b/train.json`, and the dev SHA-256 of G/H/I matched
+Stage B. There were no missing processes: dev processes took at most 4 s and test
+processes at most 10 s, against the 900 s ceiling.
+
+Dev calibration (`results/stage-c/selection.json`, committed in 78cd585
+before test generation): selected tau_d = 0.3, tau_c = 0.03, with dev cost ratio
+0.798 and dev accuracy difference -0.31 pt (admissible >= -0.5). The selection
+lies on the upper edge of the tau_d grid. Every pair with a lower dev
+ratio lost more than 0.5 pt.
+
+Test (indices 500..999, 20 seeds; `test-rows.json.gz`, `test-meta.json`,
+`decision.json`):
+
+**Primary (#56): cost ratio 0.808, 95% [0.771, 0.843]. Accuracy difference
+-0.31 pt, 95% [-1.09, +0.54]. UNRESOLVED.** The cost target is met (UB <
+0.90), but the accuracy lower bound misses -1 pt by 0.09 pt, so the result is
+neither SUPPORTED nor REFUTED (m = 1). There were 0 wrong VERIFIED or
+NONDERIVED outcomes on any route or cell, and 0 `shape` collisions with
+train or earlier test ranges in any cell.
+
+| cell | B | fixed acc | adaptive acc | cost ratio | mean stop | premature / late-better | deepening acc | deepening cost | slice acc |
+|---|---|---|---|---|---|---|---|---|---|
+| G | 8 | 0.799 | 0.798 | 0.831 | 13.2 | 116 / 110 | 0.855 | 0.278 | 0.780 |
+| H | 16 | 0.383 | 0.382 | 0.604 | 9.5 | 26 / 22 | 0.429 | 0.696 | 0.384 |
+| I | 16 | 0.828 | 0.820 | 0.889 | 14.1 | 191 / 109 | 0.937 | 0.194 | 0.910 |
+
+The direct checked evaluator decides every test query correctly. Its median
+time is 0.06-0.08 ms, against a median of 4.2 ms for the 16-loop model
+forward pass and 2.9 ms for the adaptive one (CPU, one thread, an
+observation only). On the Stage A shift cells A-F (secondary, thresholds not
+recalibrated), the cost ratio is 0.468 and the accuracy difference is +0.04 pt.
+
+Interpretation and limits.
+
+* The calibrated stop cuts the logical cost by about 19% on the deeper G/H/I
+  cells and by about 53% on the shallower Stage A cells. The point loss is
+  about 0.3 pt. The preregistered accuracy constraint is not established,
+  however, so #56's adaptive-depth hypothesis is UNRESOLVED, not supported.
+  Most of the risk is in cell I, where premature stops (191) outnumber
+  late-better stops (109).
+* Iterative deepening by proof is better than both fixed and adaptive in
+  G, H and I, in accuracy (+5.6/+4.6/+10.9 pt over fixed) and in logical
+  cost. This result is secondary and carries no status. Deepening also does
+  not run at the same budget: each stage searches with the full budget B,
+  so it may spend up to 5B firings. It is a candidate for a separately
+  preregistered test, not a finding of this manifest.
+* Synthetic Horn tasks, one architecture, CPU. The exact direct evaluator
+  remains far cheaper than any neural route, and no default changes (#44).
