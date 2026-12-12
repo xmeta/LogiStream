@@ -60,7 +60,7 @@ class BoundTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             contrast_bound(-1, 0, 1)
         with self.assertRaises(ValueError):
-            contrast([1, 2], [1], 1)                       # changed candidate set
+            contrast([1, 2], [1], 1)                       # length mismatch
         with self.assertRaises(ValueError):
             certified_argmax([], 0)
         for bad in ({1, 2}, {0: 1}, 'ab', 3):
