@@ -5,7 +5,7 @@ import numpy as np
 
 from logistream.core.certified_guidance import (
     CERTIFIED, HEURISTIC, Step, certified_argmax, contrast, contrast_bound,
-    head_logit_bound, linf, propagate, q, sqrt_upper, w_cap)
+    head_logit_bound, linf, propagate, q, same_candidates, sqrt_upper, w_cap)
 from logistream.experiments.certified_guidance_experiment import run
 
 
@@ -63,6 +63,20 @@ class BoundTests(unittest.TestCase):
             contrast([1, 2], [1], 1)                       # changed candidate set
         with self.assertRaises(ValueError):
             certified_argmax([], 0)
+        for bad in ({1, 2}, {0: 1}, 'ab', 3):
+            with self.assertRaises(ValueError):
+                certified_argmax(bad, 0)
+        with self.assertRaises(ValueError):
+            sqrt_upper(2, digits=-1)
+        with self.assertRaises(ValueError):
+            propagate(0, [Step(1, F(1, 2), True)])
+
+    def test_candidate_identity(self):
+        self.assertEqual(same_candidates(['a', 'b'], ('a', 'b')), ('a', 'b'))
+        for a, b in ((('a', 'b'), ('b', 'a')), (('a', 'b'), ('a', 'c')), (('a', 'a'), ('a', 'a')),
+                     ({'a', 'b'}, ('a', 'b'))):
+            with self.assertRaises(ValueError):
+                same_candidates(a, b)
 
 
 class ExperimentTests(unittest.TestCase):
@@ -83,8 +97,10 @@ class ExperimentTests(unittest.TestCase):
             self.assertGreater(d.get(key, 0), 0, key)
 
     def test_negative_examples_are_not_certified(self):
-        neg = self.r['negative_examples']
-        self.assertTrue(neg.pop('changed_candidates_rejected'))
+        neg = dict(self.r['negative_examples'])
+        for key in ('changed_length_rejected', 'unordered_container_rejected'):
+            self.assertTrue(neg.pop(key))
+        self.assertTrue(neg['reorder_without_ids']['ids_check_rejects'])
         for name, row in neg.items():
             self.assertTrue(row['exceeds'], name)
             if 'status' in row:
@@ -95,6 +111,8 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(p['capped_w']['within_tau'], p['capped_w']['requests'])
         self.assertGreater(p['capped_w']['dense_recomputes'], 0)
         self.assertLess(p['fixed_w']['within_tau'], p['fixed_w']['requests'])
+        self.assertEqual(p['adaptive_w']['within_tau'], p['adaptive_w']['requests'])
+        self.assertLess(p['margin_w']['within_tau'], p['margin_w']['requests'])
 
     def test_deterministic(self):
         self.assertEqual(run(), self.r)

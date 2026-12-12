@@ -3,7 +3,9 @@
 Primary metric (docs/phase6-recurrent-research.md section 9): the number of
 constructed cases on which a stated real-arithmetic bound is violated;
 SUPPORTED iff 0. Negative controls (deliberately wrong bounds) must be
-violated on the same cases, so a zero count is not an insensitive checker.
+violated, so a zero count is not an insensitive checker: the bound, cap,
+propagation and head controls are evaluated on the same random cases; the two
+argmax margin controls are one hand-constructed case each.
 Negative examples show where the stated assumptions are required; they are
 reported separately and are not violations of the stated bound, because the
 bound is not claimed there (the step is labelled HEURISTIC/UNCERTIFIED).
@@ -18,7 +20,7 @@ import numpy as np
 
 from logistream.core.certified_guidance import (
     CERTIFIED, HEURISTIC, Step, certified_argmax, contrast, contrast_bound,
-    head_logit_bound, l1, linf, propagate, sqrt_upper, w_cap)
+    head_logit_bound, l1, linf, propagate, same_candidates, sqrt_upper, w_cap)
 
 SEED = 59
 WS = [F(0), F(1, 3), F(1), F(7, 2), F(10) ** 6, F(-1, 2), F(-3)]
@@ -71,7 +73,7 @@ def scale_to(rng, d, size, norm):
 
 def contrast_cases(t, rng):
     """E_CD <= |1+w| E_R + |w| E_j, including tight and cancelling errors."""
-    controls = {'drop_one': 0, 'r_only': 0}
+    controls = {'drop_w_er': 0, 'drop_w_ej': 0}
     for norm, dist in NORMS.items():
         for trial in range(60):
             d = rng.randint(1, 6)
@@ -95,8 +97,8 @@ def contrast_cases(t, rng):
                 if kind == 2 and actual < bound:
                     t.note('contrast_cancellation_slack')
                 if w >= 0:
-                    controls['drop_one'] += actual > er + w * ej
-                    controls['r_only'] += actual > (1 + w) * er
+                    controls['drop_w_er'] += actual > er + w * ej       # (1+w) -> 1
+                    controls['drop_w_ej'] += actual > (1 + w) * er      # w E_j omitted
     return controls
 
 
@@ -122,8 +124,8 @@ def cap_cases(t, rng):
         wmax = F(rng.randint(0, 10 ** 6), rng.randint(1, 7))
         w = w_cap(er, ej, tau, wmax)
         if w is None:
-            # nothing certified: even w = 0 exceeds tau
-            t.check('w_cap', er > tau and contrast_bound(er, ej, 0) > tau)
+            # consistency only (restates the E_R > tau rule), not counted as a case
+            assert er > tau and contrast_bound(er, ej, 0) > tau
             t.note('w_cap_none')
             continue
         t.check('w_cap', 0 <= w <= wmax and contrast_bound(er, ej, w) <= tau)
@@ -168,7 +170,46 @@ def propagate_cases(t, rng):
     return controls
 
 
+def monotonicity_cases(t, rng):
+    """Bounds are monotone in every error input and, for w >= 0, in w."""
+    for _ in range(200):
+        er, ej, w = (F(rng.randint(0, 30), rng.randint(1, 9)) for _ in range(3))
+        de, dw = F(rng.randint(1, 9), rng.randint(1, 9)), F(rng.randint(1, 9), rng.randint(1, 9))
+        b = contrast_bound(er, ej, w)
+        t.check('monotonicity', contrast_bound(er + de, ej, w) >= b and
+                contrast_bound(er, ej + de, w) >= b and contrast_bound(er, ej, w + dw) >= b)
+        tau, wmax = F(rng.randint(0, 30), 3), F(rng.randint(0, 50), 2)
+        c0, c1 = w_cap(er, ej, tau, wmax), w_cap(er, ej + de, tau, wmax)
+        if c0 is not None:  # a larger error never admits a larger w
+            t.check('monotonicity', c1 is not None and c1 <= c0)
+        l, eta = F(rng.randint(0, 20), 7), F(rng.randint(0, 9), 11)
+        p = propagate(er, [Step(l, (eta,), True)] * 3)[1]
+        q1 = propagate(er + de, [Step(l + dw, (eta + de,), True)] * 3)[1]
+        t.check('monotonicity', all(x <= y for x, y in zip(p, q1)))
+
+
+def sqrt_lower(x, digits=40):
+    """Wrong-direction rounding (negative control only): a value <= sqrt(x)."""
+    u = sqrt_upper(x, digits)
+    return u if u * u == x else u - F(1, x.denominator * 10 ** digits)
+
+
 def head_cases(t, rng):
+    controls = {'head_min_row_norm': 0, 'head_sqrt_rounded_down': 0}
+    for _ in range(100):  # near tight (up to rational rounding): error parallel to the largest row
+        d, k = rng.randint(2, 4), rng.randint(2, 4)
+        w = [rvec(rng, d) for _ in range(k)]
+        top = max(w, key=lambda r: sum(a * a for a in r))
+        if all(a == 0 for a in top):
+            continue
+        tt = F(rng.randint(1, 9), rng.randint(1, 50))
+        delta = [tt * a for a in top]
+        n2 = sum(a * a for a in delta)
+        actual = max(abs(sum(a * b for a, b in zip(r, delta))) for r in w)
+        t.check('head_bound', actual <= head_logit_bound(w, sqrt_upper(n2)))
+        rows = [sum(a * a for a in r) for r in w]
+        controls['head_min_row_norm'] += actual > sqrt_upper(min(rows)) * sqrt_upper(n2)
+        controls['head_sqrt_rounded_down'] += actual > sqrt_lower(max(rows)) * sqrt_lower(n2)
     for _ in range(150):
         d, k = rng.randint(1, 5), rng.randint(1, 5)
         w = [rvec(rng, d) for _ in range(k)]
@@ -179,6 +220,7 @@ def head_cases(t, rng):
     for x in (F(2), F(1, 3), F(10) ** 40 + 1, F(1, 10 ** 50), F(49, 4)):
         u = sqrt_upper(x)
         t.check('sqrt_upper', u * u >= x and (u - F(1, 10 ** 40)) ** 2 <= x)
+    return controls
 
 
 def argmax_cases(t, rng):
@@ -240,8 +282,10 @@ def negative_examples(rng):
     h, ht = F(1, 10 ** 9), F(-1, 10 ** 9)
     sampled_l = F(1)  # slope seen on calibration states with |h| >= 1
     status, b = propagate(abs(ht - h), [Step(sampled_l, (), domain_proven=False)])
-    out['normalization_near_zero'] = {'status': status, 'bound': str(b[0]), 'actual': '2',
-                                      'exceeds': F(2) > b[0]}
+    norm = lambda x: x / abs(x)
+    actual = abs(norm(ht) - norm(h))
+    out['normalization_near_zero'] = {'status': status, 'bound': str(b[0]), 'actual': str(actual),
+                                      'exceeds': actual > b[0]}
     # 3. Discrete route switch: branch on the sign changes the map.
     route = lambda x: 3 * x + 5 if x >= 0 else -x
     h, ht = F(0), F(-1, 100)
@@ -256,28 +300,41 @@ def negative_examples(rng):
     f32 = lambda v: np.asarray([float(x) for x in v], dtype=np.float32)
     fl = (np.float32(1) + np.float32(float(w))) * f32(hr) - np.float32(float(w)) * f32(hj)
     resid = linf([F(float(x)) for x in fl], ref)
+    # status assigned here: a float residual without a finite-precision bound
     out['float32_rounding'] = {'status': HEURISTIC, 'real_bound': '0', 'residual': str(resid),
                                'exceeds': resid > 0}
-    # 5. Distribution shift: eps calibrated as the max observed residual on
+    # 5. Illustration (conclusion holds by construction; status assigned here).
+    # Distribution shift: eps calibrated as the max observed residual on
     # calibration inputs is a sampled residual, not a bound; test inputs exceed it.
     cal = [abs(F(x, 100)) for x in range(-10, 11)]          # |error| <= 1/10 observed
     test = [F(1, 10) + F(k, 1000) for k in range(1, 6)]     # shifted inputs
     eps_hat = max(cal)
     out['distribution_shift'] = {'status': HEURISTIC, 'calibrated_eps': str(eps_hat),
                                  'test_max': str(max(test)), 'exceeds': max(test) > eps_hat}
-    # 6. Correctness is not implied: certified agreement with a dense contrast
+    # 6. Illustration by construction. Correctness is not implied: certified agreement with a dense contrast
     # whose argmax is a wrong candidate.
     lr, lj, label = [F(3), F(1)], [F(1), F(2)], 1
     cd = contrast(lr, lj, 1)
     pick = certified_argmax(cd, F(1, 10))
     out['agreement_not_correctness'] = {'certified_index': pick, 'label': label,
                                         'exceeds': pick is not None and pick != label}
-    # 7. Changed candidate sets are rejected rather than compared.
-    try:
-        linf([F(1), F(2)], [F(1), F(2), F(3)])
-        out['changed_candidates_rejected'] = False
-    except ValueError:
-        out['changed_candidates_rejected'] = True
+    # 7. Changed candidate sets. A length change is rejected by the vector
+    # functions; a same-length reorder is NOT visible in the logits (the
+    # reference argmax index then names a different candidate) and is only
+    # caught by checking ids with same_candidates.
+    def rejected(fn):
+        try:
+            fn()
+            return False
+        except ValueError:
+            return True
+    out['changed_length_rejected'] = rejected(lambda: linf([F(1), F(2)], [F(1), F(2), F(3)]))
+    ref_ids, ref_l = ('a', 'b'), [F(3), F(0)]
+    new_ids, new_l = ('b', 'a'), [F(0), F(3)]   # same logits per candidate, reordered
+    pick = certified_argmax(new_l, F(1, 10))
+    out['reorder_without_ids'] = {'exceeds': ref_ids[pick] != new_ids[pick],
+                                  'ids_check_rejects': rejected(lambda: same_candidates(ref_ids, new_ids))}
+    out['unordered_container_rejected'] = rejected(lambda: certified_argmax({F(1), F(2)}, 0))
     return out
 
 
@@ -310,9 +367,12 @@ def policies(rng):
     means certified argmax agreement with the exact contrast at the w used;
     ``within_tau`` means the state-error bound of that w is <= tau;
     ``agree_dense_wmax`` compares the pick with the exact contrast at w_max.
+    For capped_w/adaptive_w, within_tau == requests holds by construction of
+    w_cap (and dense recomputes count as error 0); it is a consistency check,
+    not evidence. m_0 = 4 is fixed here, not tuned.
     """
-    w_max, tau, fixed = F(2), F(1, 2), F(2)
-    keys = ('no_contrast', 'fixed_w', 'capped_w', 'dense_refresh')
+    w_max, tau, fixed, m0 = F(2), F(1, 2), F(2), F(4)
+    keys = ('no_contrast', 'fixed_w', 'margin_w', 'capped_w', 'adaptive_w', 'dense_refresh')
     rows = {k: {'requests': 0, 'certified': 0, 'within_tau': 0, 'agree_dense_wmax': 0,
                 'bound_evals': 0, 'dense_recomputes': 0} for k in keys}
     for _ in range(200):
@@ -326,10 +386,18 @@ def policies(rng):
         for name in keys:
             row = rows[name]; row['requests'] += 1
             w = {'no_contrast': F(0), 'fixed_w': fixed}.get(name)
+            if name == 'margin_w' or name == 'adaptive_w':
+                # w_margin from the approximate reference logits (inference-time only)
+                lt = sorted(add(lr, dr), reverse=True)
+                w = w_max * max(F(0), 1 - (lt[0] - lt[1]) / m0)
             if name == 'capped_w':
                 w = w_cap(er, ej, tau, w_max); row['bound_evals'] += 1
+            if name == 'adaptive_w':
+                cap = w_cap(er, ej, tau, w_max); row['bound_evals'] += 1
+                w = None if cap is None else min(w, cap)
             if name == 'dense_refresh' or w is None:
-                # exact recomputation; for capped_w this is the uncertified fallback
+                # exact dense recomputation (error 0, so agreement is exact); for the
+                # bounded policies this is the fallback when no w is certified
                 row['dense_recomputes'] += 1
                 pick, cert, bound = dense_top, True, F(0)
             else:
@@ -352,7 +420,8 @@ def run(seed=SEED):
     controls.update(contrast_cases(t, rng))
     controls.update(cap_cases(t, rng))
     controls.update(propagate_cases(t, rng))
-    head_cases(t, rng)
+    controls.update(head_cases(t, rng))
+    monotonicity_cases(t, rng)
     controls.update(argmax_cases(t, rng))
     rejection_cases(t)
     neg = negative_examples(rng)

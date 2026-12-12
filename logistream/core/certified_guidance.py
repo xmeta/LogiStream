@@ -19,6 +19,7 @@ residual unless a separate finite-precision bound is supplied (and then that
 bound must be added to eta or eps by the caller). Agreement with the dense
 contrast reference is not correctness of the selected candidate.
 """
+from collections.abc import Mapping, Set
 from dataclasses import dataclass
 from fractions import Fraction
 from math import isqrt
@@ -54,12 +55,28 @@ def nonneg(x):
 
 
 def vector(v):
-    if isinstance(v, (str, bytes)):
-        raise ValueError('expected sequence')
+    """Ordered finite vector. Unordered containers (set, dict) are rejected."""
+    if isinstance(v, (str, bytes, Set, Mapping)) or not hasattr(v, '__iter__'):
+        raise ValueError('expected ordered sequence')
     out = [q(x) for x in v]
     if not out:
         raise ValueError('empty vector')
     return out
+
+
+def same_candidates(a, b):
+    """Require identical candidate identifiers in identical order.
+
+    The vector functions only reject a length mismatch; they cannot see a
+    replaced or reordered candidate of equal length. Callers that compare
+    logits across passes must check identity and order with this function.
+    """
+    if isinstance(a, (str, bytes, Set, Mapping)) or isinstance(b, (str, bytes, Set, Mapping)):
+        raise ValueError('expected ordered candidate ids')
+    a, b = tuple(a), tuple(b)
+    if a != b or len(set(a)) != len(a):
+        raise ValueError('candidate set or order changed')
+    return a
 
 
 def contrast(r, j, w):
@@ -122,8 +139,8 @@ def propagate(e0, steps):
     status = CERTIFIED
     out = []
     for s in steps:
-        if not isinstance(s, Step):
-            raise ValueError('expected Step')
+        if not isinstance(s, Step) or not isinstance(s.eta, (tuple, list)):
+            raise ValueError('expected Step with a tuple of eta parts')
         if s.domain_proven is not True or s.route_switch is not False:
             status = HEURISTIC
         e = nonneg(s.lipschitz) * e + sum((nonneg(x) for x in s.eta), Fraction(0))
@@ -134,6 +151,8 @@ def propagate(e0, steps):
 def sqrt_upper(x, digits=40):
     """Rational u >= sqrt(x), with u - sqrt(x) <= 10**-digits; exact if square."""
     x = nonneg(x)
+    if isinstance(digits, bool) or not isinstance(digits, int) or digits < 0:
+        raise ValueError('digits')
     if x == 0:
         return Fraction(0)
     n, d = x.numerator, x.denominator
@@ -171,7 +190,9 @@ def certified_argmax(logits, eps):
 
     Given a uniform bound |l~_k - l_k| <= eps on the same candidate set, the
     exact reference argmax is then i. Returns None otherwise (ties, near
-    ties, margin exactly 2 eps). With one candidate the answer is 0.
+    ties, margin exactly 2 eps). With one candidate the answer is 0. The
+    candidate set and order must be the reference's (see same_candidates);
+    only a length mismatch is detectable from the logits alone.
     """
     l, eps = vector(logits), nonneg(eps)
     top = max(range(len(l)), key=lambda k: l[k])
