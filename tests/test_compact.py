@@ -24,6 +24,23 @@ class Archive(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("torch"), "optional CPU experiment")
 class Projection(unittest.TestCase):
+    def test_prediction_requires_prior_write_and_margin(self):
+        import torch
+        from logistream.experiments.compact import CompactRecall
+        from logistream.experiments.learning import Sequence
+        model = CompactRecall(Sequence("role").eval())
+        model.base.zero_()
+        model.value.zero_()
+        model.bias.zero_()
+        ids = torch.tensor([[1, 1], [1, 9]])
+        values = torch.tensor([[2, 8], [3, 8]])
+        for gap in (0, 1e-5, 2e-4):
+            model.bias[3] = gap
+            self.assertEqual(model.predict(ids, values).tolist(), [-1, -1])
+        model.bias[3] = .1
+        self.assertEqual(model.predict(ids, values).tolist(), [3, -1])
+        self.assertEqual(model.predict(ids[:, 1:], values[:, 1:]).tolist(), [-1, -1])
+
     def test_single_pass_ranking(self):
         import torch
         from logistream.experiments.learning import Sequence

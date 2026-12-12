@@ -38,6 +38,17 @@ class CompactRecall(nn.Module):
         return self.keys.new_zeros(batch, 2, 8, self.keys.size(1))
 
     @torch.no_grad()
+    def predict(self, ids, values):
+        """Return labels 0..7 or -1 (unwritten or ambiguous). No correctness guarantee."""
+        logits = self(ids, values)
+        top, labels = logits.topk(2, dim=1)
+        written = (ids[:, :-1] == ids[:, -1:]).any(dim=1)
+        # A discrepancy of epsilon per logit can move a pair by 2 epsilon.
+        # 1e-4 is the study tolerance, not a certified error bound.
+        accept = written & (top[:, 0] - top[:, 1] > 2e-4)
+        return labels[:, 0].masked_fill(~accept, -1)
+
+    @torch.no_grad()
     def all_queries(self, ids, values):
         """Consume a single write stream once, then read all 16 addresses."""
         if not self.gram or len(ids) != len(values):
