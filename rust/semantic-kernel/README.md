@@ -29,3 +29,17 @@ Rust/Python comparisons across scan/all/demand (13824 expected cases), checking
 every positive Rust proof with the Python verifier against the same rules.
 No performance or Pareto superiority claim. Portable identity, bounded memory,
 transaction API, broader differential tests and project integration remain open.
+
+## Phase 1c candidate: revisions and portable ground proofs
+
+Snapshot revisions accept ordered, nonempty batches of fact additions/deletions.
+A missing deletion or exhausted edit count rejects the whole batch; original
+snapshot stays immutable. Rust versions are u64, overflow rejects. Successful
+batches increment once, even if an add was already present. Rules are unchanged.
+
+Portable proof v1 embeds exact canonical snapshot bytes (not a cryptographic
+hash or signature). The verifier compares with a caller-selected trusted ground
+snapshot and checks the final query; it never trusts knowledge from wire input.
+See WIRE.md. Byte/node/reference caps and verifier fuel are explicit; allocation
+capacity, snapshot cloning, input ownership, total CPU and process memory are
+not covered. Typed source provenance is not bound by this ground format.
