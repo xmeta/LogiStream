@@ -30,7 +30,7 @@ def main():
     for line in result.stdout.splitlines():
         mask, x, y, mode, status, encoded = line.split("\t")
         mask, x, y = map(int, (mask, x, y))
-        assert 0 <= x < 3 and 0 <= y < 3 and mode in ("scan", "all", "demand")
+        assert 0 <= x < 3 and 0 <= y < 3 and mode in ("scan", "all", "demand", "bounded")
         key = (mask, x, y, mode)
         assert key not in keys, key
         keys.add(key)
@@ -38,7 +38,7 @@ def main():
         query = ("ancestor", domain[x], domain[y])
         expected = "PROVED" if query in seen else "NONDERIVED"
         assert status == expected, (key, status, expected)
-        if mode != "scan":
+        if mode in ("all", "demand"):
             py_status, _, _ = index.checked(query, mode=mode)
             assert status == py_status, key
         if status == "PROVED":
@@ -51,7 +51,7 @@ def main():
         else:
             assert not encoded, key
     expected_keys = {(m, x, y, mode) for m in range(512) for x in range(3)
-                     for y in range(3) for mode in ("scan", "all", "demand")}
+                     for y in range(3) for mode in ("scan", "all", "demand", "bounded")}
     assert keys == expected_keys
     print(f"PASS Rust/Python: {len(keys)} status comparisons, {proved} independently checked positive certificates")
 
