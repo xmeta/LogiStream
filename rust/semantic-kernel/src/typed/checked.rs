@@ -1,6 +1,6 @@
 //! Independent check of a proposed finite grounding; does not call ground().
 use super::{Domain, GroundError, GroundLimits, Grounded, Pattern, Schema, Sort, Template, Term};
-use crate::{charge, valid_token, verify, Atom, Limits, Proof, Snapshot};
+use crate::{charge, valid_token, verify, Atom, Edit, Limits, Proof, RevisionError, Snapshot};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -190,6 +190,12 @@ pub struct TypedKnowledge {
     snapshot: Arc<Snapshot>,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TypedRevisionError {
+    InvalidFact,
+    Ground(RevisionError),
+}
+
 #[derive(Clone, Debug)]
 pub struct TypedProof {
     pub knowledge: Arc<TypedKnowledge>,
@@ -228,6 +234,37 @@ impl TypedKnowledge {
         }))
     }
 
+    /// Atomic fact-only revision; schema, domain, templates and origins are
+    /// unchanged. Edit count is bounded, but cloning context is not byte-bounded.
+    pub fn revise(
+        &self,
+        edits: &[Edit],
+        max_edits: usize,
+    ) -> Result<Arc<Self>, TypedRevisionError> {
+        if edits.len() > max_edits {
+            return Err(TypedRevisionError::Ground(RevisionError::Exhausted));
+        }
+        for edit in edits {
+            let atom = match edit {
+                Edit::Add(atom) | Edit::Delete(atom) => atom,
+            };
+            if !valid_fact(atom, &self.schema, &self.domain) {
+                return Err(TypedRevisionError::InvalidFact);
+            }
+        }
+        let snapshot = self
+            .snapshot
+            .revise(edits, max_edits)
+            .map_err(TypedRevisionError::Ground)?;
+        Ok(Arc::new(Self {
+            schema: self.schema.clone(),
+            domain: self.domain.clone(),
+            templates: self.templates.clone(),
+            origins: self.origins.clone(),
+            snapshot,
+        }))
+    }
+
     pub fn snapshot(&self) -> &Arc<Snapshot> {
         &self.snapshot
     }
@@ -244,3 +281,6 @@ impl TypedKnowledge {
             && verify(&self.snapshot, query, &proof.ground, limits)
     }
 }
+
+mod portable;
+pub use portable::{decode_typed, encode_typed};

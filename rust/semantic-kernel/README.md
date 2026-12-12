@@ -144,3 +144,20 @@ not incremental truth maintenance or arbitrary rule-edit acceleration. Setup
 includes index allocation; RSS includes retained index memory. No default
 selection or robust dominance claim. Existing four-mode Python differential
 and allocation probe remain unchanged.
+
+## Phase 1i candidate: typed portable proofs and fact revisions
+
+TypedKnowledge::revise validates all edited atoms against admitted schema/domain,
+then applies the existing atomic ground revision. Rules, origins, schema and
+finite domain are unchanged. Empty/oversized batches, invalid types, missing
+deletion and version overflow reject without modifying the original. Metadata
+and snapshot copies are not memory-bounded by the edit count.
+
+encode_typed/decode_typed use a distinct typed envelope v1 (see WIRE.md).
+Exact typed metadata plus the unchanged ground proof v1 binds the entire
+admitted context. The caller must supply an already admitted trusted context;
+wire input does not admit facts, schemas, templates or origins. Entire envelope
+byte cap and ground node/ref/fuel caps apply. Metadata comparison and cloning
+costs are not counted by ground fuel. No authentication or historical origin
+claim. Ground wire v1 stays compatible. Tests cover roundtrip, stale revisions,
+same-ground different typed metadata, limits, every truncation and type rejection.
