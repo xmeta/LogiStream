@@ -53,6 +53,8 @@ sha256sum -c SHA256SUMS
 bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module> で再実行し、reproduced/ に出力、テストと照合まで実行
 ```
 
+**環境依存の注記:** 保存済み結果はLinux（Python 3.13.5、NumPy 2.3.5）で生成されています。Windows（Python 3.13.12）で再実行すると、`subspace_results.json` の `bounds[228].error`（1.1258 対 1.0915）が許容差を超えて不一致になり、`verify_reproduction.py` はこの時点で停止します。他の12件の結果ファイルは一致します。リファクタリング前後のコードで同一環境の出力が完全一致することは確認済みで、原因は実装ではなくプラットフォーム差（SVD等の数値実装）と推測していますが、Linuxでの再確認は未実施です。完全一致の照合はLinux環境で行ってください。
+
 個別実行例: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`。
 
 浮動小数点比較の許容差は相対1e-9、絶対1e-10、整数・文字列は完全一致です。環境メタデータとCPU壁時計計測は一致照合対象外です。スクリプトは保存済み結果を上書きしません。実験は全て合成データで、GPUや学習済みモデルの性能、汎用ロジバン解析、システムのパレート優位性を示すものではありません。DeltaStream参照資料のPDFは収録していません。著者、ライセンス、投稿先は未確定です。
