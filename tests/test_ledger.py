@@ -1,0 +1,74 @@
+from dataclasses import replace
+from pathlib import Path
+import tempfile
+import unittest
+
+from logistream.core.ledger import GENESIS, Ledger, Record, solve
+
+
+class TestLedger(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.file = Path(folder.name) / "history.sqlite"
+        self.store = Ledger(self.file)
+        self.addCleanup(self.store.close)
+        self.row = Record("parent(a,b)", "sensor", 1)
+        self.approval = Record(self.row.raw, "operator", 2, "ADMIT", 1)
+
+    def test_atomic_and_corrupt(self):
+        for bad in (replace(self.row, raw="ADMIT parent(a,b)"),
+                    replace(self.row, raw="parent(z,a)"), replace(self.approval, ref=2),
+                    replace(self.approval, raw="parent(b,c)")):
+            with self.assertRaises(ValueError):
+                self.store.append(GENESIS, [self.row, bad])
+            self.assertEqual(self.store.read(GENESIS)[1], ())
+        tip = self.store.append(GENESIS, [self.row, self.approval])
+        with self.assertRaises(ValueError):
+            self.store.append(GENESIS, [self.row])
+        with self.store.db:
+            self.store.db.execute("UPDATE events SET payload = '{}' WHERE n = 1")
+        with self.assertRaises((TypeError, ValueError)):
+            self.store.read(tip)
+
+    def test_history(self):
+        t = self.store.append(GENESIS, [self.row, replace(self.row, status="REFUTED")])
+        self.assertFalse(self.store.read(t)[0].facts)
+        t = self.store.append(t, [self.approval])
+        snap, _, _ = self.store.read(t)
+        answer = solve(snap, t, "ancestor(a,b)")
+        self.assertTrue(answer.recheck(snap, t))
+        self.assertFalse(replace(answer, proof=answer.proof[:-1]).recheck(snap, t))
+        self.assertFalse(answer.recheck(snap, GENESIS))
+        latest = self.store.append(t, [replace(self.approval, status="EXPIRE")])
+        self.store.close()
+        store = Ledger(self.file)
+        self.addCleanup(store.close)
+        current, events, _ = store.read(latest)
+        self.assertEqual(len(events), 4)
+        self.assertFalse(answer.recheck(current, latest))
+        old, _, old_tip = store.read(latest, 3)
+        self.assertTrue(answer.recheck(old, old_tip))
+        self.assertEqual(solve(current, latest, "ancestor(a,b)").status, "NONDERIVED")
+        with self.assertRaises(ValueError):
+            store.read(latest, 5)
+
+    def test_cycle_and_limits(self):
+        other = replace(self.row, raw="parent(b,a)")
+        t = self.store.append(GENESIS, [self.row, self.approval, other,
+                                       replace(self.approval, raw=other.raw, ref=3)])
+        snap, _, _ = self.store.read(t)
+        for budget in (dict(fuel=0), dict(max_checks=0), dict(max_depth=1)):
+            self.assertEqual(solve(snap, t, "ancestor(a,a)", **budget).status, "UNKNOWN")
+        self.assertEqual(solve(snap, t, "ancestor(a,a)").status, "VERIFIED")
+        self.assertEqual(solve(snap, t, "ancestor(a,c)").status, "NONDERIVED")
+
+    def test_capacity_and_interrupted_transaction(self):
+        tip = self.store.append(GENESIS, [self.row] * 128)
+        with self.assertRaises(ValueError):
+            self.store.append(tip, [self.row])
+        self.store.db.execute("DELETE FROM events")
+        self.store.close()
+        reopened = Ledger(self.file)
+        self.addCleanup(reopened.close)
+        self.assertEqual(len(reopened.read(tip)[1]), 128)
