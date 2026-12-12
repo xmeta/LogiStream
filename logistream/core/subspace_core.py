@@ -10,6 +10,27 @@ def span(rows, tol=1e-12):
     return vt[s > tol * max(1., float(s[0]) if len(s) else 0.)].T.copy()
 
 
+def top_basis(rows, r, tol=1e-12):
+    """Orthonormal d x r basis: numerically significant right-singular directions, then
+    a deterministic completion from canonical axes (Gram-Schmidt).
+
+    Directions of near-zero singular value are rounding noise whose orientation depends on
+    the BLAS/LAPACK build, so they are never taken from the SVD.
+    """
+    d = rows.shape[1]
+    _, sv, vt = np.linalg.svd(rows, full_matrices=False)
+    keep = int(np.sum(sv[:r] > tol * max(1., float(sv[0]) if len(sv) else 0.)))
+    cols = [vt[i] for i in range(keep)]
+    for i in range(d):
+        if len(cols) == r: break
+        e = np.zeros(d); e[i] = 1.
+        for _ in range(2):
+            for c in cols: e = e - (c @ e) * c
+        n = float(np.linalg.norm(e))
+        if n > .5: cols.append(e / n)
+    return np.array(cols).T
+
+
 def lift(summary, old, new):
     """Represent the same map in a containing orthonormal subspace."""
     g,R,C = summary

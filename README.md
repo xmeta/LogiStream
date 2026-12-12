@@ -53,18 +53,9 @@ sha256sum -c SHA256SUMS
 bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module> で再実行し、reproduced/ に出力、テストと照合まで実行
 ```
 
-**環境依存の注記:** 保存済み結果は Linux（Python 3.13.5、NumPy 2.3.5）で生成されています。別の環境で再実行すると、`subspace_results.json` の `bounds` のうち `rank_change` 条件の `frozen8` と `lagged8`（各160行中120行、計240行）だけが許容差を超えて不一致になります。`verify_reproduction.py` は最初の不一致で停止します。他の条件・方式の `bounds` と、他の12件の結果ファイルは一致します。
+**環境依存の修正履歴:** 初版の `subspace_results.json` は、`rank_change` 条件の `frozen8` と `lagged8`（計240行）の値が実行環境に依存していました。最初のブロックの実効ランクは4で、5番目以降の特異値は約1e-16の丸め誤差であるにもかかわらず、SVDの上位8方向を基底に使っていたため、丸め誤差由来の4方向の向きがBLAS/LAPACKのビルドやCPUごとに変わっていました（Windows、WSL Ubuntu、初版の生成環境で3通りの値）。
 
-確認した環境（`bounds[228].error`、保存済みは 1.1258）:
-
-| 環境 | `bounds[228].error` | 不一致行 |
-|---|---|---|
-| Windows 11、Python 3.13.12、NumPy 2.3.5（MSVCビルドのOpenBLAS） | 1.0915 | 240行 |
-| WSL2 Ubuntu、Python 3.12.3、NumPy 2.3.5 | 1.1121 | 240行（同じ行） |
-
-Linux（WSL）でも保存済みの値には一致しないため、原因はOSの違いではなく、BLAS/LAPACKのビルドやCPUのSIMDカーネルなど実行環境の違いです。
-
-原因: `rank_change` の最初の入力ブロック（32行）の実効ランクは4で、5番目以降の特異値は約1e-16の丸め誤差です。`frozen8` と `lagged8` はこのブロックのSVDの上位8方向を基底に使うため、5〜8番目は丸め誤差由来の方向になり、その向きは実行環境ごとに異なります。他の方式は実効ランクの方向のみを使うかランクを試して選ぶので影響を受けません。リファクタリング前後のコードで同一環境の出力が完全一致することも確認済みで、実装の誤りではなく、この条件が数値的に不安定な方向に依存する性質です。保存済みの値を再現できる環境は未特定です。
+現在は `logistream/core/subspace_core.py` の `top_basis` が、有意な特異値の方向だけをSVDから取り、残りは標準軸からのグラム・シュミット法で決定的に補完します。`subspace_results.json` はこの実装で再生成し、WindowsとWSLで全5,600行が一致することを確認しました。変更されたのは上記240行のみで、ゲート付き方式（`fixed_safe` 等）の受理件数、論文中の表、他の結果ファイルは変わりません。初版の値はどの環境でも再現できなくなっています。
 
 個別実行例: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`。
 

@@ -2,7 +2,7 @@
 import json,sys
 import numpy as np
 from logistream.core.transition_core import replay,Tree
-from logistream.core.subspace_core import LocalTree,projected_block,budget_block,span
+from logistream.core.subspace_core import LocalTree,projected_block,budget_block,span,top_basis
 
 def data(seed,kind,n=512,d=64,v=16,block=32):
     rng=np.random.default_rng(seed); Q,_=np.linalg.qr(rng.normal(size=(d,d))); k=[]
@@ -37,7 +37,7 @@ def main():
                     rows.append(dict(seed=seed,kind=kind,edit=j,method=name,err=err,visits=vis,raw=raw,payload=m.payload()))
         for kind in ('stable','shift','rank_change','noise','full'):
             k,y,a,b,s=data(85000+seed,kind); block=32; eps=.1
-            _,_,vt=np.linalg.svd(k[:block],full_matrices=False); frozen=vt[:8].T
+            frozen=top_basis(k[:block],8)
             for method in ('frozen8','lagged8','local8','adaptive','fixed_safe','local8_safe','local16_safe'):
                 st=s.copy(); ref=s.copy(); E=0.; prior=frozen; maxerr=0.
                 for j in range(0,len(k),block):
@@ -49,7 +49,7 @@ def main():
                         elif method=='lagged8': u=prior
                         else: u=frozen
                         st,E,old=projected_block(K,Y,A,B,u,st,E); rank=8; trials=1
-                    if method=='lagged8': _,_,vt=np.linalg.svd(K,full_matrices=False); prior=vt[:8].T
+                    if method=='lagged8': prior=top_basis(K,8)
                     err=float(np.linalg.norm(st-ref)); assert err<=E+1e-9
                     if method in ('adaptive','fixed_safe','local8_safe','local16_safe'): assert E<=eps+1e-12
                     bounds.append(dict(seed=seed,kind=kind,method=method,block=j//block,rank=rank,trials=trials,error=err,bound=E,input_bound=old))

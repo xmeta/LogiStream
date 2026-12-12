@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 from logistream.core.transition_core import replay,summarize,apply,compose
-from logistream.core.subspace_core import span,lift,LocalTree,projected_block,budget_block,defect_step
+from logistream.core.subspace_core import span,lift,LocalTree,projected_block,budget_block,defect_step,top_basis
 from logistream.experiments.subspace_experiment import data
 
 class SubspaceTests(unittest.TestCase):
@@ -35,5 +35,11 @@ class SubspaceTests(unittest.TestCase):
         with self.assertRaises(ValueError): budget_block(k,y,a,b,s,0.,.1,(4,))
         a[0]=.9; y[0,0]=np.nan
         with self.assertRaises(ValueError): budget_block(k,y,a,b,s,0.,.1,())
+    def test_top_basis_deterministic_completion(self):
+        rng=np.random.default_rng(5); q,_=np.linalg.qr(rng.normal(size=(20,20))); k=rng.normal(size=(10,3))@q[:,:3].T
+        u=top_basis(k,8); self.assertEqual(u.shape,(20,8))
+        np.testing.assert_allclose(u.T@u,np.eye(8),atol=1e-12)
+        np.testing.assert_allclose(u[:,:3]@(u[:,:3].T@k.T),k.T,atol=1e-12)  # span of rank-3 data kept
+        np.testing.assert_allclose(u[:,3:],top_basis(k+1e-15*rng.normal(size=k.shape),8)[:,3:],atol=1e-9)  # completion ignores rounding noise
     def test_small_singular_direction_not_exact(self):
         k=np.array([[1.,0.],[1.,1e-13]]); k/=np.linalg.norm(k,axis=1,keepdims=True); y=np.array([[0.],[1.]]); a=b=np.ones(2); s=np.zeros((1,2)); t=LocalTree(k,y,a,b,block=2,cap=1); self.assertEqual(t.nodes[1][0].shape[1],1); self.assertGreater(np.linalg.norm(t.final(s)[0]-replay(k,y,a,b,s)),0.)
