@@ -16,7 +16,7 @@ defaults without evidence. See [phase5](phase5.md), [integration](integration.md
 Phase 5 neural guidance was slower than direct inference; #44's 6-way finite
 CPU study REFUTED universal dominance within that finite scope. In #44 the
 three neural-guided routes had per-condition median 2.4-39 ms per query and
-about 600 MB process peak, versus 0.29-0.92 ms and about 34 MB for the
+about 600 MB process peak (including training), versus 0.29-0.92 ms and about 34 MB for the
 shortest-witness route ([system frontier](system-frontier.md)). A 25%
 loop reduction alone cannot close that gap; Phase 6 targets must be judged
 against these exact baselines, not only against a neural control. #45's equal-capacity
@@ -122,13 +122,16 @@ test. Avoid running the entire cross-product on the sealed test set.
 Adaptive coefficients are a separate variant from fixed w. Two candidates,
 both computed from inference-time quantities only:
 
-    margin_r = top1(l_R) - top2(l_R)                      (>= 0)
-    w_margin = w_max * max(0, 1 - margin_r / m_0)
-    w_bound  = min(w_max, (tau - E_R) / (E_j + E_R))      (#59, when E_R <= tau)
+    margin   = top1(l_R) - top2(l_R)       (>= 0; +inf if one candidate)
+    w_margin = w_max * max(0, 1 - margin / m_0)          (m_0 > 0)
+    w_bound  = min(w_max, (tau - E_R) / (E_j + E_R))     (E_R <= tau, E_j+E_R > 0)
+             = w_max                                     (E_j = E_R = 0)
     w_adapt  = min(w_margin, w_bound)  if bounds exist, else w_margin
 
-w_margin applies contrast only when the late pass is undecided; w_bound is
-the #59 cap. w_max, m_0 and tau are fixed on development data and frozen
+If bounds exist and E_R > tau, no nonnegative w is certified: do not use
+contrast for that request and follow §7 (recompute or checked direct path);
+never fall back to w_margin in that case. w_margin applies contrast only
+when the late pass is undecided; w_bound is the #59 cap. w_max, m_0 and tau are fixed on development data and frozen
 in the manifest; per-request w is never tuned on test labels. Compare
 w=0, best fixed w, w_margin and w_adapt at equal depth and budget.
 
@@ -153,12 +156,15 @@ on exhaustion; an exhaustively established nonderivation is separate.
 A stable hidden state alone is not evidence of correctness.
 
     delta_r = norm(h_r-h_(r-1)) / (norm(h_r)+epsilon)
-    p_r = softmax(l_r restricted to common legal IDs C_r ∩ C_(r-1))
-    change_r = total_variation(p_r,p_(r-1))   (both renormalized on that set)
+    C = C_r ∩ C_(r-1)                 (common stable legal IDs)
+    p_r, p_(r-1) = softmax of l_r, l_(r-1) restricted to C
+    change_r = total_variation(p_r,p_(r-1))
 
-If the candidate set changed or the common set is empty, change_r is
-undefined; treat that step as "not converged" and continue or switch to
-direct search, never as evidence for stopping.
+If C_r differs from C_(r-1), change_r is still computed on C but the step
+is never treated as converged on change_r alone (new candidates have no
+earlier score). If C is empty, change_r is undefined; treat that step as
+"not converged" and continue or switch to direct search.
+
     budget = {loop_steps, rule_visits, proof_checks, depth, workspace_bytes}
 
 Use delta, distribution change, unresolved subgoals and score margins to
@@ -251,23 +257,39 @@ updated and other banks are copied unchanged. Gates per event:
 x_t is the event's own encoded input (key/value features), never later
 events or labels, so gates stay input-determined. The e_t form enforces
 0 <= e_t ||k_t||² <= 2 alpha_t, hence the nonexpansive bound above.
-Added parameters: 3 |roles| (d_x+1) versus tied gates (e=w=beta, one
-gate head: d_x+1); variants "constant per role" (3 |roles| scalars) and
-"tied" are controls. Capacity control matches total trainable parameters
+Added parameters: 3 |roles| (d_x+1). The tied control uses no role input
+and two heads, alpha_t = sigmoid(a^T x_t + a0) and
+beta_t = 2 alpha_t sigmoid(b^T x_t + b0) / max(||k_t||², eps) with
+e_t = w_t = beta_t, i.e. 2 (d_x+1) parameters; the same shrinkage keeps
+0 <= beta_t ||k_t||² <= 2 alpha_t for nonunit keys (as required by the
+existing contraction check). "Constant per role" (3 |roles| scalars) is a
+further control. The #57 primary comparison is layout (a) versus tied;
+layout (b) is secondary. Capacity control matches total trainable parameters
 by reducing readout width or adding unused-role parameters to the tied
 baseline. #45 fixed gates at 1 and learned only a ridge readout; here
 gates are trained, so #45's controls are reused for keys/roles, not as a
 gate comparison.
 
-Difference from Gated DeltaNet-2 (schematic; their exact parameterization
-is in the paper and is not reproduced here): where their rule uses
-per-channel vectors for decay, erase and write, e.g. in the form
-A_t = diag(a_t) - (b_t ⊙ k_t) k_t^T and B_t = (c_t ⊙ v_t) k_t^T,
-this spec uses one scalar each (a_t=alpha_t 1, b_t=e_t 1, c_t=w_t 1),
-which recovers A_t and B_t above; it conditions gates on the admitted
-semantic role, and does not adopt their parallel training algorithm.
-Before implementation, check this schematic against the paper's equations
-and record any mismatch in the manifest. A channel-wise variant
+Difference from Gated DeltaNet-2. Their eq. (10) uses a d_k by d_v state:
+
+    S_t = (I - k_t (b_t ⊙ k_t)^T) D_t S_(t-1) + k_t (w_t ⊙ v_t)^T,
+    D_t = Diag(alpha_t), alpha_t in (0,1]^d_k, b_t in [0,1]^d_k, w_t in [0,1]^d_v,
+
+with L2-normalized keys; b_t=beta_t 1 and w_t=beta_t 1 recover KDA, and
+additionally alpha_t=alpha_t 1 recovers Gated DeltaNet. Transposed to the
+d_v by d_k state used here (S' = S^T):
+
+    A_t = D_t (I - (b_t ⊙ k_t) k_t^T) = D_t - (alpha_t ⊙ b_t ⊙ k_t) k_t^T
+    B_t = (w_t ⊙ v_t) k_t^T
+
+This spec replaces each vector by one scalar per event: D_t = alpha_t I,
+b_t = (e_t/alpha_t) 1 (i.e. e_t = alpha_t b_t when alpha_t > 0) and
+w_t = w_t 1, which gives A_t = alpha_t I - e_t k_t k_t^T and B_t above.
+Ranges differ: with unit keys their erase satisfies e||k||² = alpha b <= alpha,
+whereas this spec allows up to 2 alpha (their negative-eigenvalue variant
+widens b to [0,2]). This spec also conditions gates on the admitted
+semantic role and does not adopt their parallel training algorithm.
+This records the #57 item "数式上の差異を整理". A channel-wise variant
 is allowed only after the scalar one is fully specified and tested.
 
 Proposed deltaflow2_core.py plus unit tests, no changes to accepted
@@ -357,8 +379,9 @@ Distinguish a real-arithmetic theorem, an observed numerical residual,
 a conservative floating-point bound and interval-certified arithmetic.
 If a valid finite-precision bound is unavailable, label the control
 heuristic; never present a sampled residual as certification.
-Use independent scalar/high-precision toy oracles (standard Decimal or
-rational arithmetic if suitable) and adversarial boundary cases:
+Use independent scalar/high-precision toy oracles (exact rational
+arithmetic for decisions; Decimal only with directed rounding, see §9)
+and adversarial boundary cases:
 E_R=tau, E_R>tau, zero bounds, very large w, near ties, noncontractive
 F, normalization near zero, cancellation, dtype conversion, nonfinite,
 changed candidate sets and distribution shift between bound calibration
@@ -370,10 +393,15 @@ the cost of obtaining bounds. Suggested certified_guidance.py.
 Connection to the existing subspace error budget. logistream/core/
 subspace_core.py already provides a state-dependent real-arithmetic defect
 bound for local-basis affine summaries (defect_step, projected_block,
-budget_block). It can supply E_j/E_R only when the recurrent memory update
-is exactly that module's input-determined affine rule (shared keys/gates
-per block, the module's orthonormal local basis) and the approximation
-being bounded is that projection. It does not apply to a learned nonlinear
+budget_block). That bound is on the memory state S (matrix norm), not on
+the hidden state h, so it never supplies E_j/E_R directly. It can enter
+eta_r only through the memory read: if read(., q) is L_u-Lipschitz in S,
+an S-error bound E_S gives a u_r error <= L_u E_S, which is then
+propagated through F_r. This applies only when the recurrent memory update
+is exactly that module's input-determined affine rule (tied e=w=beta,
+shared keys/gates per block, the module's orthonormal local basis) and the
+approximation being bounded is that projection. It does not apply to
+decoupled e != w updates, to a learned nonlinear
 F_theta, to role-gated updates whose gates differ from its alpha/beta
 arguments, or to #58's masked projection; those need their own eta_r.
 As recorded for #20 in [phase5](phase5.md), propositions 16, 18 and 19
@@ -478,27 +506,38 @@ Publish only permitted synthetic results, commit IDs and replay commands.
 
 Decision rules. The rules below are the defaults; the frozen manifest may
 tighten them, and may change them only before any test data are generated.
-Every confirmatory comparison uses >=20 paired seeds, the seed/graph-family
-clustered paired bootstrap above, and two-sided 95% intervals with Holm
-adjustment across the primary comparisons of this phase. "LB"/"UB" are the
-adjusted lower/upper interval endpoints of the stated difference or ratio.
-Each issue has exactly one primary metric; everything else is secondary
-and reported without status. Checked accuracy means the outcome
-(VERIFIED or complete NONDERIVED) matches the independent oracle; UNKNOWN
-counts as incorrect for accuracy and is reported separately.
+Interval-based rules (#55-#58) use >=20 paired seeds and the seed/
+graph-family clustered paired bootstrap above, with Bonferroni-adjusted
+two-sided percentile intervals at level 1-0.05/m. m is the number of
+interval-based primary comparisons scheduled in the frozen manifest
+(m <= 4; a conditional stage counts if and only if it is scheduled there),
+and does not change after test data exist. "LB"/"UB" are the endpoints of
+that interval for the stated difference or ratio. #59 is decided by exact
+counts and #60 by deterministic byte counts, so neither uses intervals.
+Each issue has exactly one primary metric. "Constraint" entries are
+noninferiority conditions on that primary decision, not additional primary
+metrics; everything else is secondary and reported without status.
+Checked accuracy means the outcome (VERIFIED or complete NONDERIVED)
+matches the independent oracle; UNKNOWN counts as incorrect for accuracy
+and is reported separately. For every issue the tested configuration (for
+#55 the tuple R, w, j, B) is the single one selected on development data
+and frozen in the manifest.
 
-| Issue | Primary metric | Comparator | Fixed budget | SUPPORTED | REFUTED |
-|---|---|---|---|---|---|
-| #55 | checked accuracy difference (pt) | same trained model, same R, w=0 | per-query rule-visit budget B, chosen on dev so the w=0 dev accuracy is in [50%, 95%] (avoids the ceiling where every route is correct) | LB > +3 | UB < +3 |
-| #56 | mean total logical cost ratio (adaptive / fixed full R), weights in manifest | same model at fixed full R | same B and loop cap | cost-ratio UB < 0.90 and accuracy-difference LB > -1 pt | cost-ratio LB >= 0.90 or accuracy-difference UB < -1 pt |
-| #57 | exact retrieval accuracy difference (pt) | tied gates (e=w=beta), equal state bytes and parameters | same training steps | LB > +2 vs tied, and LB > 0 vs role-permuted gates for any role claim | UB < +2 vs tied |
-| #58 | E2E p50 wall-time ratio (sparse / dense) | dense projection, same bound budget | workloads where dense projection is >=50% of measured request time on dev | UB < 0.80 | LB >= 0.80 |
-| #59 | observed bound violations on constructed exact/Decimal cases (count) | stated real-arithmetic bound | all §7 boundary cases | 0 violations | any violation (bound as stated is wrong) |
-| #60 | stored bytes ratio (low-rank / endpoint-only) at equal #59 bound | endpoint-only storage | only if R>2 workload exists | UB < 0.80 with 100% argmax agreement within bound | LB >= 0.80 |
+| Issue | Primary metric | Comparator | Fixed budget | Constraint | SUPPORTED | REFUTED |
+|---|---|---|---|---|---|---|
+| #55 | checked accuracy difference (pt) | same trained model, same R, w=0 | per-query rule-visit budget B, chosen on dev so the w=0 dev accuracy is in [50%, 95%] (avoids the ceiling where every route is correct) | none | LB > +3 | UB < +3 |
+| #56 | mean total logical cost ratio (calibrated heuristic stop / fixed full R), unit weights in manifest; both routes stop on a valid proof | same model at fixed full R | same B and loop cap | accuracy difference LB > -1 pt | ratio UB < 0.90 and constraint met | ratio LB >= 0.90, or accuracy difference UB < -1 pt |
+| #57 | exact retrieval accuracy difference (pt), layout (a) | tied control of §5, equal state bytes and parameters | same training steps | none | LB > +2 | UB < +2 |
+| #58 | E2E p50 wall-time ratio (sparse / dense) | dense projection, same bound budget | workloads where dense projection is >=50% of measured request time on dev | checked accuracy difference LB > -1 pt | ratio UB < 0.80 and constraint met | ratio LB >= 0.80, or accuracy difference UB < -1 pt |
+| #59 | bound violations (count) on constructed cases in exact rational arithmetic (fractions.Fraction) | stated real-arithmetic bound | all §7 boundary cases | none | 0 violations | any violation (bound as stated is wrong) |
+| #60 | stored bytes ratio (low-rank incl. mu, U, codes, endpoints, metadata / full retained history R*d) | full retained history, same tau | only if an R>2 workload exists; shared-basis amortization reported separately, not in the primary ratio | every request within the #59 bound tau, 100% argmax agreement with full history | ratio < 0.80 and constraint met | no frozen k gives ratio < 0.80 with the constraint met |
 
-"Mean loops at matched checked accuracy" for #55 is secondary. For
-#57 a gate effect without the role-permuted condition is reported as a
-gate effect only. Otherwise the status is UNRESOLVED; do not choose a
+Decimal arithmetic may be used for #59 diagnostics only with directed-
+rounding intervals; plain Decimal rounding is never counted as a violation.
+For #60 endpoint-only storage (2 d) is a secondary minimal control. For
+#57, a role claim additionally requires LB > 0 versus role-permuted gates
+(secondary, same interval level); without it the result is a gate effect
+only. In all other cases the status is UNRESOLVED; do not choose a
 favorable seed or add seeds after looking at test results.
 
 For a default change require, in addition: no regression in proof
