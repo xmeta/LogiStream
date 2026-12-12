@@ -61,7 +61,9 @@ def replay_check(rows, sel):
     return meta, rep, {'replay_id': meta['replay_id'], 'code_commit': meta['code_commit'],
                        'missing_processes': meta['missing'], 'rows': len(rep),
                        'rows_differing_from_original': diff, 'dev': dev_report,
-                       'selection_identical': meta['selection'] == sel}
+                       'selection_identical': meta['selection'] == sel,
+                       'test_sha256_identical': meta['test_sha256'] == json.loads(
+                           (OUT / 'test-meta.json').read_text())['test_sha256']}
 
 
 def route_stats(rows, labels, cells, rep=None):

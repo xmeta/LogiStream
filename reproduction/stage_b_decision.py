@@ -169,7 +169,10 @@ def decide(rows, meta, labels=None):
 
 
 if __name__ == '__main__':
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     meta = json.loads((OUT / 'test-meta.json').read_text())
-    result = decide(load(), meta)
+    from reproduction.stage_b_audit import oracle  # labels regenerated, never trusted from rows
+    result = decide(load(), meta, oracle(meta['selection']['included_cells'])[0])
     (OUT / 'decision.json').write_text(json.dumps(result, indent=1, sort_keys=True) + '\n')
     print(json.dumps({k: result[k] for k in ('status', 'primary_difference_pt', 'ci95_pt')}))

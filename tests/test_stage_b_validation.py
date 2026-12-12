@@ -125,5 +125,24 @@ class TestBoundedMap(unittest.TestCase):
         self.assertTrue(missing['x'].startswith('error'))
 
 
+@unittest.skipUnless(importlib.util.find_spec('torch'), 'optional PyTorch pilot')
+class TestDevSelection(unittest.TestCase):
+    def test_select_depth_reproduces_archive_and_rejects_unverified(self):
+        import gzip
+        from logistream.experiments import stage_b as B
+        raw = json.loads(gzip.decompress((OUT / 'dev-raw.json.gz').read_bytes()))
+        saved = json.loads((OUT / 'selection.json').read_text())
+        sel, cover = B.select_depth(raw)
+        self.assertNotIn('status', sel)
+        for k in ('R_star', 'budget', 'included_cells', 'mean_positive_firings_by_R', 'positives'):
+            self.assertEqual(sel[k], saved[k])
+        key = next(iter(raw['G']['w0']))
+        raw['G']['w0'][key] = None  # an unbounded run that did not reach VERIFIED
+        sel, cover = B.select_depth(raw)
+        self.assertEqual(sel['status'], 'UNRESOLVED (unbounded dev run not VERIFIED)')
+        self.assertIsNone(cover)
+        self.assertFalse(B._hit(None, 10**9))
+
+
 if __name__ == '__main__':
     unittest.main()

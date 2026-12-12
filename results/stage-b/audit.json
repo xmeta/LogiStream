@@ -72,7 +72,8 @@
   "replay_id": "replay-1",
   "rows": 216000,
   "rows_differing_from_original": 0,
-  "selection_identical": true
+  "selection_identical": true,
+  "test_sha256_identical": true
  },
  "routes": {
   "G": {

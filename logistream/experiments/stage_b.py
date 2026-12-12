@@ -51,7 +51,11 @@ def bounded_map(fn, items, processes):
     """Pool map that records, instead of hiding, a process over CEILING or a failure.
 
     Returns ({item: result}, {item: reason}). Every evaluation task reports its
-    own duration; the parent waits at most CEILING per scheduling round.
+    own duration and any task over CEILING is recorded as missing after it
+    ends; the parent waits at most CEILING per scheduling round overall, and
+    once that deadline passes every unfinished task is recorded as a timeout
+    and the pool is terminated. Both failure modes err towards missing
+    evidence, which the callers turn into UNRESOLVED.
     """
     from multiprocessing import Pool
     from multiprocessing.context import TimeoutError as PoolTimeout
@@ -125,7 +129,16 @@ def hidden_cd(model, task, R, j, w):
 
 
 def models():
-    return {s: A.load(OUT / f'perdepth-seed{s}.npz') for s in SEEDS}
+    """The 20 trained seeds; refuses a training run with missing seeds or changed weights."""
+    train = json.loads((OUT / 'train.json').read_text())
+    if train.get('missing_seeds'):
+        sys.exit(f'UNRESOLVED: missing training seeds {sorted(train["missing_seeds"])}')
+    want = {r['seed']: r['weights_sha256'] for r in train['runs']}
+    ms = {s: A.load(OUT / f'perdepth-seed{s}.npz') for s in SEEDS}
+    bad = [s for s in SEEDS if want.get(s) != A.weights_sha(ms[s])]
+    if bad:
+        sys.exit(f'UNRESOLVED: weights differ from train.json for seeds {bad}')
+    return ms
 
 
 @torch.no_grad()
@@ -195,16 +208,23 @@ def _margin_cell(args):
     return c, {f'{a}/{m0}': [h / len(ts) for h in v] for (a, m0), v in hits.items()}
 
 
-def cmd_dev():
-    done, missing = bounded_map(_dev_cell, CELLS, len(CELLS))
-    if missing:
-        sel = {'status': 'UNRESOLVED (missing dev process)', 'missing': missing}
-        (OUT / 'selection.json').write_text(json.dumps(sel, indent=1, sort_keys=True) + '\n')
-        return sel
-    raw = {c: done[c][1] for c in CELLS}
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / 'dev-raw.json.gz').write_bytes(gzip.compress(json.dumps(raw, sort_keys=True).encode(), mtime=0))
+def _hit(firings, b):
+    return firings is not None and firings <= b
+
+
+def select_depth(raw):
+    """R*, budgets and included cells from unbounded dev runs (manifest section 5).
+
+    Any unbounded run that did not reach VERIFIED (stored as None) makes the
+    selection UNRESOLVED before any firing is averaged or counted as a hit.
+    Returns (selection dict, cover function).
+    """
     pos = {c: raw[c]['positives'] for c in CELLS}
+    unverified = sum(v is None for c in CELLS for t in ('w0', 'cd') for v in raw[c][t].values())
+    sel = {'positives': {c: len(pos[c]) for c in CELLS}, 'unverified_unbounded_runs': unverified}
+    if unverified:
+        sel['status'] = 'UNRESOLVED (unbounded dev run not VERIFIED)'
+        return sel, None
 
     def cover(c, key, b):  # seed-mean positive coverage at budget b
         table = raw[c]['w0'] if len(key) == 1 else raw[c]['cd']
@@ -214,17 +234,29 @@ def cmd_dev():
                               for c in CELLS])) for R in DEPTHS}
     Rs = min(DEPTHS, key=lambda R: (fire[R], R))
     budget = {c: next((b for b in BUDGETS if 0.5 <= cover(c, (Rs,), b) <= 0.95), None) for c in CELLS}
-    included = [c for c in CELLS if budget[c] is not None]
-    sel = {'R_star': Rs, 'mean_positive_firings_by_R': {str(R): fire[R] for R in DEPTHS},
-           'budget': budget, 'included_cells': included, 'dev_indices': [DEV.start, DEV.stop - 1],
-           'positives': {c: len(pos[c]) for c in CELLS},
-           'dev_sha256': {c: digest(tasks('dev', DEV, [c])[c]) for c in CELLS},
-           'process_seconds': {c: raw[c]['seconds'] for c in CELLS}}
-    unverified = sum(v is None for c in CELLS for t in ('w0', 'cd') for v in raw[c][t].values())
-    sel['unverified_unbounded_runs'] = unverified
-    if unverified:  # a positive with no proof under an unbounded budget: never counted as a hit
-        sel['status'] = 'UNRESOLVED (unbounded dev run not VERIFIED)'
-    elif Rs == 1 or not included:
+    sel.update(R_star=Rs, mean_positive_firings_by_R={str(R): fire[R] for R in DEPTHS},
+               budget=budget, included_cells=[c for c in CELLS if budget[c] is not None])
+    return sel, cover
+
+
+def cmd_dev():
+    done, missing = bounded_map(_dev_cell, CELLS, len(CELLS))
+    if missing:
+        sel = {'status': 'UNRESOLVED (missing dev process)', 'missing': missing}
+        (OUT / 'selection.json').write_text(json.dumps(sel, indent=1, sort_keys=True) + '\n')
+        return sel
+    raw = {c: done[c][1] for c in CELLS}
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / 'dev-raw.json.gz').write_bytes(gzip.compress(json.dumps(raw, sort_keys=True).encode(), mtime=0))
+    sel, cover = select_depth(raw)
+    if 'status' in sel:
+        (OUT / 'selection.json').write_text(json.dumps(sel, indent=1, sort_keys=True) + '\n')
+        return sel
+    Rs, budget, included = sel['R_star'], sel['budget'], sel['included_cells']
+    sel.update(dev_indices=[DEV.start, DEV.stop - 1],
+               dev_sha256={c: digest(tasks('dev', DEV, [c])[c]) for c in CELLS},
+               process_seconds={c: raw[c]['seconds'] for c in CELLS})
+    if Rs == 1 or not included:
         sel['status'] = 'UNRESOLVED (no testable configuration)'
     else:
         base = {c: cover(c, (Rs,), budget[c]) for c in included}
