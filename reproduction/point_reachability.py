@@ -14,6 +14,7 @@ from logistream.experiments.revision_forest import Memory
 from reproduction.revision_forest import score
 
 ROUTES = ("flush", "retain", "early", "both")
+FOLLOWUP = ("retain", "both", "filtered")
 
 
 def stream(seed, split, fixed, n=4096):
@@ -130,7 +131,9 @@ def study(routes=ROUTES, first=211):
 
 def summary(rows):
     first = rows[0]["seed"]
-    routes = tuple(rows[0]["runs"])
+    if first not in (211, 311) or len(rows) != 24:
+        raise ValueError("unexpected panel")
+    routes = FOLLOWUP if first == 311 else ROUTES
     for split, fixed in product((False, True), repeat=2):
         group = [r for r in rows if (r["split"], r["fixed"]) == (split, fixed)]
         if [r["seed"] for r in group] != list(range(first, first + 6)):
@@ -140,13 +143,16 @@ def summary(rows):
         times = []
         for row in group:
             totals.update(row["counts"])
-            if sum(row["counts"].values()) != 512 or any(len(v) != 3 for v in row["runs"].values()):
+            if (set(row["runs"]) != set(routes) or sum(row["counts"].values()) != 512
+                    or any(len(v) != 3 for v in row["runs"].values())):
                 raise ValueError("incomplete")
             values = [[median(t[i] for t in row["runs"][r]) / 1e6 for r in routes]
                       for i in range(3)]
             times.append(values)
-            ratios.append(values[0][-1] / (values[0][1] if first == 311 else min(values[0][:-1])))
-        print(split, fixed, totals, "wins", sum(v <= (1.25 if first == 311 and not split else .5) for v in ratios),
+            baseline = values[0][1] if first == 311 else min(values[0][:-1])
+            ratios.append(values[0][-1] / baseline)
+        threshold = 1.25 if first == 311 and not split else .5
+        print(split, fixed, totals, "wins", sum(v <= threshold for v in ratios),
               "ratios", [round(v, 3) for v in ratios])
         for i, metric in enumerate(("total", "setup", "p95")):
             print(metric, [round(median(t[i][j] for t in times), 2) for j in range(len(routes))])
@@ -158,7 +164,7 @@ if __name__ == "__main__":
         with open(sys.argv[2], encoding="utf8") as f:
             summary(json.load(f)["rows"])
     else:
-        data = study(("retain", "both", "filtered"), 311) if "--filter" in sys.argv else study()
+        data = study(FOLLOWUP, 311) if "--filter" in sys.argv else study()
         with open(sys.argv[1], "x", encoding="utf8", newline="\n") as f:
             json.dump(data, f, indent=2)
             f.write("\n")

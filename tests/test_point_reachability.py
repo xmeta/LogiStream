@@ -11,6 +11,22 @@ QUERIES = tuple(product(VERTICES, repeat=2))
 
 
 class PointReachabilityTests(unittest.TestCase):
+    def test_bridge_added_then_removed(self):
+        m = PointMemory("filtered")
+        m.update(0, (False, 0, 1))
+        m.update(1, (False, 2, 3))
+        m.update(2, (True, 0, 3))
+        self.assertNotEqual(m._root(0), m._root(3))
+        self.assertEqual(m.ask(0, 3).objection, 3)
+        m.update(3, (False, 1, 2))
+        linked = m.ask(0, 3)
+        self.assertEqual(linked.path, (1, 4, 2))
+        self.assertEqual(linked.objection, 3)
+        m.update(3, None)
+        self.assertEqual(m._root(0), m._root(3))
+        self.assertFalse(m.check_evidence(linked, (0, 3)))
+        self.assertEqual(m.ask(0, 3).path, ())
+
     def assert_witness(self, memory, query, active, reachable, objected=False):
         answer = memory.ask(*query)
         self.assertTrue(memory.check_evidence(answer, query))
