@@ -76,6 +76,9 @@ class PointMemory(Memory):
                 right = following
             else:
                 left = following
+        return self._miss(pred, succ, not left)
+
+    def _miss(self, pred, succ, forward):
         return ()
 
     def ask(self, root, target):

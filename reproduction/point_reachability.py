@@ -67,13 +67,15 @@ def oracle(initial, batches):
     return labels
 
 
-def run(route, initial, batches, labels=None):
+def run(route, initial, batches, labels=None, *, factory=None, stats=None):
     times, previous = [], None
     if labels is not None:
         records = dict(enumerate(initial, 1))
         ids = list(records)
     start = clock()
-    m = Memory(route) if route in ("flush", "retain") else PointMemory(route)
+    if factory is None:
+        factory = Memory if route in ("flush", "retain") else PointMemory
+    m = factory(route)
     for slot, fact in enumerate(initial):
         m.update(slot, fact)
     setup = clock() - start
@@ -100,7 +102,9 @@ def run(route, initial, batches, labels=None):
             previous = answers[0]
     if labels is None:
         return tracemalloc.get_traced_memory()[1]
-    return [setup + sum(times), setup, sorted(times)[60]]
+    if stats is not None:
+        stats.append((m.hits, m.restored_hits, m.splits))
+    return [setup + sum(times), setup, sorted(times)[(95 * len(times) - 1) // 100]]
 
 
 def study(routes=ROUTES, first=211):
