@@ -167,7 +167,14 @@ fn main() {
     println!("GROUND {}", hex(&ground));
     println!("TYPED {}", hex(&typed));
     let variants = [
-        "base", "source", "domain", "templates", "origins", "rules", "facts", "version",
+        "base",
+        "source",
+        "domain",
+        "templates",
+        "origins",
+        "rules",
+        "facts",
+        "version",
     ];
     let contexts: Vec<_> = variants.iter().map(|name| context(name)).collect();
     for line in io::stdin().lock().lines() {
