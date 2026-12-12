@@ -3,8 +3,8 @@ No choices based on follow-up test outcomes. Budget is deliberately just enough 
 """
 import json, platform, sys
 import numpy as np
-from routing_experiment import generate, IID, SHIFT, C, D, V, upper
-from budget_router import BudgetRouter
+from logistream.experiments.routing_experiment import generate, IID, SHIFT, C, D, V, upper
+from logistream.core.budget_router import BudgetRouter
 BUDGET=sum(C[m] for m in ('add','schema','other'))+max(D.values())*V
 
 def run(seed,n,probs,shift_label=False):

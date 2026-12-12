@@ -1,7 +1,7 @@
 import unittest
 from itertools import product
-from hourglass_core import *
-from hourglass_experiment import generate,oracle,run_batch,retained,WORKLOADS
+from logistream.core.hourglass_core import *
+from logistream.experiments.hourglass_experiment import generate,oracle,run_batch,retained,WORKLOADS
 
 class TestHourglass(unittest.TestCase):
     def test_associativity(self):

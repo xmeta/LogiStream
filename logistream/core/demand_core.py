@@ -2,7 +2,7 @@
 Not magic sets, no variable grounding optimizer. Index creation cost is explicit.
 """
 from collections import defaultdict, deque
-from semantic_core import verify, valid
+from logistream.core.semantic_core import verify, valid
 
 class Index:
     def __init__(self,snap):

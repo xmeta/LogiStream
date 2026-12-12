@@ -1,8 +1,8 @@
 """Deterministic synthetic benchmarks; data-generation basis never passed to methods."""
 import json,sys
 import numpy as np
-from transition_core import replay,Tree
-from subspace_core import LocalTree,projected_block,budget_block,span
+from logistream.core.transition_core import replay,Tree
+from logistream.core.subspace_core import LocalTree,projected_block,budget_block,span
 
 def data(seed,kind,n=512,d=64,v=16,block=32):
     rng=np.random.default_rng(seed); Q,_=np.linalg.qr(rng.normal(size=(d,d))); k=[]

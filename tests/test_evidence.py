@@ -1,6 +1,6 @@
 import unittest
-from evidence_experiment import *
-from budget_router import BudgetRouter
+from logistream.experiments.evidence_experiment import *
+from logistream.core.budget_router import BudgetRouter
 class EvidenceTests(unittest.TestCase):
     def test_trace_matches_router(self):
         for i in range(100):

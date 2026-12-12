@@ -1,8 +1,8 @@
 import math, unittest
 import numpy as np
-from routing_experiment import upper, generate, fit_scores, route, IID, X, D, C, V, MODES
-from budget_router import BudgetRouter
-from budget_experiment import BUDGET
+from logistream.experiments.routing_experiment import upper, generate, fit_scores, route, IID, X, D, C, V, MODES
+from logistream.core.budget_router import BudgetRouter
+from logistream.experiments.budget_experiment import BUDGET
 
 class RoutingTests(unittest.TestCase):
     def test_binomial_inversion(self):

@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
-from transition_core import Tree,CertificateTree,replay,summarize,compose,apply,bound_compose,projected_error_bound,ReducedCheckpoints
-from transition_experiment import data
+from logistream.core.transition_core import Tree,CertificateTree,replay,summarize,compose,apply,bound_compose,projected_error_bound,ReducedCheckpoints
+from logistream.experiments.transition_experiment import data
 
 class TransitionTests(unittest.TestCase):
     def test_associativity_and_order(self):

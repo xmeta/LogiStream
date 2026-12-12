@@ -1,5 +1,5 @@
 import unittest, itertools
-from semantic_core import *
+from logistream.core.semantic_core import *
 
 class Tests(unittest.TestCase):
     def test_alias(self):

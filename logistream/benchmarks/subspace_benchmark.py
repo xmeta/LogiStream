@@ -1,9 +1,9 @@
 """Exploratory timing; includes basis inference and certificate trials."""
 import json,time,platform,sys
 import numpy as np
-from transition_core import replay,Tree,Checkpoints
-from subspace_core import LocalTree,budget_block
-from subspace_experiment import data
+from logistream.core.transition_core import replay,Tree,Checkpoints
+from logistream.core.subspace_core import LocalTree,budget_block
+from logistream.experiments.subspace_experiment import data
 
 def ms(fn):
     t=time.perf_counter_ns(); result=fn(); return result,(time.perf_counter_ns()-t)/1e6

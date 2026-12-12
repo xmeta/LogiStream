@@ -2,7 +2,7 @@
 Work is the declared proxy, not a bound on time or memory.
 """
 import numpy as np
-from routing_experiment import X,D,C,V,MODES
+from logistream.experiments.routing_experiment import X,D,C,V,MODES
 
 class BudgetRouter:
     def __init__(self,budget,early=.2,accept=.1):

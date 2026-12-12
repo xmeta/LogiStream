@@ -1,7 +1,7 @@
 """Deterministic synthetic mechanism experiment; no external data or dependencies."""
 import json, random, sys
 from statistics import mean
-from hourglass_core import Hourglass, Summary, Retainer, START,END,BARRIER,PAD
+from logistream.core.hourglass_core import Hourglass, Summary, Retainer, START,END,BARRIER,PAD
 
 SEEDS=range(81000,81020)
 WORKLOADS=('uniform','bursty','round_robin')

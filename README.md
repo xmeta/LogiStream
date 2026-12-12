@@ -2,30 +2,47 @@
 
 本資料はLogiStreamの独立して読める研究提案プレプリントと、実行済み機構実験の再現パッケージです。学習済みLLMや本番システムではありません。
 
+## ディレクトリ構成
+
+```
+docs/            論文（LogiStream_Paper_ja.md）
+logistream/
+  core/          再利用される中核実装（*_core.py, budget_router.py）
+  experiments/   決定的な数値実験（*_experiment.py, evidence_pilot.py）
+  benchmarks/    非決定的なCPU壁時計計測（*_benchmark.py）
+tests/           単体テスト（test_*.py）
+results/         保存済み結果JSON（*_results.json, results.json）
+reproduction/    再現スクリプト・ログ（run_all.sh, verify_reproduction.py, *.txt）
+reproduced/      再実行の出力先（git管理外）
+```
+
+論文中のファイル名は旧フラット構成のままです。ファイル名は変更しておらず、上記ディレクトリへ移しただけです。
+
 | ファイル | 内容 |
 |---|---|
-| `LogiStream_Paper_ja.md` | 日本語論文（英文要旨、数理分析、実験、限界、48文献） |
-| `experiment.py`, `results.json` | 単一述語の連想記憶・役割バンク・非拡大性チェック |
-| `structured_experiment.py`, `structured_results.json` | 複数因子キー、デルタ・4パス・最小二乗・RLS、GDN比較 |
-| `reasoning_experiment.py`, `reasoning_results.json` | 反復読み出しと厳密な遷移検査・棄権・フォールバック |
-| `compositional_experiment.py`, `compositional_results.json` | 未観測組合せ、構造特徴・ハッシュ・ゼロ/平均対照 |
-| `block_experiment.py`, `block_results.json` | 相関キー・独立キーのブロック射影と比較 |
-| `cpu_benchmark.py`, `cpu_benchmark_results.json` | CPU更新のみの探索的壁時計計測、非決定的なため一致照合対象外 |
-| `demand_core.py`, `demand_experiment.py`, `demand_results.json` | 照会関連規則抽出・検査済み証明・計数比較 |
-| `semantic_core.py`, `test_semantic_core.py`, `semantic_tests.txt` | LFフレーム限定の意味コンパイラ、基礎化Horn核、全数・負例試験 |
-| `routing_experiment.py`, `routing_results.json` | 独立エピソードによる63方策の校正・経路比較・分布変化 |
-| `budget_router.py`, `budget_experiment.py`, `budget_results.json` | 実際に不要な学習を省略する計上予算ルーターと独立試験 |
-| `test_routing.py`, `all_tests.txt` | 二項上限、予算・照会ラベル分離、形式核とルーターのテスト |
-| `evidence_experiment.py`, `evidence_results.json`, `test_evidence.py` | 観測群別校正、構成比変化、ラベル予算監査、独立テスト |
-| `evidence_pilot.py`, `evidence_pilot_results.json` | 探索条件の実験記録（最終評価と校正標本を共有） |
-| `hourglass_core.py`, `hourglass_experiment.py`, `hourglass_results.json`, `test_hourglass.py` | 因果的意味集約、固定容量最新値保持、独立障壁照合と回帰試験 |
-| `transition_core.py`, `transition_experiment.py`, `transition_results.json`, `test_transition.py` | アフィン遷移木、共有部分空間、同基底チェックポイント、射影誤差上界木、局所編集と反例 |
-| `transition_benchmark.py`, `transition_benchmark_results.json` | 5方式・900編集の探索的CPU壁時計計測（非決定的） |
-| `subspace_core.py`, `subspace_experiment.py`, `subspace_results.json`, `test_subspace.py` | 異基底遷移木、局所SVD、状態依存欠損上界、ランク選択とフォールバック、数値ランク反例 |
-| `subspace_benchmark.py`, `subspace_benchmark_results.json` | 基底推定・編集・上界評価を含む3,360編集と2,000ブロックの探索的CPU計測 |
-| `verify_reproduction.py`, `reproduction_log.txt` | 数値照合スクリプト・再現実行ログ |
-| `requirements.txt` | 実験時のNumPyバージョン |
-| `SHA256SUMS` | 配布ファイルのSHA-256 |
+| `docs/LogiStream_Paper_ja.md` | 日本語論文（英文要旨、数理分析、実験、限界、48文献） |
+| `experiments/experiment.py` → `results/results.json` | 単一述語の連想記憶・役割バンク・非拡大性チェック |
+| `experiments/structured_experiment.py` | 複数因子キー、デルタ・4パス・最小二乗・RLS、GDN比較 |
+| `experiments/reasoning_experiment.py` | 反復読み出しと厳密な遷移検査・棄権・フォールバック |
+| `experiments/compositional_experiment.py` | 未観測組合せ、構造特徴・ハッシュ・ゼロ/平均対照 |
+| `experiments/block_experiment.py` | 相関キー・独立キーのブロック射影と比較 |
+| `benchmarks/cpu_benchmark.py` | CPU更新のみの探索的壁時計計測、非決定的なため一致照合対象外 |
+| `core/demand_core.py`, `experiments/demand_experiment.py` | 照会関連規則抽出・検査済み証明・計数比較 |
+| `core/semantic_core.py`, `tests/test_semantic_core.py`, `reproduction/semantic_tests.txt` | LFフレーム限定の意味コンパイラ、基礎化Horn核、全数・負例試験 |
+| `experiments/routing_experiment.py` | 独立エピソードによる63方策の校正・経路比較・分布変化 |
+| `core/budget_router.py`, `experiments/budget_experiment.py` | 実際に不要な学習を省略する計上予算ルーターと独立試験 |
+| `tests/test_routing.py`, `reproduction/all_tests.txt` | 二項上限、予算・照会ラベル分離、形式核とルーターのテスト |
+| `experiments/evidence_experiment.py`, `tests/test_evidence.py` | 観測群別校正、構成比変化、ラベル予算監査、独立テスト |
+| `experiments/evidence_pilot.py` | 探索条件の実験記録（最終評価と校正標本を共有） |
+| `core/hourglass_core.py`, `experiments/hourglass_experiment.py`, `tests/test_hourglass.py` | 因果的意味集約、固定容量最新値保持、独立障壁照合と回帰試験 |
+| `core/transition_core.py`, `experiments/transition_experiment.py`, `tests/test_transition.py` | アフィン遷移木、共有部分空間、同基底チェックポイント、射影誤差上界木、局所編集と反例 |
+| `benchmarks/transition_benchmark.py` | 5方式・900編集の探索的CPU壁時計計測（非決定的） |
+| `core/subspace_core.py`, `experiments/subspace_experiment.py`, `tests/test_subspace.py` | 異基底遷移木、局所SVD、状態依存欠損上界、ランク選択とフォールバック、数値ランク反例 |
+| `benchmarks/subspace_benchmark.py` | 基底推定・編集・上界評価を含む3,360編集と2,000ブロックの探索的CPU計測 |
+| `reproduction/verify_reproduction.py`, `reproduction/run_all.sh`, `reproduction/reproduction_log.txt` | 数値照合スクリプト・一括再実行・再現実行ログ |
+| `requirements.txt`, `SHA256SUMS` | 実験時のNumPyバージョン、配布ファイルのSHA-256 |
+
+上表のスクリプトは `logistream/` 配下、`*_results.json` は `results/` 配下にあります。
 
 ## 再現手順
 
@@ -33,25 +50,10 @@ Python 3.13.5、NumPy 2.3.5、CPU、OPENBLAS_NUM_THREADS=1で数値実験を実�
 
 ```bash
 sha256sum -c SHA256SUMS
-OPENBLAS_NUM_THREADS=1 python experiment.py > reproduced.json
-OPENBLAS_NUM_THREADS=1 python structured_experiment.py > structured_reproduced.json
-OPENBLAS_NUM_THREADS=1 python reasoning_experiment.py > reasoning_reproduced.json
-OPENBLAS_NUM_THREADS=1 python compositional_experiment.py > compositional_reproduced.json
-OPENBLAS_NUM_THREADS=1 python block_experiment.py > block_reproduced.json
-python demand_experiment.py > demand_reproduced.json
-OPENBLAS_NUM_THREADS=1 python cpu_benchmark.py > cpu_benchmark_reproduced.json
-OPENBLAS_NUM_THREADS=1 python routing_experiment.py > routing_reproduced.json
-OPENBLAS_NUM_THREADS=1 python budget_experiment.py > budget_reproduced.json
-OPENBLAS_NUM_THREADS=1 python evidence_experiment.py > evidence_reproduced.json
-OPENBLAS_NUM_THREADS=1 python evidence_pilot.py > evidence_pilot_reproduced.json
-python hourglass_experiment.py > hourglass_reproduced.json
-OPENBLAS_NUM_THREADS=1 python transition_experiment.py > transition_reproduced.json
-OPENBLAS_NUM_THREADS=1 python transition_benchmark.py > transition_benchmark_reproduced.json
-OPENBLAS_NUM_THREADS=1 python subspace_experiment.py > subspace_reproduced.json
-OPENBLAS_NUM_THREADS=1 python subspace_benchmark.py > subspace_benchmark_reproduced.json
-OPENBLAS_NUM_THREADS=1 python -m unittest -v test_semantic_core test_routing test_evidence test_hourglass test_transition test_subspace
-python verify_reproduction.py
+bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module> で再実行し、reproduced/ に出力、テストと照合まで実行
 ```
+
+個別実行例: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`。
 
 浮動小数点比較の許容差は相対1e-9、絶対1e-10、整数・文字列は完全一致です。環境メタデータとCPU壁時計計測は一致照合対象外です。スクリプトは保存済み結果を上書きしません。実験は全て合成データで、GPUや学習済みモデルの性能、汎用ロジバン解析、システムのパレート優位性を示すものではありません。DeltaStream参照資料のPDFは収録していません。著者、ライセンス、投稿先は未確定です。
 

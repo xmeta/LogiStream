@@ -1,8 +1,8 @@
 """Observed-group calibration and label-budgeted recertification, synthetic episodes."""
 import json, platform, sys
 import numpy as np
-from routing_experiment import generate, IID, SHIFT, X, D, C, V, upper
-from budget_experiment import BUDGET
+from logistream.experiments.routing_experiment import generate, IID, SHIFT, X, D, C, V, upper
+from logistream.experiments.budget_experiment import BUDGET
 G=('add','schema','other'); T=(.02,.05,.1,.2,.4,.6,1.,2.,None)
 ALPHA=.05; RISK=.1; QUOTAS=(30,100,300)
 SPLITS={'cal':(1100000,6000,IID),'audit':(2200000,4000,IID),'test':(2300000,4000,IID),'mix_pool':(2400000,6000,IID),'within_audit':(2500000,4000,SHIFT),'within_test':(2600000,4000,SHIFT)}

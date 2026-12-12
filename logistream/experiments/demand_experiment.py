@@ -1,7 +1,7 @@
 """Compare indexed forward evaluation with conservative backward relevance on synthetic ground programs."""
 import json, random
-from semantic_core import Snapshot, ancestor_rules, derive, verify
-from demand_core import Index
+from logistream.core.semantic_core import Snapshot, ancestor_rules, derive, verify
+from logistream.core.demand_core import Index
 
 def main():
     exhaustive=0

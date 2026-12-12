@@ -1,9 +1,9 @@
 """Exploratory CPU update-only benchmark. Times are observations, not deterministic fields."""
 import json, os, platform, sys, time, random
 import numpy as np
-from experiment import unit
-from structured_experiment import update
-from block_experiment import block,D,V
+from logistream.experiments.experiment import unit
+from logistream.experiments.structured_experiment import update
+from logistream.experiments.block_experiment import block,D,V
 
 def main():
     rows=[]; names=('delta','delta4','block4','block16','block32','rls','ls')

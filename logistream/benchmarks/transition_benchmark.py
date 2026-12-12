@@ -1,8 +1,8 @@
 """Exploratory single-thread CPU timings; separate from deterministic results."""
 import json,platform,time,statistics
 import numpy as np
-from transition_core import Tree,Checkpoints,ReducedCheckpoints,replay
-from transition_experiment import edit_stream,B
+from logistream.core.transition_core import Tree,Checkpoints,ReducedCheckpoints,replay
+from logistream.experiments.transition_experiment import edit_stream,B
 
 def bench():
     out=[]

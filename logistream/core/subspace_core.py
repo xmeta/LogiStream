@@ -2,7 +2,7 @@
 All input coefficients are fixed; SVD rank tests are numerical, not exact proofs.
 """
 import numpy as np
-from transition_core import replay, summarize, compose, apply, Tree
+from logistream.core.transition_core import replay, summarize, compose, apply, Tree
 
 
 def span(rows, tol=1e-12):

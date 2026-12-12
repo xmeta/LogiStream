@@ -1,8 +1,8 @@
 """Single-pass regularized block projection, comparisons with exact and iterative fits."""
 import json, sys, platform
 import numpy as np
-from experiment import unit
-from structured_experiment import update,score
+from logistream.experiments.experiment import unit
+from logistream.experiments.structured_experiment import update,score
 D,V=128,16
 
 def block(K,Y,b,lam=.01):

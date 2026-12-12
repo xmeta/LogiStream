@@ -4,7 +4,7 @@ Run with OPENBLAS_NUM_THREADS=1. All seed-level observations are saved.
 import hashlib, json, platform, sys
 from itertools import product
 import numpy as np
-from experiment import data, unit
+from logistream.experiments.experiment import data, unit
 D,V=128,16
 SEEDS=list(range(20))
 

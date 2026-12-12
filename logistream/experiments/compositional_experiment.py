@@ -4,7 +4,7 @@ Synthetic targets deliberately include matching and mismatched structural priors
 import json, platform, sys
 from itertools import product
 import numpy as np
-from structured_experiment import keys, bits
+from logistream.experiments.structured_experiment import keys, bits
 D,V=128,16
 SEEDS=range(20)
 LEVELS=(4,4,16,2)

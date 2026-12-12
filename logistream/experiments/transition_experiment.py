@@ -1,7 +1,7 @@
 """Deterministic affine edit/approximation study. No trained model."""
 import json,platform
 import numpy as np
-from transition_core import Tree,Checkpoints,ReducedCheckpoints,CertificateTree,replay,projected_error_bound
+from logistream.core.transition_core import Tree,Checkpoints,ReducedCheckpoints,CertificateTree,replay,projected_error_bound
 N,D,V,R,B=1024,64,16,8,32
 
 def unit(x): return x/np.linalg.norm(x,axis=-1,keepdims=True)

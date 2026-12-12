@@ -1,8 +1,8 @@
 import unittest
 import numpy as np
-from transition_core import replay,summarize,apply,compose
-from subspace_core import span,lift,LocalTree,projected_block,budget_block,defect_step
-from subspace_experiment import data
+from logistream.core.transition_core import replay,summarize,apply,compose
+from logistream.core.subspace_core import span,lift,LocalTree,projected_block,budget_block,defect_step
+from logistream.experiments.subspace_experiment import data
 
 class SubspaceTests(unittest.TestCase):
     def test_lift(self):
