@@ -1,5 +1,7 @@
 use logistream_semantic_kernel::prepared::{IndexError, PreparedIndex};
-use logistream_semantic_kernel::{verify, Atom, Edit, Limits, Mode, Outcome, Predicate, Rule, Snapshot};
+use logistream_semantic_kernel::{
+    verify, Atom, Edit, Limits, Mode, Outcome, Predicate, Rule, Snapshot,
+};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -53,11 +55,17 @@ fn reusable_index_rebinds_facts_not_conclusions() {
     let mut reordered = rules.clone();
     reordered.swap(0, 1);
     let other = Snapshot::new(0, BTreeSet::from([a.clone()]), reordered);
-    assert_eq!(index.rebind(other, 100).unwrap_err(), IndexError::RulesChanged);
+    assert_eq!(
+        index.rebind(other, 100).unwrap_err(),
+        IndexError::RulesChanged
+    );
     let mut changed = rules;
     changed[0] = Rule::new(atom("b"), vec![a.clone(), q]).unwrap();
     let other = Snapshot::new(0, BTreeSet::from([a]), changed);
-    assert_eq!(index.rebind(other, 100).unwrap_err(), IndexError::RulesChanged);
+    assert_eq!(
+        index.rebind(other, 100).unwrap_err(),
+        IndexError::RulesChanged
+    );
 }
 
 #[test]
@@ -65,8 +73,14 @@ fn empty_index_and_query_budgets() {
     let q = atom("q");
     let snapshot = Snapshot::new(0, BTreeSet::new(), vec![]);
     let index = PreparedIndex::build(Arc::clone(&snapshot), 0).unwrap();
-    assert!(matches!(index.derive(&q, L, Mode::All), Outcome::Nonderived));
-    assert!(matches!(index.derive(&q, L, Mode::Demand), Outcome::Nonderived));
+    assert!(matches!(
+        index.derive(&q, L, Mode::All),
+        Outcome::Nonderived
+    ));
+    assert!(matches!(
+        index.derive(&q, L, Mode::Demand),
+        Outcome::Nonderived
+    ));
     let added = snapshot.revise(&[Edit::Add(q.clone())], 1).unwrap();
     let index = index.rebind(added, 0).unwrap();
     for mode in [Mode::All, Mode::Demand] {
@@ -75,7 +89,14 @@ fn empty_index_and_query_budgets() {
             Outcome::Unknown
         ));
         assert!(matches!(
-            index.derive(&q, Limits { fuel: 100, nodes: 0 }, mode),
+            index.derive(
+                &q,
+                Limits {
+                    fuel: 100,
+                    nodes: 0
+                },
+                mode
+            ),
             Outcome::Unknown
         ));
         let Outcome::Candidate(proof) = index.derive(&q, L, mode) else {

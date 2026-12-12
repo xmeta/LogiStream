@@ -1,11 +1,11 @@
 //! Independent truth-assignment oracle, not a second forward-chaining algorithm.
 use logistream_semantic_kernel::bounded;
 use logistream_semantic_kernel::prepared::PreparedIndex;
-use std::sync::Arc;
 use logistream_semantic_kernel::{
     derive, derive_indexed, verify, Atom, Limits, Mode, Outcome, Predicate, Rule, Snapshot,
 };
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 const N: usize = 8;
 const SYSTEMS: usize = 1024;

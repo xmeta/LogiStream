@@ -1,12 +1,12 @@
 //! Equal-workload pilot, release build; no default selection or performance gate.
 use logistream_semantic_kernel::bounded;
 use logistream_semantic_kernel::prepared::PreparedIndex;
-use std::sync::Arc;
 use logistream_semantic_kernel::{
     derive, derive_indexed, verify, Atom, Limits, Mode, Outcome, Predicate, Rule, Snapshot,
 };
 use std::collections::BTreeSet;
 use std::hint::black_box;
+use std::sync::Arc;
 use std::time::Instant;
 
 fn atom(prefix: &str, n: usize) -> Atom {
@@ -88,8 +88,18 @@ fn main() {
                 "scan" => derive(&s, black_box(&q), limits),
                 "all" => derive_indexed(&s, black_box(&q), limits, Mode::All),
                 "demand" => derive_indexed(&s, black_box(&q), limits, Mode::Demand),
-                "prepared_all" => prepared.as_ref().unwrap().derive(black_box(&q), limits, Mode::All),
-                "prepared_demand" => prepared.as_ref().unwrap().derive(black_box(&q), limits, Mode::Demand),
+                "prepared_all" => {
+                    prepared
+                        .as_ref()
+                        .unwrap()
+                        .derive(black_box(&q), limits, Mode::All)
+                }
+                "prepared_demand" => {
+                    prepared
+                        .as_ref()
+                        .unwrap()
+                        .derive(black_box(&q), limits, Mode::Demand)
+                }
                 _ => panic!("unknown mode"),
             };
             infer_ns += start.elapsed().as_nanos();
