@@ -40,7 +40,7 @@ reproduced/      再実行の出力先（git管理外）
 | `core/subspace_core.py`, `experiments/subspace_experiment.py`, `tests/test_subspace.py` | 異基底遷移木、局所SVD、状態依存欠損上界、ランク選択とフォールバック、数値ランク反例 |
 | `benchmarks/subspace_benchmark.py` | 基底推定・編集・上界評価を含む3,360編集と2,000ブロックの探索的CPU計測 |
 | `reproduction/verify_reproduction.py`, `reproduction/run_all.sh`, `reproduction/reproduction_log.txt` | 数値照合スクリプト・一括再実行・再現実行ログ |
-| `requirements.txt`, `SHA256SUMS` | 実験時のNumPyバージョン、配布ファイルのSHA-256 |
+| `requirements.txt` | 実験時のNumPyバージョン |
 
 上表のスクリプトは `logistream/` 配下、`*_results.json` は `results/` 配下にあります。
 
@@ -49,7 +49,6 @@ reproduced/      再実行の出力先（git管理外）
 Python 3.13.5、NumPy 2.3.5、CPU、OPENBLAS_NUM_THREADS=1で数値実験を実行しました。既に依存関係がある環境ではネットワーク不要です。形式核は標準ライブラリのみを使用します。依存関係のインストールは利用者が許可した環境で行ってください。
 
 ```bash
-sha256sum -c SHA256SUMS
 bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module> で再実行し、reproduced/ に出力、テストと照合まで実行
 ```
 
