@@ -1,0 +1,68 @@
+{
+  "head": "cbf48526aaf35944f661c2a63ca0b203d9c5156d",
+  "tree": "d2b1213b3f9b49cd1df94fdb9bc3a9acaf75c31b",
+  "python": "3.13.12 (tags/v3.13.12:1cbe481, Feb  3 2026, 18:22:25) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "numpy": "2.3.5",
+  "device": "cpu",
+  "threads": 1,
+  "dtype": "float32",
+  "status": "finished",
+  "role": "284b0e282420ef42a3bf77af20355fd600c5a79ab96409af7d3a8e726ed56191",
+  "shared": "421be5a1f2f2a8b9f76b5e8ab94159142ca9c42ffa9fbecd6827cda124c9b0c6",
+  "gated": "637117e6fcb3f0f090001f52655e39c7ace00b6ad1aa12c2fda7fc39188888e0",
+  "shuffle": "e040c51f6853e3acc00f19393e329adbc9fda4bddc6179ff51c3295442b13487",
+  "transformer": "37722b4e3b5c18712189454365679dbe4a6e46c0fbce911f9470cabce2677b2e",
+  "summary": {
+    "iid": {
+      "role": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.9765625
+      ],
+      "shared": [
+        0.8828125,
+        0.890625,
+        0.828125,
+        0.8515625,
+        0.8046875
+      ],
+      "gated": [
+        0.859375,
+        0.8046875,
+        0.75,
+        0.8515625,
+        0.640625
+      ],
+      "shuffle": [
+        0.4765625,
+        0.46875,
+        0.4921875,
+        0.5390625,
+        0.546875
+      ],
+      "transformer": [
+        0.3125,
+        0.34375,
+        0.3203125,
+        0.125,
+        0.359375
+      ]
+    },
+    "paired": [
+      0.1171875,
+      0.109375,
+      0.171875,
+      0.1484375,
+      0.171875
+    ],
+    "mean": 0.14375,
+    "interval": [
+      0.1203125,
+      0.1671875
+    ]
+  }
+}
