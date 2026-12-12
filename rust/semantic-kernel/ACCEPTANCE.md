@@ -60,3 +60,27 @@ This document is a proposed acceptance scope and evidence index, not an
 acceptance decision. #3 remains open until the exact candidate review and
 main regression, and resolution of any remaining mandatory gate (including
 resource scope if a stricter guarantee is required). No self-approval.
+
+## Phase 1n candidate: explicit byte contract and literal check
+
+The original #3 scope explicitly requires cargo fmt/check/test/clippy. Add
+literal cargo check --locked --offline --all-targets to CI; do not substitute
+clippy for this evidence. The fixed workspace API now optionally rejects a
+caller-provided slice payload exceeding an explicit max_bytes, before scratch
+writes, with UNKNOWN(Bytes). The compact verifier optionally checks the visible
+proof slice payload against a byte cap before checking the proof. Exact and
+one-byte-short boundaries, no scratch mutation on byte rejection, zero-size
+empty input, wrong query and fuel exhaustion are tested. Four additional
+allocator probe paths measure these checked wrappers. Existing APIs remain
+available; no default selection. Exhaustion gains a Bytes variant.
+
+For node and reference slice lengths n and r, the budget checked is exactly
+n * size_of::<Option<Node>>() + r * size_of::<usize>(), with checked arithmetic.
+The caller must choose/allocate storage before passing slices; this is not an
+allocation admission gate or bound on backing capacity, input snapshot, typed
+grounding/admission, dynamic inference, proof wire allocations, stack or RSS.
+No change to the original Issue #3 memory requirement. A final owner decision
+is still needed on whether these explicit memory limits suffice for the Phase 1
+reference kernel, or whether a stronger end-to-end budget is required. No
+unilateral acceptance or deferral. The current candidate does not satisfy a
+hard whole-process bound and #3 remains open.

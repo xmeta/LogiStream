@@ -168,3 +168,52 @@ fn forged_compact_proofs_and_stale_instances() {
     };
     assert!(!verify(&snapshot, &q, &bad, FUEL));
 }
+
+#[test]
+fn explicit_byte_budget_is_checked_before_writes() {
+    use logistream_semantic_kernel::bounded::{derive_with_byte_limit, verify_with_byte_limit};
+    let a = atom(Predicate::Parent, 0, 1);
+    let q = atom(Predicate::Ancestor, 0, 1);
+    let miss = atom(Predicate::Ancestor, 1, 0);
+    let snapshot = Snapshot::new(
+        1,
+        BTreeSet::from([a.clone()]),
+        vec![Rule::new(q.clone(), vec![a.clone(), a]).unwrap()],
+    );
+    let mut nodes = [None; 2];
+    let mut refs = [usize::MAX; 2];
+    let bytes = workspace_bytes(2, 2).unwrap();
+    for query in [&q, &miss] {
+        assert!(matches!(
+            derive_with_byte_limit(&snapshot, query, &mut nodes, &mut refs, FUEL, bytes - 1),
+            Outcome::Unknown(Exhaustion::Bytes)
+        ));
+        assert!(nodes.iter().all(Option::is_none));
+        assert_eq!(refs, [usize::MAX; 2]);
+    }
+    let Outcome::Candidate(proof) =
+        derive_with_byte_limit(&snapshot, &q, &mut nodes, &mut refs, FUEL, bytes)
+    else {
+        panic!("exact byte cap should succeed");
+    };
+    assert!(verify_with_byte_limit(&snapshot, &q, &proof, FUEL, bytes));
+    assert!(!verify_with_byte_limit(
+        &snapshot,
+        &q,
+        &proof,
+        FUEL,
+        bytes - 1
+    ));
+    assert!(!verify_with_byte_limit(
+        &snapshot, &miss, &proof, FUEL, bytes
+    ));
+    assert!(matches!(
+        derive_with_byte_limit(&snapshot, &q, &mut nodes, &mut refs, 0, bytes),
+        Outcome::Unknown(Exhaustion::Fuel)
+    ));
+    let empty = Snapshot::new(0, BTreeSet::new(), vec![]);
+    assert!(matches!(
+        derive_with_byte_limit(&empty, &q, &mut [], &mut [], 0, 0),
+        Outcome::Nonderived
+    ));
+}

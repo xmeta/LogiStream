@@ -1,5 +1,8 @@
 //! Standalone test instrument only. The production library forbids unsafe code.
-use logistream_semantic_kernel::bounded::{derive, verify, CompactProof, Exhaustion, Outcome};
+use logistream_semantic_kernel::bounded::{
+    derive, derive_with_byte_limit, verify, verify_with_byte_limit, workspace_bytes, CompactProof,
+    Exhaustion, Outcome,
+};
 use logistream_semantic_kernel::{Atom, Predicate, Rule, Snapshot};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::BTreeSet;
@@ -141,4 +144,37 @@ fn main() {
         zero(label, measured);
     }
     println!("PASS allocation probe: eight measured paths, no global allocator calls");
+    let bytes = workspace_bytes(slots.len(), refs.len()).unwrap();
+    begin();
+    let result = black_box(derive_with_byte_limit(
+        &snapshot,
+        &q,
+        &mut slots,
+        &mut refs,
+        100,
+        bytes - 1,
+    ));
+    let measured = end();
+    assert!(matches!(result, Outcome::Unknown(Exhaustion::Bytes)));
+    zero("byte_cap_rejection", measured);
+    begin();
+    let result = black_box(derive_with_byte_limit(
+        &snapshot, &q, &mut slots, &mut refs, 100, bytes,
+    ));
+    let measured = end();
+    zero("byte_cap_candidate", measured);
+    let Outcome::Candidate(proof) = result else {
+        panic!("expected byte-capped candidate");
+    };
+    for (label, cap, expected) in [
+        ("byte_cap_verify_valid", bytes, true),
+        ("byte_cap_verify_reject", bytes - 1, false),
+    ] {
+        begin();
+        let accepted = black_box(verify_with_byte_limit(&snapshot, &q, &proof, 100, cap));
+        let measured = end();
+        assert_eq!(accepted, expected);
+        zero(label, measured);
+    }
+    println!("PASS byte cap probe: four additional paths, no global allocator calls");
 }

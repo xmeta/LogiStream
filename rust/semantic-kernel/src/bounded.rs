@@ -35,6 +35,7 @@ pub enum Exhaustion {
     Fuel,
     Nodes,
     References,
+    Bytes,
 }
 
 #[derive(Debug)]
@@ -231,4 +232,34 @@ pub fn verify(
             .nodes
             .last()
             .is_some_and(|node| node.is_some_and(|n| n.atom() == query))
+}
+
+/// Reject a caller workspace whose entire slice payload exceeds max_bytes.
+/// This check occurs before any scratch write, even for an absent query.
+/// This does not limit the owner allocation, snapshot, stack or process RSS.
+pub fn derive_with_byte_limit<'s, 'w>(
+    snapshot: &'s Snapshot,
+    query: &Atom,
+    nodes: &'w mut [Option<Node<'s>>],
+    references: &'w mut [usize],
+    fuel: usize,
+    max_bytes: usize,
+) -> Outcome<'s, 'w> {
+    if workspace_bytes(nodes.len(), references.len()).is_none_or(|n| n > max_bytes) {
+        return Outcome::Unknown(Exhaustion::Bytes);
+    }
+    derive(snapshot, query, nodes, references, fuel)
+}
+
+/// Limit the visible compact proof payload before independent verification.
+/// This is a proof-slice limit, not the capacity of its backing allocation.
+pub fn verify_with_byte_limit(
+    snapshot: &Snapshot,
+    query: &Atom,
+    proof: &CompactProof<'_, '_>,
+    fuel: usize,
+    max_bytes: usize,
+) -> bool {
+    workspace_bytes(proof.nodes.len(), proof.references.len()).is_some_and(|n| n <= max_bytes)
+        && verify(snapshot, query, proof, fuel)
 }
