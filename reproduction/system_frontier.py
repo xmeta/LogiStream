@@ -122,6 +122,13 @@ def summary(runs):
              for r in runs for row in r["rows"]}
     if len(panel) != 2400 or len(runs) != 30 or any(len(r["rows"]) != 80 for r in runs):
         raise ValueError("incomplete grid")
+    for seed in SEEDS:
+        for case in range(20):
+            for load in LOADS:
+                raw, expected = scenario(seed, case, load)
+                baseline = panel["scan", seed, case, load][1]
+                if baseline["data"] != sha256(raw).hexdigest() or baseline["expected"] != expected:
+                    raise ValueError("scenario mismatch")
     report = {}
     for load in LOADS:
         stats, medians = {}, {}
@@ -135,11 +142,17 @@ def summary(runs):
                     base = panel["scan", seed, case, load][1]
                     if (row["data"] != base["data"] or row["expected"] != base["expected"]
                             or len(row["outputs"]) != (1 if load == "single" else 8)
-                            or row["ns"] <= 0 or row["heap"] <= 0):
+                            or any(type(v) is not int or v <= 0 for v in (row["ns"], row["heap"], row["rss"]))
+                            or type(setup["retained"]) is not int or setup["retained"] < 0
+                            or (row["peak"] is not None and
+                                (type(row["peak"]) is not int or row["peak"] < row["rss"]))):
                         raise ValueError("invalid batch")
                     count = 0
                     for (status, checked, nodes), positive in zip(row["outputs"], row["expected"], strict=True):
-                        if type(checked) is not bool or type(positive) is not bool:
+                        if (type(checked) is not bool or type(positive) is not bool
+                                or status not in ("VERIFIED", "NONDERIVED", "UNKNOWN")
+                                or type(nodes) is not int or not 0 <= nodes <= 128
+                                or (status != "VERIFIED" and (nodes or checked))):
                             raise ValueError("invalid outcome")
                         if status == "VERIFIED" and (not checked or not positive or nodes <= 0):
                             false_accept += 1
@@ -189,6 +202,8 @@ def run(folder):
             meta[route] = sha256(path.read_bytes()).hexdigest()
             runs.extend(map(json.loads, path.read_bytes().splitlines()))
             print(route, "finished", flush=True)
+        if git("rev-parse", "HEAD") != meta["head"] or git("diff", "--name-only", "HEAD"):
+            raise RuntimeError("checkout changed during measurement")
         meta.update(status="complete", summary=summary(runs))
     except BaseException as exc:
         meta.update(status="failed", reason=str(exc))
@@ -197,8 +212,29 @@ def run(folder):
         manifest.write_text(json.dumps(meta, indent=2))
 
 
+def audit(folder):
+    meta = json.loads((folder / "manifest.json").read_bytes())
+    if meta["status"] != "complete":
+        raise ValueError("unfinished run")
+    runs = []
+    for route in ROUTES:
+        data = (folder / (route + ".jsonl")).read_bytes()
+        if sha256(data).hexdigest() != meta[route]:
+            raise ValueError("worker digest mismatch")
+        workers = list(map(json.loads, data.splitlines()))
+        if any(r["route"] != route for r in workers):
+            raise ValueError("worker mislabelled")
+        runs.extend(workers)
+    result = summary(runs)
+    if result != meta["summary"]:
+        raise ValueError("aggregate mismatch")
+    return result
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "--worker":
         worker(sys.argv[2])
+    elif sys.argv[1] == "--audit":
+        print(json.dumps(audit(Path(sys.argv[2])), indent=2))
     else:
         run(Path(sys.argv[1]))
