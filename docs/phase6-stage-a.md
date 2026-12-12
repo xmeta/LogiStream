@@ -227,7 +227,7 @@ Interpretation and limits (diagnostics: `reproduction/stage_a_diagnostics.py`
   recurrent route is dominated; no adoption is implied (§9 of the design,
   #44).
 * Consequence for #55: the headroom between the w=0 model and the best
-  observed ordering (any archived route) is at most 1.1 pt (A 1.08, B 1.12;
+  observed ordering (any archived route) is at most 1.12 pt (A 1.08, B 1.12;
   C-F 0), so the +3 pt contrastive
   target is practically unreachable here. #55's confirmatory manifest needs
   a task family where the w=0 model is well below that, for example where
