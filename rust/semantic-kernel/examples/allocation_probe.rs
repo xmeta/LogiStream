@@ -135,13 +135,7 @@ fn main() {
         ("references", 2, 1, 100, Exhaustion::References),
     ] {
         begin();
-        let result = black_box(derive(
-            &snapshot,
-            &q,
-            &mut slots[..n],
-            &mut refs[..r],
-            fuel,
-        ));
+        let result = black_box(derive(&snapshot, &q, &mut slots[..n], &mut refs[..r], fuel));
         let measured = end();
         assert!(matches!(result, Outcome::Unknown(actual) if actual == reason));
         zero(label, measured);

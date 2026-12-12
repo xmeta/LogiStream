@@ -147,5 +147,9 @@ fn general_horn_four_modes_against_model_intersection() {
         assert_eq!(row.iter().sum::<usize>(), SYSTEMS * N * 2);
         assert!(row.iter().all(|count| *count > 0));
     }
-    println!("GENERAL_HORN seed=20261212 systems={SYSTEMS} queries={} evaluations={} counts={counts:?}", SYSTEMS * N, SYSTEMS * N * 8);
+    println!(
+        "GENERAL_HORN seed=20261212 systems={SYSTEMS} queries={} evaluations={} counts={counts:?}",
+        SYSTEMS * N,
+        SYSTEMS * N * 8
+    );
 }
