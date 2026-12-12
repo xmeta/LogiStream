@@ -101,11 +101,7 @@ impl Snapshot {
     /// Apply a batch in order. No mutation of the original snapshot, even on error.
     /// A successful nonempty batch increments the version once (including no-op adds).
     /// max_edits is an operation count, not a bound on snapshot clone bytes.
-    pub fn revise(
-        &self,
-        edits: &[Edit],
-        max_edits: usize,
-    ) -> Result<Arc<Self>, RevisionError> {
+    pub fn revise(&self, edits: &[Edit], max_edits: usize) -> Result<Arc<Self>, RevisionError> {
         if edits.is_empty() {
             return Err(RevisionError::Empty);
         }

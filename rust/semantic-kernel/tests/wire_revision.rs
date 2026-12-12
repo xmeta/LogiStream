@@ -59,7 +59,11 @@ fn revision_atomicity_and_staleness() {
 fn canonical_content_and_roundtrip() {
     let (a, q, rule) = data();
     let other = Atom::new(Predicate::Likes, "b", "a").unwrap();
-    let s = Snapshot::new(7, BTreeSet::from([a.clone(), other.clone()]), vec![rule.clone()]);
+    let s = Snapshot::new(
+        7,
+        BTreeSet::from([a.clone(), other.clone()]),
+        vec![rule.clone()],
+    );
     let same = Snapshot::new(7, BTreeSet::from([other, a.clone()]), vec![rule.clone()]);
     assert_eq!(
         snapshot_bytes(&s, W.bytes).unwrap(),
@@ -100,9 +104,15 @@ fn malformed_lengths_and_budget_boundaries() {
     assert_eq!(encode(&s, &q, &proof, exact).unwrap(), bytes);
     assert!(decode_verified(&s, &q, &bytes, exact).is_ok());
     for limit in [
-        WireLimits { bytes: exact.bytes - 1, ..exact },
+        WireLimits {
+            bytes: exact.bytes - 1,
+            ..exact
+        },
         WireLimits { nodes: 1, ..exact },
-        WireLimits { references: 1, ..exact },
+        WireLimits {
+            references: 1,
+            ..exact
+        },
         WireLimits { fuel: 3, ..exact },
     ] {
         assert!(encode(&s, &q, &proof, limit).is_err());
