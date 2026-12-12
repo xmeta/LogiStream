@@ -84,3 +84,57 @@ is still needed on whether these explicit memory limits suffice for the Phase 1
 reference kernel, or whether a stronger end-to-end budget is required. No
 unilateral acceptance or deferral. The current candidate does not satisfy a
 hard whole-process bound and #3 remains open.
+
+
+## Phase 1 final acceptance candidate — owner decisions and evidence (2026-12-12)
+
+Owner explicitly selected resource policy A: accept the reference kernel's
+logical operation budgets, grounding/rule/node/reference/edit/wire limits
+and fixed caller scratch/proof slice byte limits. Dynamic heap, allocator
+capacity, input snapshot, stack, total process memory and wall-time bounds
+are not guaranteed. Additional end-to-end resource profiles belong to Phase 4,
+tracked by existing #19; no claim that #19 is completed. This is an authorized
+scope decision, not a retroactive claim of a hard memory proof.
+
+Owner subsequently explicitly authorized public-repository development for CI.
+Repository remains public; root LICENSE (all rights reserved to xmeta to the
+extent rights are held or validly assigned) is unchanged. Public visibility
+is not an open-source license, authorization to publish third-party material,
+or a transfer of copyright. No release, external paper submission, bundled
+third-party distribution or cross-repository import is authorized by this
+decision alone. The existing manuscript is not modified by this candidate;
+public manuscript rights and quotation clearance remain separate concerns.
+
+### Fixed implementation baseline and acceptance evidence
+
+Baseline main: `15023e02564a6602d0f64d2305157c6196f68ff7`; tree:
+`0ace8aebb0fe998d80666601f1d784409883d2cc`.
+PR #27 exact HEAD c7f177e6fbd0d8012b33f6ba56d9f60f939b6ee2 was approved by
+metasquare-jp (review 6312375877), then merged by xmeta. Actual CI logs:
+[main Rust](https://github.com/xmeta/LogiStream/actions/runs/48963549818),
+[main Python](https://github.com/xmeta/LogiStream/actions/runs/48963549697);
+both SUCCESS with matching tree. Candidate scope approval is not this final
+acceptance review.
+
+| Gate | Evidence / disposition |
+| --- | --- |
+| Phase 0 prerequisite | #1 closed; main regression 48942551614 |
+| Explicit semantics and versioned interoperability | typed-ground-v1; WIRE.md; ground/typed golden vectors 569/1018 bytes; 3210 matching decoder decisions |
+| Rejection and exhaustion | 27 Rust integration tests; forged/stale, malformed, type, byte and other logical budget boundaries; no UNKNOWN-to-false coercion |
+| Oracle and differential | 98304 general Horn evaluations; 34816 incremental queries; 16384 multifactual queries; 1664 typed queries (1042 positive typed proof/roundtrips); 18432 differential statuses and 12288 independently Python-checked positive certificates |
+| Resource contract | Owner policy A above; 12 measured post-setup allocator paths with zero calls, positive control; 54 static and 144 revision pilot processes per run, no general Pareto claim or default adoption |
+| Rights | See THIRD_PARTY.md for scoped dependency/toolchain use review; no root license change; separate publication and distribution review remains required |
+| CI and review | literal cargo check/test/clippy/fmt passed, locked offline Rust; Python 64 tests twice and 13 deterministic files / 954001 scalar fields; final document candidate still requires independent review, exact-tree CI and post-merge main regression |
+
+The preceding sections record the historical candidates; the owner decisions
+above resolve their pending resource-scope and public-visibility questions.
+No additional algorithm or default is adopted. Exhaustion::Bytes is a new
+public variant: downstream exhaustive matches may need an update. Allocation
+probe results cover 12 observed paths, not all possible executions. Benchmark
+pilots are synthetic and do not prove universal dominance.
+
+Final acceptance requires independent review of this document and the scoped
+rights evidence, exact-head CI, integration and main regression. Issue #3
+remains open until those conditions hold. Phase 2 implementation then proceeds
+under #13 without importing any external code, dictionary or parser before a
+separate rights/compatibility decision.
