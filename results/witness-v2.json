@@ -1,0 +1,8089 @@
+{
+ "head": "81962d2ff74fcd3d799a7413f0694e5e35f3375a",
+ "python": "3.13.12 (tags/v3.13.12:1cbe481, Feb  3 2026, 18:22:25) [MSC v.1944 64 bit (AMD64)]",
+ "build_ns": 3164000,
+ "suffix_bytes": 36099,
+ "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+ "rows": [
+  {
+   "group": "pilot-0",
+   "query": "ancestor(e,b)",
+   "scan": [
+    398400,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    86900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "pilot-1",
+   "query": "ancestor(d,f)",
+   "witness": [
+    207000,
+    "VERIFIED",
+    true,
+    6,
+    6,
+    1
+   ],
+   "scan": [
+    604000,
+    "VERIFIED",
+    true,
+    9,
+    829,
+    6
+   ]
+  },
+  {
+   "group": "pilot-2",
+   "query": "ancestor(f,g)",
+   "scan": [
+    1076300,
+    "VERIFIED",
+    true,
+    20,
+    830,
+    15
+   ],
+   "witness": [
+    286400,
+    "VERIFIED",
+    true,
+    10,
+    10,
+    1
+   ]
+  },
+  {
+   "group": "pilot-3",
+   "query": "ancestor(a,d)",
+   "witness": [
+    207400,
+    "NONDERIVED",
+    false,
+    0,
+    9,
+    0
+   ],
+   "scan": [
+    1186100,
+    "NONDERIVED",
+    false,
+    0,
+    1473,
+    12
+   ]
+  },
+  {
+   "group": "pilot-4",
+   "query": "ancestor(b,g)",
+   "scan": [
+    137800,
+    "VERIFIED",
+    true,
+    2,
+    15,
+    1
+   ],
+   "witness": [
+    115300,
+    "VERIFIED",
+    true,
+    2,
+    2,
+    1
+   ]
+  },
+  {
+   "group": "pilot-5",
+   "query": "ancestor(g,a)",
+   "witness": [
+    171600,
+    "VERIFIED",
+    true,
+    6,
+    6,
+    1
+   ],
+   "scan": [
+    407700,
+    "VERIFIED",
+    true,
+    8,
+    448,
+    5
+   ]
+  },
+  {
+   "group": "pilot-6",
+   "query": "ancestor(f,c)",
+   "scan": [
+    726500,
+    "NONDERIVED",
+    false,
+    0,
+    1059,
+    6
+   ],
+   "witness": [
+    166700,
+    "NONDERIVED",
+    false,
+    0,
+    6,
+    0
+   ]
+  },
+  {
+   "group": "pilot-7",
+   "query": "ancestor(g,f)",
+   "witness": [
+    315400,
+    "VERIFIED",
+    true,
+    14,
+    14,
+    1
+   ],
+   "scan": [
+    2464700,
+    "VERIFIED",
+    true,
+    35,
+    1574,
+    28
+   ]
+  },
+  {
+   "group": "pilot-8",
+   "query": "ancestor(f,a)",
+   "scan": [
+    134900,
+    "VERIFIED",
+    true,
+    2,
+    41,
+    1
+   ],
+   "witness": [
+    108600,
+    "VERIFIED",
+    true,
+    2,
+    2,
+    1
+   ]
+  },
+  {
+   "group": "pilot-9",
+   "query": "ancestor(d,b)",
+   "witness": [
+    145800,
+    "NONDERIVED",
+    false,
+    0,
+    3,
+    0
+   ],
+   "scan": [
+    592800,
+    "NONDERIVED",
+    false,
+    0,
+    1118,
+    2
+   ]
+  },
+  {
+   "group": "pilot-10",
+   "query": "ancestor(c,g)",
+   "scan": [
+    1195200,
+    "VERIFIED",
+    true,
+    20,
+    1158,
+    15
+   ],
+   "witness": [
+    239000,
+    "VERIFIED",
+    true,
+    10,
+    10,
+    1
+   ]
+  },
+  {
+   "group": "pilot-11",
+   "query": "ancestor(b,h)",
+   "witness": [
+    311300,
+    "VERIFIED",
+    true,
+    14,
+    14,
+    1
+   ],
+   "scan": [
+    2444500,
+    "VERIFIED",
+    true,
+    35,
+    1325,
+    28
+   ]
+  },
+  {
+   "group": "pilot-12",
+   "query": "ancestor(d,b)",
+   "scan": [
+    315200,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    83700,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "pilot-13",
+   "query": "ancestor(d,h)",
+   "witness": [
+    270600,
+    "VERIFIED",
+    true,
+    6,
+    6,
+    1
+   ],
+   "scan": [
+    464200,
+    "VERIFIED",
+    true,
+    9,
+    254,
+    6
+   ]
+  },
+  {
+   "group": "pilot-14",
+   "query": "ancestor(a,f)",
+   "scan": [
+    1357200,
+    "VERIFIED",
+    true,
+    20,
+    1533,
+    15
+   ],
+   "witness": [
+    272600,
+    "VERIFIED",
+    true,
+    10,
+    10,
+    1
+   ]
+  },
+  {
+   "group": "pilot-15",
+   "query": "ancestor(h,d)",
+   "witness": [
+    199600,
+    "NONDERIVED",
+    false,
+    0,
+    9,
+    0
+   ],
+   "scan": [
+    952900,
+    "NONDERIVED",
+    false,
+    0,
+    971,
+    12
+   ]
+  },
+  {
+   "group": "pilot-16",
+   "query": "ancestor(e,b)",
+   "scan": [
+    126700,
+    "VERIFIED",
+    true,
+    2,
+    34,
+    1
+   ],
+   "witness": [
+    97500,
+    "VERIFIED",
+    true,
+    2,
+    2,
+    1
+   ]
+  },
+  {
+   "group": "pilot-17",
+   "query": "ancestor(d,e)",
+   "witness": [
+    172700,
+    "VERIFIED",
+    true,
+    6,
+    6,
+    1
+   ],
+   "scan": [
+    382200,
+    "VERIFIED",
+    true,
+    9,
+    244,
+    6
+   ]
+  },
+  {
+   "group": "pilot-18",
+   "query": "ancestor(b,f)",
+   "scan": [
+    721000,
+    "NONDERIVED",
+    false,
+    0,
+    1059,
+    6
+   ],
+   "witness": [
+    168800,
+    "NONDERIVED",
+    false,
+    0,
+    6,
+    0
+   ]
+  },
+  {
+   "group": "pilot-19",
+   "query": "ancestor(f,a)",
+   "witness": [
+    333200,
+    "VERIFIED",
+    true,
+    14,
+    14,
+    1
+   ],
+   "scan": [
+    2201700,
+    "VERIFIED",
+    true,
+    34,
+    1128,
+    27
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(a,a)",
+   "scan": [
+    258000,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41400,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(a,b)",
+   "witness": [
+    42800,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    255000,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(a,c)",
+   "scan": [
+    250900,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    39700,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(a,d)",
+   "witness": [
+    44200,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    249700,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(a,e)",
+   "scan": [
+    257000,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40500,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(a,f)",
+   "witness": [
+    43500,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    250300,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(a,g)",
+   "scan": [
+    265600,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    42500,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(a,h)",
+   "witness": [
+    44600,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    256600,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(b,a)",
+   "scan": [
+    270600,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41200,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(b,b)",
+   "witness": [
+    43100,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    254600,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(b,c)",
+   "scan": [
+    269200,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41600,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(b,d)",
+   "witness": [
+    42400,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    258800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(b,e)",
+   "scan": [
+    263700,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40700,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(b,f)",
+   "witness": [
+    48500,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    256700,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(b,g)",
+   "scan": [
+    272200,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40200,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(b,h)",
+   "witness": [
+    44200,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    252000,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(c,a)",
+   "scan": [
+    255300,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    39900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(c,b)",
+   "witness": [
+    41600,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    256800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(c,c)",
+   "scan": [
+    256600,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40500,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(c,d)",
+   "witness": [
+    42900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    251400,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(c,e)",
+   "scan": [
+    266900,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41300,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(c,f)",
+   "witness": [
+    43300,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    253600,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(c,g)",
+   "scan": [
+    261700,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40600,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(c,h)",
+   "witness": [
+    48700,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    255900,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(d,a)",
+   "scan": [
+    270000,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41300,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(d,b)",
+   "witness": [
+    41900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    251800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(d,c)",
+   "scan": [
+    266400,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41200,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(d,d)",
+   "witness": [
+    46700,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    252500,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(d,e)",
+   "scan": [
+    254300,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    39900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(d,f)",
+   "witness": [
+    43400,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    253800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(d,g)",
+   "scan": [
+    257300,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40600,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(d,h)",
+   "witness": [
+    42300,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    262000,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(e,a)",
+   "scan": [
+    254100,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    39700,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(e,b)",
+   "witness": [
+    43200,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    251800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(e,c)",
+   "scan": [
+    253000,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    45400,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(e,d)",
+   "witness": [
+    42800,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    252800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(e,e)",
+   "scan": [
+    267100,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41300,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(e,f)",
+   "witness": [
+    44100,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    260600,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(e,g)",
+   "scan": [
+    257200,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    39800,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(e,h)",
+   "witness": [
+    50600,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    259800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(f,a)",
+   "scan": [
+    271100,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41200,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(f,b)",
+   "witness": [
+    42700,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    255300,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(f,c)",
+   "scan": [
+    259800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40500,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(f,d)",
+   "witness": [
+    41900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    254400,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(f,e)",
+   "scan": [
+    262400,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40200,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(f,f)",
+   "witness": [
+    42900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    261800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(f,g)",
+   "scan": [
+    267900,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41300,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(f,h)",
+   "witness": [
+    45600,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    257400,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(g,a)",
+   "scan": [
+    282600,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    43400,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(g,b)",
+   "witness": [
+    42800,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    253900,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(g,c)",
+   "scan": [
+    257800,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    39900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(g,d)",
+   "witness": [
+    49300,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    258300,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(g,e)",
+   "scan": [
+    263200,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40600,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(g,f)",
+   "witness": [
+    42800,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    255900,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(g,g)",
+   "scan": [
+    262200,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    48100,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(g,h)",
+   "witness": [
+    42900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    255300,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(h,a)",
+   "scan": [
+    273600,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41500,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(h,b)",
+   "witness": [
+    49800,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    260000,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(h,c)",
+   "scan": [
+    258400,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    40300,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(h,d)",
+   "witness": [
+    49000,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    258300,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(h,e)",
+   "scan": [
+    275500,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    41900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(h,f)",
+   "witness": [
+    43900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    254300,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(h,g)",
+   "scan": [
+    258100,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ],
+   "witness": [
+    39900,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "group": "empty",
+   "query": "ancestor(h,h)",
+   "witness": [
+    49300,
+    "NONDERIVED",
+    false,
+    0,
+    0,
+    0
+   ],
+   "scan": [
+    265900,
+    "NONDERIVED",
+    false,
+    0,
+    576,
+    0
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(a,a)",
+   "scan": [
+    7668100,
+    "VERIFIED",
+    true,
+    71,
+    1636,
+    63
+   ],
+   "witness": [
+    345500,
+    "VERIFIED",
+    true,
+    16,
+    16,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(a,b)",
+   "witness": [
+    215000,
+    "VERIFIED",
+    true,
+    2,
+    9,
+    1
+   ],
+   "scan": [
+    245200,
+    "VERIFIED",
+    true,
+    9,
+    2,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(a,c)",
+   "scan": [
+    545400,
+    "VERIFIED",
+    true,
+    17,
+    73,
+    9
+   ],
+   "witness": [
+    230200,
+    "VERIFIED",
+    true,
+    4,
+    10,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(a,d)",
+   "witness": [
+    245400,
+    "VERIFIED",
+    true,
+    6,
+    11,
+    1
+   ],
+   "scan": [
+    1232400,
+    "VERIFIED",
+    true,
+    26,
+    532,
+    18
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(a,e)",
+   "scan": [
+    2151500,
+    "VERIFIED",
+    true,
+    35,
+    917,
+    27
+   ],
+   "witness": [
+    267100,
+    "VERIFIED",
+    true,
+    8,
+    12,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(a,f)",
+   "witness": [
+    273400,
+    "VERIFIED",
+    true,
+    10,
+    13,
+    1
+   ],
+   "scan": [
+    3202200,
+    "VERIFIED",
+    true,
+    44,
+    1220,
+    36
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(a,g)",
+   "scan": [
+    4443800,
+    "VERIFIED",
+    true,
+    53,
+    1441,
+    45
+   ],
+   "witness": [
+    297900,
+    "VERIFIED",
+    true,
+    12,
+    14,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(a,h)",
+   "witness": [
+    316400,
+    "VERIFIED",
+    true,
+    14,
+    15,
+    1
+   ],
+   "scan": [
+    5868200,
+    "VERIFIED",
+    true,
+    62,
+    1580,
+    54
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(b,a)",
+   "scan": [
+    6087100,
+    "VERIFIED",
+    true,
+    63,
+    1591,
+    55
+   ],
+   "witness": [
+    380100,
+    "VERIFIED",
+    true,
+    14,
+    15,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(b,b)",
+   "witness": [
+    335800,
+    "VERIFIED",
+    true,
+    16,
+    16,
+    1
+   ],
+   "scan": [
+    7823600,
+    "VERIFIED",
+    true,
+    72,
+    1639,
+    64
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(b,c)",
+   "scan": [
+    339900,
+    "VERIFIED",
+    true,
+    10,
+    11,
+    2
+   ],
+   "witness": [
+    221400,
+    "VERIFIED",
+    true,
+    2,
+    9,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(b,d)",
+   "witness": [
+    237000,
+    "VERIFIED",
+    true,
+    4,
+    10,
+    1
+   ],
+   "scan": [
+    605700,
+    "VERIFIED",
+    true,
+    18,
+    131,
+    10
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(b,e)",
+   "scan": [
+    1320500,
+    "VERIFIED",
+    true,
+    27,
+    581,
+    19
+   ],
+   "witness": [
+    244700,
+    "VERIFIED",
+    true,
+    6,
+    11,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(b,f)",
+   "witness": [
+    288500,
+    "VERIFIED",
+    true,
+    8,
+    12,
+    1
+   ],
+   "scan": [
+    2222200,
+    "VERIFIED",
+    true,
+    36,
+    957,
+    28
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(b,g)",
+   "scan": [
+    3515900,
+    "VERIFIED",
+    true,
+    45,
+    1251,
+    37
+   ],
+   "witness": [
+    353600,
+    "VERIFIED",
+    true,
+    10,
+    13,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(b,h)",
+   "witness": [
+    320800,
+    "VERIFIED",
+    true,
+    12,
+    14,
+    1
+   ],
+   "scan": [
+    4876600,
+    "VERIFIED",
+    true,
+    54,
+    1463,
+    46
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(c,a)",
+   "scan": [
+    4820800,
+    "VERIFIED",
+    true,
+    55,
+    1483,
+    47
+   ],
+   "witness": [
+    373500,
+    "VERIFIED",
+    true,
+    12,
+    14,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(c,b)",
+   "witness": [
+    367900,
+    "VERIFIED",
+    true,
+    14,
+    15,
+    1
+   ],
+   "scan": [
+    6302800,
+    "VERIFIED",
+    true,
+    64,
+    1604,
+    56
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(c,c)",
+   "scan": [
+    6677900,
+    "VERIFIED",
+    true,
+    65,
+    1605,
+    57
+   ],
+   "witness": [
+    555300,
+    "VERIFIED",
+    true,
+    16,
+    16,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(c,d)",
+   "witness": [
+    266000,
+    "VERIFIED",
+    true,
+    2,
+    9,
+    1
+   ],
+   "scan": [
+    317200,
+    "VERIFIED",
+    true,
+    11,
+    20,
+    3
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(c,e)",
+   "scan": [
+    696600,
+    "VERIFIED",
+    true,
+    19,
+    190,
+    11
+   ],
+   "witness": [
+    239300,
+    "VERIFIED",
+    true,
+    4,
+    10,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(c,f)",
+   "witness": [
+    321400,
+    "VERIFIED",
+    true,
+    6,
+    11,
+    1
+   ],
+   "scan": [
+    1462700,
+    "VERIFIED",
+    true,
+    28,
+    631,
+    20
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(c,g)",
+   "scan": [
+    2604300,
+    "VERIFIED",
+    true,
+    37,
+    998,
+    29
+   ],
+   "witness": [
+    302700,
+    "VERIFIED",
+    true,
+    8,
+    12,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(c,h)",
+   "witness": [
+    436000,
+    "VERIFIED",
+    true,
+    10,
+    13,
+    1
+   ],
+   "scan": [
+    3551500,
+    "VERIFIED",
+    true,
+    46,
+    1283,
+    38
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(d,a)",
+   "scan": [
+    3679200,
+    "VERIFIED",
+    true,
+    47,
+    1312,
+    39
+   ],
+   "witness": [
+    328100,
+    "VERIFIED",
+    true,
+    10,
+    13,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(d,b)",
+   "witness": [
+    322700,
+    "VERIFIED",
+    true,
+    12,
+    14,
+    1
+   ],
+   "scan": [
+    4980900,
+    "VERIFIED",
+    true,
+    56,
+    1506,
+    48
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(d,c)",
+   "scan": [
+    5246200,
+    "VERIFIED",
+    true,
+    57,
+    1507,
+    49
+   ],
+   "witness": [
+    398900,
+    "VERIFIED",
+    true,
+    14,
+    15,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(d,d)",
+   "witness": [
+    486500,
+    "VERIFIED",
+    true,
+    16,
+    16,
+    1
+   ],
+   "scan": [
+    9173100,
+    "VERIFIED",
+    true,
+    66,
+    1610,
+    58
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(d,e)",
+   "scan": [
+    606600,
+    "VERIFIED",
+    true,
+    12,
+    29,
+    4
+   ],
+   "witness": [
+    389200,
+    "VERIFIED",
+    true,
+    2,
+    9,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(d,f)",
+   "witness": [
+    447400,
+    "VERIFIED",
+    true,
+    4,
+    10,
+    1
+   ],
+   "scan": [
+    1183500,
+    "VERIFIED",
+    true,
+    20,
+    250,
+    12
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(d,g)",
+   "scan": [
+    1629400,
+    "VERIFIED",
+    true,
+    29,
+    682,
+    21
+   ],
+   "witness": [
+    363800,
+    "VERIFIED",
+    true,
+    6,
+    11,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(d,h)",
+   "witness": [
+    500200,
+    "VERIFIED",
+    true,
+    8,
+    12,
+    1
+   ],
+   "scan": [
+    3055600,
+    "VERIFIED",
+    true,
+    38,
+    1040,
+    30
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(e,a)",
+   "scan": [
+    3945700,
+    "VERIFIED",
+    true,
+    39,
+    1078,
+    31
+   ],
+   "witness": [
+    510200,
+    "VERIFIED",
+    true,
+    8,
+    12,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(e,b)",
+   "witness": [
+    352000,
+    "VERIFIED",
+    true,
+    10,
+    13,
+    1
+   ],
+   "scan": [
+    4087700,
+    "VERIFIED",
+    true,
+    48,
+    1345,
+    40
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(e,c)",
+   "scan": [
+    5850900,
+    "VERIFIED",
+    true,
+    49,
+    1346,
+    41
+   ],
+   "witness": [
+    611400,
+    "VERIFIED",
+    true,
+    12,
+    14,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(e,d)",
+   "witness": [
+    406900,
+    "VERIFIED",
+    true,
+    14,
+    15,
+    1
+   ],
+   "scan": [
+    5443400,
+    "VERIFIED",
+    true,
+    58,
+    1522,
+    50
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(e,e)",
+   "scan": [
+    7367600,
+    "VERIFIED",
+    true,
+    67,
+    1616,
+    59
+   ],
+   "witness": [
+    453500,
+    "VERIFIED",
+    true,
+    16,
+    16,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(e,f)",
+   "witness": [
+    275800,
+    "VERIFIED",
+    true,
+    2,
+    9,
+    1
+   ],
+   "scan": [
+    521400,
+    "VERIFIED",
+    true,
+    13,
+    38,
+    5
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(e,g)",
+   "scan": [
+    1283100,
+    "VERIFIED",
+    true,
+    21,
+    311,
+    13
+   ],
+   "witness": [
+    362700,
+    "VERIFIED",
+    true,
+    4,
+    10,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(e,h)",
+   "witness": [
+    386600,
+    "VERIFIED",
+    true,
+    6,
+    11,
+    1
+   ],
+   "scan": [
+    2532700,
+    "VERIFIED",
+    true,
+    30,
+    734,
+    22
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(f,a)",
+   "scan": [
+    1869800,
+    "VERIFIED",
+    true,
+    31,
+    781,
+    23
+   ],
+   "witness": [
+    336200,
+    "VERIFIED",
+    true,
+    6,
+    11,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(f,b)",
+   "witness": [
+    387200,
+    "VERIFIED",
+    true,
+    8,
+    12,
+    1
+   ],
+   "scan": [
+    3072000,
+    "VERIFIED",
+    true,
+    40,
+    1121,
+    32
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(f,c)",
+   "scan": [
+    3651400,
+    "VERIFIED",
+    true,
+    41,
+    1122,
+    33
+   ],
+   "witness": [
+    433700,
+    "VERIFIED",
+    true,
+    10,
+    13,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(f,d)",
+   "witness": [
+    472400,
+    "VERIFIED",
+    true,
+    12,
+    14,
+    1
+   ],
+   "scan": [
+    4306400,
+    "VERIFIED",
+    true,
+    50,
+    1371,
+    42
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(f,e)",
+   "scan": [
+    6198500,
+    "VERIFIED",
+    true,
+    59,
+    1538,
+    51
+   ],
+   "witness": [
+    413100,
+    "VERIFIED",
+    true,
+    14,
+    15,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(f,f)",
+   "witness": [
+    369900,
+    "VERIFIED",
+    true,
+    16,
+    16,
+    1
+   ],
+   "scan": [
+    7961900,
+    "VERIFIED",
+    true,
+    68,
+    1623,
+    60
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(f,g)",
+   "scan": [
+    502800,
+    "VERIFIED",
+    true,
+    14,
+    47,
+    6
+   ],
+   "witness": [
+    251400,
+    "VERIFIED",
+    true,
+    2,
+    9,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(f,h)",
+   "witness": [
+    346300,
+    "VERIFIED",
+    true,
+    4,
+    10,
+    1
+   ],
+   "scan": [
+    1154900,
+    "VERIFIED",
+    true,
+    22,
+    373,
+    14
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(g,a)",
+   "scan": [
+    1062000,
+    "VERIFIED",
+    true,
+    23,
+    429,
+    15
+   ],
+   "witness": [
+    254300,
+    "VERIFIED",
+    true,
+    4,
+    10,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(g,b)",
+   "witness": [
+    301200,
+    "VERIFIED",
+    true,
+    6,
+    11,
+    1
+   ],
+   "scan": [
+    2260800,
+    "VERIFIED",
+    true,
+    32,
+    834,
+    24
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(g,c)",
+   "scan": [
+    2134300,
+    "VERIFIED",
+    true,
+    33,
+    835,
+    25
+   ],
+   "witness": [
+    306700,
+    "VERIFIED",
+    true,
+    8,
+    12,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(g,d)",
+   "witness": [
+    330400,
+    "VERIFIED",
+    true,
+    10,
+    13,
+    1
+   ],
+   "scan": [
+    3656200,
+    "VERIFIED",
+    true,
+    42,
+    1157,
+    34
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(g,e)",
+   "scan": [
+    4625600,
+    "VERIFIED",
+    true,
+    51,
+    1397,
+    43
+   ],
+   "witness": [
+    386500,
+    "VERIFIED",
+    true,
+    12,
+    14,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(g,f)",
+   "witness": [
+    429200,
+    "VERIFIED",
+    true,
+    14,
+    15,
+    1
+   ],
+   "scan": [
+    5942900,
+    "VERIFIED",
+    true,
+    60,
+    1555,
+    52
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(g,g)",
+   "scan": [
+    10748000,
+    "VERIFIED",
+    true,
+    69,
+    1631,
+    61
+   ],
+   "witness": [
+    567800,
+    "VERIFIED",
+    true,
+    16,
+    16,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(g,h)",
+   "witness": [
+    303800,
+    "VERIFIED",
+    true,
+    2,
+    9,
+    1
+   ],
+   "scan": [
+    499900,
+    "VERIFIED",
+    true,
+    15,
+    56,
+    7
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(h,a)",
+   "scan": [
+    540600,
+    "VERIFIED",
+    true,
+    16,
+    57,
+    8
+   ],
+   "witness": [
+    278300,
+    "VERIFIED",
+    true,
+    2,
+    9,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(h,b)",
+   "witness": [
+    260100,
+    "VERIFIED",
+    true,
+    4,
+    10,
+    1
+   ],
+   "scan": [
+    1076900,
+    "VERIFIED",
+    true,
+    24,
+    436,
+    16
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(h,c)",
+   "scan": [
+    1249500,
+    "VERIFIED",
+    true,
+    25,
+    437,
+    17
+   ],
+   "witness": [
+    274200,
+    "VERIFIED",
+    true,
+    6,
+    11,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(h,d)",
+   "witness": [
+    444000,
+    "VERIFIED",
+    true,
+    8,
+    12,
+    1
+   ],
+   "scan": [
+    3227800,
+    "VERIFIED",
+    true,
+    34,
+    840,
+    26
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(h,e)",
+   "scan": [
+    3367100,
+    "VERIFIED",
+    true,
+    43,
+    1161,
+    35
+   ],
+   "witness": [
+    360600,
+    "VERIFIED",
+    true,
+    10,
+    13,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(h,f)",
+   "witness": [
+    541100,
+    "VERIFIED",
+    true,
+    12,
+    14,
+    1
+   ],
+   "scan": [
+    6140300,
+    "VERIFIED",
+    true,
+    52,
+    1400,
+    44
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(h,g)",
+   "scan": [
+    8651000,
+    "VERIFIED",
+    true,
+    61,
+    1557,
+    53
+   ],
+   "witness": [
+    408100,
+    "VERIFIED",
+    true,
+    14,
+    15,
+    1
+   ]
+  },
+  {
+   "group": "ring",
+   "query": "ancestor(h,h)",
+   "witness": [
+    410000,
+    "VERIFIED",
+    true,
+    16,
+    16,
+    1
+   ],
+   "scan": [
+    8714600,
+    "VERIFIED",
+    true,
+    70,
+    1632,
+    62
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(a,a)",
+   "scan": [
+    2279200,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    476600,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(a,b)",
+   "witness": [
+    564500,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ],
+   "scan": [
+    2679800,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(a,c)",
+   "scan": [
+    663100,
+    "VERIFIED",
+    true,
+    11,
+    3,
+    1
+   ],
+   "witness": [
+    1164500,
+    "VERIFIED",
+    true,
+    2,
+    11,
+    1
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(a,d)",
+   "witness": [
+    716600,
+    "VERIFIED",
+    true,
+    4,
+    14,
+    1
+   ],
+   "scan": [
+    2029000,
+    "VERIFIED",
+    true,
+    21,
+    77,
+    11
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(a,e)",
+   "scan": [
+    605100,
+    "VERIFIED",
+    true,
+    12,
+    5,
+    2
+   ],
+   "witness": [
+    425500,
+    "VERIFIED",
+    true,
+    2,
+    11,
+    1
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(a,f)",
+   "witness": [
+    445800,
+    "VERIFIED",
+    true,
+    2,
+    11,
+    1
+   ],
+   "scan": [
+    675100,
+    "VERIFIED",
+    true,
+    13,
+    6,
+    3
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(a,g)",
+   "scan": [
+    2201200,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    326800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(a,h)",
+   "witness": [
+    313700,
+    "NONDERIVED",
+    false,
+    0,
+    11,
+    0
+   ],
+   "scan": [
+    1749300,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(b,a)",
+   "scan": [
+    1176800,
+    "VERIFIED",
+    true,
+    23,
+    131,
+    13
+   ],
+   "witness": [
+    360300,
+    "VERIFIED",
+    true,
+    4,
+    12,
+    1
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(b,b)",
+   "witness": [
+    463100,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ],
+   "scan": [
+    2238000,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(b,c)",
+   "scan": [
+    486700,
+    "VERIFIED",
+    true,
+    14,
+    11,
+    4
+   ],
+   "witness": [
+    283100,
+    "VERIFIED",
+    true,
+    2,
+    12,
+    1
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(b,d)",
+   "witness": [
+    447800,
+    "VERIFIED",
+    true,
+    2,
+    11,
+    1
+   ],
+   "scan": [
+    494300,
+    "VERIFIED",
+    true,
+    15,
+    12,
+    5
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(b,e)",
+   "scan": [
+    1559400,
+    "VERIFIED",
+    true,
+    28,
+    560,
+    18
+   ],
+   "witness": [
+    321500,
+    "VERIFIED",
+    true,
+    6,
+    13,
+    1
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(b,f)",
+   "witness": [
+    378900,
+    "VERIFIED",
+    true,
+    4,
+    15,
+    1
+   ],
+   "scan": [
+    828800,
+    "VERIFIED",
+    true,
+    22,
+    113,
+    12
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(b,g)",
+   "scan": [
+    1753100,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    258200,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(b,h)",
+   "witness": [
+    352900,
+    "VERIFIED",
+    true,
+    2,
+    11,
+    1
+   ],
+   "scan": [
+    523500,
+    "VERIFIED",
+    true,
+    16,
+    16,
+    6
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(c,a)",
+   "scan": [
+    1969700,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    313700,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(c,b)",
+   "witness": [
+    476800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ],
+   "scan": [
+    2439600,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(c,c)",
+   "scan": [
+    2033400,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    348900,
+    "NONDERIVED",
+    false,
+    0,
+    14,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(c,d)",
+   "witness": [
+    355000,
+    "VERIFIED",
+    true,
+    2,
+    12,
+    1
+   ],
+   "scan": [
+    543700,
+    "VERIFIED",
+    true,
+    17,
+    20,
+    7
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(c,e)",
+   "scan": [
+    1914300,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    293400,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(c,f)",
+   "witness": [
+    312000,
+    "VERIFIED",
+    true,
+    2,
+    12,
+    1
+   ],
+   "scan": [
+    554700,
+    "VERIFIED",
+    true,
+    18,
+    22,
+    8
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(c,g)",
+   "scan": [
+    2002500,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    315800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(c,h)",
+   "witness": [
+    290700,
+    "NONDERIVED",
+    false,
+    0,
+    11,
+    0
+   ],
+   "scan": [
+    1735700,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(d,a)",
+   "scan": [
+    2011800,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    346000,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(d,b)",
+   "witness": [
+    335300,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ],
+   "scan": [
+    1691700,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(d,c)",
+   "scan": [
+    1841200,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    297600,
+    "NONDERIVED",
+    false,
+    0,
+    14,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(d,d)",
+   "witness": [
+    361100,
+    "NONDERIVED",
+    false,
+    0,
+    19,
+    0
+   ],
+   "scan": [
+    1692400,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(d,e)",
+   "scan": [
+    1909200,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    274100,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(d,f)",
+   "witness": [
+    282900,
+    "NONDERIVED",
+    false,
+    0,
+    16,
+    0
+   ],
+   "scan": [
+    1760500,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(d,g)",
+   "scan": [
+    2125100,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    355800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(d,h)",
+   "witness": [
+    288400,
+    "NONDERIVED",
+    false,
+    0,
+    11,
+    0
+   ],
+   "scan": [
+    1687400,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(e,a)",
+   "scan": [
+    1761300,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    261100,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(e,b)",
+   "witness": [
+    273400,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ],
+   "scan": [
+    1649800,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(e,c)",
+   "scan": [
+    1948100,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    293400,
+    "NONDERIVED",
+    false,
+    0,
+    14,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(e,d)",
+   "witness": [
+    284400,
+    "NONDERIVED",
+    false,
+    0,
+    19,
+    0
+   ],
+   "scan": [
+    1809200,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(e,e)",
+   "scan": [
+    1679700,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    256900,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(e,f)",
+   "witness": [
+    267700,
+    "NONDERIVED",
+    false,
+    0,
+    16,
+    0
+   ],
+   "scan": [
+    1692900,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(e,g)",
+   "scan": [
+    1817600,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    256400,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(e,h)",
+   "witness": [
+    277200,
+    "NONDERIVED",
+    false,
+    0,
+    11,
+    0
+   ],
+   "scan": [
+    1721400,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(f,a)",
+   "scan": [
+    1641200,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    256500,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(f,b)",
+   "witness": [
+    254800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ],
+   "scan": [
+    1614600,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(f,c)",
+   "scan": [
+    1641700,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    242100,
+    "NONDERIVED",
+    false,
+    0,
+    14,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(f,d)",
+   "witness": [
+    296000,
+    "VERIFIED",
+    true,
+    2,
+    13,
+    1
+   ],
+   "scan": [
+    624600,
+    "VERIFIED",
+    true,
+    19,
+    44,
+    9
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(f,e)",
+   "scan": [
+    1638900,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    249700,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(f,f)",
+   "witness": [
+    333700,
+    "NONDERIVED",
+    false,
+    0,
+    16,
+    0
+   ],
+   "scan": [
+    1685100,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(f,g)",
+   "scan": [
+    1719000,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    252800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(f,h)",
+   "witness": [
+    277800,
+    "NONDERIVED",
+    false,
+    0,
+    11,
+    0
+   ],
+   "scan": [
+    1644300,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(g,a)",
+   "scan": [
+    2157200,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    292100,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(g,b)",
+   "witness": [
+    318800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ],
+   "scan": [
+    1737700,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(g,c)",
+   "scan": [
+    1872800,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    313400,
+    "NONDERIVED",
+    false,
+    0,
+    14,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(g,d)",
+   "witness": [
+    263200,
+    "NONDERIVED",
+    false,
+    0,
+    19,
+    0
+   ],
+   "scan": [
+    1645000,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(g,e)",
+   "scan": [
+    1635900,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    243900,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(g,f)",
+   "witness": [
+    281600,
+    "NONDERIVED",
+    false,
+    0,
+    16,
+    0
+   ],
+   "scan": [
+    1984200,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(g,g)",
+   "scan": [
+    1712200,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    257800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(g,h)",
+   "witness": [
+    315600,
+    "NONDERIVED",
+    false,
+    0,
+    11,
+    0
+   ],
+   "scan": [
+    1983600,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(h,a)",
+   "scan": [
+    746500,
+    "VERIFIED",
+    true,
+    20,
+    57,
+    10
+   ],
+   "witness": [
+    321800,
+    "VERIFIED",
+    true,
+    2,
+    11,
+    1
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(h,b)",
+   "witness": [
+    297800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ],
+   "scan": [
+    1677100,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(h,c)",
+   "scan": [
+    1061300,
+    "VERIFIED",
+    true,
+    24,
+    432,
+    14
+   ],
+   "witness": [
+    287500,
+    "VERIFIED",
+    true,
+    4,
+    13,
+    1
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(h,d)",
+   "witness": [
+    344600,
+    "VERIFIED",
+    true,
+    6,
+    18,
+    1
+   ],
+   "scan": [
+    1113000,
+    "VERIFIED",
+    true,
+    25,
+    433,
+    15
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(h,e)",
+   "scan": [
+    1224300,
+    "VERIFIED",
+    true,
+    26,
+    434,
+    16
+   ],
+   "witness": [
+    346900,
+    "VERIFIED",
+    true,
+    4,
+    12,
+    1
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(h,f)",
+   "witness": [
+    311800,
+    "VERIFIED",
+    true,
+    4,
+    13,
+    1
+   ],
+   "scan": [
+    1246500,
+    "VERIFIED",
+    true,
+    27,
+    435,
+    17
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(h,g)",
+   "scan": [
+    1668000,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ],
+   "witness": [
+    242800,
+    "NONDERIVED",
+    false,
+    0,
+    10,
+    0
+   ]
+  },
+  {
+   "group": "sparse",
+   "query": "ancestor(h,h)",
+   "witness": [
+    254200,
+    "NONDERIVED",
+    false,
+    0,
+    11,
+    0
+   ],
+   "scan": [
+    1620300,
+    "NONDERIVED",
+    false,
+    0,
+    1295,
+    18
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(a,a)",
+   "scan": [
+    9974400,
+    "VERIFIED",
+    true,
+    109,
+    66,
+    55
+   ],
+   "witness": [
+    1100800,
+    "VERIFIED",
+    true,
+    4,
+    61,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(a,b)",
+   "witness": [
+    1083800,
+    "VERIFIED",
+    true,
+    2,
+    55,
+    1
+   ],
+   "scan": [
+    1246300,
+    "VERIFIED",
+    true,
+    55,
+    2,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(a,c)",
+   "scan": [
+    1348700,
+    "VERIFIED",
+    true,
+    56,
+    3,
+    2
+   ],
+   "witness": [
+    1039400,
+    "VERIFIED",
+    true,
+    2,
+    55,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(a,d)",
+   "witness": [
+    1066500,
+    "VERIFIED",
+    true,
+    2,
+    55,
+    1
+   ],
+   "scan": [
+    1440900,
+    "VERIFIED",
+    true,
+    57,
+    4,
+    3
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(a,e)",
+   "scan": [
+    1525500,
+    "VERIFIED",
+    true,
+    58,
+    5,
+    4
+   ],
+   "witness": [
+    1048200,
+    "VERIFIED",
+    true,
+    2,
+    55,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(a,f)",
+   "witness": [
+    1113800,
+    "VERIFIED",
+    true,
+    2,
+    55,
+    1
+   ],
+   "scan": [
+    1904400,
+    "VERIFIED",
+    true,
+    59,
+    6,
+    5
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(a,g)",
+   "scan": [
+    2109300,
+    "VERIFIED",
+    true,
+    60,
+    7,
+    6
+   ],
+   "witness": [
+    1092900,
+    "VERIFIED",
+    true,
+    2,
+    55,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(a,h)",
+   "witness": [
+    1128300,
+    "VERIFIED",
+    true,
+    2,
+    55,
+    1
+   ],
+   "scan": [
+    1867000,
+    "VERIFIED",
+    true,
+    61,
+    8,
+    7
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(b,a)",
+   "scan": [
+    2055800,
+    "VERIFIED",
+    true,
+    62,
+    9,
+    8
+   ],
+   "witness": [
+    1063500,
+    "VERIFIED",
+    true,
+    2,
+    55,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(b,b)",
+   "witness": [
+    1135200,
+    "VERIFIED",
+    true,
+    2,
+    56,
+    1
+   ],
+   "scan": [
+    2298800,
+    "VERIFIED",
+    true,
+    63,
+    10,
+    9
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(b,c)",
+   "scan": [
+    2252900,
+    "VERIFIED",
+    true,
+    64,
+    11,
+    10
+   ],
+   "witness": [
+    1092100,
+    "VERIFIED",
+    true,
+    2,
+    56,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(b,d)",
+   "witness": [
+    1134800,
+    "VERIFIED",
+    true,
+    2,
+    56,
+    1
+   ],
+   "scan": [
+    2515000,
+    "VERIFIED",
+    true,
+    65,
+    12,
+    11
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(b,e)",
+   "scan": [
+    2742600,
+    "VERIFIED",
+    true,
+    66,
+    13,
+    12
+   ],
+   "witness": [
+    1078600,
+    "VERIFIED",
+    true,
+    2,
+    56,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(b,f)",
+   "witness": [
+    1132100,
+    "VERIFIED",
+    true,
+    2,
+    56,
+    1
+   ],
+   "scan": [
+    2591700,
+    "VERIFIED",
+    true,
+    67,
+    14,
+    13
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(b,g)",
+   "scan": [
+    11927700,
+    "VERIFIED",
+    true,
+    110,
+    67,
+    56
+   ],
+   "witness": [
+    1471300,
+    "VERIFIED",
+    true,
+    4,
+    60,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(b,h)",
+   "witness": [
+    1464400,
+    "VERIFIED",
+    true,
+    2,
+    56,
+    1
+   ],
+   "scan": [
+    3228900,
+    "VERIFIED",
+    true,
+    68,
+    16,
+    14
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(c,a)",
+   "scan": [
+    11479400,
+    "VERIFIED",
+    true,
+    111,
+    74,
+    57
+   ],
+   "witness": [
+    1310500,
+    "VERIFIED",
+    true,
+    4,
+    70,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(c,b)",
+   "witness": [
+    1109600,
+    "VERIFIED",
+    true,
+    4,
+    70,
+    1
+   ],
+   "scan": [
+    10972800,
+    "VERIFIED",
+    true,
+    112,
+    75,
+    58
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(c,c)",
+   "scan": [
+    2884400,
+    "VERIFIED",
+    true,
+    69,
+    19,
+    15
+   ],
+   "witness": [
+    1067700,
+    "VERIFIED",
+    true,
+    2,
+    57,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(c,d)",
+   "witness": [
+    1185600,
+    "VERIFIED",
+    true,
+    2,
+    57,
+    1
+   ],
+   "scan": [
+    3294500,
+    "VERIFIED",
+    true,
+    70,
+    20,
+    16
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(c,e)",
+   "scan": [
+    3219100,
+    "VERIFIED",
+    true,
+    71,
+    21,
+    17
+   ],
+   "witness": [
+    1075100,
+    "VERIFIED",
+    true,
+    2,
+    57,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(c,f)",
+   "witness": [
+    1110100,
+    "VERIFIED",
+    true,
+    2,
+    57,
+    1
+   ],
+   "scan": [
+    3281800,
+    "VERIFIED",
+    true,
+    72,
+    22,
+    18
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(c,g)",
+   "scan": [
+    3379800,
+    "VERIFIED",
+    true,
+    73,
+    23,
+    19
+   ],
+   "witness": [
+    1092400,
+    "VERIFIED",
+    true,
+    2,
+    56,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(c,h)",
+   "witness": [
+    1085500,
+    "VERIFIED",
+    true,
+    2,
+    57,
+    1
+   ],
+   "scan": [
+    3638800,
+    "VERIFIED",
+    true,
+    74,
+    24,
+    20
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(d,a)",
+   "scan": [
+    3780400,
+    "VERIFIED",
+    true,
+    75,
+    25,
+    21
+   ],
+   "witness": [
+    1104700,
+    "VERIFIED",
+    true,
+    2,
+    56,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(d,b)",
+   "witness": [
+    1258000,
+    "VERIFIED",
+    true,
+    2,
+    57,
+    1
+   ],
+   "scan": [
+    3942200,
+    "VERIFIED",
+    true,
+    76,
+    26,
+    22
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(d,c)",
+   "scan": [
+    4065400,
+    "VERIFIED",
+    true,
+    77,
+    27,
+    23
+   ],
+   "witness": [
+    1096500,
+    "VERIFIED",
+    true,
+    2,
+    58,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(d,d)",
+   "witness": [
+    1154400,
+    "VERIFIED",
+    true,
+    2,
+    58,
+    1
+   ],
+   "scan": [
+    4320900,
+    "VERIFIED",
+    true,
+    78,
+    28,
+    24
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(d,e)",
+   "scan": [
+    4312400,
+    "VERIFIED",
+    true,
+    79,
+    29,
+    25
+   ],
+   "witness": [
+    1180200,
+    "VERIFIED",
+    true,
+    2,
+    58,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(d,f)",
+   "witness": [
+    1463700,
+    "VERIFIED",
+    true,
+    4,
+    62,
+    1
+   ],
+   "scan": [
+    11883600,
+    "VERIFIED",
+    true,
+    113,
+    76,
+    59
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(d,g)",
+   "scan": [
+    12188800,
+    "VERIFIED",
+    true,
+    114,
+    77,
+    60
+   ],
+   "witness": [
+    1191000,
+    "VERIFIED",
+    true,
+    4,
+    61,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(d,h)",
+   "witness": [
+    1250600,
+    "VERIFIED",
+    true,
+    2,
+    58,
+    1
+   ],
+   "scan": [
+    4734200,
+    "VERIFIED",
+    true,
+    80,
+    32,
+    26
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(e,a)",
+   "scan": [
+    4763500,
+    "VERIFIED",
+    true,
+    81,
+    33,
+    27
+   ],
+   "witness": [
+    1093300,
+    "VERIFIED",
+    true,
+    2,
+    57,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(e,b)",
+   "witness": [
+    1078500,
+    "VERIFIED",
+    true,
+    2,
+    58,
+    1
+   ],
+   "scan": [
+    4918100,
+    "VERIFIED",
+    true,
+    82,
+    34,
+    28
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(e,c)",
+   "scan": [
+    4898600,
+    "VERIFIED",
+    true,
+    83,
+    35,
+    29
+   ],
+   "witness": [
+    1162500,
+    "VERIFIED",
+    true,
+    2,
+    59,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(e,d)",
+   "witness": [
+    1063900,
+    "VERIFIED",
+    true,
+    2,
+    59,
+    1
+   ],
+   "scan": [
+    5028400,
+    "VERIFIED",
+    true,
+    84,
+    36,
+    30
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(e,e)",
+   "scan": [
+    5173900,
+    "VERIFIED",
+    true,
+    85,
+    37,
+    31
+   ],
+   "witness": [
+    1077200,
+    "VERIFIED",
+    true,
+    2,
+    59,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(e,f)",
+   "witness": [
+    1026600,
+    "VERIFIED",
+    true,
+    2,
+    58,
+    1
+   ],
+   "scan": [
+    5438000,
+    "VERIFIED",
+    true,
+    86,
+    38,
+    32
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(e,g)",
+   "scan": [
+    5799600,
+    "VERIFIED",
+    true,
+    87,
+    39,
+    33
+   ],
+   "witness": [
+    1078200,
+    "VERIFIED",
+    true,
+    2,
+    57,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(e,h)",
+   "witness": [
+    1066200,
+    "VERIFIED",
+    true,
+    2,
+    59,
+    1
+   ],
+   "scan": [
+    5706100,
+    "VERIFIED",
+    true,
+    88,
+    40,
+    34
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(f,a)",
+   "scan": [
+    6041400,
+    "VERIFIED",
+    true,
+    89,
+    41,
+    35
+   ],
+   "witness": [
+    1067900,
+    "VERIFIED",
+    true,
+    2,
+    58,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(f,b)",
+   "witness": [
+    1009600,
+    "VERIFIED",
+    true,
+    2,
+    59,
+    1
+   ],
+   "scan": [
+    5962900,
+    "VERIFIED",
+    true,
+    90,
+    42,
+    36
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(f,c)",
+   "scan": [
+    6161300,
+    "VERIFIED",
+    true,
+    91,
+    43,
+    37
+   ],
+   "witness": [
+    1023100,
+    "VERIFIED",
+    true,
+    2,
+    60,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(f,d)",
+   "witness": [
+    1011800,
+    "VERIFIED",
+    true,
+    2,
+    60,
+    1
+   ],
+   "scan": [
+    6319800,
+    "VERIFIED",
+    true,
+    92,
+    44,
+    38
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(f,e)",
+   "scan": [
+    6511900,
+    "VERIFIED",
+    true,
+    93,
+    45,
+    39
+   ],
+   "witness": [
+    1018700,
+    "VERIFIED",
+    true,
+    2,
+    60,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(f,f)",
+   "witness": [
+    1032600,
+    "VERIFIED",
+    true,
+    2,
+    59,
+    1
+   ],
+   "scan": [
+    6690400,
+    "VERIFIED",
+    true,
+    94,
+    46,
+    40
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(f,g)",
+   "scan": [
+    6984300,
+    "VERIFIED",
+    true,
+    95,
+    47,
+    41
+   ],
+   "witness": [
+    1054400,
+    "VERIFIED",
+    true,
+    2,
+    58,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(f,h)",
+   "witness": [
+    1033000,
+    "VERIFIED",
+    true,
+    2,
+    60,
+    1
+   ],
+   "scan": [
+    7121900,
+    "VERIFIED",
+    true,
+    96,
+    48,
+    42
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(g,a)",
+   "scan": [
+    7240800,
+    "VERIFIED",
+    true,
+    97,
+    49,
+    43
+   ],
+   "witness": [
+    1047700,
+    "VERIFIED",
+    true,
+    2,
+    59,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(g,b)",
+   "witness": [
+    1032700,
+    "VERIFIED",
+    true,
+    2,
+    60,
+    1
+   ],
+   "scan": [
+    7564100,
+    "VERIFIED",
+    true,
+    98,
+    50,
+    44
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(g,c)",
+   "scan": [
+    11692100,
+    "VERIFIED",
+    true,
+    115,
+    78,
+    61
+   ],
+   "witness": [
+    1191300,
+    "VERIFIED",
+    true,
+    4,
+    65,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(g,d)",
+   "witness": [
+    1077800,
+    "VERIFIED",
+    true,
+    2,
+    61,
+    1
+   ],
+   "scan": [
+    8015500,
+    "VERIFIED",
+    true,
+    99,
+    52,
+    45
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(g,e)",
+   "scan": [
+    8078700,
+    "VERIFIED",
+    true,
+    100,
+    53,
+    46
+   ],
+   "witness": [
+    1061300,
+    "VERIFIED",
+    true,
+    2,
+    61,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(g,f)",
+   "witness": [
+    1211800,
+    "VERIFIED",
+    true,
+    4,
+    65,
+    1
+   ],
+   "scan": [
+    11614500,
+    "VERIFIED",
+    true,
+    116,
+    79,
+    62
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(g,g)",
+   "scan": [
+    8226800,
+    "VERIFIED",
+    true,
+    101,
+    55,
+    47
+   ],
+   "witness": [
+    1063300,
+    "VERIFIED",
+    true,
+    2,
+    59,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(g,h)",
+   "witness": [
+    1031800,
+    "VERIFIED",
+    true,
+    2,
+    61,
+    1
+   ],
+   "scan": [
+    8371700,
+    "VERIFIED",
+    true,
+    102,
+    56,
+    48
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(h,a)",
+   "scan": [
+    8495800,
+    "VERIFIED",
+    true,
+    103,
+    57,
+    49
+   ],
+   "witness": [
+    1054300,
+    "VERIFIED",
+    true,
+    2,
+    60,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(h,b)",
+   "witness": [
+    1129200,
+    "VERIFIED",
+    true,
+    2,
+    61,
+    1
+   ],
+   "scan": [
+    8839400,
+    "VERIFIED",
+    true,
+    104,
+    58,
+    50
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(h,c)",
+   "scan": [
+    11748700,
+    "VERIFIED",
+    true,
+    117,
+    80,
+    63
+   ],
+   "witness": [
+    1063000,
+    "VERIFIED",
+    true,
+    4,
+    66,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(h,d)",
+   "witness": [
+    1049800,
+    "VERIFIED",
+    true,
+    2,
+    62,
+    1
+   ],
+   "scan": [
+    9009600,
+    "VERIFIED",
+    true,
+    105,
+    60,
+    51
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(h,e)",
+   "scan": [
+    9050600,
+    "VERIFIED",
+    true,
+    106,
+    61,
+    52
+   ],
+   "witness": [
+    1004900,
+    "VERIFIED",
+    true,
+    2,
+    62,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(h,f)",
+   "witness": [
+    1013900,
+    "VERIFIED",
+    true,
+    2,
+    60,
+    1
+   ],
+   "scan": [
+    9211600,
+    "VERIFIED",
+    true,
+    107,
+    62,
+    53
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(h,g)",
+   "scan": [
+    12873800,
+    "VERIFIED",
+    true,
+    118,
+    81,
+    64
+   ],
+   "witness": [
+    1096600,
+    "VERIFIED",
+    true,
+    4,
+    65,
+    1
+   ]
+  },
+  {
+   "group": "dense",
+   "query": "ancestor(h,h)",
+   "witness": [
+    1004100,
+    "VERIFIED",
+    true,
+    2,
+    62,
+    1
+   ],
+   "scan": [
+    9596100,
+    "VERIFIED",
+    true,
+    108,
+    64,
+    54
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(a,a)",
+   "scan": [
+    735200,
+    "VERIFIED",
+    true,
+    33,
+    1,
+    1
+   ],
+   "witness": [
+    622500,
+    "VERIFIED",
+    true,
+    2,
+    33,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(a,b)",
+   "witness": [
+    682400,
+    "VERIFIED",
+    true,
+    2,
+    33,
+    1
+   ],
+   "scan": [
+    794700,
+    "VERIFIED",
+    true,
+    34,
+    2,
+    2
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(a,c)",
+   "scan": [
+    856500,
+    "VERIFIED",
+    true,
+    35,
+    3,
+    3
+   ],
+   "witness": [
+    633800,
+    "VERIFIED",
+    true,
+    2,
+    33,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(a,d)",
+   "witness": [
+    628300,
+    "VERIFIED",
+    true,
+    2,
+    33,
+    1
+   ],
+   "scan": [
+    909800,
+    "VERIFIED",
+    true,
+    36,
+    4,
+    4
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(a,e)",
+   "scan": [
+    3917800,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    630300,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(a,f)",
+   "witness": [
+    634800,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3924900,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(a,g)",
+   "scan": [
+    3986200,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    658500,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(a,h)",
+   "witness": [
+    613300,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3865800,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(b,a)",
+   "scan": [
+    998600,
+    "VERIFIED",
+    true,
+    37,
+    9,
+    5
+   ],
+   "witness": [
+    635400,
+    "VERIFIED",
+    true,
+    2,
+    34,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(b,b)",
+   "witness": [
+    640400,
+    "VERIFIED",
+    true,
+    2,
+    34,
+    1
+   ],
+   "scan": [
+    1083700,
+    "VERIFIED",
+    true,
+    38,
+    10,
+    6
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(b,c)",
+   "scan": [
+    1164800,
+    "VERIFIED",
+    true,
+    39,
+    11,
+    7
+   ],
+   "witness": [
+    629400,
+    "VERIFIED",
+    true,
+    2,
+    34,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(b,d)",
+   "witness": [
+    728800,
+    "VERIFIED",
+    true,
+    2,
+    34,
+    1
+   ],
+   "scan": [
+    1259500,
+    "VERIFIED",
+    true,
+    40,
+    12,
+    8
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(b,e)",
+   "scan": [
+    3897100,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    612600,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(b,f)",
+   "witness": [
+    611000,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3951000,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(b,g)",
+   "scan": [
+    3939000,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    607900,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(b,h)",
+   "witness": [
+    630500,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3924200,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(c,a)",
+   "scan": [
+    1298100,
+    "VERIFIED",
+    true,
+    41,
+    17,
+    9
+   ],
+   "witness": [
+    662300,
+    "VERIFIED",
+    true,
+    2,
+    35,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(c,b)",
+   "witness": [
+    620400,
+    "VERIFIED",
+    true,
+    2,
+    35,
+    1
+   ],
+   "scan": [
+    1407400,
+    "VERIFIED",
+    true,
+    42,
+    18,
+    10
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(c,c)",
+   "scan": [
+    1476900,
+    "VERIFIED",
+    true,
+    43,
+    19,
+    11
+   ],
+   "witness": [
+    631900,
+    "VERIFIED",
+    true,
+    2,
+    35,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(c,d)",
+   "witness": [
+    672700,
+    "VERIFIED",
+    true,
+    2,
+    35,
+    1
+   ],
+   "scan": [
+    1590500,
+    "VERIFIED",
+    true,
+    44,
+    20,
+    12
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(c,e)",
+   "scan": [
+    3916700,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    613700,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(c,f)",
+   "witness": [
+    601400,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3890900,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(c,g)",
+   "scan": [
+    3933900,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    631200,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(c,h)",
+   "witness": [
+    656400,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3923800,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(d,a)",
+   "scan": [
+    1646000,
+    "VERIFIED",
+    true,
+    45,
+    25,
+    13
+   ],
+   "witness": [
+    637100,
+    "VERIFIED",
+    true,
+    2,
+    36,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(d,b)",
+   "witness": [
+    645900,
+    "VERIFIED",
+    true,
+    2,
+    36,
+    1
+   ],
+   "scan": [
+    1706900,
+    "VERIFIED",
+    true,
+    46,
+    26,
+    14
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(d,c)",
+   "scan": [
+    1829700,
+    "VERIFIED",
+    true,
+    47,
+    27,
+    15
+   ],
+   "witness": [
+    632100,
+    "VERIFIED",
+    true,
+    2,
+    36,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(d,d)",
+   "witness": [
+    622800,
+    "VERIFIED",
+    true,
+    2,
+    36,
+    1
+   ],
+   "scan": [
+    1901600,
+    "VERIFIED",
+    true,
+    48,
+    28,
+    16
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(d,e)",
+   "scan": [
+    4099600,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    607700,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(d,f)",
+   "witness": [
+    596400,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3869100,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(d,g)",
+   "scan": [
+    3850100,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    602400,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(d,h)",
+   "witness": [
+    593200,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3897100,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(e,a)",
+   "scan": [
+    3891000,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    621300,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(e,b)",
+   "witness": [
+    603900,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3964500,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(e,c)",
+   "scan": [
+    3953400,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    614000,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(e,d)",
+   "witness": [
+    604800,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3963200,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(e,e)",
+   "scan": [
+    2061700,
+    "VERIFIED",
+    true,
+    49,
+    37,
+    17
+   ],
+   "witness": [
+    882500,
+    "VERIFIED",
+    true,
+    2,
+    33,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(e,f)",
+   "witness": [
+    645400,
+    "VERIFIED",
+    true,
+    2,
+    33,
+    1
+   ],
+   "scan": [
+    2083500,
+    "VERIFIED",
+    true,
+    50,
+    38,
+    18
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(e,g)",
+   "scan": [
+    2270800,
+    "VERIFIED",
+    true,
+    51,
+    39,
+    19
+   ],
+   "witness": [
+    654100,
+    "VERIFIED",
+    true,
+    2,
+    33,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(e,h)",
+   "witness": [
+    613500,
+    "VERIFIED",
+    true,
+    2,
+    33,
+    1
+   ],
+   "scan": [
+    2304700,
+    "VERIFIED",
+    true,
+    52,
+    40,
+    20
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(f,a)",
+   "scan": [
+    3911200,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    602400,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(f,b)",
+   "witness": [
+    644000,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3909900,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(f,c)",
+   "scan": [
+    3895800,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    603500,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(f,d)",
+   "witness": [
+    609900,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3897200,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(f,e)",
+   "scan": [
+    2432000,
+    "VERIFIED",
+    true,
+    53,
+    45,
+    21
+   ],
+   "witness": [
+    664600,
+    "VERIFIED",
+    true,
+    2,
+    34,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(f,f)",
+   "witness": [
+    648300,
+    "VERIFIED",
+    true,
+    2,
+    34,
+    1
+   ],
+   "scan": [
+    2528500,
+    "VERIFIED",
+    true,
+    54,
+    46,
+    22
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(f,g)",
+   "scan": [
+    2628200,
+    "VERIFIED",
+    true,
+    55,
+    47,
+    23
+   ],
+   "witness": [
+    625900,
+    "VERIFIED",
+    true,
+    2,
+    34,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(f,h)",
+   "witness": [
+    628700,
+    "VERIFIED",
+    true,
+    2,
+    34,
+    1
+   ],
+   "scan": [
+    2735200,
+    "VERIFIED",
+    true,
+    56,
+    48,
+    24
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(g,a)",
+   "scan": [
+    3876500,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    613000,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(g,b)",
+   "witness": [
+    602500,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3891200,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(g,c)",
+   "scan": [
+    3959000,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    631500,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(g,d)",
+   "witness": [
+    625300,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    3952800,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(g,e)",
+   "scan": [
+    2887100,
+    "VERIFIED",
+    true,
+    57,
+    53,
+    25
+   ],
+   "witness": [
+    642200,
+    "VERIFIED",
+    true,
+    2,
+    35,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(g,f)",
+   "witness": [
+    657000,
+    "VERIFIED",
+    true,
+    2,
+    35,
+    1
+   ],
+   "scan": [
+    3082200,
+    "VERIFIED",
+    true,
+    58,
+    54,
+    26
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(g,g)",
+   "scan": [
+    3150300,
+    "VERIFIED",
+    true,
+    59,
+    55,
+    27
+   ],
+   "witness": [
+    638400,
+    "VERIFIED",
+    true,
+    2,
+    35,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(g,h)",
+   "witness": [
+    653800,
+    "VERIFIED",
+    true,
+    2,
+    35,
+    1
+   ],
+   "scan": [
+    3325600,
+    "VERIFIED",
+    true,
+    60,
+    56,
+    28
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(h,a)",
+   "scan": [
+    3946700,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    668500,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(h,b)",
+   "witness": [
+    615200,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    4007000,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(h,c)",
+   "scan": [
+    3934300,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ],
+   "witness": [
+    616700,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(h,d)",
+   "witness": [
+    664000,
+    "NONDERIVED",
+    false,
+    0,
+    48,
+    0
+   ],
+   "scan": [
+    4006200,
+    "NONDERIVED",
+    false,
+    0,
+    608,
+    32
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(h,e)",
+   "scan": [
+    3386300,
+    "VERIFIED",
+    true,
+    61,
+    61,
+    29
+   ],
+   "witness": [
+    659900,
+    "VERIFIED",
+    true,
+    2,
+    36,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(h,f)",
+   "witness": [
+    659400,
+    "VERIFIED",
+    true,
+    2,
+    36,
+    1
+   ],
+   "scan": [
+    3546800,
+    "VERIFIED",
+    true,
+    62,
+    62,
+    30
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(h,g)",
+   "scan": [
+    3675000,
+    "VERIFIED",
+    true,
+    63,
+    63,
+    31
+   ],
+   "witness": [
+    647000,
+    "VERIFIED",
+    true,
+    2,
+    36,
+    1
+   ]
+  },
+  {
+   "group": "disconnected",
+   "query": "ancestor(h,h)",
+   "witness": [
+    654300,
+    "VERIFIED",
+    true,
+    2,
+    36,
+    1
+   ],
+   "scan": [
+    3801300,
+    "VERIFIED",
+    true,
+    64,
+    64,
+    32
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(a,a)",
+   "scan": [
+    616500,
+    "VERIFIED",
+    true,
+    13,
+    1,
+    1
+   ],
+   "witness": [
+    547000,
+    "VERIFIED",
+    true,
+    2,
+    13,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(a,b)",
+   "witness": [
+    581200,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ],
+   "scan": [
+    2302500,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(a,c)",
+   "scan": [
+    2434500,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    545000,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(a,d)",
+   "witness": [
+    578400,
+    "VERIFIED",
+    true,
+    2,
+    13,
+    1
+   ],
+   "scan": [
+    722000,
+    "VERIFIED",
+    true,
+    14,
+    4,
+    2
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(a,e)",
+   "scan": [
+    1252100,
+    "VERIFIED",
+    true,
+    25,
+    92,
+    13
+   ],
+   "witness": [
+    629900,
+    "VERIFIED",
+    true,
+    4,
+    16,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(a,f)",
+   "witness": [
+    838600,
+    "VERIFIED",
+    true,
+    2,
+    13,
+    1
+   ],
+   "scan": [
+    842700,
+    "VERIFIED",
+    true,
+    15,
+    6,
+    3
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(a,g)",
+   "scan": [
+    2014300,
+    "VERIFIED",
+    true,
+    32,
+    533,
+    20
+   ],
+   "witness": [
+    605400,
+    "VERIFIED",
+    true,
+    6,
+    16,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(a,h)",
+   "witness": [
+    583600,
+    "VERIFIED",
+    true,
+    4,
+    14,
+    1
+   ],
+   "scan": [
+    1274700,
+    "VERIFIED",
+    true,
+    26,
+    94,
+    14
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(b,a)",
+   "scan": [
+    2552200,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    568500,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(b,b)",
+   "witness": [
+    583100,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ],
+   "scan": [
+    2361700,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(b,c)",
+   "scan": [
+    2490400,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    798300,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(b,d)",
+   "witness": [
+    677500,
+    "VERIFIED",
+    true,
+    6,
+    18,
+    1
+   ],
+   "scan": [
+    2056700,
+    "VERIFIED",
+    true,
+    33,
+    566,
+    21
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(b,e)",
+   "scan": [
+    1417700,
+    "VERIFIED",
+    true,
+    27,
+    140,
+    15
+   ],
+   "witness": [
+    634400,
+    "VERIFIED",
+    true,
+    4,
+    17,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(b,f)",
+   "witness": [
+    732200,
+    "VERIFIED",
+    true,
+    2,
+    14,
+    1
+   ],
+   "scan": [
+    707400,
+    "VERIFIED",
+    true,
+    16,
+    14,
+    4
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(b,g)",
+   "scan": [
+    2087900,
+    "VERIFIED",
+    true,
+    34,
+    567,
+    22
+   ],
+   "witness": [
+    629700,
+    "VERIFIED",
+    true,
+    6,
+    17,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(b,h)",
+   "witness": [
+    764700,
+    "VERIFIED",
+    true,
+    4,
+    15,
+    1
+   ],
+   "scan": [
+    1456000,
+    "VERIFIED",
+    true,
+    28,
+    142,
+    16
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(c,a)",
+   "scan": [
+    2381600,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    610500,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(c,b)",
+   "witness": [
+    601400,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ],
+   "scan": [
+    2372500,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(c,c)",
+   "scan": [
+    2327500,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    547700,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(c,d)",
+   "witness": [
+    674100,
+    "VERIFIED",
+    true,
+    6,
+    19,
+    1
+   ],
+   "scan": [
+    2337400,
+    "VERIFIED",
+    true,
+    35,
+    597,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(c,e)",
+   "scan": [
+    806700,
+    "VERIFIED",
+    true,
+    17,
+    21,
+    5
+   ],
+   "witness": [
+    610400,
+    "VERIFIED",
+    true,
+    2,
+    13,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(c,f)",
+   "witness": [
+    589700,
+    "VERIFIED",
+    true,
+    2,
+    15,
+    1
+   ],
+   "scan": [
+    1045700,
+    "VERIFIED",
+    true,
+    18,
+    22,
+    6
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(c,g)",
+   "scan": [
+    1048000,
+    "VERIFIED",
+    true,
+    19,
+    23,
+    7
+   ],
+   "witness": [
+    573000,
+    "VERIFIED",
+    true,
+    2,
+    13,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(c,h)",
+   "witness": [
+    661700,
+    "VERIFIED",
+    true,
+    4,
+    16,
+    1
+   ],
+   "scan": [
+    1600500,
+    "VERIFIED",
+    true,
+    29,
+    182,
+    17
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(d,a)",
+   "scan": [
+    2429400,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    650100,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(d,b)",
+   "witness": [
+    575700,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ],
+   "scan": [
+    2349300,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(d,c)",
+   "scan": [
+    2443100,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    565600,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(d,d)",
+   "witness": [
+    681000,
+    "NONDERIVED",
+    false,
+    0,
+    19,
+    0
+   ],
+   "scan": [
+    2518900,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(d,e)",
+   "scan": [
+    2437900,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    734500,
+    "NONDERIVED",
+    false,
+    0,
+    20,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(d,f)",
+   "witness": [
+    608300,
+    "NONDERIVED",
+    false,
+    0,
+    16,
+    0
+   ],
+   "scan": [
+    2385900,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(d,g)",
+   "scan": [
+    2422800,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    547100,
+    "NONDERIVED",
+    false,
+    0,
+    19,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(d,h)",
+   "witness": [
+    540300,
+    "NONDERIVED",
+    false,
+    0,
+    17,
+    0
+   ],
+   "scan": [
+    2338000,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(e,a)",
+   "scan": [
+    2429500,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    567000,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(e,b)",
+   "witness": [
+    544800,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ],
+   "scan": [
+    2342600,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(e,c)",
+   "scan": [
+    2353800,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    545500,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(e,d)",
+   "witness": [
+    588500,
+    "NONDERIVED",
+    false,
+    0,
+    19,
+    0
+   ],
+   "scan": [
+    2369000,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(e,e)",
+   "scan": [
+    2424900,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    561700,
+    "NONDERIVED",
+    false,
+    0,
+    20,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(e,f)",
+   "witness": [
+    557800,
+    "NONDERIVED",
+    false,
+    0,
+    16,
+    0
+   ],
+   "scan": [
+    2310700,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(e,g)",
+   "scan": [
+    2339700,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    597100,
+    "NONDERIVED",
+    false,
+    0,
+    19,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(e,h)",
+   "witness": [
+    559000,
+    "NONDERIVED",
+    false,
+    0,
+    17,
+    0
+   ],
+   "scan": [
+    2332800,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(f,a)",
+   "scan": [
+    2375600,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    538200,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(f,b)",
+   "witness": [
+    595300,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ],
+   "scan": [
+    2446800,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(f,c)",
+   "scan": [
+    2495100,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    610200,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(f,d)",
+   "witness": [
+    598000,
+    "VERIFIED",
+    true,
+    4,
+    16,
+    1
+   ],
+   "scan": [
+    1641100,
+    "VERIFIED",
+    true,
+    30,
+    364,
+    18
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(f,e)",
+   "scan": [
+    947600,
+    "VERIFIED",
+    true,
+    20,
+    45,
+    8
+   ],
+   "witness": [
+    565800,
+    "VERIFIED",
+    true,
+    2,
+    14,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(f,f)",
+   "witness": [
+    563400,
+    "NONDERIVED",
+    false,
+    0,
+    16,
+    0
+   ],
+   "scan": [
+    2390100,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(f,g)",
+   "scan": [
+    1723300,
+    "VERIFIED",
+    true,
+    31,
+    366,
+    19
+   ],
+   "witness": [
+    579000,
+    "VERIFIED",
+    true,
+    4,
+    15,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(f,h)",
+   "witness": [
+    573500,
+    "VERIFIED",
+    true,
+    2,
+    13,
+    1
+   ],
+   "scan": [
+    988200,
+    "VERIFIED",
+    true,
+    21,
+    48,
+    9
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(g,a)",
+   "scan": [
+    2400300,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    560500,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(g,b)",
+   "witness": [
+    594600,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ],
+   "scan": [
+    2492100,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(g,c)",
+   "scan": [
+    2631900,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    566600,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(g,d)",
+   "witness": [
+    635200,
+    "NONDERIVED",
+    false,
+    0,
+    19,
+    0
+   ],
+   "scan": [
+    2485300,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(g,e)",
+   "scan": [
+    2609800,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    569000,
+    "NONDERIVED",
+    false,
+    0,
+    20,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(g,f)",
+   "witness": [
+    609700,
+    "NONDERIVED",
+    false,
+    0,
+    16,
+    0
+   ],
+   "scan": [
+    2410100,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(g,g)",
+   "scan": [
+    2472300,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    581400,
+    "NONDERIVED",
+    false,
+    0,
+    19,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(g,h)",
+   "witness": [
+    574000,
+    "NONDERIVED",
+    false,
+    0,
+    17,
+    0
+   ],
+   "scan": [
+    2446100,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(h,a)",
+   "scan": [
+    2464900,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    606500,
+    "NONDERIVED",
+    false,
+    0,
+    13,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(h,b)",
+   "witness": [
+    567800,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ],
+   "scan": [
+    2404200,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(h,c)",
+   "scan": [
+    2325600,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ],
+   "witness": [
+    550900,
+    "NONDERIVED",
+    false,
+    0,
+    12,
+    0
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(h,d)",
+   "witness": [
+    601200,
+    "VERIFIED",
+    true,
+    2,
+    14,
+    1
+   ],
+   "scan": [
+    999900,
+    "VERIFIED",
+    true,
+    22,
+    60,
+    10
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(h,e)",
+   "scan": [
+    1098400,
+    "VERIFIED",
+    true,
+    23,
+    61,
+    11
+   ],
+   "witness": [
+    580700,
+    "VERIFIED",
+    true,
+    2,
+    15,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(h,f)",
+   "witness": [
+    566700,
+    "NONDERIVED",
+    false,
+    0,
+    16,
+    0
+   ],
+   "scan": [
+    2417600,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(h,g)",
+   "scan": [
+    1139700,
+    "VERIFIED",
+    true,
+    24,
+    63,
+    12
+   ],
+   "witness": [
+    570300,
+    "VERIFIED",
+    true,
+    2,
+    14,
+    1
+   ]
+  },
+  {
+   "group": "withdrawn",
+   "query": "ancestor(h,h)",
+   "witness": [
+    556500,
+    "NONDERIVED",
+    false,
+    0,
+    17,
+    0
+   ],
+   "scan": [
+    2387100,
+    "NONDERIVED",
+    false,
+    0,
+    1236,
+    23
+   ]
+  }
+ ]
+}
