@@ -222,3 +222,49 @@ fn incremental_revisions_against_model_intersection() {
     assert!(retained > 0 && invalidated > 0);
     println!("INCREMENTAL_HORN systems=256 revisions=4096 queries={queries} retained={retained} invalidated={invalidated}");
 }
+
+#[test]
+fn incremental_arbitrary_fact_sets_same_version() {
+    let mut rng = Rng(20261214);
+    let mut queries = 0;
+    for case in 0..128 {
+        let mut raw = Vec::new();
+        for _ in 0..rng.next(25) {
+            let head = rng.next(N);
+            let arity = 1 + rng.next(4);
+            raw.push((head, (0..arity).map(|_| rng.next(N)).collect::<Vec<_>>()));
+        }
+        let rules: Vec<_> = raw
+            .iter()
+            .map(|(head, body)| {
+                Rule::new(atom(*head), body.iter().copied().map(atom).collect()).unwrap()
+            })
+            .collect();
+        let snapshot = |mask| {
+            let facts = (0..N).filter(|i| mask & bit(*i) != 0).map(atom).collect();
+            Snapshot::new(case, facts, rules.clone())
+        };
+        let (mut cache, _) = ClosureCache::build(snapshot(0), FULL.fuel, FULL).unwrap();
+        for _ in 0..16 {
+            let mask = rng.next(1 << N) as u16;
+            let next = snapshot(mask);
+            let (updated, _) = cache.rebind(next, FULL.fuel, FULL).unwrap();
+            let expected = model_intersection(mask, &raw);
+            for i in 0..N {
+                let query = atom(i);
+                match updated.derive(&query, FULL) {
+                    Outcome::Candidate(proof) => {
+                        assert_ne!(expected & bit(i), 0);
+                        assert!(verify(updated.snapshot(), &query, &proof, FULL));
+                    }
+                    Outcome::Nonderived => assert_eq!(expected & bit(i), 0),
+                    Outcome::Unknown => panic!("unexpected exhaustion"),
+                }
+                queries += 1;
+            }
+            cache = updated;
+        }
+    }
+    assert_eq!(queries, 16384);
+    println!("MULTIFACT_REBIND systems=128 rebinds=2048 queries={queries}");
+}

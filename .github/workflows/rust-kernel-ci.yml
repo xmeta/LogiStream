@@ -26,3 +26,4 @@ jobs:
       - working-directory: rust/semantic-kernel
         run: cargo +1.85.1 run --locked --offline --release --example allocation_probe
       - run: python3 -m reproduction.rust_wire_interop
+      - run: python3 -m reproduction.rust_revision_benchmark
