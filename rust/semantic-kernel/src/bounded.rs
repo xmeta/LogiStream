@@ -216,7 +216,7 @@ pub fn verify(
                 for (index, premise) in proof.references[cursor..end].iter().zip(&expected.body) {
                     if !charge(&mut fuel)
                         || *index >= i
-                        || !proof.nodes[*index].is_some_and(|n| n.atom() == premise)
+                        || proof.nodes[*index].is_none_or(|n| n.atom() != premise)
                     {
                         return false;
                     }
