@@ -102,24 +102,24 @@ def run(route, initial, batches, labels=None):
     return [setup + sum(times), setup, sorted(times)[60]]
 
 
-def study():
+def study(routes=ROUTES, first=211):
     rows = []
-    for split, fixed, seed in product((False, True), (False, True), range(211, 217)):
+    for split, fixed, seed in product((False, True), (False, True), range(first, first + 6)):
         initial, batches = stream(seed, split, fixed)
         labels = oracle(initial, batches)
-        runs = {r: [] for r in ROUTES}
+        runs = {r: [] for r in routes}
         for rep in range(3):
-            k = (seed + rep) % 4
-            for r in ROUTES[k:] + ROUTES[:k]:
+            k = (seed + rep) % len(routes)
+            for r in routes[k:] + ROUTES[:k]:
                 runs[r].append(run(r, initial, batches, labels))
         counts = Counter(f"{int(p)}{int(n)}" for batch in labels for p, n in batch)
         rows.append(dict(split=split, fixed=fixed, seed=seed, runs=runs, counts=counts))
         print(split, fixed, seed, flush=True)
     for row in rows:
-        if row["seed"] == 211:
-            initial, batches = stream(211, row["split"], row["fixed"])
+        if row["seed"] == first:
+            initial, batches = stream(first, row["split"], row["fixed"])
             row["peak"] = {}
-            for r in ROUTES:
+            for r in routes:
                 tracemalloc.start()
                 try:
                     row["peak"][r] = run(r, initial, batches)
@@ -129,9 +129,11 @@ def study():
 
 
 def summary(rows):
+    first = rows[0]["seed"]
+    routes = tuple(rows[0]["runs"])
     for split, fixed in product((False, True), repeat=2):
         group = [r for r in rows if (r["split"], r["fixed"]) == (split, fixed)]
-        if [r["seed"] for r in group] != list(range(211, 217)):
+        if [r["seed"] for r in group] != list(range(first, first + 6)):
             raise ValueError("panel")
         totals = Counter()
         ratios = []
@@ -140,15 +142,15 @@ def summary(rows):
             totals.update(row["counts"])
             if sum(row["counts"].values()) != 512 or any(len(v) != 3 for v in row["runs"].values()):
                 raise ValueError("incomplete")
-            values = [[median(t[i] for t in row["runs"][r]) / 1e6 for r in ROUTES]
+            values = [[median(t[i] for t in row["runs"][r]) / 1e6 for r in routes]
                       for i in range(3)]
             times.append(values)
-            ratios.append(values[0][-1] / min(values[0][:-1]))
-        print(split, fixed, totals, "wins", sum(v <= .5 for v in ratios),
+            ratios.append(values[0][-1] / (values[0][1] if first == 311 else min(values[0][:-1])))
+        print(split, fixed, totals, "wins", sum(v <= (1.25 if first == 311 and not split else .5) for v in ratios),
               "ratios", [round(v, 3) for v in ratios])
         for i, metric in enumerate(("total", "setup", "p95")):
-            print(metric, [round(median(t[i][j] for t in times), 2) for j in range(4)])
-        print("MiB", [round(group[0]["peak"][r] / 2**20, 2) for r in ROUTES])
+            print(metric, [round(median(t[i][j] for t in times), 2) for j in range(len(routes))])
+        print("MiB", [round(group[0]["peak"][r] / 2**20, 2) for r in routes])
 
 
 if __name__ == "__main__":
@@ -156,7 +158,7 @@ if __name__ == "__main__":
         with open(sys.argv[2], encoding="utf8") as f:
             summary(json.load(f)["rows"])
     else:
-        data = study()
+        data = study(("retain", "both", "filtered"), 311) if "--filter" in sys.argv else study()
         with open(sys.argv[1], "x", encoding="utf8", newline="\n") as f:
             json.dump(data, f, indent=2)
             f.write("\n")

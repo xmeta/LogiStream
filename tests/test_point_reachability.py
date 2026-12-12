@@ -5,7 +5,7 @@ import unittest
 from logistream.experiments.point_reachability import PointMemory
 
 
-ROUTES = ("early", "both")
+ROUTES = ("early", "both", "filtered")
 VERTICES = range(3)
 QUERIES = tuple(product(VERTICES, repeat=2))
 
