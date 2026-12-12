@@ -23,6 +23,16 @@ class IntegrationEvidence(unittest.TestCase):
         with self.assertRaises(ValueError):
             summary(revised["rows"][:-1], revised["replay"])
 
+        rows = revised["rows"]
+        positive = next(r for r in rows if r["status"] == "VERIFIED")
+        positive["checked"] = False
+        report = summary(rows, revised["replay"])[positive["route"]]
+        self.assertEqual((report["correct"], report["false_accept"]), (19, 1))
+        for row in rows:
+            row.update(status="bogus", expected="bogus", checked=False)
+        with self.assertRaises(ValueError):
+            summary(rows, revised["replay"])
+
     def test_direct_oracle(self):
         from logistream.experiments.integration import scenario, reconstruct, reachable
         for seed in range(20):
@@ -31,7 +41,7 @@ class IntegrationEvidence(unittest.TestCase):
             result = solve(snap, tip, text)
             self.assertEqual(reachable(snap, result.query), seed % 3 != 0)
             self.assertEqual(result.status, "NONDERIVED" if seed % 3 == 0 else "VERIFIED")
-            self.assertEqual(result.recheck(snap, tip), seed % 3 != 0)
+            self.assertEqual(result.recheck(snap, tip, text), seed % 3 != 0)
 
 
 class TestLedger(unittest.TestCase):
@@ -65,18 +75,22 @@ class TestLedger(unittest.TestCase):
         t = self.store.append(t, [self.approval])
         snap, _, _ = self.store.read(t)
         answer = solve(snap, t, "ancestor(a,b)")
-        self.assertTrue(answer.recheck(snap, t))
-        self.assertFalse(replace(answer, proof=answer.proof[:-1]).recheck(snap, t))
-        self.assertFalse(answer.recheck(snap, GENESIS))
+        self.assertTrue(answer.recheck(snap, t, "ancestor(a,b)"))
+        self.assertFalse(replace(answer, proof=answer.proof[:-1]).recheck(snap, t, "ancestor(a,b)"))
+        self.assertFalse(answer.recheck(snap, GENESIS, "ancestor(a,b)"))
+        self.assertFalse(answer.recheck(snap, t, "ancestor(b,a)"))
+        self.assertFalse(replace(answer, tip=None).recheck(snap, None, "ancestor(a,b)"))
+        with self.assertRaises(ValueError):
+            solve(snap, None, "ancestor(a,b)")
         latest = self.store.append(t, [replace(self.approval, status="EXPIRE")])
         self.store.close()
         store = Ledger(self.file)
         self.addCleanup(store.close)
         current, events, _ = store.read(latest)
         self.assertEqual(len(events), 4)
-        self.assertFalse(answer.recheck(current, latest))
+        self.assertFalse(answer.recheck(current, latest, "ancestor(a,b)"))
         old, _, old_tip = store.read(latest, 3)
-        self.assertTrue(answer.recheck(old, old_tip))
+        self.assertTrue(answer.recheck(old, old_tip, "ancestor(a,b)"))
         self.assertEqual(solve(current, latest, "ancestor(a,b)").status, "NONDERIVED")
         with self.assertRaises(ValueError):
             store.read(latest, 5)

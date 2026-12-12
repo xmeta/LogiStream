@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import re
 import sqlite3
 
 from logistream.core.semantic_core import Snapshot, ancestor_rules, atom, verify
@@ -126,15 +127,20 @@ class Answer:
     checks: int
     depth: int
 
-    def recheck(self, snap, tip):
-        return (self.status == "VERIFIED" and self.tip == tip and
-                verify(snap, self.identity, self.query, self.proof, 128))
+    def recheck(self, snap, tip, expected_text):
+        """Caller supplies both the trusted snapshot/tip pair and requested text."""
+        expected = parse(expected_text, "ancestor")
+        return (type(tip) is str and re.fullmatch("[0-9a-f]{64}", tip) is not None
+                and self.status == "VERIFIED" and self.tip == tip and self.query == expected
+                and verify(snap, self.identity, expected, self.proof, 128))
 
 
 def solve(snap, tip, text, rank=None, fuel=5000, max_depth=8, max_checks=72):
     """Positive candidates must pass the independent ground checker.
     Only an untruncated fixed point establishes NONDERIVED.
     """
+    if type(tip) is not str or not re.fullmatch("[0-9a-f]{64}", tip):
+        raise ValueError("missing or invalid history pin")
     query = parse(text, "ancestor")
     if (snap.rules != RULES or any(a[0] != "parent" or not set(a[1:]) <= set(DOMAIN)
                                    for a in snap.facts)):

@@ -48,7 +48,7 @@ def measure(seed, route, models, folder):
     elif route == "target":
         rank = lambda rule: rule[0][2] != query[2]
     result = solve(snap, tip, text, rank)
-    checked = result.recheck(snap, tip)
+    checked = result.recheck(snap, tip, text)
     cpu = time.process_time_ns() - cpu
     elapsed = time.perf_counter_ns() - start
     expected = "VERIFIED" if reachable(snap, query) else "NONDERIVED"
@@ -84,6 +84,12 @@ def summary(rows, traces):
         raise ValueError("invalid replay grid")
     if any(not 0 <= t["error"] <= 1e-6 for t in traces):
         raise ValueError("replay mismatch")
+    for r in rows:
+        if (type(r["seed"]) is not int or r["expected"] not in ("VERIFIED", "NONDERIVED")
+                or r["status"] not in ("VERIFIED", "NONDERIVED", "UNKNOWN")
+                or type(r["checked"]) is not bool
+                or (r["checked"] and r["status"] != "VERIFIED")):
+            raise ValueError("invalid outcome")
     for seed in range(20):
         group = [r for r in rows if r["seed"] == seed]
         if ({r["route"] for r in group} != set(ROUTES) or
@@ -93,7 +99,8 @@ def summary(rows, traces):
     for route in ROUTES:
         group = [r for r in rows if r["route"] == route]
         result[route] = dict(
-            correct=sum(r["status"] == r["expected"] for r in group),
+            correct=sum(r["status"] == r["expected"] and
+                        (r["status"] != "VERIFIED" or r["checked"]) for r in group),
             false_accept=sum(r["status"] == "VERIFIED" and
                              (not r["checked"] or r["expected"] != "VERIFIED") for r in group),
             unknown=sum(r["status"] == "UNKNOWN" for r in group),
