@@ -210,4 +210,7 @@ pub fn fact(
 }
 
 mod checked;
-pub use checked::{check_lowering, Admission, TypedKnowledge, TypedProof};
+pub use checked::{
+    check_lowering, decode_typed, encode_typed, Admission, TypedKnowledge, TypedProof,
+    TypedRevisionError,
+};

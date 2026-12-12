@@ -33,3 +33,33 @@ trust domain. Wire limits bound serialized bytes and node/reference counts;
 verifier fuel counts steps and references. Canonicalization and snapshot
 cloning have separate costs. Do not use this prototype as a production
 untrusted-network service without further resource/security review.
+
+## Typed proof envelope v1
+
+The typed envelope is literal LSTP followed by 0x01, metadata byte length
+(u64 big endian), metadata bytes, then a complete unchanged LSPF v1 ground
+proof occupying the remaining bytes. No padding or trailing bytes. The metadata
+format is fixed by the envelope tag; all integers use the ground v1 convention.
+
+Metadata in order:
+
+- Schema count; each entry in ascending predicate code: predicate byte, two sort
+  bytes (0 Entity, 1 Person, 2 Object).
+- Domain count; each entry in ascending token order: token, sort byte.
+- Template count; each in original order: source ID u64, variable count, one
+  sort byte per variable, head pattern, body count, ordered body patterns.
+  Pattern = predicate byte followed by two terms. Term = tag 0 and token
+  (constant), or tag 1 and variable index u64.
+- Origin count; each in ground-rule order: source ID u64, binding count, ordered
+  binding tokens.
+
+Ground v1 carries the snapshot version, facts and ordered ground rules; the
+metadata covers all other admitted typed context fields. Both sections must
+match a caller-selected admitted context. Metadata is compared against its
+canonical encoding, not parsed into new knowledge. A proof cannot choose its
+own schema/domain. The total envelope size is capped, and ground node/reference/
+fuel limits apply to the inner proof. Metadata serialization/comparison and
+allocator capacity are not bounded by verifier fuel. Ground proof bytes remain
+unchanged; a typed envelope cannot be accepted by the ground decoder. The
+format is experimental, not an authenticated source history or a network
+security boundary. It discloses the complete typed/ground context.

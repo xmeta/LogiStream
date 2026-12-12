@@ -21,20 +21,20 @@ pub enum WireError {
     InvalidProof,
 }
 
-struct Writer {
-    bytes: Vec<u8>,
+pub(crate) struct Writer {
+    pub(crate) bytes: Vec<u8>,
     limit: usize,
 }
 
 impl Writer {
-    fn new(limit: usize) -> Self {
+    pub(crate) fn new(limit: usize) -> Self {
         Self {
             bytes: Vec::new(),
             limit,
         }
     }
 
-    fn put(&mut self, bytes: &[u8]) -> Result<(), WireError> {
+    pub(crate) fn put(&mut self, bytes: &[u8]) -> Result<(), WireError> {
         if bytes.len() > self.limit.saturating_sub(self.bytes.len()) {
             return Err(WireError::Limit);
         }
@@ -42,11 +42,11 @@ impl Writer {
         Ok(())
     }
 
-    fn number(&mut self, value: u64) -> Result<(), WireError> {
+    pub(crate) fn number(&mut self, value: u64) -> Result<(), WireError> {
         self.put(&value.to_be_bytes())
     }
 
-    fn size(&mut self, value: usize) -> Result<(), WireError> {
+    pub(crate) fn size(&mut self, value: usize) -> Result<(), WireError> {
         self.number(u64::try_from(value).map_err(|_| WireError::Limit)?)
     }
 
@@ -145,12 +145,12 @@ pub fn encode(
     Ok(out.bytes)
 }
 
-struct Reader<'a> {
-    rest: &'a [u8],
+pub(crate) struct Reader<'a> {
+    pub(crate) rest: &'a [u8],
 }
 
 impl<'a> Reader<'a> {
-    fn take(&mut self, n: usize) -> Result<&'a [u8], WireError> {
+    pub(crate) fn take(&mut self, n: usize) -> Result<&'a [u8], WireError> {
         if n > self.rest.len() {
             return Err(WireError::Invalid);
         }
@@ -163,7 +163,7 @@ impl<'a> Reader<'a> {
         Ok(self.take(1)?[0])
     }
 
-    fn size(&mut self) -> Result<usize, WireError> {
+    pub(crate) fn size(&mut self) -> Result<usize, WireError> {
         let bytes = self.take(8)?.try_into().map_err(|_| WireError::Invalid)?;
         usize::try_from(u64::from_be_bytes(bytes)).map_err(|_| WireError::Limit)
     }
