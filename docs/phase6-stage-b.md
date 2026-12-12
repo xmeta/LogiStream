@@ -42,8 +42,10 @@ Negatives in branch-1 cells are trivial: removing the single leaf of each
 chain empties the fact set, so G and I negatives reach NONDERIVED with zero
 firings under every order (review check on dev 0..199: 100/100 and 94/94), and in every cell
 a negative's firing count is order-independent (it must saturate). Negatives
-therefore cannot distinguish orders. They are reported, but the primary
-metric and the budget rule use positive queries only (§5, §6).
+therefore cannot distinguish orders. The budget rule therefore uses
+positive coverage (a disclosed deviation from the design's "w=0 dev
+accuracy" window, §5); the primary metric keeps the design's
+full-population checked accuracy (§6).
 
 Dev: indices 200..399 per cell (disjoint from the probe's 0..149). Test:
 indices 0..499 per cell, generated only after §5's selection is committed.
@@ -112,27 +114,32 @@ the oracle labels the query VERIFIED.
 
 ## 6. Primary comparison and decision
 
-Primary metric: checked accuracy difference (percentage points) on
-positive queries, CD at (R*, j, w, B) minus w=0 at (R*, B), same trained
-model, paired per (seed, task), averaged over the included cells. On a
-positive query, checked accuracy is VERIFIED coverage. Restricting to
-positives tightens the design's metric: on negatives both routes give the
-same outcome at the same budget because saturation is order-independent,
-so including them only dilutes the difference. Full-population accuracy
-difference is reported as a secondary.
+Primary metric (the design's, unchanged): checked accuracy difference
+(percentage points) over all queries, positive and negative, CD at
+(R*, j, w, B) minus w=0 at (R*, B), same trained model, paired per (seed,
+task), averaged over the included cells (cells excluded in §5 step 2 are
+left out of the mean). On negatives the two routes give the same outcome at
+the same budget, because saturation fires exactly the closure minus the
+facts in any order, so the per-pair difference there is exactly 0 and the
+full-population difference equals p x (difference on positives), where p is
+the positive fraction. Keeping the threshold on the full population is
+therefore stricter than applying +3 to positives: with p near 0.5 it needs
+about +6 pt on positives. The positive-only difference is reported as a
+secondary without status.
 
 Interval: two-level bootstrap (10,000 replicates, generator seed 55):
-resample the 20 seeds, then resample positive tasks within each cell once
-per replicate, shared across seeds; the same draw is applied to both
-routes. This manifest schedules one interval-based primary comparison, so
+resample the 20 seeds, then resample tasks within each cell once per
+replicate, shared across seeds; the same draw is applied to both routes;
+the cell mean is over the included cells. This manifest schedules one interval-based primary comparison, so
 m = 1 and the interval is the two-sided 95% percentile interval.
 SUPPORTED iff LB > +3; REFUTED iff UB < +3; otherwise UNRESOLVED
 (design §9). Seeds are not added or replaced after test results exist.
 Any wrong VERIFIED or wrong NONDERIVED on any route invalidates the run as
 a bug (status UNRESOLVED until fixed and the whole test is rerun from
-frozen weights). Test size: 500 tasks per cell gives about 250 positives
-per cell and 750 overall; with 20 seeds this resolves differences of a
-few points, adequate for a +3 pt threshold, and is fixed here, not tuned.
+frozen weights). Test size is fixed here at 500 tasks per cell (about 250
+positives per cell expected, Binomial(500, ~0.5); the dev and test positive
+counts are recorded). No power analysis was done; the interval width is
+reported as observed, and a wide interval yields UNRESOLVED.
 
 Reported without status: per-cell accuracy, positive coverage, UNKNOWN,
 wrong VERIFIED/NONDERIVED (any nonzero count is a blocking bug), mean
