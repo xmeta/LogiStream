@@ -55,10 +55,13 @@ def neural_rank(model, snap, query):
     arcs = sorted((DOMAIN.index(x), DOMAIN.index(y)) for _, x, y in snap.facts)
     keys = [x for x, y in arcs] + [8 + y for x, y in arcs]
     vals = [y for x, y in arcs] + [x for x, y in arcs]
-    ids = torch.tensor([keys + [x] for x in range(16)])
-    values = torch.tensor([vals + [8]] * 16)
     with torch.no_grad():
-        scores = model(ids, values)
+        if hasattr(model, "all_queries") and model.gram:
+            scores = model.all_queries(keys, vals)
+        else:
+            ids = torch.tensor([keys + [x] for x in range(16)])
+            values = torch.tensor([vals + [8]] * 16)
+            scores = model(ids, values)
         if not scores.isfinite().all():
             raise ArithmeticError("invalid guidance")
         scores = scores.tolist()
