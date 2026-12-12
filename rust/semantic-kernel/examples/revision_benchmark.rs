@@ -1,6 +1,8 @@
 //! End-to-end revision workload: no timing thresholds or mode selection.
 use logistream_semantic_kernel::prepared::{ClosureCache, PreparedIndex, UpdateStats};
-use logistream_semantic_kernel::{verify, Atom, Edit, Limits, Mode, Outcome, Predicate, Rule, Snapshot};
+use logistream_semantic_kernel::{
+    verify, Atom, Edit, Limits, Mode, Outcome, Predicate, Rule, Snapshot,
+};
 use std::collections::BTreeSet;
 use std::hint::black_box;
 use std::sync::Arc;
@@ -24,10 +26,9 @@ enum Engine {
 impl Engine {
     fn build(mode: &str, snapshot: Arc<Snapshot>) -> Self {
         match mode {
-            "prepared_all" => Self::Prepared(
-                PreparedIndex::build(snapshot, L.fuel).unwrap(),
-                Mode::All,
-            ),
+            "prepared_all" => {
+                Self::Prepared(PreparedIndex::build(snapshot, L.fuel).unwrap(), Mode::All)
+            }
             "prepared_demand" => Self::Prepared(
                 PreparedIndex::build(snapshot, L.fuel).unwrap(),
                 Mode::Demand,
@@ -94,7 +95,11 @@ fn main() {
     for i in 0..128 {
         rules.push(Rule::new(atom("chain", i + 1), vec![atom("chain", i)]).unwrap());
     }
-    let changed = if local { atom("seed", 0) } else { atom("chain", 0) };
+    let changed = if local {
+        atom("seed", 0)
+    } else {
+        atom("chain", 0)
+    };
     let targets = [atom("chain", 128), atom("noise", 0), atom("absent", 0)];
     let mut engine = Engine::build(mode, Snapshot::new(0, facts, rules));
     let setup_ns = start.elapsed().as_nanos();
