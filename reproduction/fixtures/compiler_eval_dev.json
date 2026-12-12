@@ -1,0 +1,146 @@
+[
+  {
+    "id": "dev-0",
+    "group": "dev-0",
+    "context": "symmetric",
+    "format": "S",
+    "source": "prami(a,b)",
+    "expected_atom": "prami(a,b)",
+    "expected_status": "VERIFIED"
+  },
+  {
+    "id": "dev-1",
+    "group": "dev-1",
+    "context": "symmetric",
+    "format": "C",
+    "source": "la .b. se prami la .a.",
+    "expected_atom": "prami(a,b)",
+    "expected_status": "VERIFIED"
+  },
+  {
+    "id": "dev-2",
+    "group": "dev-2",
+    "context": "symmetric",
+    "format": "C",
+    "source": "la .a. se prami la .b.",
+    "expected_atom": "prami(b,a)",
+    "expected_status": "NONDERIVED"
+  },
+  {
+    "id": "dev-3",
+    "group": "dev-3",
+    "context": "symmetric",
+    "format": "S",
+    "source": "ancestor(a,b)",
+    "expected_atom": "ancestor(a,b)",
+    "expected_status": "VERIFIED"
+  },
+  {
+    "id": "dev-4",
+    "group": "dev-4",
+    "context": "symmetric",
+    "format": "S",
+    "source": "likes(a,o)",
+    "expected_atom": "likes(a,o)",
+    "expected_status": "NONDERIVED"
+  },
+  {
+    "id": "dev-5",
+    "group": "dev-5",
+    "context": "asymmetric",
+    "format": "C",
+    "source": "la .o. se prami la .b.",
+    "expected_atom": "prami(b,o)",
+    "expected_status": "VERIFIED"
+  },
+  {
+    "id": "dev-6",
+    "group": "dev-6",
+    "context": "asymmetric",
+    "format": "C",
+    "source": "la .b. se prami la .o.",
+    "expected_atom": null,
+    "expected_status": "REJECT"
+  },
+  {
+    "id": "dev-7",
+    "group": "dev-7",
+    "context": "asymmetric",
+    "format": "S",
+    "source": "prami(o,b)",
+    "expected_atom": null,
+    "expected_status": "REJECT"
+  },
+  {
+    "id": "dev-8",
+    "group": "dev-8",
+    "context": "asymmetric",
+    "format": "S",
+    "source": "prami(long_name_123,o)",
+    "expected_atom": "prami(long_name_123,o)",
+    "expected_status": "NONDERIVED"
+  },
+  {
+    "id": "dev-9",
+    "group": "dev-9",
+    "context": "missing",
+    "format": "C",
+    "source": "la .a. prami la .b.",
+    "expected_atom": null,
+    "expected_status": "REJECT"
+  },
+  {
+    "id": "dev-10",
+    "group": "dev-10",
+    "context": "symmetric",
+    "format": "S",
+    "source": "prami(a,b)\n",
+    "expected_atom": null,
+    "expected_status": "REJECT"
+  },
+  {
+    "id": "dev-11",
+    "group": "dev-11",
+    "context": "symmetric",
+    "format": "C",
+    "source": "la .a. na prami la .b.",
+    "expected_atom": null,
+    "expected_status": "REJECT"
+  },
+  {
+    "id": "dev-12",
+    "group": "dev-12",
+    "context": "symmetric",
+    "format": "S",
+    "source": "prami(z,b)",
+    "expected_atom": null,
+    "expected_status": "REJECT"
+  },
+  {
+    "id": "dev-13",
+    "group": "dev-13",
+    "context": "symmetric",
+    "format": "S",
+    "source": "",
+    "expected_atom": null,
+    "expected_status": "REJECT"
+  },
+  {
+    "id": "dev-14",
+    "group": "dev-14",
+    "context": "symmetric",
+    "format": "S",
+    "source": "prami(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,b)",
+    "expected_atom": null,
+    "expected_status": "REJECT"
+  },
+  {
+    "id": "dev-15",
+    "group": "dev-15",
+    "context": "symmetric",
+    "format": "S",
+    "source": "prami(あ,b)",
+    "expected_atom": null,
+    "expected_status": "REJECT"
+  }
+]
