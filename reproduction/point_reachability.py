@@ -103,7 +103,7 @@ def run(route, initial, batches, labels=None, *, factory=None, stats=None):
     if labels is None:
         return tracemalloc.get_traced_memory()[1]
     if stats is not None:
-        stats.append((m.hits, m.restored_hits))
+        stats.append((m.hits, m.restored_hits, m.splits))
     return [setup + sum(times), setup, sorted(times)[(95 * len(times) - 1) // 100]]
 
 
