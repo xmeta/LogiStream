@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 pub mod bounded;
 mod indexed;
+pub mod prepared;
 pub mod typed;
 pub mod wire;
 pub use indexed::{derive_indexed, Mode};
