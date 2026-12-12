@@ -1,0 +1,12 @@
+test_alias (test_semantic_core.Tests.test_alias) ... ok
+test_exhaustive_graphs (test_semantic_core.Tests.test_exhaustive_graphs) ... ok
+test_immutable_rules_and_budget (test_semantic_core.Tests.test_immutable_rules_and_budget) ... ok
+test_overflow_and_invalid (test_semantic_core.Tests.test_overflow_and_invalid) ... ok
+test_prefix (test_semantic_core.Tests.test_prefix) ... ok
+test_revision_and_forgery (test_semantic_core.Tests.test_revision_and_forgery) ... ok
+test_same_version_content (test_semantic_core.Tests.test_same_version_content) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.115s
+
+OK

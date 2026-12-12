@@ -1,0 +1,111 @@
+"""Local-basis affine summaries and state-dependent real-arithmetic error bounds.
+All input coefficients are fixed; SVD rank tests are numerical, not exact proofs.
+"""
+import numpy as np
+from transition_core import replay, summarize, compose, apply, Tree
+
+
+def span(rows, tol=1e-12):
+    _, s, vt = np.linalg.svd(rows, full_matrices=False)
+    return vt[s > tol * max(1., float(s[0]) if len(s) else 0.)].T.copy()
+
+
+def lift(summary, old, new):
+    """Represent the same map in a containing orthonormal subspace."""
+    g,R,C = summary
+    T = new.T @ old
+    return g, g*np.eye(new.shape[1])+T@(R-g*np.eye(old.shape[1]))@T.T, C@T.T
+
+
+class LocalTree:
+    """Cap cached rank; nonrepresentable nodes stay split; raw leaves replay.
+    Numerical rank detection assumes exact subspaces up to rounding. No truncation
+    of above-tolerance singular directions. All input arrays retained for edits.
+    """
+    def __init__(self, keys, values, alpha, beta, block=32, cap=16, merge=True):
+        if len(keys)==0 or block<1 or cap<0: raise ValueError('shape/budget')
+        self.keys=keys.copy(); self.values=values.copy(); self.alpha=alpha.copy(); self.beta=beta.copy()
+        self.block=block; self.cap=cap; self.merge=merge; self.n=(len(keys)+block-1)//block
+        self.size=1<<(self.n-1).bit_length(); self.nodes=[None]*(2*self.size)
+        for i in range(self.size): self.nodes[self.size+i]=self.leaf(i)
+        for i in range(self.size-1,0,-1): self.nodes[i]=self.combine(i)
+    def leaf(self,i):
+        sl=slice(i*self.block,(i+1)*self.block); k=self.keys[sl]; y=self.values[sl]
+        if len(k)==0: return np.zeros((self.keys.shape[1],0)), (1.,np.zeros((0,0)),np.zeros((self.values.shape[1],0)))
+        u=span(k)
+        if u.shape[1]>self.cap: return None
+        return u,summarize(k@u,y,self.alpha[sl],self.beta[sl])
+    def combine(self,i):
+        if not self.merge: return None
+        a,b=self.nodes[2*i],self.nodes[2*i+1]
+        if a is None or b is None: return None
+        u=span(np.concatenate((a[0],b[0]),axis=1).T)
+        if u.shape[1]>self.cap: return None
+        return u,compose(lift(a[1],a[0],u),lift(b[1],b[0],u))
+    def replace(self,i,k,y,a,b):
+        if not 0<=i<len(self.keys): raise IndexError(i)
+        self.keys[i]=k; self.values[i]=y; self.alpha[i]=a; self.beta[i]=b
+        j=self.size+i//self.block; self.nodes[j]=self.leaf(i//self.block)
+        while j>1:
+            j//=2; self.nodes[j]=self.combine(j)
+    def final(self,s):
+        used=raw=0
+        def visit(j,s):
+            nonlocal used,raw
+            level=j.bit_length()-1
+            if (j-(1<<level))*(self.size>>level)>=self.n: return s
+            if self.nodes[j] is not None:
+                u,f=self.nodes[j]; used+=1; return apply(f,s,u)
+            if j>=self.size:
+                i=j-self.size; sl=slice(i*self.block,(i+1)*self.block); raw+=len(self.keys[sl])
+                return replay(self.keys[sl],self.values[sl],self.alpha[sl],self.beta[sl],s)
+            return visit(2*j+1,visit(2*j,s))
+        return visit(1,s),used,raw
+    def payload(self):
+        return sum(u.nbytes+8+R.nbytes+C.nbytes for node in self.nodes if node is not None for u,(g,R,C) in [node])
+
+
+def defect_step(k,y,a,b,u,H,outside,g):
+    """Exact local defect norm in real arithmetic, evaluated at projected state.
+    H = S_hat U, S_hat (I-UU^T) = g outside.
+    """
+    z=u.T@k; q=k-u@z; w=g*(outside@q); residual=y-H@z-w
+    defect=b*np.hypot(np.linalg.norm(residual)*np.linalg.norm(q),np.linalg.norm(w)*np.linalg.norm(z))
+    return float(defect), a*H+b*np.outer(y-H@z,z), a*g
+
+
+def projected_block(keys,values,alpha,beta,u,state,E=0.):
+    """Return approximate state and posteriori bound with nonexpansive gates.
+    Also return input-only comparison bound starting from the same state/error.
+    This checks every key, so its arithmetic cost is not free.
+    """
+    if not np.allclose(u.T@u,np.eye(u.shape[1]),atol=1e-12,rtol=0): raise ValueError('basis')
+    if not np.isfinite(E) or E<0: raise ValueError('error')
+    if not all(np.all(np.isfinite(x)) for x in (keys,values,alpha,beta,u,state)): raise ValueError('nonfinite')
+    H=state@u; outside=state-H@u.T; g=1.; old=E; M=float(np.linalg.norm(state))
+    for k,y,a,b in zip(keys,values,alpha,beta):
+        if not(0<=a<=1 and 0<=b<=2*a and np.linalg.norm(k)<=1+1e-12): raise ValueError('gate/key')
+        z=u.T@k; rho=np.linalg.norm(k-u@z); K=np.linalg.norm(k); P=np.linalg.norm(z); Y=np.linalg.norm(y)
+        old=a*old+b*rho*((K+P)*M+Y); M=a*M+b*Y*P
+        defect,H,g=defect_step(k,y,a,b,u,H,outside,g); E=a*E+defect
+    return H@u.T+g*outside,float(E),float(old)
+
+
+def budget_block(keys,values,alpha,beta,state,E,eps,ranks,method='adaptive',prior=None):
+    """Block barrier only: current block already observed. Test ranks in order.
+    Reject unsafe approximation; exact replay contracts prior error but does not erase it.
+    """
+    if not 0<=E<=eps: raise ValueError('initial budget')
+    if method=='adaptive': _,_,vt=np.linalg.svd(keys,full_matrices=False); basis=vt.T
+    elif method=='prior': basis=prior
+    else: raise ValueError('method')
+    trials=0
+    for rank in ranks:
+        if rank>basis.shape[1]: continue
+        trials+=1; u=basis[:,:rank]
+        s,e,old=projected_block(keys,values,alpha,beta,u,state,E)
+        if e<=eps: return s,e,rank,trials,old
+    # validate even when no rank is tried
+    if not all(np.all(np.isfinite(x)) for x in (keys,values,alpha,beta,state)): raise ValueError('nonfinite')
+    if not (np.all((alpha>=0)&(alpha<=1)) and np.all((beta>=0)&(beta<=2*alpha)) and np.all(np.linalg.norm(keys,axis=1)<=1+1e-12)): raise ValueError('gate/key')
+    return replay(keys,values,alpha,beta,state),float(E*np.prod(alpha)),None,trials,None

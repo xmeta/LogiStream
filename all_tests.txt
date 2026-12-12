@@ -1,0 +1,49 @@
+test_alias (test_semantic_core.Tests.test_alias) ... ok
+test_exhaustive_graphs (test_semantic_core.Tests.test_exhaustive_graphs) ... ok
+test_immutable_rules_and_budget (test_semantic_core.Tests.test_immutable_rules_and_budget) ... ok
+test_overflow_and_invalid (test_semantic_core.Tests.test_overflow_and_invalid) ... ok
+test_prefix (test_semantic_core.Tests.test_prefix) ... ok
+test_revision_and_forgery (test_semantic_core.Tests.test_revision_and_forgery) ... ok
+test_same_version_content (test_semantic_core.Tests.test_same_version_content) ... ok
+test_binomial_inversion (test_routing.RoutingTests.test_binomial_inversion) ... ok
+test_hard_budget (test_routing.RoutingTests.test_hard_budget) ... ok
+test_lazy_equivalence (test_routing.RoutingTests.test_lazy_equivalence) ... ok
+test_query_label_not_accessible (test_routing.RoutingTests.test_query_label_not_accessible) ... ok
+test_split_overlap (test_routing.RoutingTests.test_split_overlap) ... ok
+test_alarms_and_certification (test_evidence.EvidenceTests.test_alarms_and_certification) ... ok
+test_label_independent_collection (test_evidence.EvidenceTests.test_label_independent_collection) ... ok
+test_small_sample_no_certificate (test_evidence.EvidenceTests.test_small_sample_no_certificate) ... ok
+test_split_overlap_rejected (test_evidence.EvidenceTests.test_split_overlap_rejected) ... ok
+test_trace_matches_router (test_evidence.EvidenceTests.test_trace_matches_router) ... ok
+test_unknown_and_zero_evidence (test_evidence.EvidenceTests.test_unknown_and_zero_evidence) ... ok
+test_associativity (test_hourglass.TestHourglass.test_associativity) ... ok
+test_bad_frame (test_hourglass.TestHourglass.test_bad_frame) ... ok
+test_capacity_age (test_hourglass.TestHourglass.test_capacity_age) ... ok
+test_duplicate_aggregation (test_hourglass.TestHourglass.test_duplicate_aggregation) ... ok
+test_history_collision (test_hourglass.TestHourglass.test_history_collision) ... ok
+test_memory_no_stale (test_hourglass.TestHourglass.test_memory_no_stale) ... ok
+test_no_commit_before_end (test_hourglass.TestHourglass.test_no_commit_before_end) ... ok
+test_prefix (test_hourglass.TestHourglass.test_prefix) ... ok
+test_associativity_and_order (test_transition.TransitionTests.test_associativity_and_order) ... ok
+test_basis_rejection (test_transition.TransitionTests.test_basis_rejection) ... ok
+test_bound_associativity (test_transition.TransitionTests.test_bound_associativity) ... ok
+test_bound_rejects_invalid_gate (test_transition.TransitionTests.test_bound_rejects_invalid_gate) ... ok
+test_full_rank_counterexample (test_transition.TransitionTests.test_full_rank_counterexample) ... ok
+test_projection_bound_and_edit (test_transition.TransitionTests.test_projection_bound_and_edit) ... ok
+test_reduced_checkpoint (test_transition.TransitionTests.test_reduced_checkpoint) ... ok
+test_unaligned_tail_and_arbitrary_initial_state (test_transition.TransitionTests.test_unaligned_tail_and_arbitrary_initial_state) ... ok
+test_bound_nonzero_initial_error (test_subspace.SubspaceTests.test_bound_nonzero_initial_error) ... ok
+test_cross_basis_order (test_subspace.SubspaceTests.test_cross_basis_order) ... ok
+test_defect_identity (test_subspace.SubspaceTests.test_defect_identity) ... ok
+test_fallback_preserves_prior_error (test_subspace.SubspaceTests.test_fallback_preserves_prior_error) ... ok
+test_invalid (test_subspace.SubspaceTests.test_invalid) ... ok
+test_lift (test_subspace.SubspaceTests.test_lift) ... ok
+test_prefix_independence (test_subspace.SubspaceTests.test_prefix_independence) ... ok
+test_small_singular_direction_not_exact (test_subspace.SubspaceTests.test_small_singular_direction_not_exact) ... ok
+test_tree_cap_tail_edit (test_subspace.SubspaceTests.test_tree_cap_tail_edit) ... ok
+test_zero_rank (test_subspace.SubspaceTests.test_zero_rank) ... ok
+
+----------------------------------------------------------------------
+Ran 44 tests in 0.328s
+
+OK

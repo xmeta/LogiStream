@@ -1,0 +1,3473 @@
+{
+  "environment": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5",
+    "numpy": "2.3.5",
+    "openblas_threads": "1",
+    "affinity_count": 5
+  },
+  "note": "update only: pre-generated arrays; includes allocation/solver, excludes feature generation and readout; 5 randomized repetitions after warmup per seed; median of seed medians; wall-clock not deterministic",
+  "rows": [
+    {
+      "seed": 0,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        959262,
+        953695,
+        964991,
+        960044,
+        952593
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3800686,
+        3824502,
+        3800775,
+        4033977,
+        3811002
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        483066,
+        404578,
+        437298,
+        440232,
+        424799
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        199129,
+        188193,
+        365840,
+        186541,
+        170667
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        152008,
+        161794,
+        146581,
+        153551,
+        174112
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        3074434,
+        2818258,
+        2968224,
+        2852240,
+        2842245
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2319218,
+        2546130,
+        2162172,
+        2152967,
+        2150855
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        990650,
+        995968,
+        1039303,
+        960825,
+        982167
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        4039546,
+        3931953,
+        4167578,
+        3965474,
+        4030632
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        533662,
+        706602,
+        429606,
+        464929,
+        445631
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        200752,
+        233260,
+        233311,
+        186591,
+        171188
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        156325,
+        175253,
+        146811,
+        153621,
+        210557
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        3181975,
+        3007033,
+        3056577,
+        2874562,
+        2811208
+      ]
+    },
+    {
+      "seed": 0,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2189943,
+        2171817,
+        2148141,
+        2096102,
+        2186228
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        967996,
+        988637,
+        974215,
+        998873,
+        958481
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3951232,
+        3832583,
+        3892845,
+        4101288,
+        4060788
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        456948,
+        426532,
+        530247,
+        406041,
+        430648
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        170787,
+        189234,
+        214262,
+        167071,
+        171498
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        166641,
+        151719,
+        149806,
+        181183,
+        206321
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2904448,
+        2937167,
+        2898980,
+        3239632,
+        3092531
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2138516,
+        2116153,
+        2425698,
+        2203344,
+        2129332
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        981215,
+        1207346,
+        940905,
+        1138893,
+        958812
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        4174609,
+        3982059,
+        3807457,
+        4494059,
+        3796138
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        485730,
+        457748,
+        435876,
+        428705,
+        445240
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        169946,
+        165569,
+        197898,
+        165589,
+        174052
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        165129,
+        153401,
+        144437,
+        217748,
+        173952
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2885850,
+        3008125,
+        2946161,
+        3656209,
+        2921844
+      ]
+    },
+    {
+      "seed": 1,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2101179,
+        2129934,
+        2070764,
+        2295202,
+        2080549
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        959363,
+        978772,
+        1018973,
+        983039,
+        959082
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        4227778,
+        4127658,
+        4189521,
+        3799063,
+        3819565
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        566362,
+        543638,
+        437938,
+        401644,
+        420012
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        202365,
+        208804,
+        228053,
+        285299,
+        194733
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        172670,
+        152720,
+        172830,
+        179290,
+        163206
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2872861,
+        3074564,
+        2877087,
+        2877708,
+        2850927
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2402073,
+        2305427,
+        2307931,
+        2133479,
+        2182442
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        968597,
+        973303,
+        950259,
+        1215128,
+        1060174
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        4226276,
+        4148869,
+        3839605,
+        3996641,
+        4607770
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        425820,
+        422826,
+        486322,
+        400001,
+        479211
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        172149,
+        309285,
+        208233,
+        204147,
+        292020
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        195854,
+        149715,
+        148223,
+        174743,
+        189485
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2931860,
+        2992080,
+        2990016,
+        2865930,
+        4087308
+      ]
+    },
+    {
+      "seed": 2,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2079288,
+        2091536,
+        2273238,
+        2255462,
+        3130968
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        975086,
+        1017200,
+        992703,
+        973524,
+        1106304
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        4104073,
+        4070221,
+        4103261,
+        3839694,
+        3850411
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        394924,
+        430618,
+        406742,
+        422906,
+        399942
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        188062,
+        252680,
+        201583,
+        191758,
+        206861
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        173631,
+        186500,
+        187402,
+        159009,
+        247983
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2997638,
+        2894343,
+        2967744,
+        2912010,
+        3155696
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2233519,
+        2282553,
+        2283975,
+        2150935,
+        2252358
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        1014246,
+        1103990,
+        984401,
+        1038412,
+        1001036
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        4569351,
+        3972004,
+        3880386,
+        3909030,
+        4623765
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        427894,
+        491339,
+        407313,
+        550017,
+        466692
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        170566,
+        200902,
+        308894,
+        204818,
+        203877
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        191798,
+        186971,
+        200822,
+        193451,
+        173241
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        4301069,
+        3548156,
+        2949215,
+        3172572,
+        2996136
+      ]
+    },
+    {
+      "seed": 3,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2105237,
+        3592113,
+        2184165,
+        2183234,
+        2275262
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        994946,
+        974355,
+        984661,
+        955697,
+        976088
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3934928,
+        4159526,
+        3898833,
+        3895188,
+        4092866
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        425349,
+        456446,
+        444629,
+        400322,
+        431439
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        208955,
+        202915,
+        189495,
+        212249,
+        227912
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        174482,
+        153811,
+        159900,
+        174553,
+        149685
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2964949,
+        2956837,
+        2828484,
+        3568247,
+        3042376
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2203334,
+        2279689,
+        2171516,
+        2164726,
+        2258346
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        1233665,
+        985712,
+        984842,
+        954636,
+        1351342
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3955449,
+        4141299,
+        3880136,
+        3901297,
+        3941097
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        421604,
+        567214,
+        428955,
+        402305,
+        443928
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        247923,
+        199030,
+        235144,
+        191127,
+        280081
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        170036,
+        153100,
+        163996,
+        182714,
+        177106
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2833161,
+        2970047,
+        3359192,
+        2850818,
+        3689649
+      ]
+    },
+    {
+      "seed": 4,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2079908,
+        2224155,
+        2122902,
+        2249523,
+        2482683
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        958031,
+        979734,
+        1105352,
+        980735,
+        964631
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        4009450,
+        3970922,
+        3847046,
+        3901668,
+        3935469
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        431810,
+        413673,
+        405610,
+        476286,
+        421104
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        197548,
+        290567,
+        189996,
+        212470,
+        195944
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        176856,
+        147422,
+        175994,
+        188393,
+        197017
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2965219,
+        2941033,
+        2972010,
+        3278780,
+        2880081
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2727963,
+        2399819,
+        2143644,
+        2139308,
+        2149723
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        1468979,
+        1067315,
+        960965,
+        949558,
+        1042908
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3919125,
+        3850181,
+        3964492,
+        3858603,
+        3975169
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        470677,
+        441113,
+        402366,
+        424929,
+        429446
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        196405,
+        205338,
+        190947,
+        205318,
+        199651
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        190747,
+        145038,
+        176435,
+        182966,
+        180692
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        3034203,
+        3151860,
+        3461766,
+        2959261,
+        2897498
+      ]
+    },
+    {
+      "seed": 5,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2135421,
+        2088681,
+        2083703,
+        2138796,
+        2365898
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        977220,
+        988156,
+        963710,
+        1187376,
+        959483
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3841377,
+        3787656,
+        4161428,
+        4593739,
+        3928258
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        440893,
+        440182,
+        410237,
+        585561,
+        428335
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        167252,
+        216215,
+        169165,
+        194353,
+        164297
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        156626,
+        191619,
+        142294,
+        180511,
+        173450
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        3011079,
+        2857638,
+        2980903,
+        2917548,
+        3037999
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2124065,
+        2125346,
+        2423605,
+        2278516,
+        2288331
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        962938,
+        978232,
+        990720,
+        961636,
+        1030280
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3994978,
+        3938453,
+        3962219,
+        3815058,
+        4291754
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        432651,
+        490007,
+        441585,
+        435134,
+        425270
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        170317,
+        195084,
+        167462,
+        213781,
+        165750
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        156856,
+        177016,
+        143917,
+        175514,
+        170176
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2978709,
+        2887493,
+        2856586,
+        2864028,
+        2943547
+      ]
+    },
+    {
+      "seed": 6,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2099357,
+        2115642,
+        2065446,
+        2095241,
+        2102993
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        983449,
+        975076,
+        990449,
+        978622,
+        1055808
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3899634,
+        4073346,
+        4173728,
+        3866736,
+        3874417
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        453342,
+        513593,
+        433362,
+        404087,
+        437388
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        168343,
+        184798,
+        225619,
+        176626,
+        171518
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        165128,
+        180001,
+        155504,
+        202605,
+        179690
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2935205,
+        3020653,
+        3022085,
+        2953562,
+        2932060
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2145246,
+        2201652,
+        2147359,
+        2148512,
+        2135111
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        972002,
+        978071,
+        1022708,
+        977801,
+        964120
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3890812,
+        4121609,
+        4027427,
+        3898272,
+        4022269
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        429726,
+        427163,
+        433051,
+        434453,
+        422705
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        168413,
+        210667,
+        205339,
+        175464,
+        169265
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        166380,
+        176255,
+        163486,
+        176475,
+        184667
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2924168,
+        3017188,
+        3248585,
+        2912901,
+        2917197
+      ]
+    },
+    {
+      "seed": 7,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2075391,
+        2113439,
+        2188792,
+        2082652,
+        2390335
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        963289,
+        957119,
+        955407,
+        976028,
+        986584
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3811592,
+        4238195,
+        4040446,
+        3986316,
+        4336272
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        423718,
+        439642,
+        419741,
+        456857,
+        475145
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        168314,
+        237027,
+        169234,
+        200972,
+        202224
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        192610,
+        182404,
+        173761,
+        169735,
+        169335
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2834152,
+        2947493,
+        3024879,
+        2900422,
+        2838579
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2123564,
+        2138757,
+        2152376,
+        2105046,
+        2246138
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        964711,
+        978391,
+        958451,
+        968026,
+        1052073
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3849800,
+        3830510,
+        3859084,
+        3837532,
+        7132507
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        456998,
+        435785,
+        406551,
+        454945,
+        521154
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        198579,
+        184378,
+        168614,
+        210036,
+        263216
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        166300,
+        220531,
+        161744,
+        171227,
+        178319
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2867843,
+        3150188,
+        2889916,
+        3048404,
+        2984198
+      ]
+    },
+    {
+      "seed": 8,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2055381,
+        2110013,
+        2102632,
+        2067659,
+        2284736
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        978772,
+        962958,
+        969068,
+        947835,
+        961326
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        59835690,
+        4045504,
+        3914618,
+        3859084,
+        3956140
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        594835,
+        498860,
+        424919,
+        434643,
+        459431
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        500052,
+        217547,
+        200742,
+        197276,
+        184537
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        259881,
+        238959,
+        245700,
+        142935,
+        153000
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2832540,
+        2863226,
+        2865970,
+        2881764,
+        2888324
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        3511321,
+        2377235,
+        2352829,
+        2172187,
+        2117795
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        957460,
+        1037160,
+        950961,
+        988286,
+        974225
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3842388,
+        5047281,
+        3904512,
+        3824612,
+        3909910
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        404168,
+        402856,
+        454774,
+        478259,
+        437308
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        212500,
+        199430,
+        198379,
+        222565,
+        186220
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        210767,
+        187613,
+        172519,
+        144978,
+        152008
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2924629,
+        3120072,
+        3153113,
+        3043346,
+        2877337
+      ]
+    },
+    {
+      "seed": 9,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2186348,
+        2211426,
+        2165927,
+        2397306,
+        2479729
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        1022768,
+        992623,
+        977440,
+        991191,
+        961286
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3945834,
+        3845002,
+        3836720,
+        4191685,
+        4877896
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        423727,
+        409115,
+        426322,
+        449376,
+        408254
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        196515,
+        221433,
+        180422,
+        456727,
+        265079
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        207552,
+        172730,
+        170256,
+        316596,
+        190095
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2962556,
+        2797948,
+        2871308,
+        2965891,
+        2950698
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2234381,
+        2135752,
+        2160018,
+        2294150,
+        2514151
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        983239,
+        1096198,
+        1045954,
+        1243310,
+        1090831
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        4492897,
+        4221399,
+        4069921,
+        4028498,
+        4545076
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        443106,
+        410247,
+        444779,
+        407613,
+        507964
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        201033,
+        201363,
+        215464,
+        218549,
+        195094
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        224768,
+        211668,
+        168944,
+        178058,
+        151608
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        3039462,
+        2835044,
+        2903267,
+        3710861,
+        2927053
+      ]
+    },
+    {
+      "seed": 10,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2169603,
+        2353469,
+        2070053,
+        2091636,
+        2289913
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        960705,
+        981055,
+        971471,
+        990980,
+        998332
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3979095,
+        4222150,
+        4045394,
+        3878604,
+        4093897
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        437748,
+        421063,
+        569817,
+        413362,
+        428614
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        166140,
+        168584,
+        203596,
+        190176,
+        172279
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        177387,
+        152559,
+        212840,
+        163196,
+        292400
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        3225441,
+        3013412,
+        2959661,
+        2990678,
+        3325842
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2159878,
+        2253299,
+        2238737,
+        2591647,
+        2156163
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        968416,
+        959914,
+        965412,
+        2171736,
+        1001916
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        4214709,
+        4111564,
+        3995829,
+        4022199,
+        3953375
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        431068,
+        425780,
+        508835,
+        478169,
+        474083
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        168654,
+        260091,
+        236375,
+        183926,
+        222885
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        202004,
+        151218,
+        190656,
+        175994,
+        190106
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        3202977,
+        2924559,
+        3508306,
+        2923878,
+        3120943
+      ]
+    },
+    {
+      "seed": 11,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2110915,
+        2168671,
+        2103333,
+        6638634,
+        2129153
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        1030249,
+        952683,
+        1058362,
+        1005943,
+        1105593
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3808458,
+        3965364,
+        3834376,
+        3952814,
+        3874446
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        434494,
+        635856,
+        456157,
+        461173,
+        521254
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        168934,
+        172329,
+        430408,
+        201703,
+        200602
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        226240,
+        185669,
+        470257,
+        161302,
+        169675
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        3211790,
+        3176217,
+        2927202,
+        2941224,
+        2817107
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2239128,
+        2180079,
+        2226038,
+        2285838,
+        2201741
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        977119,
+        1051661,
+        953885,
+        973324,
+        997010
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        4023030,
+        3936451,
+        3883401,
+        3952664,
+        4186115
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        404158,
+        412110,
+        434103,
+        446672,
+        444709
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        167612,
+        165629,
+        225098,
+        206070,
+        205589
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        181673,
+        188984,
+        173241,
+        156476,
+        170596
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2929026,
+        2947213,
+        3320855,
+        2995405,
+        2858549
+      ]
+    },
+    {
+      "seed": 12,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2230074,
+        2262082,
+        2112798,
+        2086338,
+        2104064
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        978181,
+        979363,
+        1019283,
+        953474,
+        1223660
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3821507,
+        3953285,
+        4565577,
+        3797711,
+        4050041
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        434012,
+        402665,
+        470568,
+        467454,
+        434774
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        180662,
+        195975,
+        193361,
+        165579,
+        172349
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        175434,
+        161643,
+        153020,
+        161092,
+        177416
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2972290,
+        2962436,
+        2909636,
+        3367625,
+        3136728
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2262152,
+        2155122,
+        2336915,
+        2222853,
+        2255582
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        963429,
+        960695,
+        959863,
+        962187,
+        957080
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3927177,
+        4109080,
+        3907767,
+        3810220,
+        4045014
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        452160,
+        427623,
+        444469,
+        477758,
+        825120
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        182084,
+        201193,
+        193781,
+        326201,
+        176004
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        170076,
+        169074,
+        149334,
+        162164,
+        207242
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2882986,
+        2941835,
+        3449508,
+        2887723,
+        2883577
+      ]
+    },
+    {
+      "seed": 13,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2084835,
+        2122391,
+        2080940,
+        2196383,
+        2109463
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        1011861,
+        970810,
+        963789,
+        1004932,
+        975477
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3818062,
+        4035399,
+        3815699,
+        3884272,
+        4009921
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        462496,
+        450928,
+        400412,
+        401644,
+        407503
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        204768,
+        192941,
+        197137,
+        166660,
+        193491
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        141533,
+        181814,
+        143656,
+        196756,
+        205659
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2907303,
+        2842536,
+        2899340,
+        2833902,
+        2922105
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2153139,
+        2136112,
+        2158296,
+        2210134,
+        2156102
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        988527,
+        973655,
+        966243,
+        985422,
+        984220
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3981608,
+        3833465,
+        4007286,
+        3845633,
+        4044053
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        426292,
+        424829,
+        426091,
+        399400,
+        425500
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        208273,
+        190106,
+        197517,
+        241343,
+        189705
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        143246,
+        164047,
+        145579,
+        175684,
+        187202
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2830718,
+        2848644,
+        2938750,
+        2870437,
+        2936987
+      ]
+    },
+    {
+      "seed": 14,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2113939,
+        2093048,
+        2100560,
+        2088931,
+        2336244
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        1015377,
+        1041316,
+        1287576,
+        953233,
+        959443
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        4287288,
+        3844252,
+        3977202,
+        4161119,
+        3852274
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        466602,
+        602145,
+        403978,
+        404849,
+        426972
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        190767,
+        194343,
+        252901,
+        190757,
+        180992
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        263867,
+        241623,
+        226110,
+        142885,
+        441815
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2897578,
+        2855975,
+        2958039,
+        3081154,
+        3110498
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2145076,
+        2490856,
+        2783386,
+        2299128,
+        2164766
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        1008426,
+        1000765,
+        956408,
+        987956,
+        961316
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3909049,
+        3899955,
+        3984403,
+        3870351,
+        4017973
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        613263,
+        434634,
+        428685,
+        398589,
+        457478
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        215855,
+        224828,
+        176145,
+        163416,
+        184448
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        160181,
+        158088,
+        208584,
+        168072,
+        178008
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2875595,
+        2865360,
+        2882985,
+        3047753,
+        3224850
+      ]
+    },
+    {
+      "seed": 15,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2045156,
+        2179689,
+        2115572,
+        2094310,
+        2097444
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        978371,
+        963700,
+        1002428,
+        966924,
+        984491
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3836550,
+        3991914,
+        4028539,
+        3860946,
+        4113156
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        456076,
+        455425,
+        464568,
+        421474,
+        424659
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        193691,
+        183356,
+        164958,
+        166000,
+        210506
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        154382,
+        158709,
+        153070,
+        169755,
+        171719
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2883847,
+        2865580,
+        2854773,
+        2874373,
+        2993623
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2113910,
+        2191516,
+        2135492,
+        2125457,
+        2166028
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        998632,
+        976609,
+        968576,
+        996018,
+        972363
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3822128,
+        4291053,
+        3949390,
+        4053317,
+        3962199
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        426892,
+        422826,
+        461364,
+        401133,
+        427884
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        171948,
+        209515,
+        168424,
+        166360,
+        202695
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        178318,
+        183766,
+        154402,
+        226791,
+        164758
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2980232,
+        2857487,
+        2984269,
+        2913712,
+        2907122
+      ]
+    },
+    {
+      "seed": 16,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2099959,
+        2095031,
+        2098846,
+        2099077,
+        2108962
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        1051882,
+        973985,
+        972623,
+        1316210,
+        975838
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        4187177,
+        4015169,
+        3890321,
+        3994668,
+        4245174
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        408084,
+        461564,
+        574364,
+        450327,
+        463938
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        170707,
+        246040,
+        181974,
+        189905,
+        190136
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        191348,
+        180030,
+        179790,
+        143235,
+        185379
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        2875224,
+        3314875,
+        3029155,
+        3020683,
+        2929977
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2150675,
+        2197415,
+        2409634,
+        2177245,
+        2421552
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        980034,
+        978041,
+        952763,
+        970159,
+        1195107
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3886996,
+        3967697,
+        4217253,
+        4350784,
+        3980517
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        428835,
+        441143,
+        423777,
+        476156,
+        444688
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        170346,
+        169405,
+        205369,
+        203275,
+        205049
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        178839,
+        179701,
+        176455,
+        143927,
+        188093
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2853952,
+        2893141,
+        2887803,
+        2866721,
+        3057258
+      ]
+    },
+    {
+      "seed": 17,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2166659,
+        2107880,
+        2178676,
+        2098175,
+        2187490
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        2961504,
+        994326,
+        952783,
+        981095,
+        1127746
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        4774901,
+        5942747,
+        3840787,
+        4234028,
+        3883341
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        476126,
+        439511,
+        400081,
+        425400,
+        402546
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        253362,
+        197818,
+        315204,
+        207262,
+        209946
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        147271,
+        175033,
+        184848,
+        184367,
+        208153
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        5361253,
+        2872210,
+        4406157,
+        2992281,
+        2835415
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2207730,
+        2187169,
+        2181190,
+        2162231,
+        2134480
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        963759,
+        974686,
+        983800,
+        979343,
+        1002127
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3844172,
+        4236652,
+        3868367,
+        3919194,
+        3925384
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        425099,
+        681816,
+        412831,
+        548014,
+        422585
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        176385,
+        193471,
+        228163,
+        172630,
+        202354
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        143566,
+        180061,
+        179190,
+        205960,
+        143376
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        2883136,
+        3047493,
+        3120042,
+        2988534,
+        2867652
+      ]
+    },
+    {
+      "seed": 18,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2130565,
+        2163304,
+        2094590,
+        2074851,
+        2101180
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "independent",
+      "method": "delta",
+      "ns": [
+        965592,
+        964581,
+        1017050,
+        1247587,
+        959843
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "independent",
+      "method": "delta4",
+      "ns": [
+        3818073,
+        4163262,
+        3836920,
+        4115209,
+        3880666
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "independent",
+      "method": "block4",
+      "ns": [
+        432140,
+        404168,
+        508685,
+        444388,
+        455405
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "independent",
+      "method": "block16",
+      "ns": [
+        166139,
+        241563,
+        173962,
+        330628,
+        196004
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "independent",
+      "method": "block32",
+      "ns": [
+        172409,
+        176706,
+        142634,
+        159370,
+        155433
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "independent",
+      "method": "rls",
+      "ns": [
+        3302968,
+        2947603,
+        3278270,
+        3788768,
+        2902265
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "independent",
+      "method": "ls",
+      "ns": [
+        2189252,
+        2212628,
+        2676546,
+        3010548,
+        2362864
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "correlated",
+      "method": "delta",
+      "ns": [
+        943499,
+        1202048,
+        1078172,
+        977330,
+        960044
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "correlated",
+      "method": "delta4",
+      "ns": [
+        3865133,
+        3876140,
+        3844833,
+        3844141,
+        3836410
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "correlated",
+      "method": "block4",
+      "ns": [
+        430898,
+        401845,
+        450478,
+        420993,
+        443898
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "correlated",
+      "method": "block16",
+      "ns": [
+        166621,
+        248574,
+        172819,
+        199980,
+        204838
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "correlated",
+      "method": "block32",
+      "ns": [
+        154443,
+        204177,
+        142835,
+        167973,
+        168604
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "correlated",
+      "method": "rls",
+      "ns": [
+        3017478,
+        3046652,
+        2939932,
+        3056947,
+        2863566
+      ]
+    },
+    {
+      "seed": 19,
+      "regime": "correlated",
+      "method": "ls",
+      "ns": [
+        2128532,
+        2078265,
+        2127940,
+        2113128,
+        2180880
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "regime": "independent",
+      "method": "delta",
+      "median_ms": 0.9785714999999999,
+      "p25_ms": 0.9751615,
+      "p75_ms": 0.9853845
+    },
+    {
+      "regime": "independent",
+      "method": "delta4",
+      "median_ms": 3.9522585,
+      "p25_ms": 3.921102,
+      "p75_ms": 4.02148825
+    },
+    {
+      "regime": "independent",
+      "method": "block4",
+      "median_ms": 0.436036,
+      "p25_ms": 0.42657900000000004,
+      "p75_ms": 0.4412335
+    },
+    {
+      "regime": "independent",
+      "method": "block16",
+      "median_ms": 0.19474750000000002,
+      "p25_ms": 0.1826825,
+      "p75_ms": 0.20112475000000002
+    },
+    {
+      "regime": "independent",
+      "method": "block32",
+      "median_ms": 0.1771215,
+      "p25_ms": 0.16539150000000002,
+      "p75_ms": 0.1846925
+    },
+    {
+      "regime": "independent",
+      "method": "rls",
+      "median_ms": 2.9558004999999996,
+      "p25_ms": 2.9001514999999998,
+      "p75_ms": 2.97444325
+    },
+    {
+      "regime": "independent",
+      "method": "ls",
+      "median_ms": 2.214686,
+      "p25_ms": 2.15450725,
+      "p75_ms": 2.2613155000000003
+    },
+    {
+      "regime": "correlated",
+      "method": "delta",
+      "median_ms": 0.9781365,
+      "p25_ms": 0.976013,
+      "p75_ms": 0.986273
+    },
+    {
+      "regime": "correlated",
+      "method": "delta4",
+      "median_ms": 3.962209,
+      "p25_ms": 3.91917675,
+      "p75_ms": 3.992094
+    },
+    {
+      "regime": "correlated",
+      "method": "block4",
+      "median_ms": 0.43488400000000005,
+      "p25_ms": 0.42932325,
+      "p75_ms": 0.44697000000000003
+    },
+    {
+      "regime": "correlated",
+      "method": "block16",
+      "median_ms": 0.1995405,
+      "p25_ms": 0.19121525,
+      "p75_ms": 0.2034255
+    },
+    {
+      "regime": "correlated",
+      "method": "block32",
+      "median_ms": 0.17288,
+      "p25_ms": 0.16882350000000002,
+      "p75_ms": 0.17844825
+    },
+    {
+      "regime": "correlated",
+      "method": "rls",
+      "median_ms": 2.9586300000000003,
+      "p25_ms": 2.9072347499999998,
+      "p75_ms": 3.00964425
+    },
+    {
+      "regime": "correlated",
+      "method": "ls",
+      "median_ms": 2.1206895,
+      "p25_ms": 2.10117975,
+      "p75_ms": 2.1701565
+    }
+  ]
+}
