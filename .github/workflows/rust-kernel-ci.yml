@@ -22,3 +22,4 @@ jobs:
       - working-directory: rust/semantic-kernel
         run: cargo +1.85.1 fmt -- --check
       - run: python3 -m reproduction.rust_ground_differential
+      - run: python3 -m reproduction.rust_kernel_benchmark

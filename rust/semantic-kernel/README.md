@@ -80,3 +80,26 @@ proofs borrow the exact in-process snapshot instance, not portable identity;
 wire v1 remains the separate portable ground format. Typed provenance means
 logical validation relative to an admitted context, not authentication or proof
 creation history. Typed wire/revisions remain open.
+
+## Phase 1f pilot: four-mode differential and performance
+
+The text differential now includes bounded (same ordered rules, all 512 graphs
+and nine queries). It verifies emitted compact proofs with the Python ground
+checker after conversion to the test-only text bridge. Expected 18432 status
+comparisons and 12288 positive certificates; not wire interoperability.
+
+Run python3 -m reproduction.rust_kernel_benchmark on Linux with GNU time and
+Rust 1.85.1. Release executable, 3 separate processes per mode/case, 20 queries
+per process, deterministic randomized order. All modes receive identical facts,
+ordered rules, query and ample node/fuel limits; each positive proof is checked.
+Three synthetic workloads: chain only, chain with reachable distractors, absent
+query with distractors. Workspace allocation is included in setup, reused by
+bounded; indexed modes build their indices per query. Output separates setup,
+inference, verification and proof destruction timing, and records whole-process
+peak RSS (including snapshot/runtime) and CPU time. Internal query timing excludes
+final snapshot/workspace destruction; process CPU/RSS includes it. Fixed workspace
+payload is reported only for bounded, zero for others means not applicable, not
+zero memory. Raw samples and point-estimate frontier are printed to CI logs.
+No timing acceptance gate; 3 samples are a pilot, not statistical superiority.
+No allocator instrumentation or hard process-memory bound. Broader workload,
+repeated independent hosts, uncertainty and actual deployment selection remain open.
