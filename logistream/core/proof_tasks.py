@@ -67,8 +67,8 @@ def shape(snap, query):
     return hashlib.sha256(data).hexdigest()
 
 
-def oracle(snap, query):
-    """Independent naive fixpoint: True iff query is in the least model."""
+def least_model(snap):
+    """Independent naive fixpoint (shares no code with guided_search)."""
     model = set(snap.facts)
     changed = True
     while changed:
@@ -77,7 +77,12 @@ def oracle(snap, query):
             if head not in model and all(a in model for a in body):
                 model.add(head)
                 changed = True
-    return query in model
+    return frozenset(model)
+
+
+def oracle(snap, query):
+    """True iff query is in the least model."""
+    return query in least_model(snap)
 
 
 def generate(split, index, config=Config()):

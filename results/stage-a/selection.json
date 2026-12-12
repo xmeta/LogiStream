@@ -1,0 +1,7 @@
+{
+ "depth": 4,
+ "dev_mean_accuracy": 0.8623333333333334,
+ "manifest": "docs/phase6-stage-a.md section 4",
+ "selected_on": "dev",
+ "variant": "perdepth"
+}
