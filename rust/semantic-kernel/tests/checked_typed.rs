@@ -1,6 +1,6 @@
 use logistream_semantic_kernel::typed::{
-    check_lowering, ground, Admission, Domain, GroundError, GroundLimits, Grounded, Pattern, Schema,
-    Sort, Template, Term, TypedKnowledge, TypedProof,
+    check_lowering, ground, Admission, Domain, GroundError, GroundLimits, Grounded, Pattern,
+    Schema, Sort, Template, Term, TypedKnowledge, TypedProof,
 };
 use logistream_semantic_kernel::{derive, Atom, Limits, Outcome, Predicate, Rule};
 use std::collections::BTreeSet;
