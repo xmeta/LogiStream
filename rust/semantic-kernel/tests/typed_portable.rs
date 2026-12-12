@@ -186,7 +186,10 @@ fn typed_revision_atomicity_and_stale_proof() {
     );
     assert!(k.verify(&q(), &proof, L));
     let deleted = k.revise(&[Edit::Delete(a())], 1).unwrap();
-    assert!(matches!(derive(deleted.snapshot(), &q(), L), Outcome::Nonderived));
+    assert!(matches!(
+        derive(deleted.snapshot(), &q(), L),
+        Outcome::Nonderived
+    ));
     assert!(!deleted.verify(&q(), &proof, L));
     assert!(decode_typed(&deleted, &q(), &bytes, W).is_err());
     let restored = deleted.revise(&[Edit::Add(a())], 1).unwrap();
