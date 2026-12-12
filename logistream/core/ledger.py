@@ -5,10 +5,11 @@ import json
 import re
 import sqlite3
 
-from logistream.core.semantic_core import Snapshot, ancestor_rules, atom, verify
+from logistream.core.semantic_core import PreparedRules, Snapshot, ancestor_rules, atom, verify
 
 DOMAIN = tuple("abcdefgh")
 RULES = ancestor_rules(DOMAIN)
+PREPARED = PreparedRules(RULES)
 GENESIS = sha256(b"parents-v1/abcdefgh").hexdigest()
 MAX_EVENTS = 128
 
@@ -113,7 +114,7 @@ class Ledger:
 
     def read(self, tip, version=None):
         events, active, digest = self._load(tip, version)
-        return Snapshot(len(events), frozenset(active.values()), RULES), tuple(events), digest
+        return Snapshot(len(events), frozenset(active.values()), RULES, PREPARED), tuple(events), digest
 
 
 @dataclass(frozen=True)
@@ -135,10 +136,7 @@ class Answer:
                 and verify(snap, self.identity, expected, self.proof, 128))
 
 
-def solve(snap, tip, text, rank=None, fuel=5000, max_depth=8, max_checks=72):
-    """Positive candidates must pass the independent ground checker.
-    Only an untruncated fixed point establishes NONDERIVED.
-    """
+def _validate_request(snap, tip, text, fuel, max_depth, max_checks):
     if any(type(x) is not int or x < 0 for x in (fuel, max_depth, max_checks)):
         raise ValueError("budgets must be nonnegative integers")
     if type(tip) is not str or not re.fullmatch("[0-9a-f]{64}", tip):
@@ -147,6 +145,14 @@ def solve(snap, tip, text, rank=None, fuel=5000, max_depth=8, max_checks=72):
     if (snap.rules != RULES or any(a[0] != "parent" or not set(a[1:]) <= set(DOMAIN)
                                    for a in snap.facts)):
         raise ValueError("wrong schema")
+    return query
+
+
+def solve(snap, tip, text, rank=None, fuel=5000, max_depth=8, max_checks=72):
+    """Positive candidates must pass the independent ground checker.
+    Only an untruncated fixed point establishes NONDERIVED.
+    """
+    query = _validate_request(snap, tip, text, fuel, max_depth, max_checks)
     nodes = [(a, -1, ()) for a in sorted(snap.facts)]
     seen = {a: i for i, (a, _, _) in enumerate(nodes)}
     depths = [0] * len(nodes)
