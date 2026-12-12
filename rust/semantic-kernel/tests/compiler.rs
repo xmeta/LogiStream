@@ -325,3 +325,48 @@ fn stream_explicit_atomic_admission_and_replay() {
         Failure::Invalid
     );
 }
+
+#[test]
+fn stream_matches_complete_frame_oracle() {
+    use logistream_semantic_kernel::stream::{Decoder, Event};
+    let k = context(true, false);
+    let mut cases = 0;
+    let mut bytes = 0;
+    let mut peak = 0;
+    for format in [Format::Structured, Format::ControlledLojban] {
+        for cap in [0, 11, 24, 256] {
+            let mut d = Decoder::new(k.clone(), 1, format, cap);
+            for frame in [
+                b"parent(a,b)".as_slice(),
+                b"la .b. se prami la .a.",
+                b"la .a. prami la .b.",
+                b"parent(a,z)",
+                b"parent(a,b)\r",
+                b"",
+                b"\xf0\x90",
+                &[b'x'; 4096],
+            ] {
+                let oracle = std::str::from_utf8(frame)
+                    .ok()
+                    .and_then(|s| compile(&k, format, s, cap).ok());
+                for &byte in frame {
+                    assert!(d.push(byte).is_none());
+                    assert!(d.pending() <= cap);
+                    peak = peak.max(d.pending());
+                }
+                match (oracle, d.push(b'\n')) {
+                    (Some(a), Some(Event::Propose(p))) => {
+                        assert_eq!(a.atom(), p.candidate().atom())
+                    }
+                    (None, Some(Event::Reject)) => {}
+                    _ => panic!("frame mismatch"),
+                }
+                cases += 1;
+                bytes += frame.len() + 1;
+            }
+        }
+    }
+    println!(
+        "LF comparison: {cases} frames, {bytes} bytes, {peak} peak pending bytes, zero spills"
+    );
+}

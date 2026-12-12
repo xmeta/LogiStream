@@ -139,6 +139,8 @@ def solve(snap, tip, text, rank=None, fuel=5000, max_depth=8, max_checks=72):
     """Positive candidates must pass the independent ground checker.
     Only an untruncated fixed point establishes NONDERIVED.
     """
+    if any(type(x) is not int or x < 0 for x in (fuel, max_depth, max_checks)):
+        raise ValueError("budgets must be nonnegative integers")
     if type(tip) is not str or not re.fullmatch("[0-9a-f]{64}", tip):
         raise ValueError("missing or invalid history pin")
     query = parse(text, "ancestor")

@@ -1414,28 +1414,15 @@ LogiStreamは、固定状態の連続記憶を置き換えるのではなく、�
 
 # 付録A：再現性情報
 
-同梱のコードはPython 3とNumPyのみを使用し、合成入力を生成する。ネットワーク・学習済みモデル・追加データは不要である。実行環境の記録と生のシード別結果をJSONに収録した。以下のコマンドは添付ディレクトリ内で実行する。
+本稿 v0.1 の実験は Python と NumPy で再現できる。リポジトリ直下で以下を実行する。旧版のフラット配置用コマンドは廃止した。保存済みのログは実行当時の記録である。
 
 ```bash
-OPENBLAS_NUM_THREADS=1 python experiment.py > reproduced.json
-OPENBLAS_NUM_THREADS=1 python structured_experiment.py > structured_reproduced.json
-OPENBLAS_NUM_THREADS=1 python reasoning_experiment.py > reasoning_reproduced.json
-OPENBLAS_NUM_THREADS=1 python compositional_experiment.py > compositional_reproduced.json
-OPENBLAS_NUM_THREADS=1 python block_experiment.py > block_reproduced.json
-python demand_experiment.py > demand_reproduced.json
-OPENBLAS_NUM_THREADS=1 python cpu_benchmark.py > cpu_benchmark_reproduced.json
-OPENBLAS_NUM_THREADS=1 python routing_experiment.py > routing_reproduced.json
-OPENBLAS_NUM_THREADS=1 python budget_experiment.py > budget_reproduced.json
-OPENBLAS_NUM_THREADS=1 python evidence_experiment.py > evidence_reproduced.json
-OPENBLAS_NUM_THREADS=1 python evidence_pilot.py > evidence_pilot_reproduced.json
-python hourglass_experiment.py > hourglass_reproduced.json
-OPENBLAS_NUM_THREADS=1 python transition_experiment.py > transition_reproduced.json
-OPENBLAS_NUM_THREADS=1 python transition_benchmark.py > transition_benchmark_reproduced.json
-OPENBLAS_NUM_THREADS=1 python subspace_experiment.py > subspace_reproduced.json
-OPENBLAS_NUM_THREADS=1 python subspace_benchmark.py > subspace_benchmark_reproduced.json
-OPENBLAS_NUM_THREADS=1 python -m unittest -v test_semantic_core test_routing test_evidence test_hourglass test_transition test_subspace
-python verify_reproduction.py
+python -m pip install -r requirements.txt
+bash reproduction/run_all.sh
+python -m reproduction.audit_package
 ```
+
+**2026年12月13日追補**　初版以降に有限型付き Horn 核、明示境界の意味コンパイラ、小規模 CPU 学習、検査付き探索を追加した。初版本文と付録 B は当時の評価範囲を示す。追試では役割別の想起が共有方式を上回ったが、行列状態量は倍増した。検査付き探索で学習モデルによる高速化を確認できず、直接探索を維持する。撤回後の再生は初回に許容差を超え、バッチ計算をそろえた再試験で一致した。詳細と実行環境は[主張と証拠の対応表](phase5.md)を参照。言語一般への外挿、実装の新規性、浮動小数点の認証、統合系の優位性は確立していない。
 
 `results.json` は10条件の単一述語記憶実験、`structured_results.json` は複数因子キー・更新則・ゲート比較、`reasoning_results.json` は置換反復の全結果を収録する。`compositional_results.json` は未観測組合せの予測、`block_results.json` は相関・独立キーのブロック射影、`demand_results.json` は照会関連性抽出の計数結果を収録する。`semantic_tests.txt` は形式核のテスト実行記録である。`routing_results.json` と `budget_results.json` は校正・独立テスト・分布変化の全エピソードを収録し、`all_tests.txt` は形式核とルーターの回帰試験記録である。`evidence_results.json` と `evidence_pilot_results.json` は群別校正・監査・反証の最終評価および探索条件の記録である。最終評価と探索は6,000件の校正を共有するため、両者を独立な確認実験として集計しない。`hourglass_results.json` は因果的集約・固定容量保持の全シード別結果と集計を収録する。比較スクリプトは決定的な13結果の環境文字列以外の全結果を照合し、浮動小数点には明示的許容差を使う。`cpu_benchmark_results.json`、`transition_benchmark_results.json`、`subspace_benchmark_results.json` の壁時計時間は非決定的であり照合対象外とする。再現性は実験アルゴリズムの再現であり、独立査読・モデル全体の保証ではない。DeltaStream参照資料は本パッケージに含めず、[1]の報告値を本稿の実測値として使用しない。
 
