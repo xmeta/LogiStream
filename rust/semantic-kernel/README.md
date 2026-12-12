@@ -161,3 +161,17 @@ byte cap and ground node/ref/fuel caps apply. Metadata comparison and cloning
 costs are not counted by ground fuel. No authentication or historical origin
 claim. Ground wire v1 stays compatible. Tests cover roundtrip, stale revisions,
 same-ground different typed metadata, limits, every truncation and type rejection.
+
+## Phase 1j candidate: wire interoperability
+
+Test-only Python codec and fixed specification-derived golden vectors check
+both ground and typed proof v1 against Rust. The fixture contains all four
+predicates, all three sorts, mixed variable/constant and constant-only rules,
+repeated premises and distinct source IDs with identical ground rules. Tests
+cover byte equality, both language directions, alternate valid certificates,
+all truncated prefixes, each single-byte xor-1 mutation, budget boundaries,
+wrong query, metadata-only differences (source/domain/template/origin order),
+ordered ground rule changes, same-version fact changes and version changes.
+Python reconstructs the known admitted fixture separately and checks proofs
+with its ground verifier. This is not a general Python typed admission API or
+production network decoder. Golden vector changes require explicit review.
