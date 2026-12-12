@@ -1,6 +1,6 @@
 use logistream_semantic_kernel::typed::{
-    check_lowering, ground, Admission, Domain, GroundError, GroundLimits, Pattern, Schema, Sort,
-    Template, Term, TypedKnowledge, TypedProof,
+    check_lowering, ground, Admission, Domain, GroundError, GroundLimits, Grounded, Pattern, Schema,
+    Sort, Template, Term, TypedKnowledge, TypedProof,
 };
 use logistream_semantic_kernel::{derive, Atom, Limits, Outcome, Predicate, Rule};
 use std::collections::BTreeSet;
@@ -44,7 +44,7 @@ fn data() -> (Schema, Domain, Vec<Template>) {
 fn reject_forged_incomplete_or_duplicate_lowering() {
     let (schema, domain, templates) = data();
     let fresh = || ground(&schema, &domain, &templates, G).unwrap();
-    let check = |g| check_lowering(&schema, &domain, &templates, g, G);
+    let check = |g: &Grounded| check_lowering(&schema, &domain, &templates, g, G);
     assert_eq!(check(&fresh()), Ok(()));
     let mut g = fresh();
     g.rules.pop();
