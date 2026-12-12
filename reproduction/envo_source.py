@@ -28,8 +28,8 @@ def project(graph, names):
         suffix = uri[len(PREFIX):]
         if not re.fullmatch("[0-9]+", suffix):
             raise ValueError(uri)
-        key = int(suffix)
-        if names.setdefault(key, uri) != uri:
+        key = int("1" + suffix)
+        if PREFIX + str(key)[1:] != uri or names.setdefault(key, uri) != uri:
             raise ValueError("ambiguous identifier")
         ids[uri] = key
     edges = {(ids[e["sub"]], ids[e["obj"]]) for e in graph["edges"]
