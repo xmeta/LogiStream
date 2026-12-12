@@ -6,6 +6,34 @@ import unittest
 from logistream.core.ledger import GENESIS, Ledger, Record, solve
 
 
+class IntegrationEvidence(unittest.TestCase):
+    def test_original_failure_and_batched_retest(self):
+        import json
+        from reproduction.integration_pilot import summary
+        folder = Path(__file__).resolve().parents[1] / "results/pilot-v1"
+        original, revised = [json.loads((folder / name).read_bytes())
+                             for name in ("integration-first.json", "integration.json")]
+        with self.assertRaisesRegex(ValueError, "replay mismatch"):
+            summary(original["rows"], original["replay"])
+        self.assertEqual(sum(t["error"] > 1e-6 for t in original["replay"]), 45)
+        report = summary(revised["rows"], revised["replay"])
+        for row in report.values():
+            self.assertEqual((row["correct"], row["false_accept"], row["unknown"]), (20, 0, 0))
+        self.assertEqual(original["weights"], revised["weights"])
+        with self.assertRaises(ValueError):
+            summary(revised["rows"][:-1], revised["replay"])
+
+    def test_direct_oracle(self):
+        from logistream.experiments.integration import scenario, reconstruct, reachable
+        for seed in range(20):
+            records, text = scenario(seed)
+            snap, tip = reconstruct(records)
+            result = solve(snap, tip, text)
+            self.assertEqual(reachable(snap, result.query), seed % 3 != 0)
+            self.assertEqual(result.status, "NONDERIVED" if seed % 3 == 0 else "VERIFIED")
+            self.assertEqual(result.recheck(snap, tip), seed % 3 != 0)
+
+
 class TestLedger(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
