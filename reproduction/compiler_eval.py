@@ -81,6 +81,10 @@ def load_cases(path):
     return rows, sha(raw), keys, groups
 
 
+def check_disjoint(keys, groups, dev_keys, dev_groups):
+    require(not (keys & dev_keys or groups & dev_groups), "development overlap")
+
+
 def check_manifest(manifest, cases_hash, dev_hash, independent, head, tree):
     fields = {"protocol", "split", "cases_sha256", "development_sha256", "head", "tree",
               "annotator", "rights", "freeze_record"}
@@ -197,12 +201,83 @@ def self_test():
             raise AssertionError("invalid bridge record accepted")
 
 
+def self_test_input_guards():
+    from tempfile import TemporaryDirectory
+
+    def rejects(fn, reason):
+        try:
+            fn()
+        except ValueError as error:
+            assert reason in str(error)
+        else:
+            raise AssertionError("invalid input accepted: " + reason)
+
+    row = {"id": "one", "group": "group-one", "context": "symmetric", "format": "S",
+           "source": "prami(a,b)", "expected_atom": "prami(a,b)",
+           "expected_status": "VERIFIED"}
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / "cases.json"
+
+        def write(rows):
+            path.write_text(json.dumps(rows), encoding="utf-8")
+
+        write([row])
+        rows, digest, keys, groups = load_cases(path)
+        assert rows == [row] and digest == sha(path.read_bytes())
+        check_disjoint(keys, groups, set(), set())
+        rejects(lambda: check_disjoint(keys, groups, keys, set()), "development overlap")
+        rejects(lambda: check_disjoint(keys, groups, set(), groups), "development overlap")
+        manifest = {
+            "protocol": VERSION, "split": "independent", "cases_sha256": digest,
+            "development_sha256": "b" * 64, "head": "c" * 40, "tree": "d" * 40,
+            "annotator": "synthetic test", "rights": "synthetic test",
+            "freeze_record": "synthetic test",
+        }
+
+        def validate(m):
+            check_manifest(m, digest, "b" * 64, True, "c" * 40, "d" * 40)
+
+        validate(manifest)
+        for key, value, reason in [
+            ("protocol", "wrong", "protocol"), ("split", "development", "split"),
+            ("cases_sha256", "0" * 64, "corpus hash"),
+            ("development_sha256", "0" * 64, "corpus hash"),
+            ("head", "0" * 40, "source identity"), ("tree", "0" * 40, "source identity"),
+            ("annotator", "", "missing declaration"), ("rights", None, "missing declaration"),
+            ("freeze_record", " ", "missing declaration"),
+        ]:
+            rejects(lambda: validate({**manifest, key: value}), reason)
+        rejects(lambda: validate({k: v for k, v in manifest.items() if k != "tree"}),
+                "manifest fields")
+        for rows, reason in [
+            ([], "case count"), ([row, row], "duplicate ID"),
+            ([row, {**row, "id": "two"}], "duplicate input"),
+            ([{**row, "expected_status": "UNKNOWN"}], "adequate-budget status label"),
+            ([{**row, "expected_atom": None}], "reject label"),
+            ([{**row, "context": "invalid"}], "context"),
+            ([{**row, "source": "x" * 4097}], "source bound"),
+            ([{**row, "expected_atom": "bad(a,b)"}], "atom label"),
+        ]:
+            write(rows)
+            rejects(lambda: load_cases(path), reason)
+        path.write_text('{"id":"one","id":"two"}', encoding="utf-8")
+        rejects(lambda: read_json(path), "duplicate JSON key")
+        path.write_text('[NaN]', encoding="utf-8")
+        rejects(lambda: read_json(path), "nonfinite JSON")
+        rejects(lambda: score([row], []), "output count mismatch")
+        result = score([row], [("prami(a,b)", "UNKNOWN")])
+        assert result["unknown"] == 1 and result["abstention"]["rate"] == 1
+        assert result["correct_outcome_all"]["rate"] == 0
+    print("PASS compiler evaluation guards: 23 rejection checks and UNKNOWN accounting")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cases", type=Path)
     parser.add_argument("--manifest", type=Path)
     args = parser.parse_args()
     self_test()
+    self_test_input_guards()
     dev, dev_hash, dev_keys, dev_groups = load_cases(ROOT / "reproduction/fixtures/compiler_eval_dev.json")
     head, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
     independent = args.cases is not None or args.manifest is not None
@@ -216,7 +291,7 @@ def main():
         require(os.environ.get("CI", "").lower() not in ("true", "1") and
                 not os.environ.get("GITHUB_ACTIONS"), "independent mode not allowed in CI")
         rows, digest, keys, groups = load_cases(args.cases)
-        require(not (keys & dev_keys or groups & dev_groups), "development overlap")
+        check_disjoint(keys, groups, dev_keys, dev_groups)
         manifest, raw_manifest = read_json(args.manifest)
         check_manifest(manifest, digest, dev_hash, True, head, tree)
         manifest_hash = sha(raw_manifest)
