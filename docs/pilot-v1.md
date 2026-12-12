@@ -50,3 +50,31 @@ RAM/RSS sampled or process high-water, no enforced OS memory limit.
   intentional for IID, external validity and semantic novelty remain open.
   Keep raw configuration, per-seed metrics, model identifiers, environment,
   commit/tree, failures and commands. No public weights or private cases.
+
+## Development results (protocol commit efcbdc4, run cbf4852)
+
+From a clean checkout run `python -m reproduction.learning_pilot reproduced/new-run`
+with the recorded Python, NumPy, PyTorch and psutil (RSS probe). Run
+`python -m reproduction.check_pilot` to audit results/pilot-v1 without torch.
+Exact raw hashes identify these files only. Compare counts and training
+digests on matched builds, with 1e-6 absolute tolerance for losses.
+Wall time and memory vary. Each row below pools 5 × 128 queries per column.
+
+|Model|Recall parameters|IID|Held|Swap|Random|Long|BPB 32 / 128|Training s (both tasks, all seeds)|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|Role|1001|.9953|.9750|.9953|.1375|.9875|5.091 / 5.019|8.24|
+|Shared|1001|.8516|.6516|.8344|.1328|.6406|5.003 / 4.938|6.78|
+|Gated|1082|.7812|.5828|.7516|.1375|.5641|5.124 / 5.079|8.90|
+|Shuffle|1001|.5047|.4422|.5219|.1313|.3953|5.100 / 5.025|7.38|
+|Attention|2664|.2922|.2516|.2922|.1422|.1531|5.341 / 5.333|2.23|
+
+Paired IID advantage .14375 [.12031,.16719]. Exact dictionary solves
+all non-random recall cases. Role uses twice the matrix state, training
+cost increases and shared LM has lower BPB. No adoption. Adaptation added
+one correct IID prediction across 640. LRU hit 237/640 long queries.
+Novelty here only suppresses unchanged writes, frequency retains counters
+over the finite domain. No demonstrated benefit for TTT or slot machinery.
+Worker peaks 610–618 MB include interpreter and allocator. LM uses cyclic
+windows of two original paragraphs. ASCII uses one high-bit bank in the
+role model. No semantic role annotation, broad language inference, strong
+optimized baseline, equal-state comparison, 128k or GPU claim.
