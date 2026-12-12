@@ -29,66 +29,100 @@ committed (Stage B used test 0..499). Leakage: `shape` collisions with
 Stage A train indices 0..63,999 and with Stage B test 0..499 are reported
 per cell; colliding tasks are kept and also scored separately. Secondary
 shift check: the six Stage A cells, test indices 500..999, with Stage A
-budgets, same selected thresholds (no recalibration).
+budgets, same selected thresholds (no recalibration); their `shape`
+collisions with Stage A train 0..63,999 and Stage A test 0..499 are
+reported the same way.
 
 ## 3. Routes
 
 All routes score every rule once from the initial snapshot and then call
 `guided_search.search(..., budget=B, fair_every=0)`. Scores only order;
 VERIFIED needs the checker; NONDERIVED needs saturation; a stop rule never
-accepts anything.
+accepts anything. All recurrent computation runs in float32 (the stored
+weights' dtype); delta and change are computed in float64 from the float32
+tensors.
 
 * fixed (comparator): l_16.
-* adaptive (primary): run the shared block r = 1, 2, ...; after each
-  r >= 2 compute
-  delta_r = ||h_r - h_(r-1)||_F / (||h_r||_F + 1e-12) over all atom states
-  and change_r = total variation between softmax(l_r) and
-  softmax(l_(r-1)) over all rules (the candidate universe is the fixed
-  rule set, so C_r = C_(r-1) always). Stop at the first r with
-  delta_r <= tau_d and change_r <= tau_c, or at r = 16; score with l_r.
-  A nonfinite delta or change counts as "not converged".
-* secondary: fixed R in {1, 2, 4, 8}; iterative deepening by proof
-  (search at R = 1, 2, 4, 8, 16 in turn, each with the full budget B,
-  stopping at the first VERIFIED or at R = 16; all loops and firings
-  counted); slice; direct (exact checked evaluator).
+* adaptive (primary): run the shared block r = 1, 2, ...; h_r is the
+  LayerNorm output of loop r (the a x D tensor passed to `rule_state`),
+  l_r the head logits of loop r. No check at r = 1. After each r >= 2
+  compute delta_r = ||h_r - h_(r-1)||_F / (||h_r||_F + 1e-12) (Frobenius
+  norm over all a x D entries) and change_r = total variation
+  0.5 * sum |softmax(l_r) - softmax(l_(r-1))| over all rules (the candidate
+  universe is the fixed rule set, so C_r = C_(r-1) always). Stop at the
+  first r with delta_r <= tau_d and change_r <= tau_c, or at r = 16
+  unconditionally; score with l_r. A nonfinite delta or change counts as
+  "not converged". Minimum stop depth is therefore 2.
+* secondary: fixed R in {1, 2, 4, 8}; iterative deepening by proof: one
+  recurrent pass that continues h (16 loops at most, never restarted),
+  with the head and a search (full budget B each) at R = 1, 2, 4, 8, 16;
+  it stops at the first VERIFIED or NONDERIVED, or after R = 16; all loops,
+  heads and firings of every stage counted; slice; direct (exact checked
+  evaluator).
 
-## 4. Logical cost (unit weights, enforced counts)
+## 4. Logical cost (manifest weights, enforced counts)
 
-For a query with a atoms and n rules, every unit has weight 1:
+Weights are multiply-accumulate counts of the forward pass
+(`stage_a_model.Recurrent`, D = 32, MLP hidden 64), fixed here before any
+Stage C data exist; lower-order terms (body gathers, scatter adds,
+LayerNorm, GELU) are omitted for every route alike. For a query with a
+atoms and n rules:
 
-* one loop = a + n (one update per atom, one message per rule);
-* one head evaluation of all rules = n;
-* one stop check = a + n (delta over atoms, softmax/TV over rules);
-* one rule firing in search = 1 (scores are precomputed once per query;
-  per-firing score lookup is not counted).
+* embedding = 10 D a = 320 a (once, every route);
+* one loop = 8192 (a + n) (message MLP 3D x 64 + 64 x D per rule, update
+  MLP the same per atom);
+* one head evaluation of all rules = 2D n = 64 n;
+* one stop check = 3D a + 3 n = 96 a + 3 n (difference and two norms over
+  a x D; two softmaxes and a TV sum over n);
+* one rule firing in search = 1 (scores are precomputed once per query).
 
-fixed: 16(a+n) + n + firings. adaptive at stop depth r: r(a+n) + r n
-(the head runs every loop to get l_r) + (r-1)(a+n) + firings. Iterative
-deepening sums its stages. Wall time and RSS are observations only.
+fixed: 320a + 16 * 8192(a+n) + 64n + firings. adaptive at stop depth r:
+320a + r * 8192(a+n) + r * 64n (the head runs every loop to get l_r) +
+(r-1)(96a + 3n) + firings. Iterative deepening sums its loops, heads and
+firings. The head and check terms are under 1% of a loop, so the ratio is
+close to (mean stop depth)/16; SUPPORTED therefore needs a mean stop depth
+of about 14.4 or less. Wall time and RSS are observations only.
+
+Disclosure: an earlier draft used unit weights (loop = a + n, head = n,
+check = a + n), which roughly doubled adaptive's fixed overhead. A review
+probe (seed 0, dev 200..229, stop depths and delta/change medians only, no
+accuracy) showed that the earlier grid rarely stopped before r = 15 in
+cells G and I. That probe motivated the weights above and the wider grid
+in §5; it used Stage B dev only and no test data.
 
 ## 5. Calibration on dev (then committed before test)
 
 All 20 seeds, dev 200..399, all three cells. Grid tau_d, tau_c in
-{0.001, 0.003, 0.01, 0.03, 0.1} (25 pairs). For each pair compute the
-seed-mean, cell-mean dev accuracy difference (adaptive minus fixed, all
-queries, at B) and the dev cost ratio (mean adaptive cost / mean fixed cost
-over all seed-task pairs of the three cells). Select the pair with the
+{0.003, 0.01, 0.03, 0.1, 0.15, 0.2, 0.3} (49 pairs). For each pair compute
+the seed-mean, cell-mean dev accuracy difference (adaptive minus fixed, all
+queries, at B) and the dev cost ratio (sum of adaptive cost / sum of fixed
+cost over all seed-task pairs of the three cells). Select the pair with the
 lowest dev cost ratio among pairs whose dev accuracy difference is
 >= -0.5 pt (stricter than the test constraint). Ties: smaller tau_d, then
-smaller tau_c. If no pair qualifies, #56 is UNRESOLVED (no admissible stop
-rule) and test is not generated.
+smaller tau_c.
+
+Pre-specified dev outcomes (decided now, before calibration):
+
+* If no pair is admissible, or the selected pair has dev cost ratio
+  >= 0.90, test is not generated and #56 is recorded as REFUTED (dev
+  only): no stop rule in the grid reaches the 10% target at the accuracy
+  constraint. This is weaker than a test refutation and is reported as
+  such.
+* Otherwise the selection (pair, dev ratio, dev accuracy difference, dev
+  SHA-256) is committed and test is generated.
 
 ## 6. Primary decision
 
-Primary metric (design §9 row #56): mean total logical cost ratio,
+Primary metric (design §9 row #56): total logical cost ratio,
 adaptive / fixed, same model, same B and loop cap 16, paired per (seed,
-task), all queries of the three cells pooled. Constraint: checked accuracy
-difference (adaptive minus fixed, all queries, cell mean). Intervals: one
-two-level bootstrap (10,000 replicates, generator seed 56; resample the 20
-seeds, then tasks within each cell, shared across seeds; the same draw for
-both routes) gives the 95% percentile interval of the ratio of means and of
-the accuracy difference. This manifest schedules one interval-based primary
-comparison, m = 1.
+task), all queries of the three cells pooled, computed as sum of adaptive
+cost / sum of fixed cost. Constraint: checked accuracy difference
+(adaptive minus fixed, all queries, cell mean). Intervals: one two-level
+bootstrap (10,000 replicates, generator seed 56; resample the 20 seeds,
+then tasks within each cell, shared across seeds; the same draw for both
+routes); each replicate recomputes sum adaptive / sum fixed and the
+accuracy difference, giving 95% percentile intervals. This manifest
+schedules one interval-based primary comparison, m = 1.
 
 SUPPORTED iff ratio UB < 0.90 and accuracy-difference LB > -1 pt.
 REFUTED iff ratio LB >= 0.90, or accuracy-difference UB < -1 pt.
@@ -97,20 +131,47 @@ Otherwise UNRESOLVED. Any wrong VERIFIED/NONDERIVED invalidates the run
 process over its 900 s ceiling makes the result UNRESOLVED; seeds are not
 added or replaced after test results exist.
 
-Reported without status: per-cell accuracy, positive coverage, stop-depth
-distribution, cost components, fixed shallower depths, iterative deepening,
-slice and direct cost, the shift check on Stage A cells, and counts of
+Reported without status: per-cell cost ratio (required, since the pooled
+ratio weights cell I, a + n about 500, about twice G and H), per-cell
+accuracy, positive coverage, stop-depth distribution, cost components,
+fixed shallower depths, iterative deepening, slice and direct cost, the
+shift check on Stage A cells, collision-stratified metrics, and counts of
 premature stops (adaptive stopped at r < 16 and failed a query that fixed
 solved) and of late-better stops (the reverse). Beating the fixed neural
 route alone changes no default; the exact direct evaluator is expected to
-remain cheaper (#44).
+remain cheaper (#44). For reference, Stage B test accuracy at R = 4 was
+5.8/3.8/3.2 pt below R = 16 in G/H/I, so the room for shallow stops is
+small.
+
+Firings: VERIFIED counts firings to the proof; UNKNOWN counts B;
+NONDERIVED counts the saturation firings (0 in G and I, whose negatives
+saturate trivially).
 
 ## 7. Tests before test generation
 
 Stop-rule unit tests on synthetic state and logit sequences: immediate
-convergence, never-converging oscillation (period 2) that must run to 16,
-a false fixed point (delta small while change large and the reverse: both
-thresholds are required), nonfinite states, a single-rule task (TV is 0),
-and equality of the adaptive route with fixed R = 16 when thresholds are
-negative (never stop early) and with R = 2 when thresholds are infinite. Cost
-accounting tests on hand-sized tasks.
+convergence (stops at r = 2), never-converging oscillation (period 2) that
+must run to 16, a false fixed point (delta small while change large and the
+reverse: both thresholds are required), nonfinite states, a single-rule
+task (TV is 0), and, with negative thresholds, outcome and firings equal to
+fixed R = 16 and with infinite thresholds equal to fixed R = 2 (cost is not
+equal: adaptive also pays heads and checks). Cost accounting tests on
+hand-sized tasks. Iterative-deepening tests: stop on NONDERIVED, 16 loops
+at most.
+
+## 8. Reproducibility and integrity
+
+* Data hashes: the Stage C dev SHA-256 (same definition as Stage B) must
+  equal `dev_sha256` in `results/stage-b/selection.json`, otherwise the run
+  stops. The test 500..999 SHA-256 per cell and the Stage A shift-cell
+  SHA-256 are recorded in the results.
+* Weights: the 20 weight files are hashed with `weights_sha` and must match
+  `weights_sha256` of the corresponding run in `results/stage-b/train.json`,
+  otherwise the run stops.
+* Processes: one fresh process per (cell, seed) for dev and for test, each
+  with a 900 s ceiling enforced by the parent (a timeout or a missing
+  result is recorded, never silently dropped).
+* Timing: one warm-up query per process, discarded; route order alternates
+  fixed-first / adaptive-first by seed parity; torch single-threaded.
+* Archives are written once; any supplementary data use a new replay ID
+  and never overwrite them.
