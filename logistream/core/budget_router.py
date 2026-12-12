@@ -7,7 +7,10 @@ from logistream.experiments.routing_experiment import X,D,C,V,MODES
 class BudgetRouter:
     def __init__(self,budget,early=.2,accept=.1):
         if not np.isfinite(budget) or budget<0: raise ValueError('budget')
-        if not np.isfinite([early,accept]).all() or min(early,accept)<0: raise ValueError('threshold')
+        # Positive infinity is the explicit unfiltered finite-score reference mode.
+        # Nonfinite scores/predictions still fail closed independently of thresholds.
+        if not np.isfinite(early) or early<0 or np.isnan(accept) or accept<0:
+            raise ValueError('threshold')
         self.budget=budget; self.early=early; self.accept=accept
     def predict(self,tr,va,q,ytr,yva):
         tr,va=np.asarray(tr),np.asarray(va)

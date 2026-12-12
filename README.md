@@ -73,3 +73,5 @@ bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module
 ## Phase 0 検証契約
 
 入力形状・有限値・予算を明示検証し、不正編集は証明キャッシュを変更しない。基底補完は要求ランクを検査する。実数演算の誤差上界は有限精度の証明ではなく、現実装は丸め誤差を認証しない。保存済み実験結果は変更しない。CI用の決定的再現のみを実行するには `LOGISTREAM_SKIP_TIMING=1 bash reproduction/run_all.sh`。壁時計計測はこの場合省略される。著者・ライセンスは別途確定する。
+
+ルーターの `accept=+inf` は有限スコアに対する明示的な無閾値対照である。NaN/Inf の演算結果は閾値にかかわらず棄権する。CIは固定Python版の対応バイナリがある Ubuntu 24.04 を使用する。

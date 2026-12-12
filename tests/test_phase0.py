@@ -51,13 +51,22 @@ class Phase0Tests(unittest.TestCase):
         for bad in (np.nan,np.inf,-np.inf):
             labels=y[tr].copy(); labels[0,0]=bad
             with self.assertRaises(ValueError): router.predict(tr,va,q,labels,y[va])
-            with self.assertRaises(ValueError): BudgetRouter(BUDGET,accept=bad)
+            with self.assertRaises(ValueError): BudgetRouter(BUDGET,early=bad)
+            if bad!=np.inf:
+                with self.assertRaises(ValueError): BudgetRouter(BUDGET,accept=bad)
         with self.assertRaises(ValueError): router.predict(tr,va,-1,y[tr],y[va])
         with self.assertRaises(ValueError): router.predict(tr.astype(float),va,q,y[tr],y[va])
 
     def test_router_nonfinite_intermediate(self):
         _,tr,va,q,y=generate(1000300,IID)
-        with np.errstate(over='ignore',invalid='ignore'):
-            result=BudgetRouter(BUDGET).predict(tr,va,q,y[tr]*1e200,y[va]*1e200)
-        self.assertEqual(result['status'],'UNKNOWN')
+        for accept in (.1,float('inf')):
+            with self.subTest(accept=accept), np.errstate(over='ignore',invalid='ignore'):
+                result=BudgetRouter(BUDGET,accept=accept).predict(tr,va,q,y[tr]*1e200,y[va]*1e200)
+                self.assertEqual(result['status'],'UNKNOWN')
+                self.assertLessEqual(result['work'],BUDGET)
+
+    def test_router_explicit_unfiltered_mode(self):
+        _,tr,va,q,y=generate(1000300,IID)
+        result=BudgetRouter(BUDGET,accept=float('inf')).predict(tr,va,q,y[tr],y[va])
+        self.assertEqual(result['status'],'CANDIDATE')
         self.assertLessEqual(result['work'],BUDGET)
