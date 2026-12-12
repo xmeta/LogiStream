@@ -72,15 +72,20 @@ fn main() {
                             for step in proof.steps {
                                 let (a, rule, refs) = match step {
                                     Step::Fact(a) => (a, "-1".to_string(), Vec::new()),
-                                    Step::Rule { atom, rule, premises } => {
-                                        (atom, rule.to_string(), premises)
-                                    }
+                                    Step::Rule {
+                                        atom,
+                                        rule,
+                                        premises,
+                                    } => (atom, rule.to_string(), premises),
                                 };
                                 nodes.push(format!(
                                     "{}:{}:{}",
                                     a.as_text(),
                                     rule,
-                                    refs.iter().map(usize::to_string).collect::<Vec<_>>().join(",")
+                                    refs.iter()
+                                        .map(usize::to_string)
+                                        .collect::<Vec<_>>()
+                                        .join(",")
                                 ));
                             }
                             println!("{mask}\t{x}\t{y}\t{mode}\tPROVED\t{}", nodes.join(";"));

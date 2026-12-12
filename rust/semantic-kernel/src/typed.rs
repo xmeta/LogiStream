@@ -70,9 +70,7 @@ fn check_pattern(
     fuel: &mut usize,
 ) -> Result<(), GroundError> {
     spend(fuel)?;
-    let signature = schema
-        .get(&pattern.predicate)
-        .ok_or(GroundError::Invalid)?;
+    let signature = schema.get(&pattern.predicate).ok_or(GroundError::Invalid)?;
     for (term, sort) in pattern.args.iter().zip(signature) {
         spend(fuel)?;
         match term {
