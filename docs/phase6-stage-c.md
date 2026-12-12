@@ -80,8 +80,13 @@ fixed: 320a + 16 * 8192(a+n) + 64n + firings. adaptive at stop depth r:
 320a + r * 8192(a+n) + r * 64n (the head runs every loop to get l_r) +
 (r-1)(96a + 3n) + firings. Iterative deepening sums its loops, heads and
 firings. The head and check terms are under 1% of a loop, so the ratio is
-close to (mean stop depth)/16; SUPPORTED therefore needs a mean stop depth
-of about 14.4 or less. Wall time and RSS are observations only.
+close to (mean stop depth)/16; because adaptive pays a head and a check
+every loop (about 1.009 x fixed at r = 16), SUPPORTED needs an (a+n)-weighted
+mean stop depth of about 14.3 or less. fixed is charged one head (64n)
+although the implementation computes the head every loop; this favours the
+comparator. The design §9 row #56 says "unit weights in manifest"; this
+manifest deliberately replaces unit weights by MAC weights (a deviation
+from the design's wording, not its metric). Wall time and RSS are observations only.
 
 Disclosure: an earlier draft used unit weights (loop = a + n, head = n,
 check = a + n), which roughly doubled adaptive's fixed overhead. A review
@@ -107,7 +112,8 @@ Pre-specified dev outcomes (decided now, before calibration):
   >= 0.90, test is not generated and #56 is recorded as REFUTED (dev
   only): no stop rule in the grid reaches the 10% target at the accuracy
   constraint. This is weaker than a test refutation and is reported as
-  such.
+  such; the label "REFUTED (dev only)" is always used in full in
+  results, issues and README.
 * Otherwise the selection (pair, dev ratio, dev accuracy difference, dev
   SHA-256) is committed and test is generated.
 
@@ -162,7 +168,7 @@ at most.
 ## 8. Reproducibility and integrity
 
 * Data hashes: the Stage C dev SHA-256 (same definition as Stage B) must
-  equal `dev_sha256` in `results/stage-b/selection.json`, otherwise the run
+  equal, per cell, `dev_sha256` in `results/stage-b/selection.json`, otherwise the run
   stops. The test 500..999 SHA-256 per cell and the Stage A shift-cell
   SHA-256 are recorded in the results.
 * Weights: the 20 weight files are hashed with `weights_sha` and must match
