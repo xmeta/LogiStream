@@ -1,5 +1,6 @@
 """Matched routing interventions on a fixed synthetic delta recurrence."""
 from hashlib import sha256
+from itertools import combinations
 from time import perf_counter_ns
 
 import numpy as np
@@ -7,6 +8,26 @@ import numpy as np
 SPLITS = ("train", "iid", "held", "long")
 ROUTES = ("role", "entity", "balanced", "flip", "common", "circle")
 KEYS = ("independent", "correlated")
+FOLLOWUP = ("role", "flip", "balanced", "circle", "minimum")
+
+
+def minimum_interference(keys):
+    """Balanced two-bank optimization for the fixed dictionary of 16 keys."""
+    if keys.shape != (16, 8) or not np.isfinite(keys).all() or not np.allclose(
+            np.linalg.norm(keys, axis=1), 1, rtol=0, atol=1e-12):
+        raise ValueError("expected 16 unit keys")
+    # x_i in {-1,1}. Same-bank indicator = (1 + x_i x_j) / 2.
+    # Fix x_0 = 1 to remove the redundant label-swapped partitions.
+    choices = np.array(list(combinations(range(1, 16), 7)), dtype=np.intp)
+    signs = -np.ones((len(choices), 16))
+    signs[:, 0] = 1
+    signs[np.arange(len(choices))[:, None], choices] = 1
+    costs = (keys @ keys.T) ** 2
+    projected = signs @ costs
+    objective = np.einsum("ij,ij->i", projected, signs)
+    best = signs[objective.argmin()]
+    workspace = sum(a.nbytes for a in (choices, signs, projected, costs, objective))
+    return np.eye(2)[(best < 0).astype(int)], workspace
 
 
 def digest(*arrays):
@@ -76,12 +97,19 @@ def fit(keys, routes, train):
     return np.linalg.solve(x.T @ x + .01*np.eye(8), x.T @ y)
 
 
-def run_seed(seed):
+def run_seed(seed, followup=False):
     batches = inputs(seed)
     keys, routes = designs(seed)
     rows = []
+    setup = {}
     for condition, table in keys.items():
-        for name, routing in routes.items():
+        if followup:
+            start = perf_counter_ns()
+            minimum, workspace = minimum_interference(table)
+            setup[condition] = dict(ns=perf_counter_ns()-start, workspace=workspace,
+                                    banks=minimum.argmax(axis=1).tolist())
+        for name in (FOLLOWUP if followup else ROUTES):
+            routing = minimum if name == "minimum" else routes[name]
             start = perf_counter_ns()
             weights = fit(table, routing, batches["train"])
             training = perf_counter_ns() - start
@@ -95,6 +123,6 @@ def run_seed(seed):
             elapsed = perf_counter_ns() - start
             rows.append(dict(condition=condition, route=name, correct=counts,
                              weights=weights.tolist(), train_ns=training, test_ns=elapsed))
-    return dict(seed=seed, data={k: digest(*v) for k, v in batches.items()},
+    return dict(seed=seed, setup=setup, data={k: digest(*v) for k, v in batches.items()},
                 keys={k: digest(v) for k, v in keys.items()},
                 routes={k: digest(v) for k, v in routes.items()}, rows=rows)
