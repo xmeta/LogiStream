@@ -61,3 +61,22 @@ proofs against that admitted context. The existing ground APIs remain explicit
 lower-level APIs, not typed verification. Typed wire encoding and typed
 revision API remain open. Limits count declared operations, not all bytes,
 comparison costs or process memory. No independent review of this candidate yet.
+
+## Phase 1e candidate: fixed caller workspace
+
+The bounded module provides an allocation-free ground scan and proof checker
+using caller-owned slices of optional borrowed nodes and usize references.
+No recursive traversal or atom copies. workspace_bytes reports exactly the
+slice payload on the current target with checked arithmetic. Fuel counts seeds,
+rules, premises and node comparisons; nodes and references cannot exceed the
+provided slices. Exhaustion returns UNKNOWN with an explicit reason, and
+publishes no partial proof. Scratch may be overwritten and is reusable.
+
+This is a low-memory alternative, not a replacement for indexed evaluation.
+It scans prior nodes linearly and repeats premise lookup to avoid allocation.
+No measured Pareto dominance yet. The bound excludes snapshot/query, caller
+allocation capacity, fixed stack frames and process/runtime overhead. Compact
+proofs borrow the exact in-process snapshot instance, not portable identity;
+wire v1 remains the separate portable ground format. Typed provenance means
+logical validation relative to an admitted context, not authentication or proof
+creation history. Typed wire/revisions remain open.
