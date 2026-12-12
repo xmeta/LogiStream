@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 mod indexed;
 pub mod typed;
+pub mod wire;
 pub use indexed::{derive_indexed, Mode};
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -79,6 +80,56 @@ impl Snapshot {
             facts,
             rules,
         })
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum Edit {
+    Add(Atom),
+    Delete(Atom),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RevisionError {
+    Empty,
+    Exhausted,
+    MissingFact,
+    VersionOverflow,
+}
+
+impl Snapshot {
+    /// Apply a batch in order. No mutation of the original snapshot, even on error.
+    /// A successful nonempty batch increments the version once (including no-op adds).
+    /// max_edits is an operation count, not a bound on snapshot clone bytes.
+    pub fn revise(
+        &self,
+        edits: &[Edit],
+        max_edits: usize,
+    ) -> Result<Arc<Self>, RevisionError> {
+        if edits.is_empty() {
+            return Err(RevisionError::Empty);
+        }
+        if edits.len() > max_edits {
+            return Err(RevisionError::Exhausted);
+        }
+        let version = self
+            .version
+            .checked_add(1)
+            .ok_or(RevisionError::VersionOverflow)?;
+        let mut facts = self.facts.clone();
+        for edit in edits {
+            match edit {
+                Edit::Add(atom) => {
+                    facts.insert(atom.clone());
+                }
+                Edit::Delete(atom) => {
+                    if !facts.remove(atom) {
+                        return Err(RevisionError::MissingFact);
+                    }
+                }
+            }
+        }
+        Ok(Self::new(version, facts, self.rules.clone()))
     }
 }
 
