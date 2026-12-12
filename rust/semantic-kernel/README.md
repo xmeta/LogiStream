@@ -1,4 +1,10 @@
-# Candidate ground Horn kernel (Phase 1a/1b)
+# Ground Horn reference kernel
+
+Phase 1 accepted at 514f9d4 within [the bounded contract](ACCEPTANCE.md).
+Phase 2 adds [semantic evaluation](EVALUATION.md) and [LF admission](STREAM.md).
+The following notes describe successive historical snapshots.
+
+## Phase 1a/1b
 
 Original project materials are subject to the root LICENSE (all rights reserved).
 No external Rust crates. Initial in-process reference, not a production trust
@@ -27,8 +33,7 @@ alternation. No unbounded grounding claim.
 Rust graph oracle covers 512 graphs / 4608 queries. CI also runs direct
 Rust/Python comparisons across scan/all/demand (13824 expected cases), checking
 every positive Rust proof with the Python verifier against the same rules.
-No performance or Pareto superiority claim. Portable identity, bounded memory,
-transaction API, broader differential tests and project integration remain open.
+No performance or Pareto superiority claim. Later sections cover portable identity, revision transactions and expanded tests. Process-wide bounds remain outside scope.
 
 ## Phase 1c candidate: revisions and portable ground proofs
 
@@ -58,8 +63,7 @@ TypedKnowledge admits a complete checked lowering and well-typed facts into
 an immutable context. TypedProof binds the complete schema, domain, templates,
 origins and ground snapshot by structural equality. It checks positive ground
 proofs against that admitted context. The existing ground APIs remain explicit
-lower-level APIs, not typed verification. Typed wire encoding and typed
-revision API remain open. Limits count declared operations, not all bytes,
+lower-level APIs, not typed verification. Phase 1i adds typed wire encoding and revisions. Limits count declared operations, not all bytes,
 comparison costs or process memory. No independent review of this candidate yet.
 
 ## Phase 1e candidate: fixed caller workspace
@@ -79,7 +83,7 @@ allocation capacity, fixed stack frames and process/runtime overhead. Compact
 proofs borrow the exact in-process snapshot instance, not portable identity;
 wire v1 remains the separate portable ground format. Typed provenance means
 logical validation relative to an admitted context, not authentication or proof
-creation history. Typed wire/revisions remain open.
+creation history. See Phase 1i for typed wire and revisions.
 
 ## Phase 1f pilot: four-mode differential and performance
 

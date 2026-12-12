@@ -74,6 +74,11 @@ class TestLedger(unittest.TestCase):
         self.assertFalse(self.store.read(t)[0].facts)
         t = self.store.append(t, [self.approval])
         snap, _, _ = self.store.read(t)
+        for key in ("fuel", "max_depth", "max_checks"):
+            for limit in (True, -1, 1.5, float("nan"), float("inf"), None):
+                with self.assertRaises(ValueError):
+                    solve(snap, t, "ancestor(a,b)", **{key: limit})
+            self.assertEqual(solve(snap, t, "ancestor(a,b)", **{key: 0}).status, "UNKNOWN")
         answer = solve(snap, t, "ancestor(a,b)")
         self.assertTrue(answer.recheck(snap, t, "ancestor(a,b)"))
         self.assertFalse(replace(answer, proof=answer.proof[:-1]).recheck(snap, t, "ancestor(a,b)"))
