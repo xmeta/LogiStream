@@ -21,3 +21,4 @@ jobs:
         run: cargo +1.85.1 clippy --locked --offline --all-targets -- -D warnings
       - working-directory: rust/semantic-kernel
         run: cargo +1.85.1 fmt -- --check
+      - run: python3 -m reproduction.rust_ground_differential

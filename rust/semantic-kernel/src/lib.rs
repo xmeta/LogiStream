@@ -4,6 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+mod indexed;
+pub mod typed;
+pub use indexed::{derive_indexed, Mode};
+
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum Predicate {
     Ancestor,
@@ -25,6 +29,16 @@ fn valid_token(s: &str) -> bool {
 }
 
 impl Atom {
+    pub fn as_text(&self) -> String {
+        let p = match self.predicate {
+            Predicate::Ancestor => "ancestor",
+            Predicate::Likes => "likes",
+            Predicate::Parent => "parent",
+            Predicate::Prami => "prami",
+        };
+        format!("{}({},{})", p, self.args[0], self.args[1])
+    }
+
     pub fn new(predicate: Predicate, x: &str, y: &str) -> Result<Self, &'static str> {
         if !valid_token(x) || !valid_token(y) {
             return Err("invalid constant");

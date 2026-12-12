@@ -1,21 +1,31 @@
-# Candidate ground Horn kernel (Phase 1a)
+# Candidate ground Horn kernel (Phase 1a/1b)
 
 Original project materials are subject to the root LICENSE (all rights reserved).
-No external Rust crates. This is an initial in-process Rust reference, not a
-production trust boundary or a Lojban parser. Scope matches the four binary
-predicates, ASCII token grammar, positive nonempty ground rule bodies, and
-immutable versioned snapshots in Python semantic_core.py. Nonderived means
-saturation without the query, never classical falsity or verified negation.
-Candidate must pass the verifier before it is treated as a proved result.
+No external Rust crates. Initial in-process reference, not a production trust
+boundary or a general Lojban parser. Four binary predicates and ASCII tokens
+match Python semantic_core.py. Nonderived means saturation without the query,
+never classical falsity or verified negation. Candidate must pass the verifier.
 
-Producer uses deterministic ordered facts and repeated rule scans. Proof checks
-each fact/rule and ordered backward references, exact snapshot content and
-version, final query. Proofs currently hold an Arc to the snapshot and compare
-exact structure, not a portable SHA-256 identity or wire protocol. Fuel counts
-seeds, rules and body visits in the producer, steps and references in the
-verifier; node limit bounds proof node count. No total byte, comparison,
-allocation or time budget yet. No typed variables, grounding, indexed demand
-evaluation, streaming parser, provenance IDs, or Python differential harness yet.
-Independent exhaustive three-node reachability tests are a first oracle only.
-No performance or Pareto superiority claim. Phase 0 main CI and independent
-review of this candidate are required before integration; issue #3 remains open.
+Scan remains the reference baseline. Indexed all/demand modes use occurrence
+lists, remaining-premise counters and optional backwards slicing. Duplicate
+premises count individually. Fuel includes index construction, slice visits,
+seed scans, wait entries, queue operations and proof references; it does not
+bound bytes, string comparisons, allocation costs or time. Node limit bounds
+proof node count. Exact in-process snapshot equality binds the proof, not a
+portable digest. The differential example is a test-only text bridge, not a
+production wire protocol.
+
+Typed IR v1 has explicit exact sorts (Entity, Person, Object), declared binary
+predicate signatures, a finite constant domain, range-restricted variables,
+source IDs and deterministic lexicographic substitutions. Grounding is atomic
+on errors/exhaustion and returns a ground rule list plus source substitutions.
+The verifier checks the resulting ground snapshot, not the validity of lowering
+or source provenance; that is a separate trust boundary. Typed facts have an
+explicit validation helper. No subtyping, negation, functions or quantifier
+alternation. No unbounded grounding claim.
+
+Rust graph oracle covers 512 graphs / 4608 queries. CI also runs direct
+Rust/Python comparisons across scan/all/demand (13824 expected cases), checking
+every positive Rust proof with the Python verifier against the same rules.
+No performance or Pareto superiority claim. Portable identity, bounded memory,
+transaction API, broader differential tests and project integration remain open.
