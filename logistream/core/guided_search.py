@@ -2,7 +2,8 @@
 
 A candidate is a legal rule application: a rule whose body atoms are all
 derived and whose head is not. Its stable legal ID is the rule index. An
-optional ``order`` callable scores the current candidates; scores only choose
+optional ``order`` callable returns a list or tuple with one real score per
+current candidate; scores only choose
 which candidate fires next. Every legal candidate stays in the agenda, so with
 enough budget the search saturates. ``fair_every=k`` makes every k-th firing
 take the candidate that has waited longest, independent of the scores.
@@ -15,6 +16,7 @@ malformed scores, and a failed check give UNKNOWN. Scores never accept.
 from collections import defaultdict
 from dataclasses import dataclass
 import math
+import numbers
 
 from logistream.core.semantic_core import Snapshot, valid, verify
 
@@ -30,7 +32,8 @@ class Result:
 
 
 class State:
-    """Read-only view handed to ``order``. ``derived`` must not be mutated."""
+    """View handed to ``order``. ``derived`` is a fresh frozenset copy, so an
+    untrusted order cannot change the search's own derived set."""
     __slots__ = ('snapshot', 'query', 'derived', 'step')
 
     def __init__(self, snapshot, query, derived):
@@ -42,8 +45,8 @@ def search(snap, query, order=None, *, budget, fair_every=0):
         raise ValueError('snapshot or query')
     if type(budget) is not int or budget < 0 or type(fair_every) is not int or fair_every < 0:
         raise ValueError('budget or fair_every')
-    state = State(snap, query, set(snap.facts))
-    derived = state.derived
+    derived = set(snap.facts)
+    state = State(snap, query, frozenset(derived))
     support = {}                      # derived atom -> rule id (facts: -1)
     waiting = defaultdict(list)       # atom -> rules whose body needs it
     missing = {}
@@ -80,14 +83,24 @@ def search(snap, query, order=None, *, budget, fair_every=0):
         if order is None or (fair_every and (firings + 1) % fair_every == 0):
             pick = min(ids, key=lambda i: (agenda[i], i))
         else:
-            scores = order(state, ids)
+            state.derived = frozenset(derived)
             scored += len(ids)
             try:
-                scores = [float(s) for s in scores]
-            except (TypeError, ValueError):
+                raw = order(state, ids)
+            except Exception:  # untrusted scorer failure abstains
+                return done('UNKNOWN', reason='order failed')
+            if type(raw) not in (list, tuple):  # e.g. ndarray: pass .tolist()
                 return done('UNKNOWN', reason='malformed scores')
-            if len(scores) != len(ids) or not all(math.isfinite(s) for s in scores):
-                return done('UNKNOWN', reason='nonfinite or misaligned scores')
+            if len(raw) != len(ids):
+                return done('UNKNOWN', reason='misaligned scores')
+            if not all(isinstance(x, numbers.Real) and not isinstance(x, bool) for x in raw):
+                return done('UNKNOWN', reason='malformed scores')
+            try:
+                scores = [float(x) for x in raw]
+            except (OverflowError, TypeError, ValueError):
+                return done('UNKNOWN', reason='malformed scores')
+            if not all(math.isfinite(x) for x in scores):
+                return done('UNKNOWN', reason='nonfinite scores')
             pick = max(range(len(ids)), key=lambda k: (scores[k], -ids[k]))
             pick = ids[pick]
         del agenda[pick]

@@ -3,7 +3,7 @@ import random
 import unittest
 
 from logistream.core.guided_search import search
-from logistream.core.proof_tasks import Config, SPLITS, generate, oracle
+from logistream.core.proof_tasks import Config, SPLITS, generate, oracle, shape
 from logistream.core.semantic_core import Snapshot, verify
 
 A, B, C, D, Q = (('likes', 'a', x) for x in 'bcdeq')
@@ -24,6 +24,21 @@ class TestGenerator(unittest.TestCase):
         self.assertFalse(prints['train'] & prints['dev'])
         self.assertFalse(prints['train'] & prints['test'])
         self.assertFalse(prints['dev'] & prints['test'])
+
+    def test_no_renamed_copies_across_splits(self):
+        for cfg in (Config(depth=2), Config(depth=4, constants=14)):
+            train = {shape(t.snapshot, t.query) for t in (generate('train', i, cfg) for i in range(1000))}
+            for split in ('dev', 'test'):
+                held = [generate(split, i, cfg) for i in range(200)]
+                self.assertFalse(train & {shape(t.snapshot, t.query) for t in held})
+
+    def test_shape_ignores_constant_names(self):
+        t = generate('dev', 0)
+        ren = {f'c{i}': f'c{(i * 7 + 3) % 10}' for i in range(10)}
+        r = lambda a: (a[0],) + tuple(ren[c] for c in a[1:])
+        s2 = snap({r(f) for f in t.snapshot.facts}, [(r(h), tuple(map(r, b))) for h, b in t.snapshot.rules])
+        self.assertEqual(shape(s2, r(t.query)), shape(t.snapshot, t.query))
+        self.assertNotEqual(shape(t.snapshot, t.query), shape(generate('dev', 1).snapshot, t.query))
 
     def test_balanced_labels(self):
         labels = [oracle(t.snapshot, t.query) for t in (generate('train', i) for i in range(400))]
@@ -90,9 +105,31 @@ class TestSearch(unittest.TestCase):
 
     def test_bad_scores_abstain(self):
         s = snap({A}, [(Q, (A,)), (B, (A,))])
-        for bad in ([math.nan, 0], [math.inf, 0], [0.0], ['x', 0], None):
+        for bad in ([math.nan, 0], [math.inf, 0], [0.0], ['x', 0], None, [True, 0],
+                    ['1.5', 0], {0: 1, 1: 2}, [10**400, 0], [0, 0, 0], [1 + 0j, 0]):
             r = search(s, Q, lambda st, ids, bad=bad: bad, budget=5)
-            self.assertEqual(r.status, 'UNKNOWN')
+            self.assertEqual(r.status, 'UNKNOWN', bad)
+
+        def endless(st, ids):
+            while True:
+                yield 0.0
+
+        def boom(st, ids):
+            raise RuntimeError('scorer bug')
+        for order in (endless, boom):
+            self.assertEqual(search(s, Q, order, budget=5).status, 'UNKNOWN')
+
+    def test_order_cannot_mutate_search_state(self):
+        s = snap({A}, [(B, (A,)), (Q, (B,))])
+        for target in (Q, B):
+            def tamper(st, ids, target=target):
+                with self.assertRaises(AttributeError):
+                    st.derived.add(target)
+                return [0.0] * len(ids)
+            self.assertEqual(search(s, Q, tamper, budget=10).status, 'VERIFIED')
+        seen = []
+        search(s, Q, lambda st, ids: seen.append(st.derived) or [0.0] * len(ids), budget=10)
+        self.assertEqual(seen, [frozenset({A}), frozenset({A, B})])
 
     def test_budget_prefix_property(self):
         # stage_a_baselines derives every budget from one unbounded run.

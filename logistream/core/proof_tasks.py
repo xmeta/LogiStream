@@ -50,6 +50,23 @@ def fingerprint(snap, query):
     return hashlib.sha256(data).hexdigest()
 
 
+def shape(snap, query):
+    """Leakage hash invariant to renaming constants (coarser than isomorphism).
+
+    Each constant becomes 'q0', 'q1' (the query's arguments) or 'x', which is
+    all a label-free model can see about constant identity. Equal hashes are a
+    conservative superset of renamed copies, so a cross-split collision count
+    over-reports leakage rather than missing it.
+    """
+    def a(atom):
+        return (atom[0],) + tuple('q0' if c == query[1] else 'q1' if c == query[2] else 'x'
+                                  for c in atom[1:])
+    data = json.dumps([sorted(a(f) for f in snap.facts),
+                       sorted([a(h), sorted(a(b) for b in body)] for h, body in snap.rules),
+                       a(query)], separators=(',', ':')).encode()
+    return hashlib.sha256(data).hexdigest()
+
+
 def oracle(snap, query):
     """Independent naive fixpoint: True iff query is in the least model."""
     model = set(snap.facts)
