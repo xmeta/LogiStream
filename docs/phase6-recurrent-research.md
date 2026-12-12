@@ -191,8 +191,7 @@ When e=w=beta this reduces to the existing transition_core.replay rule.
 For unit k, alpha=1 and e=w=1, S_t k=v exactly in real arithmetic;
 when e and w differ, S_t k=(alpha-e)S_(t-1)k + w v. A write-only gate
 can accumulate interference and does not necessarily overwrite correctly.
-For d_k>=2, ||A||_2=max(|alpha|,|alpha-e||k||²|), where the second
-absolute value denotes |alpha - e * ||k||²|. For d_k=1 only the parallel
+For d_k>=2, ||A||_2=max(|alpha|, abs(alpha - e * ||k||²)). For d_k=1 only the parallel
 eigenvalue exists; for k=0 A=alpha I. With 0<=alpha<=1 and
 0<=e||k||²<=2 alpha, ||A||_2<=alpha. Then
 
