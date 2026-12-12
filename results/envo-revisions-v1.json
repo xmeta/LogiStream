@@ -1,0 +1,853 @@
+{
+  "sources": [
+    [
+      "2025-08-19",
+      "156dd8a9a8962657b2645524d8da93aedb647106",
+      "29eb4832d869665e52c0b61379cef4190a84b717a75127b2868fd7ddc09dd51c"
+    ],
+    [
+      "2025-10-20",
+      "277923374a245312d14d413340abeafb1d7507ae",
+      "3bbce0f0bc4a7f78a1d99807911cf7e5e44cc39ed67eddbafbe78059ddcfda47"
+    ],
+    [
+      "2026-06-26",
+      "a2455d1a77e46bb8a664d65a157166b539269042",
+      "c3c288b9d95cf1e62b0146bcb2a365bdbd294b0072bbf2efab8819e5db8fff2b"
+    ],
+    [
+      "2026-10-23",
+      "f3979d8c3b6a468285aa7d94b57448346b893944",
+      "6e3c1f8352091d3b5575c97ba8e487220a8cf62456555a7628260bced00fda9d"
+    ]
+  ],
+  "python": "3.13.12 (tags/v3.13.12:1cbe481, Feb  3 2026, 18:22:25) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "rows": [
+    {
+      "nodes": 3872,
+      "edges": 4135,
+      "added": 4135,
+      "removed": 0,
+      "reachable": 17317,
+      "lost": 0,
+      "gained": 17317,
+      "questions": 0,
+      "positives": 0,
+      "collisions": 42,
+      "spurious": 499,
+      "denominator": 14992384
+    },
+    {
+      "nodes": 3872,
+      "edges": 4135,
+      "added": 0,
+      "removed": 0,
+      "reachable": 17317,
+      "lost": 0,
+      "gained": 0,
+      "questions": 69268,
+      "positives": 17357,
+      "collisions": 42,
+      "spurious": 499,
+      "denominator": 14992384
+    },
+    {
+      "nodes": 3872,
+      "edges": 4128,
+      "added": 1,
+      "removed": 8,
+      "reachable": 17235,
+      "lost": 82,
+      "gained": 0,
+      "questions": 69268,
+      "positives": 17280,
+      "collisions": 42,
+      "spurious": 499,
+      "denominator": 14992384
+    },
+    {
+      "nodes": 4007,
+      "edges": 4329,
+      "added": 294,
+      "removed": 93,
+      "reachable": 17610,
+      "lost": 713,
+      "gained": 1088,
+      "questions": 68940,
+      "positives": 16568,
+      "collisions": 42,
+      "spurious": 512,
+      "denominator": 16056049
+    }
+  ],
+  "runs": {
+    "early": [
+      {
+        "ns": 1918300500,
+        "stages": [
+          [
+            37958400,
+            0
+          ],
+          [
+            900,
+            640591100
+          ],
+          [
+            101300,
+            609540400
+          ],
+          [
+            2587000,
+            627521400
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1623208300,
+        "stages": [
+          [
+            23820600,
+            0
+          ],
+          [
+            300,
+            512322500
+          ],
+          [
+            103300,
+            544976600
+          ],
+          [
+            2442400,
+            539542600
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1641955500,
+        "stages": [
+          [
+            28768200,
+            0
+          ],
+          [
+            300,
+            483847100
+          ],
+          [
+            106900,
+            583144800
+          ],
+          [
+            7819700,
+            538268500
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1815069300,
+        "stages": [
+          [
+            28983000,
+            0
+          ],
+          [
+            400,
+            521390700
+          ],
+          [
+            131000,
+            622441500
+          ],
+          [
+            3180500,
+            638942200
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1699001000,
+        "stages": [
+          [
+            24467000,
+            0
+          ],
+          [
+            200,
+            557758200
+          ],
+          [
+            108100,
+            545901500
+          ],
+          [
+            2241400,
+            568524600
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      }
+    ],
+    "both": [
+      {
+        "ns": 1798937800,
+        "stages": [
+          [
+            33758100,
+            0
+          ],
+          [
+            400,
+            638333200
+          ],
+          [
+            114400,
+            581425000
+          ],
+          [
+            2379200,
+            542927500
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1707357600,
+        "stages": [
+          [
+            28677200,
+            0
+          ],
+          [
+            300,
+            529344700
+          ],
+          [
+            106100,
+            588489800
+          ],
+          [
+            3056800,
+            557682700
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1609560300,
+        "stages": [
+          [
+            27866300,
+            0
+          ],
+          [
+            300,
+            544279300
+          ],
+          [
+            103800,
+            519570900
+          ],
+          [
+            3399100,
+            514340600
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1906640500,
+        "stages": [
+          [
+            48352200,
+            0
+          ],
+          [
+            400,
+            588331500
+          ],
+          [
+            102700,
+            649391300
+          ],
+          [
+            3311900,
+            617150500
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1761849000,
+        "stages": [
+          [
+            24368300,
+            0
+          ],
+          [
+            300,
+            571162000
+          ],
+          [
+            133600,
+            597185700
+          ],
+          [
+            2689800,
+            566309300
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      }
+    ],
+    "portal": [
+      {
+        "ns": 2166326000,
+        "stages": [
+          [
+            31139300,
+            0
+          ],
+          [
+            300,
+            711325800
+          ],
+          [
+            113800,
+            717276900
+          ],
+          [
+            2752600,
+            703717300
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 12611
+      },
+      {
+        "ns": 2372137900,
+        "stages": [
+          [
+            25493400,
+            0
+          ],
+          [
+            300,
+            712017100
+          ],
+          [
+            119500,
+            780943700
+          ],
+          [
+            3649400,
+            849914500
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 12611
+      },
+      {
+        "ns": 2316349800,
+        "stages": [
+          [
+            30585200,
+            0
+          ],
+          [
+            500,
+            744716100
+          ],
+          [
+            180900,
+            797016300
+          ],
+          [
+            2984500,
+            740866300
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 12611
+      },
+      {
+        "ns": 2672933500,
+        "stages": [
+          [
+            33667400,
+            0
+          ],
+          [
+            300,
+            928520700
+          ],
+          [
+            189500,
+            841331600
+          ],
+          [
+            4621600,
+            864602400
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 12611
+      },
+      {
+        "ns": 2180129100,
+        "stages": [
+          [
+            24901100,
+            0
+          ],
+          [
+            300,
+            730486100
+          ],
+          [
+            115600,
+            737100200
+          ],
+          [
+            2797400,
+            684728400
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 12611
+      }
+    ],
+    "flush": [
+      {
+        "ns": 1005324500,
+        "stages": [
+          [
+            25103700,
+            0
+          ],
+          [
+            400,
+            333207200
+          ],
+          [
+            889700,
+            332349500
+          ],
+          [
+            2383900,
+            311390100
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1106275800,
+        "stages": [
+          [
+            33235000,
+            0
+          ],
+          [
+            500,
+            399212700
+          ],
+          [
+            422200,
+            345186400
+          ],
+          [
+            2726900,
+            325492100
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1028284000,
+        "stages": [
+          [
+            28197700,
+            0
+          ],
+          [
+            300,
+            324491800
+          ],
+          [
+            424600,
+            334474300
+          ],
+          [
+            3177600,
+            337517700
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 979421600,
+        "stages": [
+          [
+            32511300,
+            0
+          ],
+          [
+            300,
+            332404800
+          ],
+          [
+            511000,
+            313628100
+          ],
+          [
+            3935900,
+            296430200
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 1050831800,
+        "stages": [
+          [
+            22622200,
+            0
+          ],
+          [
+            200,
+            302713800
+          ],
+          [
+            422200,
+            356847300
+          ],
+          [
+            3505200,
+            364720900
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      }
+    ],
+    "indexed": [
+      {
+        "ns": 692334400,
+        "stages": [
+          [
+            54459400,
+            0
+          ],
+          [
+            400,
+            229894500
+          ],
+          [
+            360500,
+            198526400
+          ],
+          [
+            4567300,
+            204525900
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 713464400,
+        "stages": [
+          [
+            27010400,
+            0
+          ],
+          [
+            300,
+            237811100
+          ],
+          [
+            611100,
+            219246900
+          ],
+          [
+            4334400,
+            224450200
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 691037300,
+        "stages": [
+          [
+            28991600,
+            0
+          ],
+          [
+            400,
+            206600800
+          ],
+          [
+            408500,
+            227970400
+          ],
+          [
+            2804000,
+            224261600
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 804048800,
+        "stages": [
+          [
+            23356600,
+            0
+          ],
+          [
+            300,
+            325663400
+          ],
+          [
+            591300,
+            224569100
+          ],
+          [
+            2879400,
+            226988700
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      },
+      {
+        "ns": 711190800,
+        "stages": [
+          [
+            29826000,
+            0
+          ],
+          [
+            300,
+            219345700
+          ],
+          [
+            369500,
+            232936900
+          ],
+          [
+            2603200,
+            226109200
+          ]
+        ],
+        "tips": [
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+          "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+          "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+        ],
+        "rejected": 200,
+        "splits": 0,
+        "hits": 0
+      }
+    ]
+  },
+  "peaks": {
+    "early": 2980189,
+    "both": 3452253,
+    "portal": 3455661,
+    "flush": 4011889,
+    "indexed": 4423873
+  }
+}
