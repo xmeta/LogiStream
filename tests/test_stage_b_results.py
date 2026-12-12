@@ -82,6 +82,24 @@ class TestStageBResults(unittest.TestCase):
                     r = want[c, i, s, 'cd', sel['R_star']]
                     self.assertEqual(got, (r['status'], r['firings']))
 
+    @unittest.skipUnless(importlib.util.find_spec('torch'), 'optional PyTorch pilot')
+    def test_budget_prefix_for_model_orders(self):
+        # stage_b dev derives coverage at budget b from one unbounded run.
+        import torch
+        from logistream.core.contrastive_guidance import contrast
+        from logistream.experiments import stage_b as B
+        torch.set_num_threads(1)
+        m = B.A.load(OUT / 'perdepth-seed3.npz')
+        for c, cfg in CELLS.items():
+            for i in range(200, 215):
+                t = generate('dev', i, cfg)
+                L = B.logits(m, t)
+                for s in (L[15], contrast(L[15], L[1], 0.5), L[3]):
+                    st, f = B.run(t, s, 10**9)
+                    self.assertEqual(B.run(t, s, f)[0], st)
+                    if f > 0:
+                        self.assertEqual(B.run(t, s, f - 1)[0], 'UNKNOWN')
+
 
 if __name__ == '__main__':
     unittest.main()

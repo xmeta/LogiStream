@@ -25,9 +25,16 @@ def load():
 
 def matrix(rows, cells, pick):
     out = {c: np.zeros((SEEDS, N), bool) for c in cells}
+    seen = set()
     for r in rows:
         if pick(r):
+            key = (r['cell'], r['seed'], r['index'])
+            if key in seen:
+                raise ValueError('duplicate row')
+            seen.add(key)
             out[r['cell']][r['seed'], r['index']] = r['status'] == r['expected']
+    if len(seen) != len(cells) * SEEDS * N:
+        raise ValueError('missing rows')
     return np.stack([out[c] for c in cells]).astype(float)  # cells x seeds x tasks
 
 

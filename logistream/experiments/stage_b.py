@@ -7,7 +7,9 @@
 Per-depth logits l_1..l_16 are computed once per query. All routes use
 guided_search.search with fair_every=0. On dev every route is run once with
 an unbounded budget; the outcome at budget B is the unbounded outcome if it
-needed <= B firings and UNKNOWN otherwise (deterministic orders; tested).
+needed <= B firings and UNKNOWN otherwise (deterministic orders; tested for
+baseline orders in test_guided_search and for model orders in
+test_stage_b_results).
 On test every route is run at its cell budget.
 """
 import gzip

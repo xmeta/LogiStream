@@ -1,8 +1,8 @@
 # Phase 6 Stage B: #55 Proof-LoopCD confirmatory manifest
 
 Status: EXECUTED, #55 primary comparison **REFUTED** (§8). Manifest for the #55 confirmatory comparison (frozen at the merge commit of this document;
-written 2026-12-13 JST; base commit bdb459a). No Stage B data has been
-generated. Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)
+written 2026-12-13 JST; base commit bdb459a). Data were generated only after
+the manifest was frozen (§8). Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)
 §3, §9 row #55; prerequisite [Stage A](phase6-stage-a.md) (gate PASS).
 "Stage B" here names this #55 confirmatory stage; it is not the design's
 §9 "Stage B (#56)", which remains a later, separate stage.
@@ -207,8 +207,9 @@ Interpretation and limits.
   (LB +0.04 pt) but is far below the preregistered +3 pt. The
   positive-only interval also stays below +6 pt, the positive-scale
   equivalent of the threshold.
-* Against the exact slice order the model routes are mixed: CD exceeds it
-  in G (0.810 vs 0.794), w=0 and CD are within 1.1 pt of it in H, and both
+* Against the exact slice order the model routes are mixed: CD's point
+  estimate is above it in G (0.810 vs 0.794; a two-level bootstrap interval
+  of that difference includes 0, so they are indistinguishable), w=0 and CD are within 1.1 pt of it in H, and both
   stay about 8 pt below it in I. The direct evaluator answers every query, including the negatives
   that no order can solve within B, at about 1/40 of the model's scoring
   time. No default changes; the system comparison stays with #44.
