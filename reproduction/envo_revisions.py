@@ -1,6 +1,5 @@
 """External release replay. See docs/envo-revisions.md for the frozen protocol."""
 from collections import defaultdict
-from hashlib import sha256
 import json
 from pathlib import Path
 import platform
