@@ -52,11 +52,11 @@ Python 3.13.5、NumPy 2.3.5、CPU、OPENBLAS_NUM_THREADS=1で数値実験を実�
 bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module> で再実行し、reproduced/ に出力、テストと照合まで実行
 ```
 
+リポジトリのルートで実行してください。個別実行例（`reproduced/` は先に `mkdir reproduced` で作成）: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`（現在45件）。`reproduction/*.txt` と `reproduction_log.txt` は初版時点のログで、テスト件数は44件です（`test_subspace.py` に1件追加）。
+
 **環境依存の修正履歴:** 初版の `subspace_results.json` は、`rank_change` 条件の `frozen8` と `lagged8`（計240行）の値が実行環境に依存していました。最初のブロックの実効ランクは4で、5番目以降の特異値は約1e-16の丸め誤差であるにもかかわらず、SVDの上位8方向を基底に使っていたため、丸め誤差由来の4方向の向きがBLAS/LAPACKのビルドやCPUごとに変わっていました（Windows、WSL Ubuntu、初版の生成環境で3通りの値）。
 
 現在は `logistream/core/subspace_core.py` の `top_basis` が、有意な特異値の方向だけをSVDから取り、残りは標準軸からのグラム・シュミット法で決定的に補完します。`subspace_results.json` はこの実装で再生成し、WindowsとWSLで全5,600行が一致することを確認しました。変更されたのは上記240行のみで、ゲート付き方式（`fixed_safe` 等）の受理件数、論文中の表、他の結果ファイルは変わりません。初版の値はどの環境でも再現できなくなっています。
-
-個別実行例: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`。
 
 浮動小数点比較の許容差は相対1e-9、絶対1e-10、整数・文字列は完全一致です。環境メタデータとCPU壁時計計測は一致照合対象外です。スクリプトは保存済み結果を上書きしません。実験は全て合成データで、GPUや学習済みモデルの性能、汎用ロジバン解析、システムのパレート優位性を示すものではありません。DeltaStream参照資料のPDFは収録していません。著者、ライセンス、投稿先は未確定です。
 
