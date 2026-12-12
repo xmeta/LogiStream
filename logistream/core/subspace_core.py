@@ -3,6 +3,7 @@ All input coefficients are fixed; SVD rank tests are numerical, not exact proofs
 """
 import numpy as np
 from logistream.core.transition_core import replay, summarize, compose, apply, Tree
+from logistream.core.numeric_contract import real_array, event_inputs, check_contraction, checked_basis
 
 
 def span(rows, tol=1e-12):
@@ -17,7 +18,7 @@ def top_basis(rows, r, tol=1e-12):
     Directions of near-zero singular value are rounding noise whose orientation depends on
     the BLAS/LAPACK build, so they are never taken from the SVD.
     """
-    rows=np.asarray(rows)
+    rows=real_array(rows)
     if rows.ndim!=2 or not np.isfinite(rows).all() or type(r) is not int or not 0<=r<=rows.shape[1] or not np.isfinite(tol) or tol<=0:
         raise ValueError('basis shape/rank/tolerance')
     d = rows.shape[1]
@@ -106,16 +107,8 @@ def defect_step(k,y,a,b,u,H,outside,g):
 
 
 def _block_inputs(keys,values,alpha,beta,state):
-    keys,values,alpha,beta,state=map(np.asarray,(keys,values,alpha,beta,state))
-    if keys.ndim!=2 or values.ndim!=2 or state.ndim!=2 or alpha.ndim!=1 or beta.ndim!=1:
-        raise ValueError('block dimensions')
-    n,d=keys.shape
-    if values.shape[0]!=n or alpha.shape!=(n,) or beta.shape!=(n,) or state.shape!=(values.shape[1],d):
-        raise ValueError('block shape/length')
-    if not all(np.isrealobj(x) and np.all(np.isfinite(x)) for x in (keys,values,alpha,beta,state)):
-        raise ValueError('nonfinite or nonreal block')
-    if not (np.all((alpha>=0)&(alpha<=1)) and np.all((beta>=0)&(beta<=2*alpha)) and np.all(np.linalg.norm(keys,axis=1)<=1+1e-12)):
-        raise ValueError('gate/key')
+    keys,values,alpha,beta,state=event_inputs(keys,values,alpha,beta,state)
+    check_contraction(alpha,beta,np.linalg.norm(keys,axis=1))
     return keys,values,alpha,beta,state
 
 
@@ -125,12 +118,12 @@ def projected_block(keys,values,alpha,beta,u,state,E=0.):
     This checks every key, so its arithmetic cost is not free.
     """
     keys,values,alpha,beta,state=_block_inputs(keys,values,alpha,beta,state)
-    u=np.asarray(u)
-    if u.ndim!=2 or u.shape[0]!=keys.shape[1] or not np.isrealobj(u) or not np.isfinite(u).all() or not np.allclose(u.T@u,np.eye(u.shape[1]),atol=1e-12,rtol=0): raise ValueError('basis')
+    u=checked_basis(u,keys.shape[1])
+    check_contraction(alpha,beta,np.linalg.norm(keys@u,axis=1))
+    check_contraction(alpha,beta,np.linalg.norm((keys@u)@u.T,axis=1))
     if not np.isfinite(E) or E<0: raise ValueError('error')
     H=state@u; outside=state-H@u.T; g=1.; old=E; M=float(np.linalg.norm(state))
     for k,y,a,b in zip(keys,values,alpha,beta,strict=True):
-        if not(0<=a<=1 and 0<=b<=2*a and np.linalg.norm(k)<=1+1e-12): raise ValueError('gate/key')
         z=u.T@k; rho=np.linalg.norm(k-u@z); K=np.linalg.norm(k); P=np.linalg.norm(z); Y=np.linalg.norm(y)
         old=a*old+b*rho*((K+P)*M+Y); M=a*M+b*Y*P
         defect,H,g=defect_step(k,y,a,b,u,H,outside,g); E=a*E+defect
@@ -148,9 +141,7 @@ def budget_block(keys,values,alpha,beta,state,E,eps,ranks,method='adaptive',prio
     keys,values,alpha,beta,state=_block_inputs(keys,values,alpha,beta,state)
     if method=='adaptive': _,_,vt=np.linalg.svd(keys,full_matrices=False); basis=vt.T
     elif method=='prior':
-        basis=np.asarray(prior)
-        if basis.ndim!=2 or basis.shape[0]!=keys.shape[1] or not np.isrealobj(basis) or not np.isfinite(basis).all() or not np.allclose(basis.T@basis,np.eye(basis.shape[1]),atol=1e-12,rtol=0):
-            raise ValueError('prior basis')
+        basis=checked_basis(prior,keys.shape[1])
     else: raise ValueError('method')
     trials=0
     for rank in ranks:

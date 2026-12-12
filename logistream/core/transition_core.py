@@ -1,10 +1,13 @@
 """Reference affine delta transitions. Edits replace independent events, not contextual tokens."""
 import numpy as np
+from logistream.core.numeric_contract import real_array, event_inputs, check_contraction, checked_basis
 
 def replay(keys, values, alpha, beta, state):
+    keys,values,alpha,beta,state=event_inputs(keys,values,alpha,beta,state)
     s = state.copy()
     for k,v,a,b in zip(keys,values,alpha,beta,strict=True):
         s = a*s+b*np.outer(v-s@k,k)
+    if not np.isfinite(s).all(): raise ValueError('nonfinite replay')
     return s
 
 def identity(r,v): return 1.,np.eye(r),np.zeros((v,r))
@@ -14,11 +17,13 @@ def compose(left,right):
     return a*b,R@T,C@T+F
 
 def summarize(keys,values,alpha,beta):
+    keys,values,alpha,beta=event_inputs(keys,values,alpha,beta)
     g,R,C=identity(keys.shape[1],values.shape[1])
     for k,y,a,b in zip(keys,values,alpha,beta,strict=True):
         R=a*R-b*np.outer(R@k,k)
         C=a*C+b*np.outer(y-C@k,k)
         g*=a
+    if not (np.isfinite(g) and np.isfinite(R).all() and np.isfinite(C).all()): raise ValueError('nonfinite summary')
     return g,R,C
 
 def apply(summary,state,basis=None):
@@ -65,12 +70,16 @@ class Checkpoints:
 
 def projected_error_bound(keys,values,alpha,beta,basis,state):
     """Real-arithmetic projection bound, not a floating-point roundoff bound."""
+    keys,values,alpha,beta,state=event_inputs(keys,values,alpha,beta,state)
+    basis=checked_basis(basis,keys.shape[1])
     proj=(keys@basis)@basis.T; M=float(np.linalg.norm(state)); E=0.
+    check_contraction(alpha,beta,np.linalg.norm(keys,axis=1))
+    check_contraction(alpha,beta,np.linalg.norm(proj,axis=1))
     for k,p,y,a,b in zip(keys,proj,values,alpha,beta,strict=True):
-        if not(0<=a<=1 and 0<=b<=2*a and np.linalg.norm(k)<=1+1e-12): raise ValueError('nonexpansion assumptions')
         resid=np.linalg.norm(k-p); Y=np.linalg.norm(y)
         E=a*E+b*resid*((np.linalg.norm(k)+np.linalg.norm(p))*M+Y)
         M=a*M+b*Y*np.linalg.norm(p)
+    if not np.isfinite([M,E]).all(): raise ValueError('nonfinite bound')
     return float(E)
 
 class ReducedCheckpoints:
@@ -101,26 +110,33 @@ def bound_compose(left,right):
 class CertificateTree:
     """Input-only projection error bound; scalar tree, no finite-precision proof."""
     def __init__(self,keys,values,alpha,beta,block,basis):
-        self.keys=keys.copy(); self.values=values.copy(); self.alpha=alpha.copy(); self.beta=beta.copy(); self.basis=basis.copy(); self.block=block
-        if not np.allclose(basis.T@basis,np.eye(basis.shape[1]),atol=1e-12,rtol=0): raise ValueError('basis not orthonormal')
-        n=(len(keys)+block-1)//block; self.size=1<<(n-1).bit_length(); self.nodes=[(1.,0.,0.,0.)]*(2*self.size)
+        keys,values,alpha,beta=event_inputs(keys,values,alpha,beta)
+        basis=checked_basis(basis,keys.shape[1])
+        if not isinstance(block,(int,np.integer)) or isinstance(block,(bool,np.bool_)) or block<1:
+            raise ValueError('block size')
+        self.keys=keys.copy(); self.values=values.copy(); self.alpha=alpha.copy(); self.beta=beta.copy(); self.basis=basis.copy(); self.block=int(block)
+        n=(len(keys)+block-1)//block; self.size=1<<(max(1,n)-1).bit_length(); self.nodes=[(1.,0.,0.,0.)]*(2*self.size)
         for i in range(n): self.nodes[self.size+i]=self.leaf(i)
         for j in range(self.size-1,0,-1): self.nodes[j]=bound_compose(self.nodes[2*j],self.nodes[2*j+1])
+        if not all(np.isfinite(v).all() for v in self.nodes): raise ValueError('nonfinite certificate')
     def leaf(self,i):
         sl=slice(i*self.block,(i+1)*self.block); k=self.keys[sl]; p=(k@self.basis)@self.basis.T; y=self.values[sl]
         nk=np.linalg.norm(k,axis=1); np_=np.linalg.norm(p,axis=1); ny=np.linalg.norm(y,axis=1); residual=np.linalg.norm(k-p,axis=1)
+        check_contraction(self.alpha[sl],self.beta[sl],nk)
+        check_contraction(self.alpha[sl],self.beta[sl],np_)
         result=(1.,0.,0.,0.)
         for a,b,K,P,Y,r in zip(self.alpha[sl],self.beta[sl],nk,np_,ny,residual,strict=True):
-            if not (np.isfinite([a,b,K,P,Y,r]).all() and 0<=a<=1 and 0<=b<=2*a and K<=1+1e-12): raise ValueError('nonexpansion assumptions')
+            if not np.isfinite([Y,r]).all(): raise ValueError('nonfinite certificate input')
             result=bound_compose(result,(float(a),float(b*Y*P),float(b*r*(K+P)),float(b*r*Y)))
         return result
     def replace(self,i,k,y,a,b):
         if not 0<=i<len(self.keys): raise IndexError(i)
-        k,y=np.asarray(k),np.asarray(y)
-        if k.shape!=self.keys[i].shape or y.shape!=self.values[i].shape or np.ndim(a)!=0 or np.ndim(b)!=0:
+        k,y,a,b=map(real_array,(k,y,a,b))
+        if k.shape!=self.keys[i].shape or y.shape!=self.values[i].shape or a.ndim!=0 or b.ndim!=0:
             raise ValueError('edit shape')
-        if not all(np.all(np.isfinite(x)) for x in (k,y,a,b)):
-            raise ValueError('nonfinite edit')
+        a,b=float(a),float(b)
+        check_contraction(a,b,np.linalg.norm(k))
+        check_contraction(a,b,np.linalg.norm((k@self.basis)@self.basis.T))
         old=(self.keys[i].copy(),self.values[i].copy(),self.alpha[i],self.beta[i])
         updates={}
         try:
@@ -137,5 +153,9 @@ class CertificateTree:
             raise
         for j,node in updates.items(): self.nodes[j]=node
     def bound(self,state):
-        _,_,h,j=self.nodes[1]; return float(h*np.linalg.norm(state)+j)
+        state=real_array(state)
+        if state.shape!=(self.values.shape[1],self.keys.shape[1]): raise ValueError('state shape')
+        _,_,h,j=self.nodes[1]; result=float(h*np.linalg.norm(state)+j)
+        if not np.isfinite(result): raise ValueError('nonfinite bound')
+        return result
     def coefficient_payload(self): return 4*8*(2*self.size-1)

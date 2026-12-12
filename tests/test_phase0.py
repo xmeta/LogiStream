@@ -70,3 +70,73 @@ class Phase0Tests(unittest.TestCase):
         result=BudgetRouter(BUDGET,accept=float('inf')).predict(tr,va,q,y[tr],y[va])
         self.assertEqual(result['status'],'CANDIDATE')
         self.assertLessEqual(result['work'],BUDGET)
+
+    def test_contraction_boundary_all_certificates(self):
+        from logistream.core.transition_core import projected_error_bound
+        a=np.ones(1); b=np.full(1,2.); y=s=np.zeros((1,1)); u=np.eye(1)
+        k=np.array([[1.+5e-13]])
+        for fn in (lambda: budget_block(k,y,a,b,s,1e12,1e12,()),
+                   lambda: projected_block(k,y,a,b,u,s,1e12),
+                   lambda: projected_error_bound(k,y,a,b,u,s),
+                   lambda: CertificateTree(k,y,a,b,1,u)):
+            with self.assertRaises(ValueError): fn()
+        k=np.ones((1,1))
+        out,e,_,_,_=budget_block(k,y,a,b,s,1e12,1e12,())
+        self.assertEqual(e,1e12)
+        self.assertEqual(np.linalg.norm(out-replay(k,y,a,b,s+1e12)),e)
+        # Near-unit tolerance is allowed only when the actual gate inequality holds.
+        k=np.array([[1.+5e-13]])
+        budget_block(k,y,a,np.ones(1),s,1.,1.,())
+        t=CertificateTree(np.ones((1,1)),y,a,b,1,u)
+        old=t.nodes.copy()
+        with self.assertRaises(ValueError): t.replace(0,k[0],y[0],1.,2.)
+        self.assertEqual(t.nodes,old)
+        np.testing.assert_array_equal(t.keys,np.ones((1,1)))
+
+    def test_certificate_dtype_before_assignment(self):
+        t=CertificateTree(np.ones((1,1),dtype=int),np.ones((1,1),dtype=int),
+                          np.ones(1,dtype=int),np.ones(1,dtype=int),1,np.eye(1))
+        old=[x.copy() for x in (t.keys,t.values,t.alpha,t.beta)]; nodes=t.nodes.copy()
+        for args in (([1.],[1.],1.5,2.5), (np.array([.5+2j]),[1.],1.,1.),
+                     ([1.],[1.],1.,2.5)):
+            with self.assertRaises(ValueError): t.replace(0,*args)
+            for x,z in zip(old,(t.keys,t.values,t.alpha,t.beta),strict=True):
+                np.testing.assert_array_equal(x,z)
+            self.assertEqual(t.nodes,nodes)
+        t.replace(0,[.5],[.25],.75,.5)
+        self.assertEqual(t.alpha[0],.75)
+        self.assertEqual(t.values[0,0],.25)
+        self.assertEqual(t.keys[0,0],.5)
+
+    def test_global_shape_and_replay_contract(self):
+        from logistream.core.transition_core import summarize, projected_error_bound
+        k=y=np.ones((1,1)); a=b=np.ones(1); u=np.eye(1); s=np.zeros((1,1))
+        for fn in (lambda: CertificateTree(k,np.ones((2,1)),np.ones(2),np.ones(2),1,u),
+                   lambda: CertificateTree(k,y,a,b,0,u),
+                   lambda: CertificateTree(k,y,a,b,1,np.eye(2)),
+                   lambda: replay(k,y,a,b,np.zeros((2,1))),
+                   lambda: replay(k,np.array([[np.nan]]),a,b,s),
+                   lambda: replay(k,y,a,b,np.array([[1j]])),
+                   lambda: summarize(k,np.ones((2,1)),a,b),
+                   lambda: projected_error_bound(k,y,a,b,np.eye(2),s)):
+            with self.assertRaises(ValueError): fn()
+
+    def test_router_denominator_overflow_and_integer_arithmetic(self):
+        from logistream.experiments.routing_experiment import C,D,V
+        from logistream.core.budget_router import finite_score
+        order=np.random.default_rng(0).permutation(256)
+        tr,va,q=order[:64],order[64:96],order[96]
+        cap=C['add']+max(D.values())*V
+        router=BudgetRouter(cap,early=1e-5,accept=1e-5)
+        for dtype,scale in ((np.float32,1e20),(np.float64,1e154),(np.int64,10**10)):
+            ytr=np.full((64,V),scale,dtype=dtype)
+            yva=np.full((32,V),.99*scale,dtype=dtype)
+            with self.subTest(dtype=dtype):
+                r=router.predict(tr,va,q,ytr,yva)
+                self.assertEqual(r['status'],'UNKNOWN')
+                self.assertEqual(r['tried'],['add'])
+                self.assertLessEqual(r['work'],cap)
+        # A finite float64 numerator cannot legitimize an infinite denominator.
+        self.assertIsNone(finite_score(np.full((1,2),9.9e153),np.full((1,2),1e154)))
+        with self.assertRaises(ValueError):
+            router.predict(tr,va,q,np.full((64,V),2**53+1,dtype=np.int64),np.zeros((32,V)))
