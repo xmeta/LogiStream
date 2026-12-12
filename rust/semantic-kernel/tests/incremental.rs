@@ -62,11 +62,22 @@ fn failed_rebind_is_atomic_and_same_version_is_not_identity() {
         CacheError::Index(IndexError::Exhausted)
     );
     assert_eq!(
-        cache.rebind(Arc::clone(&next), 10, Limits { fuel: 0, nodes: 20 }).unwrap_err(),
+        cache
+            .rebind(Arc::clone(&next), 10, Limits { fuel: 0, nodes: 20 })
+            .unwrap_err(),
         CacheError::Exhausted
     );
     assert_eq!(
-        cache.rebind(Arc::clone(&s), 10, Limits { fuel: 100, nodes: 1 }).unwrap_err(),
+        cache
+            .rebind(
+                Arc::clone(&s),
+                10,
+                Limits {
+                    fuel: 100,
+                    nodes: 1
+                }
+            )
+            .unwrap_err(),
         CacheError::Exhausted
     );
     let changed = Snapshot::new(5, BTreeSet::from([a]), vec![]);

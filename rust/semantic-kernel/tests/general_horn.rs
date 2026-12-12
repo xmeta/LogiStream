@@ -173,10 +173,7 @@ fn incremental_revisions_against_model_intersection() {
             let arity = 1 + rng.next(4);
             raw.push((head, (0..arity).map(|_| rng.next(N)).collect::<Vec<_>>()));
         }
-        let facts = (0..N)
-            .filter(|i| mask & bit(*i) != 0)
-            .map(atom)
-            .collect();
+        let facts = (0..N).filter(|i| mask & bit(*i) != 0).map(atom).collect();
         let rules = raw
             .iter()
             .map(|(head, body)| {
