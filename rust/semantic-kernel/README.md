@@ -217,3 +217,7 @@ change. This compares revision-capable modes, not all possible baselines.
 Additionally 2048 arbitrary fact-set rebinds at unchanged version across
 128 generated systems are compared to the existing independent oracle
 (16384 queries). No production changes or new dependencies.
+
+## Phase 1m candidate: acceptance validation
+
+See [ACCEPTANCE.md](ACCEPTANCE.md) for the original gate evidence, bounded resource scope, mode-selection guidance and Phase 2 interface boundary. New typed finite-model oracle and overflow/empty-sort tests extend validation without changing production code or defaults.
