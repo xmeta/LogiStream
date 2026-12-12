@@ -99,12 +99,14 @@ the oracle labels the query VERIFIED.
    comparator is not weakened.
 2. B per cell: the smallest budget in {8, 12, 16, 24, 32, 48, 64, 96, 128,
    192, 256} at which the w=0, R* seed-mean dev positive coverage lies in
-   [50%, 95%]. A cell with no such budget (including one that jumps over
+   [50%, 95%] (a disclosed deviation from the design's "w=0 dev accuracy"
+   window, see §2). A cell with no such budget (including one that jumps over
    the window) is excluded from the primary comparison and reported; if
    all three cells are excluded, #55 is UNRESOLVED.
 3. (j, w): j in {1, 2, 4, 8} with j < R*, w in {0.25, 0.5, 1, 2},
    maximizing the seed-mean, cell-mean dev positive coverage at B minus
-   that of w=0 (cells from step 2 only). Ties: smaller w, then larger j.
+   that of w=0 (cells from step 2 only; positive coverage differs from the
+   full-population primary only by each cell's positive fraction). Ties: smaller w, then larger j.
    The best pair is selected even if its dev gain is <= 0. If R* = 1, no CD
    configuration exists and #55 is UNRESOLVED (not testable at the
    selected depth); test is not generated for the primary comparison. The
