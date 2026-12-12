@@ -1,6 +1,6 @@
 # Phase 6 Stage B: #55 Proof-LoopCD confirmatory manifest
 
-Status: PROPOSED manifest for the #55 confirmatory comparison (frozen at the merge commit of this document;
+Status: EXECUTED, #55 primary comparison **REFUTED** (§8). Manifest for the #55 confirmatory comparison (frozen at the merge commit of this document;
 written 2026-12-13 JST; base commit bdb459a). No Stage B data has been
 generated. Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)
 §3, §9 row #55; prerequisite [Stage A](phase6-stage-a.md) (gate PASS).
@@ -162,3 +162,56 @@ nonfinite w rejected; ties keep lowest legal ID; candidate-set alignment by
 rule index; hidden/logit equivalence on random affine heads; early-correct/
 late-wrong and reinforcing-wrong synthetic logits show CD can help and can
 hurt; zero budget; no proof; cycles (existing search tests).
+
+## 8. Results (recorded)
+
+Training: 20 `perdepth` seeds on CPU (one thread per process, four
+processes), 69-83 s each; seeds 0..4 reproduce Stage A's
+weight SHA-256 exactly (`results/stage-b/train.json`).
+
+Dev selection (`results/stage-b/selection.json`, committed in 128a052
+before test generation): mean firings to the first proof on dev positives
+by R = 1/2/4/8/16: 57.4/33.6/25.0/25.4/21.0, so R* = 16. Budgets
+G/H/I = 8/16/16; all three cells included. Selected j = 2, w = 0.5
+(dev positive-coverage gain +1.51 pt); w_margin w_max = 2, m_0 = 1.
+Dev positives G/H/I: 108/94/102.
+
+Test (500 tasks per cell; positives 261/241/245; 0 shape collisions with
+train in every cell; evaluation processes 66-108 s; rows
+`test-rows.jsonl.gz`, decision `decision.json` by
+`reproduction/stage_b_decision.py`). Accuracy at B, 20-seed mean for model
+routes:
+
+| cell | B | positives | w=0 (R*) | CD | w_margin | slice | overlap | best w=0 depth (test-selected) |
+|---|---|---|---|---|---|---|---|---|
+| G | 8 | 261 | 0.787 | 0.810 | 0.813 | 0.794 | 0.478 | 0.787 |
+| H | 16 | 241 | 0.335 | 0.337 | 0.340 | 0.346 | 0.036 | 0.339 |
+| I | 16 | 245 | 0.829 | 0.834 | 0.835 | 0.918 | 0.510 | 0.829 |
+
+**Primary (#55): CD minus w=0 = +0.97 pt, 95% interval
+[+0.04, +1.89] (m = 1). UB < +3, so the #55 hypothesis is REFUTED**
+for this family and configuration. Wrong VERIFIED/NONDERIVED over all rows:
+0.
+
+Secondary, without status: positive-only difference
++1.89 pt [+0.01, +3.71]; w_margin minus w=0
++1.18 pt [+0.07, +2.21]. Hidden/logit CD maximum absolute
+difference (seed 0, 50 tasks per cell, float32 forward): 8.6e-06. Median
+wall time (CPU, one thread, environment dependent): model logits up to R=16
+5.48 ms per query versus 0.13 ms for the complete checked direct
+evaluator.
+
+Interpretation and limits.
+
+* Contrastive ordering gives a small gain whose interval excludes zero
+  (LB +0.04 pt) but is far below the preregistered +3 pt. The
+  positive-only interval also stays below +6 pt, the positive-scale
+  equivalent of the threshold.
+* Against the exact slice order the model routes are mixed: CD exceeds it
+  in G (0.810 vs 0.794), w=0 and CD are within 1.1 pt of it in H, and both
+  stay about 8 pt below it in I. The direct evaluator answers every query, including the negatives
+  that no order can solve within B, at about 1/40 of the model's scoring
+  time. No default changes; the system comparison stays with #44.
+* Synthetic Horn tasks, one architecture, CPU, out-of-distribution depth.
+  This refutes the stated +3 pt adaptation of LoopCD in this setting only;
+  it says nothing about LoopCD for language models.
