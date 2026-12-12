@@ -16,6 +16,8 @@ class Reuse(unittest.TestCase):
         for load in report.values():
             for route in load["routes"].values():
                 self.assertEqual((route["correct"], route["false_accept"]), (route["n"], 0))
+        followup = audit(folder.parent / "frontier-fast")
+        self.assertEqual(sum(r["correct"] for v in followup.values() for r in v["routes"].values()), 5000)
 
     def test_never_trust_old_answer(self):
         snap = Snapshot(1, frozenset({("parent", "a", "b")}), RULES)

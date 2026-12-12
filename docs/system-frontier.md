@@ -69,3 +69,38 @@ Python ヒープのバッチピーク、固定テンソル、履歴バイト、�
 直ちに新規探索する。再利用時は版・要求・証明を必ず再検査する。
 新規 seed 21–25、同じ 4 負荷、同じ判定条件で最短と改善版だけを比較。
 元の全 6 方式の測定は 97e0159 に固定し、追試を混ぜない。
+
+## 変更後の再測定
+
+66e65c7 の 5,000 判定は両方式とも全件一致し、両予算を満たした。
+時間比は反復 0.709［0.662, 0.746］、単発 0.992、始点変更 1.026、
+撤回 0.907。初回と異なる入力・実行時負荷であり、初回との時間差の全てを
+修正に帰属できない。サンプルは同一端末の各 5 シードで、OS の変動を含む。
+
+繰り返し照会のある処理だけで `logistream.core.witness.WitnessSession`
+を生成し、`session.query(snapshot, tip, text)` を呼ぶ。直前に検査した肯定証明
+1 件だけを保持し、新規探索の必要があれば破棄する。確認には毎回、呼出側が
+信頼する版とスナップショットの対を渡す。非導出と UNKNOWN は再利用しない。
+単発では `solve_witness` のままとする。セッションは並行利用しない。
+
+## 再現と記録
+
+Phase 5 の Windows 任意学習環境、OPENBLAS_NUM_THREADS=1。各版のクリーンな
+チェックアウトで実行する。最初の計画は b8ac584、追試計画は 0283efd。
+
+```bash
+# 97e0159
+python -m reproduction.system_frontier reproduced/new-system-frontier
+# 66e65c7
+python -m reproduction.system_frontier reproduced/new-frontier-fast --followup
+# 現行版での集計
+python -m reproduction.system_frontier --audit results/system-frontier
+python -m reproduction.system_frontier --audit results/frontier-fast
+```
+
+[初回の全結果](../results/system-frontier/manifest.json) と
+[追試結果](../results/frontier-fast/manifest.json) の隣に各方式の JSONL がある。
+outputs は状態・肯定証明の再検査結果・証明ノード数。時間にモデル再学習は
+含めず build_ns に保存した。モデルごとの処理順は固定のため、他の負荷や
+ウォームアップにより順位が変わり得る。時間制限は事後評価であり、等 FLOP
+や OS による強制ではない。プロセスピークが取れない場合はメモリ合格としない。
