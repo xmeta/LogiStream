@@ -39,7 +39,11 @@ fn main() {
     let node_cap = facts.len() + rules.len();
     let ref_cap = rules.len();
     let s = Snapshot::new(0, facts, rules);
-    let q = if hit { atom("chain", n) } else { atom("absent", 0) };
+    let q = if hit {
+        atom("chain", n)
+    } else {
+        atom("absent", 0)
+    };
     let mut nodes = Vec::new();
     let mut refs = Vec::new();
     if mode == "bounded" {
@@ -96,7 +100,5 @@ fn main() {
             }
         }
     }
-    println!(
-        "{setup_ns}\t{infer_ns}\t{verify_ns}\t{drop_ns}\t{proof_nodes}\t{scratch}"
-    );
+    println!("{setup_ns}\t{infer_ns}\t{verify_ns}\t{drop_ns}\t{proof_nodes}\t{scratch}");
 }

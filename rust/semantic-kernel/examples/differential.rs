@@ -1,7 +1,7 @@
+use logistream_semantic_kernel::bounded;
 use logistream_semantic_kernel::{
     derive, derive_indexed, verify, Atom, Limits, Mode, Outcome, Predicate, Rule, Snapshot, Step,
 };
-use logistream_semantic_kernel::bounded;
 use std::collections::BTreeSet;
 
 const L: Limits = Limits {
@@ -111,7 +111,11 @@ fn main() {
                                     rule,
                                     start,
                                     len,
-                                } => (atom, rule.to_string(), &proof.references[start..start + len]),
+                                } => (
+                                    atom,
+                                    rule.to_string(),
+                                    &proof.references[start..start + len],
+                                ),
                             };
                             nodes.push(format!(
                                 "{}:{}:{}",
@@ -128,7 +132,9 @@ fn main() {
                     bounded::Outcome::Nonderived => {
                         println!("{mask}\t{x}\t{y}\tbounded\tNONDERIVED\t");
                     }
-                    bounded::Outcome::Unknown(reason) => panic!("unexpected exhaustion: {reason:?}"),
+                    bounded::Outcome::Unknown(reason) => {
+                        panic!("unexpected exhaustion: {reason:?}")
+                    }
                 }
             }
         }
