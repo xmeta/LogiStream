@@ -4,6 +4,8 @@
 
 ## Phase 2–5 の追試
 
+[4 形式の意味変換](docs/input-equivalence.md)では、制御ロジバン・制御英語・JSON・Datalog を同じ候補に変換し、登録の承認と分離している。
+
 その後の[状態圧縮と最短証明の比較](docs/compact-study.md)では、固定モデルの記憶量削減、規則の再利用、祖先照会に特化した検査付き探索を評価した。
 [同容量での役割比較](docs/role-controls.md)と[証明を再利用する場合の総費用](docs/system-frontier.md)には、採用を見送った方式と再試験結果も記載している。
 

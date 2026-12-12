@@ -1,0 +1,47 @@
+from hashlib import sha256
+import json
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from logistream.core.frontends import propose
+from reproduction.input_panel import panel
+from reproduction.input_study import evaluate, summary, PERSONS
+
+
+class InputStudy(unittest.TestCase):
+    def test_archive_and_live_results(self):
+        root = Path(__file__).resolve().parents[1]
+        archive = json.loads((root / "results/input-formats.json").read_bytes())
+        digest = sha256((root / "reproduction/input_panel.py").read_bytes()).hexdigest()
+        self.assertEqual(digest, archive["panel"])
+        self.assertEqual(summary(archive["rows"]), archive["summary"])
+        for (kind, text, expected), row in zip(panel(), archive["rows"], strict=True):
+            if expected is None:
+                with self.assertRaises(ValueError):
+                    propose(kind, text.encode(), PERSONS)
+                self.assertIsNone(row["actual"])
+            else:
+                actual = propose(kind, text.encode(), PERSONS)
+                self.assertEqual(actual, expected)
+                self.assertEqual(list(actual), row["actual"])
+                self.assertEqual(evaluate(actual, expected), row["answers"])
+        for cell in archive["summary"].values():
+            self.assertEqual((cell["exact_ir"], cell["correct"], cell["queries_correct"]), (64, 76, 192))
+            self.assertEqual((cell["abstain"], cell["wrong_accept"]), (12, 0))
+
+    def test_limits_and_format_isolation(self):
+        raw = b'{"prami":["alis","bob"]}'
+        self.assertEqual(propose("json", raw.ljust(256), PERSONS), ("prami", "alis", "bob"))
+        for kind, text in (("json", raw.ljust(257)), ("json", b"\xff"),
+                           ("json", b'{"prami":["alis",["bob"]]}'), ("json", raw.decode()),
+                           ("unknown", raw), ("lojban", raw), ("english", raw), ("datalog", raw)):
+            with self.assertRaises(ValueError):
+                propose(kind, text, PERSONS)
+
+    def test_reversal_and_checker_failure(self):
+        a = ("prami", "alis", "bob")
+        b = ("prami", "bob", "alis")
+        self.assertEqual(evaluate(b, a), ["NONDERIVED", "VERIFIED", "NONDERIVED"])
+        with patch("reproduction.input_study.verify", return_value=False):
+            self.assertEqual(evaluate(a, a)[0], "UNKNOWN")
