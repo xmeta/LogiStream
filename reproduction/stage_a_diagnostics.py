@@ -112,8 +112,8 @@ def timing(selection):
 
 def main():
     selection = json.loads((OUT / 'selection.json').read_text())
-    table, union = routes(load('test'), selection)  # selected config + baselines
     rows = load('test')
+    table, union = routes(rows, selection)  # selected config + baselines
     result = {'selection': selection, 'routes': table, 'union_of_routes_accuracy': union,
               'union_all_archived_accuracy': union_all(rows),
               'label_order_accuracy': label_order(), 'environment': {'timing': timing(selection)}}

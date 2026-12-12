@@ -218,8 +218,8 @@ Interpretation and limits (diagnostics: `reproduction/stage_a_diagnostics.py`
   order-dependent positive errors (27 and 28 over 5 seeds x 500 tasks;
   slice misses 4 and 6).
 * The model learned roughly what demand_core's exact backward slice
-  computes, at higher cost: median scoring 1.13 ms per query at R=4 versus
-  0.13 ms for the complete checked direct evaluator, which also answers the
+  computes, at higher cost: median scoring 1.01 ms per query at R=4 versus
+  0.11 ms for the complete checked direct evaluator, which also answers the
   negatives (600 test tasks, CPU, one thread, warm; environment dependent,
   in `diagnostics.json` under `environment`). Mean state per query: 5.2 kB
   atom state and 10.0 kB rule state (the 64-float head input
