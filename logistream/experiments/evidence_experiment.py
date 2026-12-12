@@ -3,23 +3,26 @@ import json, platform, sys
 import numpy as np
 from logistream.experiments.routing_experiment import generate, IID, SHIFT, X, D, C, V, upper
 from logistream.experiments.budget_experiment import BUDGET
+from logistream.core.budget_router import validated_split, finite_score
 G=('add','schema','other'); T=(.02,.05,.1,.2,.4,.6,1.,2.,None)
 ALPHA=.05; RISK=.1; QUOTAS=(30,100,300)
 SPLITS={'cal':(1100000,6000,IID),'audit':(2200000,4000,IID),'test':(2300000,4000,IID),'mix_pool':(2400000,6000,IID),'within_audit':(2500000,4000,SHIFT),'within_test':(2600000,4000,SHIFT)}
 RETENTION={'add':.03,'schema':.05,'other':1.}
 def trace(tr,va,q,ytr,yva):
-    if len(tr)!=64 or len(va)!=32 or len(set(tr))!=64 or len(set(va))!=32 or set(tr)&set(va) or q in set(tr)|set(va): raise ValueError('split')
-    if ytr.shape!=(64,V) or yva.shape!=(32,V) or not np.isfinite(ytr).all() or not np.isfinite(yva).all(): raise ValueError('labels')
+    tr,va,q,ytr,yva=validated_split(tr,va,q,ytr,yva)
     spent=0.; best=None; tried=[]
     for m in G:
         if spent+C[m]+max(D.values())*V>BUDGET: break
         a=X[m][tr]; w=np.linalg.solve(a.T@a+.01*np.eye(D[m]),a.T@ytr)
-        pred=X[m][va]@w; score=float(np.sum((pred-yva)**2)/max(np.sum(yva**2),1e-12)); spent+=C[m]; tried.append(m)
+        pred=X[m][va]@w; score=finite_score(pred,yva); spent+=C[m]; tried.append(m)
+        if not np.isfinite(w).all() or not np.isfinite(pred).all() or score is None: raise ValueError('nonfinite evidence fit')
         if best is None or score<best[0]: best=(score,m,w)
         if score<=.2: break
     score,m,w=best; read=D[m]*V
     assert spent+read<=BUDGET
-    return dict(group=m,score=score,prediction=int((X[m][q]@w).argmax()),fit_work=spent,read_work=read,tried=tried)
+    pred=X[m][q]@w
+    if not np.isfinite(pred).all(): raise ValueError('nonfinite evidence prediction')
+    return dict(group=m,score=score,prediction=int(pred.argmax()),fit_work=spent,read_work=read,tried=tried)
 def episode(seed,probs):
     regime,tr,va,q,y=generate(seed,probs)
     return dict(seed=seed,regime=regime,truth=int(y[q].argmax()),**trace(tr,va,q,y[tr],y[va]))
