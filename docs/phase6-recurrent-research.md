@@ -14,7 +14,12 @@ proof cache for repeat queries; it rechecks each hit. Do not replace these
 defaults without evidence. See [phase5](phase5.md), [integration](integration.md),
 [role controls](role-controls.md), [system frontier](system-frontier.md).
 Phase 5 neural guidance was slower than direct inference; #44's 6-way finite
-CPU study likewise did not establish universal dominance. #45's equal-capacity
+CPU study REFUTED universal dominance within that finite scope. In #44 the
+three neural-guided routes had per-condition median 2.4-39 ms per query and
+about 600 MB process peak, versus 0.29-0.92 ms and about 34 MB for the
+shortest-witness route ([system frontier](system-frontier.md)). A 25%
+loop reduction alone cannot close that gap; Phase 6 targets must be judged
+against these exact baselines, not only against a neural control. #45's equal-capacity
 role comparison failed its preregistered role-specific improvement threshold;
 do not reinterpret the earlier unequal-capacity recall gain as a causal role
 effect. The central general hypothesis remains UNRESOLVED.
@@ -114,6 +119,19 @@ Proposed depth grid R={1,2,4,8,16}; w={0,0.25,0.5,1,2}; j=1 initially.
 Tune on development data only, freeze one selection per variant before
 test. Avoid running the entire cross-product on the sealed test set.
 
+Adaptive coefficients are a separate variant from fixed w. Two candidates,
+both computed from inference-time quantities only:
+
+    margin_r = top1(l_R) - top2(l_R)                      (>= 0)
+    w_margin = w_max * max(0, 1 - margin_r / m_0)
+    w_bound  = min(w_max, (tau - E_R) / (E_j + E_R))      (#59, when E_R <= tau)
+    w_adapt  = min(w_margin, w_bound)  if bounds exist, else w_margin
+
+w_margin applies contrast only when the late pass is undecided; w_bound is
+the #59 cap. w_max, m_0 and tau are fixed on development data and frozen
+in the manifest; per-request w is never tuned on test labels. Compare
+w=0, best fixed w, w_margin and w_adapt at equal depth and budget.
+
 Compare direct full solver, shortest witness where schema permits, repeat
 WitnessSession where applicable, random/legal heuristic order, identical
 trained model without CD at each depth, logits CD and hidden CD, optionally
@@ -135,8 +153,12 @@ on exhaustion; an exhaustively established nonderivation is separate.
 A stable hidden state alone is not evidence of correctness.
 
     delta_r = norm(h_r-h_(r-1)) / (norm(h_r)+epsilon)
-    p_r = softmax(l_r)
-    change_r = total_variation(p_r,p_(r-1))
+    p_r = softmax(l_r restricted to common legal IDs C_r ∩ C_(r-1))
+    change_r = total_variation(p_r,p_(r-1))   (both renormalized on that set)
+
+If the candidate set changed or the common set is empty, change_r is
+undefined; treat that step as "not converged" and continue or switch to
+direct search, never as evidence for stopping.
     budget = {loop_steps, rule_visits, proof_checks, depth, workspace_bytes}
 
 Use delta, distribution change, unresolved subgoals and score margins to
@@ -188,17 +210,22 @@ nonnegative scalars:
     S_t = S_(t-1) A_t + B_t
 
 When e=w=beta this reduces to the existing transition_core.replay rule.
-For unit k, alpha=1 and e=w=1, S_t k=v exactly in real arithmetic;
-when e and w differ, S_t k=(alpha-e)S_(t-1)k + w v. A write-only gate
+In general, in real arithmetic,
+
+    S_t k_t = (alpha_t - e_t ||k_t||²) S_(t-1) k_t + w_t ||k_t||² v_t.
+
+For unit k this is S_t k=(alpha-e)S_(t-1)k + w v, and with alpha=1 and
+e=w=1, S_t k=v exactly. A write-only gate (e=0)
 can accumulate interference and does not necessarily overwrite correctly.
-For d_k>=2, ||A||_2=max(|alpha|, abs(alpha - e * ||k||²)). For d_k=1 only the parallel
+For d_k>=2, ||A||_2=max(|alpha|, |alpha - e ||k||²|). For d_k=1 only the parallel
 eigenvalue exists; for k=0 A=alpha I. With 0<=alpha<=1 and
 0<=e||k||²<=2 alpha, ||A||_2<=alpha. Then
 
     ||S_t||_F <= alpha_t ||S_(t-1)||_F + w_t ||v_t|| ||k_t||.
 
-Nonexpansive transition alone does not bound state uniformly for unbounded
-writes with alpha=1. With alpha<=rho<1 and uniformly bounded injection C,
+With alpha=1 the bound grows linearly in t even for uniformly bounded
+writes (e.g. e=0, w||v||||k||=C>0 can give ||S_t|| growing like C t).
+With alpha<=rho<1 and uniformly bounded injection C,
 ||S_t||_F<=rho^t||S_0||_F+C(1-rho^t)/(1-rho). Do not equate this to a
 retrieval accuracy or finite-precision guarantee.
 
@@ -210,6 +237,38 @@ subsequent event summaries. Keep direct replay as oracle and fallback.
 With dense d_k matrices, internal composition costs O(d_k³+d_v*d_k²)
 and summary storage scales with tree nodes; report leaf rebuild, history,
 basis and peak allocation. Do not call the full system constant-memory.
+
+Role-aware gates. Each admitted event has a semantic role rho(t) from the
+existing compiler (not learned). Two state layouts are compared at equal
+total state bytes: (a) one shared S with role-specific gates, and (b)
+role banks S^(rho) of d_v by d_k/|roles| each, where only bank rho(t) is
+updated and other banks are copied unchanged. Gates per event:
+
+    alpha_t = sigmoid(a_rho^T x_t + a0_rho)          (decay, in [0,1])
+    e_t     = 2 alpha_t sigmoid(b_rho^T x_t + b0_rho) / max(||k_t||², eps)
+    w_t     = sigmoid(c_rho^T x_t + c0_rho)
+
+x_t is the event's own encoded input (key/value features), never later
+events or labels, so gates stay input-determined. The e_t form enforces
+0 <= e_t ||k_t||² <= 2 alpha_t, hence the nonexpansive bound above.
+Added parameters: 3 |roles| (d_x+1) versus tied gates (e=w=beta, one
+gate head: d_x+1); variants "constant per role" (3 |roles| scalars) and
+"tied" are controls. Capacity control matches total trainable parameters
+by reducing readout width or adding unused-role parameters to the tied
+baseline. #45 fixed gates at 1 and learned only a ridge readout; here
+gates are trained, so #45's controls are reused for keys/roles, not as a
+gate comparison.
+
+Difference from Gated DeltaNet-2 (schematic; their exact parameterization
+is in the paper and is not reproduced here): where their rule uses
+per-channel vectors for decay, erase and write, e.g. in the form
+A_t = diag(a_t) - (b_t ⊙ k_t) k_t^T and B_t = (c_t ⊙ v_t) k_t^T,
+this spec uses one scalar each (a_t=alpha_t 1, b_t=e_t 1, c_t=w_t 1),
+which recovers A_t and B_t above; it conditions gates on the admitted
+semantic role, and does not adopt their parallel training algorithm.
+Before implementation, check this schematic against the paper's equations
+and record any mismatch in the manifest. A channel-wise variant
+is allowed only after the scalar one is fully specified and tested.
 
 Proposed deltaflow2_core.py plus unit tests, no changes to accepted
 transition routines until equivalence is demonstrated. Compare tied gates,
@@ -229,7 +288,8 @@ establish a semantic-role effect.
 
 Ding et al., LoopDAS,
 [arXiv:2612.15005v1](https://arxiv.org/abs/2612.15005v1), uses differences
-from the cached effective input and optional learned rotation. Reported
+from the cached effective input and an optional orthogonal rotation fitted
+from calibration trajectories and weight statistics (training-free). Reported
 A100 results are not CPU predictions. Use a fixed affine projection
 W x + b; cache effective input c and its projected value y=Wc+b.
 For current actual input x, compute d=x-c (not x-x_previous_actual).
@@ -277,7 +337,8 @@ bound certifies no nonnegative w; recompute a better reference or use
 the checked direct path. This bounds deviation from *dense contrast*,
 not deviation from the correct answer or from final-only prediction.
 For signed w use absolute coefficient magnitudes instead.
-If F_r is L_r-Lipschitz in state on a proven reachable domain and the
+If F_r is L_r-Lipschitz in state on a domain proven to contain both
+h_(r-1) and h~_(r-1) (not only the exact trajectory) and the
 local approximation/rounding error is bounded by eta_r, then
 
     E_r <= L_r E_(r-1) + eta_r
@@ -286,8 +347,10 @@ provided all other changed inputs (including feedback and memory reads)
 are accounted for. Discrete route switches require separate treatment;
 no global L is assumed. For an affine candidate head, logit l_inf error
 can be bounded by max row 2-norm times state l2 error; include head
-arithmetic and feature errors. If the approximate top logit exceeds
-every competitor by >2 eps for uniform valid logit error eps, argmax
+arithmetic and feature errors. For logit contrast the contrasted error is
+eps_CD <= (1+w) eps_R + w eps_j. If the approximate top contrasted logit
+exceeds every competitor by >2 eps for a uniform error bound eps on the
+contrasted logits (e.g. eps=eps_CD), argmax
 agrees with the exact contrast reference. It does not prove that the
 candidate is correct. Strict proof verification is unchanged.
 Distinguish a real-arithmetic theorem, an observed numerical residual,
@@ -297,10 +360,25 @@ heuristic; never present a sampled residual as certification.
 Use independent scalar/high-precision toy oracles (standard Decimal or
 rational arithmetic if suitable) and adversarial boundary cases:
 E_R=tau, E_R>tau, zero bounds, very large w, near ties, noncontractive
-F, normalization near zero, cancellation, dtype conversion, nonfinite
-and changed candidate sets. Check bound monotonicity and actual errors
-on exact constructed cases. Compare no contrast, fixed w, bounded w and
-dense refresh; count obtaining bounds. Suggested certified_guidance.py.
+F, normalization near zero, cancellation, dtype conversion, nonfinite,
+changed candidate sets and distribution shift between bound calibration
+and test inputs. Check bound monotonicity and actual errors
+on exact constructed cases. Compare no contrast, fixed w, adaptive w
+(w_margin, §3), bounded w (w_bound / w_adapt) and dense refresh; count
+the cost of obtaining bounds. Suggested certified_guidance.py.
+
+Connection to the existing subspace error budget. logistream/core/
+subspace_core.py already provides a state-dependent real-arithmetic defect
+bound for local-basis affine summaries (defect_step, projected_block,
+budget_block). It can supply E_j/E_R only when the recurrent memory update
+is exactly that module's input-determined affine rule (shared keys/gates
+per block, the module's orthonormal local basis) and the approximation
+being bounded is that projection. It does not apply to a learned nonlinear
+F_theta, to role-gated updates whose gates differ from its alpha/beta
+arguments, or to #58's masked projection; those need their own eta_r.
+As recorded for #20 in [phase5](phase5.md), propositions 16, 18 and 19
+assume shared keys/gates and orthogonality in real arithmetic and are not
+finite-precision certificates; any reuse here inherits that limitation.
 This is a mathematical extension of #55/#58, not a claim of soundness of
 a new theorem prover or a blanket hardware certificate.
 
@@ -316,9 +394,14 @@ needs only the early and current states (2*d scalars, optionally the
 early logits instead). If no workload needs multiple states, reject
 this optimization before implementation.
 
-For R retained states use h_r=mu+U c_r+e_r, U orthonormal d by k.
+For R retained states use h_r=mu+U c_r+e_r, U orthonormal d by k,
+c_r = U^T(h_r-mu) and residual norm E_r=||e_r||_2. Storing only mu, U
+and c_r discards e_r (lossy); E_r then enters the #59 state error.
 Raw storage R*d scalars vs d+d*k+R*k plus metadata and any exact endpoints,
 if the basis is request-local; report shared basis amortization separately.
+Ignoring metadata, savings require d+d*k+R*k < R*d, i.e.
+k < d(R-1)/(R+d). For plain LoopCD (R=2) this gives k < d/(d+2) < 1,
+so only k=0 qualifies, which supports rejecting compression for R=2.
 Break-even requires positive savings after endpoints and temporary
 buffers. Evaluate causal prefix-only fitting versus fixed development
 basis; no future tokens or sealed test labels in calibration.
@@ -340,17 +423,22 @@ Stage C (#57) independently evaluate memory gates (can proceed in parallel
 with A/B if resource limits permit). Stage D (#58/#59): only after dense
 reference, error analysis and measured bottleneck; #59 mathematical tests
 can start immediately. Stage E (#60) only if multiple-history need is
-demonstrated. Integration and comparison with #44, external-task admission
-#46, cross-platform reproduction #47, representation equivalence #48,
-theory/provenance #49. Do not duplicate their work or close them here.
+demonstrated. System-level integration is compared under #44's finite
+frontier protocol; external benchmark generalization belongs to #46,
+cross-platform reproduction to #47, representation equivalence to #48 and
+theory/provenance to #49. Do not duplicate their work or close them here.
 
 Before any evaluation, commit a separate frozen experiment manifest:
-task schema, data-generation version/hash and oracle, seeds and independent
+task schema, data-generation version and SHA-256 of generated data, oracle,
+seeds and independent
 train/dev/test families, split leakage checks, model/head architecture,
-parameter and state bytes, training steps and optimizer, exact candidate
+parameter and state bytes, training steps and optimizer, trained weight
+hash per seed, exact candidate
 IDs, fixed grid, primary metric, resource ceilings, baseline versions,
 timing protocol, rejection and stopping rules. Proposed starting grid:
-5 paired model seeds minimum, independent graph-family/test seeds,
+5 paired model seeds for an exploratory pilot (not used for any status
+decision), and at least 20 paired model seeds, as in #45, for every
+confirmatory comparison; independent graph-family/test seeds,
 depths 1/2/4/8/16, several graph sizes and distractor densities, single
 thread CPU. Tune only on dev. Existing pilot uses optional torch; keep
 NumPy-only/reference CI separate and do not expand requirements.txt
@@ -383,22 +471,43 @@ Use same input order per paired comparison, counterbalance method timing
 order across seeds, controlled warmup and fresh processes for RSS.
 Use seed/graph-family clustered paired bootstrap (e.g. 10,000 replicates),
 report intervals and multiplicity adjustment for primary comparisons,
-and exact raw counts for safety tests. Five seeds are a pilot, not a
-population guarantee. Report stratified behavior, no pooled concealment.
+and exact raw counts for safety tests. Five seed clusters allow only
+C(9,5)=126 distinct bootstrap resamples, so 5-seed intervals are coarse
+and are reported as exploratory only. Report stratified behavior, no pooled concealment.
 Publish only permitted synthetic results, commit IDs and replay commands.
 
-Proposed performance targets (not established and not binding until
-manifest review): #55 at least +3 percentage points full-input accuracy
-at matched depth, OR at least 25% fewer mean loops at matched checked
-quality; #56 early-stop cost benefit; #58 at least 20% E2E latency
-reduction candidate target where projection dominates. For a default
-change require no regression in proof semantics and zero observed
-incorrect VERIFIED/NONDERIVED on the finite test; predefine accuracy
-noninferiority margin and paired interval, total-memory and p95
-constraints, measure all costs, compare strongest relevant exact
-baseline as well as neural one. A proposed target is not a claim.
-If upper/lower intervals cannot discriminate, report UNRESOLVED rather
-than choose a favorable seed. Maintain per-workload non-dominated set,
+Decision rules. The rules below are the defaults; the frozen manifest may
+tighten them, and may change them only before any test data are generated.
+Every confirmatory comparison uses >=20 paired seeds, the seed/graph-family
+clustered paired bootstrap above, and two-sided 95% intervals with Holm
+adjustment across the primary comparisons of this phase. "LB"/"UB" are the
+adjusted lower/upper interval endpoints of the stated difference or ratio.
+Each issue has exactly one primary metric; everything else is secondary
+and reported without status. Checked accuracy means the outcome
+(VERIFIED or complete NONDERIVED) matches the independent oracle; UNKNOWN
+counts as incorrect for accuracy and is reported separately.
+
+| Issue | Primary metric | Comparator | Fixed budget | SUPPORTED | REFUTED |
+|---|---|---|---|---|---|
+| #55 | checked accuracy difference (pt) | same trained model, same R, w=0 | per-query rule-visit budget B, chosen on dev so the w=0 dev accuracy is in [50%, 95%] (avoids the ceiling where every route is correct) | LB > +3 | UB < +3 |
+| #56 | mean total logical cost ratio (adaptive / fixed full R), weights in manifest | same model at fixed full R | same B and loop cap | cost-ratio UB < 0.90 and accuracy-difference LB > -1 pt | cost-ratio LB >= 0.90 or accuracy-difference UB < -1 pt |
+| #57 | exact retrieval accuracy difference (pt) | tied gates (e=w=beta), equal state bytes and parameters | same training steps | LB > +2 vs tied, and LB > 0 vs role-permuted gates for any role claim | UB < +2 vs tied |
+| #58 | E2E p50 wall-time ratio (sparse / dense) | dense projection, same bound budget | workloads where dense projection is >=50% of measured request time on dev | UB < 0.80 | LB >= 0.80 |
+| #59 | observed bound violations on constructed exact/Decimal cases (count) | stated real-arithmetic bound | all §7 boundary cases | 0 violations | any violation (bound as stated is wrong) |
+| #60 | stored bytes ratio (low-rank / endpoint-only) at equal #59 bound | endpoint-only storage | only if R>2 workload exists | UB < 0.80 with 100% argmax agreement within bound | LB >= 0.80 |
+
+"Mean loops at matched checked accuracy" for #55 is secondary. For
+#57 a gate effect without the role-permuted condition is reported as a
+gate effect only. Otherwise the status is UNRESOLVED; do not choose a
+favorable seed or add seeds after looking at test results.
+
+For a default change require, in addition: no regression in proof
+semantics; zero observed incorrect VERIFIED/NONDERIVED on the finite test;
+under #44's protocol and budget, E2E time ratio versus both the
+shortest-witness route and repeat WitnessSession with UB < 0.90 on every
+#44 workload; process peak memory ratio UB <= 1.00 versus those routes;
+measure all costs. Beating only a neural control never justifies a
+default change. Maintain per-workload non-dominated set,
 no weighted single score hiding a regression. A strict verifier is
 required even when a neural improvement is demonstrated. Do not adopt
 a dominated route or add complexity for theoretical asymptotics alone.
