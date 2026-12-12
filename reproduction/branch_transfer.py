@@ -31,13 +31,18 @@ def evaluate(question, query, expanded):
         return dict(reason=str(error), compile_ns=perf_counter_ns()-start)
     row = dict(compile_ns=perf_counter_ns()-start, branches=len(branches), goals=len(targets),
                rules=len(branches[0].rules), reason=None)
+    scan_status = []
     for mode in MODES:
         elapsed = nodes = verified = stale = 0
-        for snap in branches:
+        for index, snap in enumerate(branches):
             start = perf_counter_ns()
             current = Snapshot(0, snap.facts, snap.rules)
             status, proofs = prove(current, targets, mode)
             elapsed += perf_counter_ns() - start
+            if mode == "scan":
+                scan_status.append(status)
+            elif status != scan_status[index]:
+                raise ValueError("branch status disagreement")
             if status == "VERIFIED":
                 verified += 1
                 nodes += sum(map(len, proofs))
@@ -59,7 +64,7 @@ def accepted(row):
         raise ValueError("strategy disagreement")
     for mode in MODES:
         r = row[mode]
-        if (r["stale"] or not 0 <= r["verified"] <= row["branches"]
+        if (r["stale"] or type(r["verified"]) is not int or not 0 <= r["verified"] <= row["branches"]
                 or r["nodes"] < r["verified"] * row["goals"]):
             raise ValueError("invalid proof result")
     return row["scan"]["verified"] == row["branches"]
@@ -70,6 +75,8 @@ def summarize(rows):
         raise ValueError("incomplete panel")
     totals = Counter()
     for row in rows:
+        if type(row["reference"]) is not bool or type(row["overlap"]) is not bool:
+            raise ValueError("invalid scoring flags")
         base, expanded = (accepted(row[key]) for key in ("base", "expanded"))
         totals["total"] += 1
         totals["overlap"] += row["overlap"]

@@ -41,11 +41,11 @@ def evaluate(question, query):
 
 
 def summary(rows):
+    if [(r["file"], r["index"]) for r in rows] != [(p, i) for p in FILES for i in range(100)]:
+        raise ValueError("incomplete panel")
     results = {}
     for name in FILES:
         group = [r for r in rows if r["file"] == name]
-        if not group or [r["index"] for r in group] != list(range(len(group))):
-            raise ValueError("missing or duplicate rows")
         metrics = Counter(n=len(group))
         for r in group:
             if r["reason"] is not None:
@@ -56,6 +56,8 @@ def summary(rows):
                 raise ValueError("strategy disagreement")
             for mode in MODES:
                 result = r[mode]
+                if result["status"] not in ("VERIFIED", "NONDERIVED", "UNKNOWN"):
+                    raise ValueError("invalid status")
                 if result["withdrawn"] != "NONDERIVED" or result["stale"]:
                     raise ValueError("withdrawal violation")
                 if result["status"] == "VERIFIED":
