@@ -205,7 +205,7 @@
       "id": "H-DEPTH",
       "component": "A-NEURAL",
       "status": "UNRESOLVED",
-      "scope": "Stage C adaptive depth; manifest only at observation",
+      "scope": "Stage C adaptive stop: cost ratio UB<0.90 and accuracy difference LB>-1 pt vs fixed R=16",
       "issues": [
         56
       ],
@@ -510,7 +510,7 @@
       "component": "A-NEURAL",
       "hypothesis": "H-DEPTH",
       "status": "UNRESOLVED",
-      "statement": "観測時点でStage Cの適応深度実験のマニフェストは固定されたが、評価データは未生成である。",
+      "statement": "Stage Cの校正済み停止は論理費用比0.808（95%区間[0.771, 0.843]）で費用目標を満たしたが、正解率差-0.31ポイント（95%区間[-1.09, +0.54]）の下限が事前基準-1ポイントに届かず、判定は保留である。",
       "issues": [
         56
       ],
@@ -979,9 +979,9 @@
     {
       "id": "E-STAGEB",
       "path": "docs/phase6-stage-b.md",
-      "blob_sha": "0ecc0fc2920f117ae533afe422fa808f180fdd71",
-      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
-      "scope": "20-seed confirmatory #55",
+      "blob_sha": "dc25e581030fc351c4af1b6cad718a8763e2b42f",
+      "snapshot": "e8c226fdef72ffb8632027008d5b8c0124357133",
+      "scope": "20-seed confirmatory #55; post-merge audit and frozen replay-1 (§9)",
       "kind": "RESULT_REPORT",
       "artifacts": [
         {
@@ -1005,6 +1005,12 @@
         {
           "path": "results/stage-b/test-rows.jsonl.gz",
           "blob_sha": "7498ea7644269d2f92f0e478e071b0a558cbdf2d",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-b/audit.json",
+          "blob_sha": "016340efd31d52dd055bc9e3f67c8c7d5f3e224b",
           "execution_commit": null,
           "version_source": "UNRECORDED"
         }
@@ -1057,12 +1063,28 @@
     {
       "id": "E-STAGEC",
       "path": "docs/phase6-stage-c.md",
-      "blob_sha": "518f3831106b1cde62cd7f1af9c5f1a0924fb6b8",
-      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
-      "scope": "frozen prospective manifest; no evaluation result",
-      "kind": "PLAN",
-      "artifacts": [],
-      "decision": null
+      "blob_sha": "59e8fdbabea71f8b540bcf8ed6c3313246f456c0",
+      "snapshot": "e8c226fdef72ffb8632027008d5b8c0124357133",
+      "scope": "20-seed adaptive-depth test #56 (frozen manifest PR #67, results §9)",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/stage-c/selection.json",
+          "blob_sha": "6bffa07ebb6c9ae00be9349b801518af27120623",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-c/decision.json",
+          "blob_sha": "9f5a05b743769ac18bd21fdd6631432179994ccd",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        }
+      ],
+      "decision": {
+        "hypothesis": "H-DEPTH",
+        "artifact_path": "results/stage-c/decision.json"
+      }
     },
     {
       "id": "E-REVISION",

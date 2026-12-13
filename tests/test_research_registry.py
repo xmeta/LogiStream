@@ -144,16 +144,28 @@ class ResearchRegistryTests(unittest.TestCase):
         self.rejected(lambda d: self.experiment(d, "E-STAGEA")["artifacts"][0].update(execution_commit="0"*40))
 
     def test_plan_with_result_artifact(self):
-        self.rejected(lambda d: self.experiment(d, "E-STAGEC").update(artifacts=self.experiment(d, "E-PHASE5")["artifacts"]))
+        data = deepcopy(self.data)
+        self.experiment(data, "E-HME").update(artifacts=self.experiment(data, "E-PHASE5")["artifacts"])
+        with self.assertRaisesRegex(ValueError, "E-HME: plan"):
+            validate(ROOT, data)
 
     def test_plan_only_cannot_support_hypothesis(self):
-        self.rejected(lambda d: next(h for h in d["hypotheses"] if h["id"] == "H-DEPTH").update(status="SUPPORTED"))
+        data = deepcopy(self.data)
+        next(h for h in data["hypotheses"] if h["id"] == "H-CENTRAL").update(status="SUPPORTED", evidence=["E-HME"])
+        with self.assertRaisesRegex(ValueError, "H-CENTRAL: resolved without evidence"):
+            validate(ROOT, data)
+
+    def test_stage_c_decision_required(self):
+        data = deepcopy(self.data)
+        self.experiment(data, "E-STAGEC")["decision"] = None
+        with self.assertRaisesRegex(ValueError, "E-STAGEC: required decision binding"):
+            validate(ROOT, data)
 
     def test_plan_only_cannot_support_observation(self):
-        self.rejected(lambda d: next(c for c in d["claims"] if c["id"] == "LS-DIRECT").update(evidence=["E-STAGEC"]))
+        self.rejected(lambda d: next(c for c in d["claims"] if c["id"] == "LS-DIRECT").update(evidence=["E-HME"]))
 
     def test_plan_only_cannot_support_acceptance(self):
-        self.rejected(lambda d: next(c for c in d["acceptance"] if c["component"] == "A-DIRECT").update(evidence=["E-STAGEC"]))
+        self.rejected(lambda d: next(c for c in d["acceptance"] if c["component"] == "A-DIRECT").update(evidence=["E-HME"]))
 
     def test_decision_mismatch(self):
         self.rejected(lambda d: next(h for h in d["hypotheses"] if h["id"] == "H-CD").update(status="SUPPORTED"))

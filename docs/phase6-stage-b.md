@@ -216,3 +216,46 @@ Interpretation and limits.
 * Synthetic Horn tasks, one architecture, CPU, out-of-distribution depth.
   This refutes the stated +3 pt adaptation of LoopCD in this setting only;
   it says nothing about LoopCD for language models.
+
+## 9. Post-merge audit (PR #66 follow-up)
+
+A post-merge review of PR #66 found evidence gaps: the decision checked only
+the count of unique keys (an index of -1 in place of 0 passed and aliased
+index 499), `Pool.map` enforced neither the 900 s ceiling nor
+missing-seed UNRESOLVED, `_dev_cell` stored firings without checking that
+the unbounded run was VERIFIED, test rows lacked `scored`/`reason`, direct
+outcomes were not recorded, and per-route and collision-stratified outputs
+were missing. The original archives (`selection.json`, `dev-raw.json.gz`,
+`test-rows.jsonl.gz`, `test-meta.json`, `decision.json`) are unchanged.
+Nothing was retuned.
+
+* Code: `reproduction/stage_b_decision.py::validate` requires the exact
+  (cell, route, seed, depth, index) set, integer (non-bool) keys in range,
+  allowed statuses, firings in [0, B], one expected label per task and,
+  when given, agreement with independently regenerated oracle labels; an
+  invalid archive yields UNRESOLVED. `stage_b.bounded_map` records a
+  timeout, an error or a process over the ceiling instead of dropping it
+  (missing seeds are written to `train.json`, missing cells to
+  `test-missing.json`); dev firings count only VERIFIED unbounded runs.
+  Future test rows carry `scored`/`reason` and direct outcomes.
+  Regression tests: `tests/test_stage_b_validation.py`.
+* Frozen replay `results/stage-b/replay-1` (written once by
+  `python -m logistream.experiments.stage_b replay` at code commit
+  917e258; separate from the original archives): all 216,000 test rows
+  identical to the original in status, firings, expected and w; every
+  unbounded dev run (273,600) VERIFIED with the original firings; test
+  SHA-256 identical; the direct checked evaluator decides all 1,500 test
+  queries correctly.
+* Re-aggregation (`reproduction/stage_b_audit.py`, `results/stage-b/audit.json`):
+  strict validation with regenerated oracle labels passes; selection and
+  corpus identity hold; the decision recomputes identically:
+  **+0.97 pt [+0.04, +1.89], REFUTED**. Wrong decided outcomes against the
+  oracle: 0 on every route. No shape collisions, so the non-colliding
+  stratum is the full test set.
+* Against slice (two-level bootstrap, seed 55, per cell): G: CD minus
+  slice +1.59 pt [-3.79, +6.38], w=0 minus slice -0.67 pt [-5.59, +3.64];
+  H: -0.91 [-4.32, +1.95] and -1.06 [-3.56, +1.16]; I: -8.40 [-16.09, -1.39]
+  and -8.91 [-15.94, -2.55].
+* Scope: this is a narrow threshold refutation of the preregistered +3 pt
+  gain. It does not show the absence of any effect, and it does not test
+  the separate same-quality 25% iteration-reduction objective.
