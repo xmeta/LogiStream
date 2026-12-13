@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "logistream/amc-job/v1",
+  "title": "AMC consolidation job manifest (#94)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job_id",
+    "snapshot_id",
+    "source_watermark",
+    "policy_version",
+    "operator_version",
+    "operation",
+    "trigger",
+    "seed",
+    "budget"
+  ],
+  "properties": {
+    "job_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source_watermark": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "operator_version": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "operation": {
+      "enum": [
+        "approximate-summary",
+        "dedup",
+        "equivalence-transform",
+        "gkr-rule-discovery",
+        "index",
+        "lossless-compression",
+        "neural-replay",
+        "pgem-reevaluation",
+        "precompute",
+        "skill-extraction"
+      ]
+    },
+    "trigger": {
+      "enum": [
+        "periodic-light",
+        "periodic-short",
+        "periodic-long",
+        "volume",
+        "contradiction",
+        "repeated-query",
+        "failure",
+        "idle-resources"
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_steps",
+        "max_bytes",
+        "max_items"
+      ],
+      "properties": {
+        "max_steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "max_items": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        }
+      }
+    }
+  }
+}
