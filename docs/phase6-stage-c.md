@@ -214,10 +214,14 @@ train or earlier test ranges in any cell.
 | H | 16 | 0.383 | 0.382 | 0.604 | 9.5 | 26 / 22 | 0.429 | 0.696 | 0.384 |
 | I | 16 | 0.828 | 0.820 | 0.889 | 14.1 | 191 / 109 | 0.937 | 0.194 | 0.910 |
 
-The direct checked evaluator decides every test query correctly. Its median
-time is 0.06-0.08 ms, against a median of 4.2 ms for the 16-loop model
-forward pass and 2.9 ms for the adaptive one (CPU, one thread, an
-observation only). On the Stage A shift cells A-F (secondary, thresholds not
+The direct checked evaluator decides every test query correctly, with a
+median time of 0.06-0.08 ms in G/H/I. Wall time, an observation only (CPU,
+one thread, median per query in G/H/I), is 5.97 ms for the 16-loop model
+forward pass and 6.70 ms for the adaptive one: per-loop stop checks in
+NumPy cost more wall time than the loops they save in G (5.52 vs 6.53 ms)
+and I (8.99 vs 11.05 ms), while H is faster (5.18 vs 4.26 ms). Over all
+nine cells the medians are 4.2 and 2.9 ms. The logical cost model counts
+MACs, not this wall time. On the Stage A shift cells A-F (secondary, thresholds not
 recalibrated), the cost ratio is 0.468 and the accuracy difference is +0.04 pt.
 
 Interpretation and limits.
@@ -234,5 +238,16 @@ Interpretation and limits.
   not run at the same budget: each stage searches with the full budget B,
   so it may spend up to 5B firings. It is a candidate for a separately
   preregistered test, not a finding of this manifest.
+* Deviations and gaps, disclosed: `bounded_map` uses a `multiprocessing`
+  pool of four workers that are reused across (cell, seed) jobs, not a
+  fresh process per job (the computation is deterministic and each job
+  discards its own warm-up). `reproduction/stage_c_decision.py` was
+  committed with the test results (1c4e708), not before test generation;
+  it implements section 6 as written and `tests/test_stage_c_results.py`
+  recomputes the selection independently. Not reported: positive
+  coverage, the cost split into components, the cost of slice and direct,
+  and the cost of fixed R = 1/2/4/8 (their accuracy is reported).
+  Collision-stratified metrics are moot because there are 0 collisions.
+  Test SHA-256 is recorded from the seed-0 process of each cell.
 * Synthetic Horn tasks, one architecture, CPU. The exact direct evaluator
   remains far cheaper than any neural route, and no default changes (#44).
