@@ -94,12 +94,27 @@ class SnapshotRecoveryTests(unittest.TestCase):
                 self.assertEqual(resumed.current(), (new, 2))
                 self.assertEqual(resumed.answer(rival, "ancestor(a,c)", tip).status, "UNKNOWN")
                 self.check_version(resumed, new, tip, 6, tip)
+                published_tip = tip
                 tip = resumed.append(tip, [retract(("a", "b"), 1)])
                 self.assertEqual(resumed.rollback(new, old).status, "COMMITTED")
 
             with closing(SnapshotStore(path)) as restored:
                 self.assertEqual(restored.current(), (old, 3))
-                self.assertEqual(len(restored.ledger.read(tip)[1]), 7)
+                # A delayed receipt is neither a fresh publish nor proof of currentness.
+                before = restored.ledger.read(tip)[1:]
+                self.assertEqual((len(before[0]), before[1]), (7, tip))
+                for retry_tip in (published_tip, tip):
+                    receipt = restored.publish("winner", retry_tip)
+                    self.assertEqual((receipt.status, receipt.detail, receipt.snapshot),
+                                     ("COMMITTED", "already published", new))
+                    self.assertEqual(restored.current(), (old, 3))
+                    self.assertEqual(restored.ledger.read(tip)[1:], before)
+                    self.assertEqual(restored.answer(old, "ancestor(b,d)", tip).status,
+                                     "NOT_IN_SNAPSHOT")
+                    live = restored.answer(receipt.snapshot, "ancestor(b,d)", tip)
+                    self.assertEqual((live.status, live.detail), ("VERIFIED", "3,5"))
+                    self.assertEqual(restored.answer(receipt.snapshot, "ancestor(a,d)", tip).status,
+                                     "UNKNOWN")
                 for version in (old, new):
                     self.assertEqual(restored.answer(version, "ancestor(a,b)", tip).status, "UNKNOWN")
                 self.assertEqual(restored.answer(new, "ancestor(a,d)", tip).status, "UNKNOWN")
