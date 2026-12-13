@@ -428,17 +428,60 @@ fn declares_in_prelude(source: &str) -> bool {
     })
 }
 
-/// Result of a passed envelope check. Only [`check_envelope`] builds it, so
-/// [`judge`] always sees the trusted side's own generation and hypotheses.
+/// Canonical Rust audit envelope v1. This is a binding, not authentication.
+/// Counts, byte lengths and numeric fields are u64 big-endian. Ordered maps
+/// and sets ensure that submission order never affects the digest.
+fn audit_digest(env: &LeanEnvelope, profile: &LeanProfile) -> String {
+    fn push(out: &mut Vec<u8>, text: &str) {
+        out.extend_from_slice(&(text.len() as u64).to_be_bytes());
+        out.extend_from_slice(text.as_bytes());
+    }
+    let mut bytes = b"LogiStream/rust-lean-audit/v1\0".to_vec();
+    bytes.extend_from_slice(&env.theory.to_be_bytes());
+    for text in [
+        &env.toolchain,
+        &env.toolchain_sha256,
+        &env.prelude_sha256,
+        &env.statement,
+        &env.statement_sha256,
+        &env.artifact_module,
+        &env.artifact_sha256,
+        &env.theorem,
+        &env.check,
+    ] {
+        push(&mut bytes, text);
+    }
+    bytes.extend_from_slice(&(env.dependencies.len() as u64).to_be_bytes());
+    for (name, digest) in &env.dependencies {
+        push(&mut bytes, name);
+        push(&mut bytes, digest);
+    }
+    bytes.extend_from_slice(&(profile.standard_axioms.len() as u64).to_be_bytes());
+    for name in &profile.standard_axioms {
+        push(&mut bytes, name);
+    }
+    let l = &profile.limits;
+    for limit in [l.wall_ms, l.memory_bytes, l.heartbeats, l.output_bytes] {
+        bytes.extend_from_slice(&limit.to_be_bytes());
+    }
+    sha256_hex(&bytes)
+}
+
+/// Only [`check_envelope`] builds this token. Neither theory nor profile
+/// can be substituted at judgment time.
 #[derive(Clone, Debug)]
-pub struct Checked {
-    theory: TheoryId,
+pub struct Checked<'a> {
+    profile: &'a LeanProfile,
+    envelope_sha256: String,
     generated: Generated,
-    hypotheses: Vec<Atom>,
+    empirical: BTreeSet<Atom>,
     check: String,
 }
 
-impl Checked {
+impl Checked<'_> {
+    pub fn envelope_sha256(&self) -> &str {
+        &self.envelope_sha256
+    }
     pub fn generated(&self) -> &Generated {
         &self.generated
     }
@@ -446,14 +489,14 @@ impl Checked {
 
 /// Audit step 1: compare the envelope with what the trusted side generates and
 /// hashes itself, before anything runs. Order: WrongTheory, then Mismatch.
-pub fn check_envelope(
+pub fn check_envelope<'a>(
     theory: &Theory,
-    profile: &LeanProfile,
+    profile: &'a LeanProfile,
     query: &Atom,
     hypotheses: &[Atom],
     env: &LeanEnvelope,
     artifact: &[u8],
-) -> Result<Checked, LeanReject> {
+) -> Result<Checked<'a>, LeanReject> {
     if profile.theory != theory.id() || env.theory != theory.id().value() {
         return Err(LeanReject::WrongTheory);
     }
@@ -483,9 +526,14 @@ pub fn check_envelope(
         return Err(LeanReject::Mismatch);
     }
     Ok(Checked {
-        theory: theory.id(),
+        profile,
+        envelope_sha256: audit_digest(env, profile),
         generated: g,
-        hypotheses: hypotheses.to_vec(),
+        empirical: hypotheses
+            .iter()
+            .filter(|h| !theory.axiom_atoms().contains(*h))
+            .cloned()
+            .collect(),
         check: env.check.clone(),
     })
 }
@@ -506,22 +554,25 @@ pub enum AuditVerdict {
 /// Audit steps 2-3 on a recorded report. Report schema (JSON object, exactly
 /// these keys): `check` (string), `status` ("ok" | "error" | "timeout" |
 /// "limit"), `sorry` (bool), `axioms` (array of strings), `heartbeats` (int).
-pub fn judge(
-    checked: &Checked,
-    theory: &Theory,
-    profile: &LeanProfile,
-    report: &str,
-) -> AuditVerdict {
+/// Also required: `envelope` (exact lowercase hex from [`Checked::envelope_sha256`]).
+pub fn judge(checked: &Checked<'_>, report: &str) -> AuditVerdict {
     use AuditVerdict::Rejected;
-    if checked.theory != theory.id() || profile.theory != theory.id() {
-        return Rejected(LeanReject::WrongTheory);
-    }
+    let profile = checked.profile;
     let g = &checked.generated;
     let Some(Json::Object(r)) = Json::parse(report) else {
         return Rejected(LeanReject::Invalid);
     };
     let keys: BTreeSet<&str> = r.keys().map(String::as_str).collect();
-    if keys != BTreeSet::from(["axioms", "check", "heartbeats", "sorry", "status"]) {
+    if keys
+        != BTreeSet::from([
+            "axioms",
+            "check",
+            "envelope",
+            "heartbeats",
+            "sorry",
+            "status",
+        ])
+    {
         return Rejected(LeanReject::Invalid);
     }
     let (
@@ -540,7 +591,10 @@ pub fn judge(
     else {
         return Rejected(LeanReject::Invalid);
     };
-    // Limits come before every other failure (Exhausted before Invalid).
+    if !matches!(&r["envelope"], Json::String(hash) if hash == &checked.envelope_sha256) {
+        return Rejected(LeanReject::Invalid);
+    }
+    // Only a bound report can describe exhaustion for this check.
     if matches!(status.as_str(), "timeout" | "limit") || *beats > profile.limits.heartbeats {
         return Rejected(LeanReject::Exhausted);
     }
@@ -569,17 +623,11 @@ pub fn judge(
             None => return Rejected(LeanReject::Invalid),
         }
     }
-    let empirical = checked
-        .hypotheses
-        .iter()
-        .filter(|h| !theory.axiom_atoms().contains(*h))
-        .cloned()
-        .collect();
     AuditVerdict::Consistent {
         axioms: out_axioms,
         rules,
         standard,
-        empirical,
+        empirical: checked.empirical.clone(),
     }
 }
 

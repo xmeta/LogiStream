@@ -83,7 +83,7 @@ fn envelope(t: &Theory, q: &Atom, h: &[Atom], art: &str) -> LeanEnvelope {
 fn report(axioms: &[&str]) -> String {
     let list: Vec<String> = axioms.iter().map(|a| format!("\"{a}\"")).collect();
     format!(
-        "{{\"check\":\"LogiStreamCheck.check\",\"status\":\"ok\",\"sorry\":false,\"axioms\":[{}],\"heartbeats\":10}}",
+        "{{\"envelope\":\"@digest@\",\"check\":\"LogiStreamCheck.check\",\"status\":\"ok\",\"sorry\":false,\"axioms\":[{}],\"heartbeats\":10}}",
         list.join(",")
     )
 }
@@ -93,7 +93,10 @@ fn judged(t: &Theory, p: &LeanProfile, h: &[Atom], rep: &str) -> AuditVerdict {
     let art = artifact_with(t, h);
     let env = envelope(t, &q, h, &art);
     let checked = check_envelope(t, p, &q, h, &env, art.as_bytes()).unwrap();
-    judge(&checked, t, p, rep)
+    judge(
+        &checked,
+        &rep.replace("@digest@", checked.envelope_sha256()),
+    )
 }
 
 #[test]
@@ -435,4 +438,57 @@ fn envelope_text_roundtrip() {
         1,
     );
     assert!(parse_envelope(&plus).is_none());
+}
+
+#[test]
+fn audit_records_bind_the_envelope_and_policy() {
+    let t = theory();
+    let q = ancestor("a", "b");
+    let art = artifact(&t);
+    let env = envelope(&t, &q, &[], &art);
+    let p = profile(&t, &[]);
+    let checked = check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).unwrap();
+    let rep = report(&[]).replace("@digest@", checked.envelope_sha256());
+    assert!(matches!(
+        judge(&checked, &rep),
+        AuditVerdict::Consistent { .. }
+    ));
+    let invalid = AuditVerdict::Rejected(LeanReject::Invalid);
+    assert_eq!(
+        judge(&checked, &rep.replace(checked.envelope_sha256(), "")),
+        invalid
+    );
+    assert_eq!(
+        judge(
+            &checked,
+            &report(&[]).replace(r#""envelope":"@digest@","#, "")
+        ),
+        invalid
+    );
+    let mut changed = env.clone();
+    changed.theorem = "Proofs.other".into();
+    let other = check_envelope(&t, &p, &q, &[], &changed, art.as_bytes()).unwrap();
+    assert_eq!(judge(&other, &rep), invalid);
+    let limited = LeanProfile::new(
+        kernel(),
+        &t,
+        &env.toolchain,
+        SHA,
+        BTreeMap::new(),
+        &[],
+        Limits {
+            heartbeats: 9,
+            ..limits()
+        },
+    )
+    .unwrap();
+    let classical = profile(&t, &["Classical.choice"]);
+    for other_profile in [&limited, &classical] {
+        let other = check_envelope(&t, other_profile, &q, &[], &env, art.as_bytes()).unwrap();
+        assert_eq!(judge(&other, &rep), invalid);
+    }
+    assert_eq!(
+        judged(&t, &limited, &[], &report(&[])),
+        AuditVerdict::Rejected(LeanReject::Exhausted)
+    );
 }
