@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "scope": "PM-managed issue relationships; not a scientific acceptance or live GitHub status snapshot",
+  "parents": {
+    "71": [
+      72,
+      73,
+      74,
+      75
+    ],
+    "86": [
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93
+    ],
+    "94": [
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103
+    ],
+    "107": [
+      108,
+      109,
+      110
+    ],
+    "123": [
+      115,
+      118,
+      119,
+      120,
+      121,
+      122
+    ]
+  },
+  "hard_dependencies": {
+    "115": [
+      77
+    ],
+    "118": [
+      77
+    ],
+    "119": [
+      77
+    ],
+    "121": [
+      77
+    ],
+    "122": [
+      77,
+      118,
+      75
+    ]
+  },
+  "scoped_dependencies": [
+    {
+      "issue": 75,
+      "requires": 119,
+      "condition": "R06: 仮説分岐との統合時のみ"
+    },
+    {
+      "issue": 120,
+      "requires": 115,
+      "condition": "R10: 潜在表現との統合時のみ"
+    },
+    {
+      "issue": 121,
+      "requires": 101,
+      "condition": "R11: 技能統合時のみ"
+    },
+    {
+      "issue": 97,
+      "requires": 77,
+      "condition": "R03 の研究範囲"
+    },
+    {
+      "issue": 97,
+      "requires": 115,
+      "condition": "R03 の研究範囲"
+    },
+    {
+      "issue": 97,
+      "requires": 99,
+      "condition": "R03 の研究範囲"
+    },
+    {
+      "issue": 101,
+      "requires": 77,
+      "condition": "R04 の研究範囲"
+    },
+    {
+      "issue": 101,
+      "requires": 99,
+      "condition": "R04 の研究範囲"
+    },
+    {
+      "issue": 75,
+      "requires": 77,
+      "condition": "R06 の研究範囲"
+    },
+    {
+      "issue": 102,
+      "requires": 118,
+      "condition": "R09 の研究範囲"
+    },
+    {
+      "issue": 102,
+      "requires": 99,
+      "condition": "R09 の研究範囲"
+    },
+    {
+      "issue": 99,
+      "requires": 77,
+      "condition": "R12 の研究範囲"
+    }
+  ]
+}

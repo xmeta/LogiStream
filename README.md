@@ -6,6 +6,8 @@
 
 ## 研究管理と論文の同期（#104）
 
+[Issue管理契約](docs/issue-management.md) と [管理関係の版付き記録](research/issue_relationships.json) は研究課題の命名・分類・親子・依存関係を整理する。研究台帳とは責務を分離し、オフライン検査は live GitHub 状態や研究の採否を保証しない。
+
 [研究管理台帳](research/README.md) と [v0.2統合改訂草稿](docs/LogiStream_Paper_v02_ja.md) は現行の主要主張・証拠・採否を対応付ける。[研究状況追補](docs/LogiStream_Research_Status.md) は先行する履歴資料であり、現行の台帳対応先ではない。初版論文は歴史的記録として保持する。`python -m reproduction.verify_research_registry` でオフラインの構造整合性を検査する。`python -m reproduction.render_paper_tables` で選択10組の表と初版の継承部分を照合できる。全主張の網羅性・科学的妥当性・正式受入を保証するものではない。
 
 [制御日本語の役割選択](docs/binding.md)では、文内位置で選ぶモデルが既知構文で全問正解し、未見の逆順受動では全問棄権した。語順の正規化で同じ問題は回復したが、規則だけの方が速かった。
