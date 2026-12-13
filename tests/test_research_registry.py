@@ -4,8 +4,68 @@ import json
 import unittest
 
 from reproduction.verify_research_registry import (
-    ROOT, load, validate, unique_object, check_report_execution, check_hme, check_decision_claims,
+    ROOT, load, validate, unique_object, check_report_execution, check_hme, check_decision_claims, check_roadmap,
 )
+
+
+class RoadmapTests(unittest.TestCase):
+    def setUp(self):
+        self.registry = load(ROOT)
+        self.rows = json.loads((ROOT / "research/roadmap.json").read_text(encoding="utf-8"))
+        self.graph = json.loads((ROOT / "research/issue_relationships.json").read_text(encoding="utf-8"))
+
+    def check(self):
+        check_roadmap(self.rows, self.registry, self.graph)
+
+    def test_aliases_not_decisions(self):
+        self.rows["items"].reverse()
+        self.check()
+        by_id = {r["id"]: r for r in self.rows["items"]}
+        self.assertIn("LS-BINDING", by_id["R02"]["context"])
+        self.assertEqual(by_id["R05"]["context"], [])
+        self.assertEqual(self.rows["decision"], "UNRESOLVED")
+
+    def test_alias_omission_duplicate_swap(self):
+        original = self.rows["items"]
+        for change in ("omit", "duplicate", "swap", "float"):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                rows = self.rows["items"] = deepcopy(original)
+                if change == "omit":
+                    rows.pop()
+                elif change == "duplicate":
+                    rows.append(rows[0])
+                elif change == "swap":
+                    rows[2]["issue"], rows[3]["issue"] = rows[3]["issue"], rows[2]["issue"]
+                else:
+                    rows[0]["issue"] = 77.0
+                self.check()
+
+    def test_unrelated_missing_or_duplicate_context(self):
+        first = self.rows["items"][0]
+        original = first["context"]
+        for change in (original + ["LS-CD"], original[1:], original * 2):
+            with self.subTest(context=change), self.assertRaises(ValueError):
+                first["context"] = change
+                self.check()
+
+    def test_no_implicit_promotion(self):
+        for key, value in (("proposal", "EXECUTED"), ("decision", "SUPPORTED"),
+                           ("adoption", "ACCEPTED"), ("implemented", True)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_roadmap({**self.rows, key: value}, self.registry, self.graph)
+
+    def test_graph_drift(self):
+        for key in ("hard_dependencies", "scoped_dependencies", "condition"):
+            graph = deepcopy(self.graph)
+            if key == "hard_dependencies":
+                graph[key]["122"].remove(75)
+            elif key == "condition":
+                next(r for r in graph["scoped_dependencies"] if r["requires"] == 119)["condition"] = "always"
+            else:
+                graph[key].pop()
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_roadmap(self.rows, self.registry, graph)
+
 
 class ResearchRegistryTests(unittest.TestCase):
     def setUp(self):
