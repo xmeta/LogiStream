@@ -79,8 +79,12 @@ def scoped_cycle_warning(data):
     if cycle is None:
         return None
     path = " -> ".join(f"#{n}" for n in cycle)
+    # A parent-completion edge may also be registered as a dependency.
+    kinds = (("parent-completion", parents), ("mandatory", hard), ("conditional", scoped))
+    labels = ["+".join(label for label, pairs in kinds if edge in pairs)
+              for edge in zip(cycle, cycle[1:])]
     return ("potential conditional dependency cycle (all scoped edges assumed active; "
-            "condition compatibility not evaluated): " + path)
+            "condition compatibility not evaluated): " + path + " [edges: " + ", ".join(labels) + "]")
 
 
 def validate(data):
