@@ -46,9 +46,12 @@ is pinned by its exact Git blob SHA. Artifact `execution_commit` and
 A non-null decision binds a pinned JSON artifact's top-level status to a
 specific hypothesis referencing that report. Stage B (#55) has a mandatory
 contract: E-STAGEB must bind results/stage-b/decision.json to H-CD, and LS-CD
-must retain that hypothesis and evidence reference. Stage C (#56) has a decision-binding
-contract only: E-STAGEC must bind results/stage-c/decision.json to H-DEPTH. Deletion or reassignment
-fails even if registry and paper status are edited together. Other experiments
+must retain that hypothesis and evidence reference. Stage C (#56) likewise binds
+E-STAGEC / results/stage-c/decision.json / H-DEPTH / LS-DEPTH, and the binding
+experiment binds E-BINDING / results/binding-v1.json / H-BINDING / LS-BINDING.
+These three claim IDs must retain their respective hypothesis and evidence
+even if another hypothesis has the same status. Additional citations are
+allowed. This does not promote a decision to component adoption. Other experiments
 may add explicit contracts. This is a status consistency check, not a fresh
 statistical analysis.
 

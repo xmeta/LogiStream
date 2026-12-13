@@ -3,7 +3,9 @@ from copy import deepcopy
 import json
 import unittest
 
-from reproduction.verify_research_registry import ROOT, load, validate, unique_object, check_report_execution, check_hme
+from reproduction.verify_research_registry import (
+    ROOT, load, validate, unique_object, check_report_execution, check_hme, check_decision_claims,
+)
 
 class ResearchRegistryTests(unittest.TestCase):
     def setUp(self):
@@ -190,6 +192,35 @@ class ResearchRegistryTests(unittest.TestCase):
         next(c for c in data["claims"] if c["id"] == "LS-CD")["hypothesis"] = "H-DEPTH"
         with self.assertRaisesRegex(ValueError, "required Stage B claim binding"):
             validate(ROOT, data)
+
+    def test_decision_claims_allow_additional_citations(self):
+        claims = {c["id"]: c for c in self.data["claims"]}
+        check_decision_claims(claims)
+        claims["LS-DEPTH"]["evidence"].append("E-STAGEB")
+        check_decision_claims(claims)
+
+    def test_same_status_claim_swaps(self):
+        for left, right in (("LS-DEPTH", "LS-CENTRAL"), ("LS-BINDING", "LS-FRONTIER")):
+            with self.subTest(left=left):
+                data = deepcopy(self.data)
+                claims = {c["id"]: c for c in data["claims"]}
+                a, b = claims[left], claims[right]
+                self.assertEqual(a["status"], b["status"])
+                for field in ("component", "hypothesis", "evidence"):
+                    a[field], b[field] = b[field], a[field]
+                with self.assertRaisesRegex(ValueError, left + ": required .* claim binding"):
+                    validate(ROOT, data)
+
+    def test_required_claim_or_citation_missing(self):
+        for name in ("LS-CD", "LS-DEPTH", "LS-BINDING"):
+            with self.subTest(name=name):
+                claims = {c["id"]: c for c in deepcopy(self.data["claims"])}
+                claims[name]["evidence"] = ["E-PHASE5"]
+                with self.assertRaisesRegex(ValueError, name + ": required"):
+                    check_decision_claims(claims)
+                del claims[name]
+                with self.assertRaisesRegex(ValueError, name + ": required"):
+                    check_decision_claims(claims)
 
     def test_decision_artifact_not_pinned(self):
         self.rejected(lambda d: self.experiment(d, "E-STAGEB")["decision"].update(artifact_path="results/transfer-v2.json"))
