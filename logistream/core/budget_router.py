@@ -2,7 +2,7 @@
 Work is the declared proxy, not a bound on time or memory.
 """
 import numpy as np
-from logistream.experiments.routing_experiment import X,D,C,V,MODES
+from logistream.core.routing_features import C, D, MODES, NTRAIN, NVAL, V, X
 from logistream.core.numeric_contract import real_array, real_scalar
 
 def validated_split(tr,va,q,ytr,yva):
@@ -13,7 +13,7 @@ def validated_split(tr,va,q,ytr,yva):
     if not (0<=q<n and np.all((tr>=0)&(tr<n)) and np.all((va>=0)&(va<n))): raise ValueError('index range')
     if len(set(tr))!=len(tr) or len(set(va))!=len(va) or set(tr)&set(va) or q in set(tr)|set(va): raise ValueError('split overlap')
     ytr,yva=map(real_array,(ytr,yva))
-    if len(tr)!=64 or len(va)!=32 or ytr.shape!=(64,V) or yva.shape!=(32,V): raise ValueError('shape')
+    if len(tr)!=NTRAIN or len(va)!=NVAL or ytr.shape!=(NTRAIN,V) or yva.shape!=(NVAL,V): raise ValueError('shape')
     return tr,va,q,ytr,yva
 
 
