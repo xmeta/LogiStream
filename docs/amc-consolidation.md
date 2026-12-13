@@ -1,6 +1,6 @@
 # AMC：適応的記憶整理の契約（#94）
 
-状態：契約と参照実装のみ（IMPLEMENTED、未査読の時点）。H1〜H4 はすべて **UNRESOLVED**。本書は性能・能力・圧縮率の優位を一切主張しない。
+状態：契約と参照実装のみ（IMPLEMENTED）。PR #145 でマージ後、独立査読（[コメント](https://github.com/xmeta/LogiStream/pull/145#issuecomment-7672384545)）の指摘 1〜12 を後続 PR で反映済み。H1〜H4 はすべて **UNRESOLVED**。本書は性能・能力・圧縮率の優位を一切主張しない。
 
 参照実装：[`logistream/core/amc.py`](../logistream/core/amc.py)、機械可読スキーマ：[`amc-job.schema.json`](amc-job.schema.json)、試験：[`tests/test_amc.py`](../tests/test_amc.py)。標準ライブラリのみで決定論的に動く。
 
@@ -13,7 +13,7 @@
 1. 整理は「ジョブ」という単位で行い、各ジョブは入力に束縛された manifest を持つ。ジョブは原記録を書かない。
 2. ジョブの状態は明示的な状態機械に従い、許可された遷移以外を拒否する。検証成功（Validated）と正式公開（Committed）を区別する。
 3. 操作の種類ごとに保証・前提・損失を型として記録し、出力項目は自分の操作の保証を超える主張をできない。
-4. どの操作も確定知識への昇格をしない。昇格は #71〜#73 の信頼経路（現 main では `rust/semantic-kernel/src/epistemic.rs` の `admit` と証明書）だけが行う。整理の出力が取れる認識状態は `UNVERIFIED` / `CONDITIONAL` / `UNKNOWN` に限る。
+4. どの操作も確定知識への昇格をしない。昇格は #71〜#73 の信頼経路（現 main では `rust/semantic-kernel/src/epistemic.rs` の `admit` と証明書）だけが行う。整理の出力項目が取れる認識状態は、`epistemic.rs` の `Confidence` の変種名のうち `Probabilistic` / `Unknown` に限る（既定は `Unknown`）。`Axiomatic` / `Proven` は取れない。新しい状態名は導入しない。
 5. 原子的公開・ロールバック・故障時の復旧は #99 の責務で、本書と本実装は行わない。変換の意味保存検査は #96、物理圧縮と記憶階層の詳細は #95 の責務。
 
 **代替案と不採用理由。** (a) 全件要約で置換：原記録を失うので不採用。(b) 整理をオンライン処理と同じ書込経路で行う：候補の部分公開と信頼境界の迂回が起きるので不採用。(c) 操作ごとに別の永続化経路：#35 の履歴正本と二重化するので不採用。
@@ -39,13 +39,17 @@
 | #31 因果的コミットと再生 | `logistream/experiments/integration.py`（`reconstruct`） | 候補の独立再生検査の雛形。再生一致は #99 で扱う |
 | #33 Hourglass 圧縮 | `logistream/core/hourglass_core.py` | 近似（`APPROXIMATE`）操作として扱い、可逆とは扱わない |
 | #17 限定不採用の結果 | 論文・研究台帳 | 学習による探索順改善の不採用結果を保持。`neural-replay` は既定経路に入れない |
-| #71 型付き信頼状態 | `rust/semantic-kernel/src/epistemic.rs` | 唯一の昇格経路。AMC は状態名を再定義せず、昇格もしない |
+| #71 型付き信頼状態 | `rust/semantic-kernel/src/epistemic.rs` | 唯一の昇格経路。AMC は `Confidence` の変種名をそのまま使い（`Probabilistic`・`Unknown` のみ）、状態名を再定義せず、昇格もしない。検証の結果ラベル `Verdict`（`pass`/`reject`/`unknown`）は AMC 内部の結果ラベルであり、信頼状態ではない |
 
 ## 4. ジョブ manifest
 
-`JobManifest` は次の全フィールドを正準 JSON（キー整列、空白なし）にして SHA-256 で束縛する：`job_id`、`snapshot_id`（ベーススナップショット、64 桁 hex）、`source_watermark`（原記録の上限位置）、`policy_version`、`operator_version`、`operation`、`trigger`、`seed`、`budget`（`max_steps`・`max_bytes`・`max_items`）。どのフィールドを変えても digest が変わることを試験で確認する。候補（`Candidate`）は manifest digest を持ち、別の manifest から作られた候補は検証で拒否される。
+`JobManifest` は次の全フィールドを正準 JSON（キー整列、空白なし）にして SHA-256 で束縛する：`schema_version`（現行 `amc-job/2`、スキーマの `$id` は `logistream/amc-job/v2`）、`job_id`、`snapshot_id`（ベーススナップショット、64 桁 hex）、`source_watermark`（原記録の上限位置）、`policy_version`、`operator_version`、`operation`、`trigger`、`seed`、`budget`（`max_steps`・`max_bytes`・`max_items`）。どのフィールドを変えても digest が変わることを試験で確認する。候補（`Candidate`）は manifest digest を持ち、別の manifest から作られた候補は検証で拒否される。
 
-予算は演算子本体だけでなく候補・一時領域・検証費用を含む上限として扱う。超過したら `Blocked` にし、候補を保持しない（部分公開なし、結果は UNKNOWN）。
+**ベースの束縛。** `snapshot_id` は `base_commitment(raw_ids, watermark)`（ソート済み原記録 ID と watermark の正準 JSON の SHA-256）でなければならず、`BaseSnapshot` は構築時にこれを検査する。したがって manifest の `snapshot_id` はちょうど一つの原記録 ID 集合を指す。呼出側は #35 の履歴ストアの tip から `raw_ids` を得て `BaseSnapshot.of` で作る（tip ハッシュそのものとの対応付けは呼出側の責務）。`start` で受け取ったベースは `Job.base` に固定され、`validate` はベースを受け取らず固定されたベースで検査する。
+
+**予算。** `Job.spent` が累積使用量で、`stage(candidate, usage)` と `validate(cost)` の両方の費用をこれに加算して `Budget` と比べる。どちらかで超過したら `Blocked` にし、候補を保持しない（部分公開なし）。このとき `verdict` に明示的に `unknown` を記録する。`Usage` は呼出側の申告値であり、本モジュールは実測しない。
+
+**出力。** `Job.result()` は #94 が求める出力をまとめた記録を返し、スキーマの `$defs/result` に従う：`candidate_digest`（候補スナップショット）、`mapping`（項目ごとの出典＝変換写像、保証、階層、`rationale`＝根拠／証明の参照、認識状態）、`diff`（`added`＝追加項目、`retired`＝`Candidate.retires` で置き換える派生項目。原記録 ID は退役できない）、`cost`（`spent`）、`verdict`（検証結果）、`failure_log`（理由付き遷移の記録）。
 
 ## 5. 状態機械
 
@@ -53,15 +57,17 @@
 Proposed ──start──▶ Running ──stage──▶ Staged ──validate──▶ Validated ──commit──▶ Committed
    │                 │  │                │  │                  │  │
    ├─▶ Cancelled     │  ├─▶ Blocked      │  ├─▶ Rejected       │  ├─▶ Blocked（ベース移動）
-   └─▶ Blocked       │  └─▶ Failed       │  └─▶ Failed         │  └─▶ Cancelled
-   （ベース不一致）  └─▶ Cancelled      └─▶ Cancelled
+   └─▶ Blocked       │  └─▶ Failed       │  ├─▶ Failed         │  ├─▶ Cancelled
+   （ベース不一致）  └─▶ Cancelled      │  ├─▶ Blocked（検証費用超過）└─▶ Failed（受領不一致・再検査失敗）
+                                        └─▶ Cancelled
 ```
 
 * 終端：Committed / Rejected / Cancelled / Blocked / Failed。終端からの遷移はすべて拒否。
 * 各メソッドは所定の起点状態でしか呼べない（例：Proposed から `commit` は、結果が Blocked になる場合でも拒否）。
 * Validated の時点では項目は不可視。`visible_items()` は Committed のときだけ項目を返す。
-* `commit` は #99 の公開器が観測した現在スナップショットと公開受領 digest を受け取る。ベースが動いていれば Blocked（再基準化には新しい manifest と再検証が必要）。受領 digest が manifest と違えば例外。
-* `Job` を直接構築する場合も、履歴が Proposed から始まる合法な経路であり候補の有無が状態と整合することを検査する。これは整合性検査であって権限ではない（Python では偽造を防げない）。信頼の判断は #71 の核に置く。
+* `commit` は #99 の公開器が観測した現在スナップショットと公開受領 digest を受け取る。受領は候補の内容ダイジェスト `Candidate.digest()`（items・retires・manifest digest を束縛）でなければならない。ベースが動いていれば Blocked（再基準化には新しい manifest と再検証が必要）。受領が候補と違えば **Failed**（終端なので再 commit できない）。commit 時にも `check_candidate` を再実行し、通らなければ Failed。
+* ベース不一致は `start` でしか比較せず、結果は常に Blocked（`verdict=unknown`）。`validate` は固定ベースを使うので不一致は起きない。
+* `Job` を直接構築する場合も、履歴が Proposed から始まる合法な経路であること、候補とベースの有無が状態と整合すること、固定ベースが manifest と一致すること、Validated/Committed なら `verdict=pass`・`spent` が予算内・`check_candidate` を通ることを検査する。これは整合性検査であって権限ではない（Python では偽造を防げない）。信頼の判断は #71 の核に置く。
 * Blocked は「整理を進めない」状態で、現行版はそのまま使われる。Blocked からの再試行は新しいジョブとして起こす。
 
 ## 6. 操作種別
@@ -74,12 +80,14 @@ Proposed ──start──▶ Running ──stage──▶ Staged ──validate
 | gkr-rule-discovery | APPROXIMATE | Skill | 規則の版付け（#86）、例外の保持 | 一般化しない可能性 |
 | approximate-summary | APPROXIMATE | Structured | 出典保持 | 詳細が落ちうる |
 | pgem-reevaluation | APPROXIMATE | Structured | #71 の信頼契約 | 再評価結果は提案のみ |
-| index | LOSSLESS | Working | 出典から再構築可能 | なし（派生・破棄可） |
+| index | REGENERABLE | Working | 出典から再構築可能 | 主張なし（派生・破棄可、項目から記録は再構成できない） |
 | skill-extraction | APPROXIMATE | Skill | 適用条件の記録 | 手順が転移しない可能性 |
 | neural-replay | APPROXIMATE | Skill | モデル版固定、replay 集合 ID の記録 | 重み変化、忘却の可能性 |
 | precompute | APPROXIMATE | Working | 照会スナップショットの固定 | ベース移動で陳腐化 |
 
-検証（`check_candidate`）は構造検査のみを行う：manifest への束縛、ベースのスナップショットと watermark の一致、全項目の出典がベースの原記録 ID に含まれること（追跡可能性）、項目の保証が操作の保証以下であること、出力階層が操作の規定どおりであること。意味保存の検査は #96 で行い、ここでは行わない。`may_promote=True` の操作は構築時に拒否する。
+保証は強い順に LOSSLESS（項目から記録を厳密に再構成できる）> EQUIVALENCE > REGENERABLE（派生キャッシュ。再構成の主張はせず、出典から作り直せる）> APPROXIMATE。前提（preconditions）は演算子と #96/#99 の検査器に向けた**宣言的なラベルにすぎず、本モジュールは検査しない**。
+
+検証（`check_candidate`）は構造検査のみを行う：manifest への束縛、ベースのスナップショットと watermark の一致、全項目の出典がベースの原記録 ID に含まれること（追跡可能性）、項目の保証が操作の保証以下であること、出力階層が操作の規定どおりであること、`retires` が原記録 ID を含まないこと。意味保存の検査は #96 で行い、ここでは行わない。`may_promote=True` の操作は構築時に拒否する。
 
 ## 7. トリガーと資源
 
