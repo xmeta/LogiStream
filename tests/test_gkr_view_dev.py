@@ -2,8 +2,8 @@
 import unittest
 from dataclasses import replace
 
-from logistream.core.gkr import Result
-from reproduction.gkr_view_dev import GRID, affected, batches, read, run
+from logistream.core.gkr import Fact, Result, Retraction, Store, evaluate
+from reproduction.gkr_view_dev import GRID, affected, batches, day, read, run
 
 
 def table(step, q):
@@ -45,6 +45,31 @@ class GkrViewDev(unittest.TestCase):
                     replace(correction[0], entity="*", target="v1"),
                     replace(late[0], attribute="other")):
             self.assertEqual(affected(initial, (row,)), set(GRID))
+
+    def test_future_rule_after_withdrawal_invalidates_direct_fallback(self):
+        initial, *_, delta = batches()
+        observed = Fact("observed", "p", day(1), "UTC", "report", "Reported",
+                        "age", 23, day(1))
+        withdrawn = Retraction("withdraw", "*", day(2), "UTC", "audit", "Observed", "v1")
+        prefix = initial + (observed, withdrawn)
+        store = Store()
+        for row in prefix:
+            store.append(row)
+        cells = {q: evaluate(store, q) for q in GRID}
+        # Independent table: v1 is gone and v2 is known but not yet effective.
+        early = [q for q in GRID if q.entity == "p" and q.t_valid < day(3)
+                 and q.t_known == day(6)]
+        self.assertEqual(len(early), 2)
+        for q in early:
+            self.assertEqual(cells[q], Result("VALUE", 23, deps=("withdraw", "observed"),
+                                              trust="Reported", kind="BaseHistorical"))
+        store.append(delta[0])
+        for q in affected(prefix, delta):
+            cells[q] = evaluate(store, q)
+        for q in early:
+            self.assertEqual(cells[q], Result("UNKNOWN", reason="no rule version effective at "
+                                              + q.t_valid.isoformat(), deps=("withdraw",)))
+        self.assertEqual(cells, {q: evaluate(store, q) for q in GRID})
 
     def test_prefix_identity(self):
         a = next(batches())

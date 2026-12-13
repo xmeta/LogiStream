@@ -50,6 +50,15 @@ def affected(prefix, delta):
             if (change is not row or row.attribute != "age"
                     or row.function != "completed_years" or row.version != 2):
                 return set(GRID)
+            # Even a not-yet-effective rule disables direct Fact fallback if
+            # it is the first known live rule. Require the covering v1.
+            removed = {r.target for r in prefix if type(r) is Retraction}
+            if not any(type(r) is Rule and r.attribute == "age" and r.version == 1
+                       and r.function == "completed_years" and r.tz == "UTC"
+                       and r.status == "Verified" and r.rid not in removed
+                       and r.effective_from <= day(1) and r.known_at <= row.known_at
+                       for r in prefix):
+                return set(GRID)
             candidates = (q for q in GRID if q.t_valid >= row.effective_from)
         elif ((type(row) is Fact and row.attribute == "birth_date")
               or (type(row) is RuleException and row.attribute == "age")):
