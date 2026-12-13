@@ -32,16 +32,25 @@ is pinned by its exact Git blob SHA. Artifact `execution_commit` and
 * `RESULT_HEAD`: a full commit recorded in the artifact's top-level JSON
   `head`, verified by the gate.
 * `REPORT`: a commit resolved from an execution identifier cited in the
-  pinned report. The gate checks citation text, not commit existence,
-  identity beyond the cited prefix, or ancestry.
+  pinned report. The reviewed REPORT_EXECUTIONS contract in the validator
+  fixes evidence ID, report path, artifact path and resolved full commit for
+  each of the six current REPORT artifacts. Registry-only swaps, omissions,
+  and downgrades to UNRECORDED fail. Full citations require all 40 digits;
+  only genuinely short citations permit seven-digit matching. New REPORT
+  pairs require checking the original report's artifact association and
+  resolving its cited commit. Offline checks do not establish live commit
+  existence or ancestry.
 * `UNRECORDED`: no verified execution commit recorded for this artifact;
   the field must be null. In particular, do not substitute the observed
   snapshot or a planning/selection commit for the execution commit.
 
-An optional non-null `decision` binds a pinned JSON artifact's top-level
-`status` to a specific hypothesis referencing that report. The current
-binding is Stage B (#55); other experiments may require different explicit
-contracts. This is a status consistency check, not a fresh statistical analysis.
+A non-null decision binds a pinned JSON artifact's top-level status to a
+specific hypothesis referencing that report. Stage B (#55) has a mandatory
+contract: E-STAGEB must bind results/stage-b/decision.json to H-CD, and LS-CD
+must retain that hypothesis and evidence reference. Deletion or reassignment
+fails even if registry and paper status are edited together. Other experiments
+may add explicit contracts. This is a status consistency check, not a fresh
+statistical analysis.
 
 CI checks current bytes against pinned Git blob SHA, not the existence or
 ancestry of the referenced snapshot. Use a clean LF checkout for byte-exact

@@ -2,7 +2,7 @@
 from copy import deepcopy
 import unittest
 
-from reproduction.verify_research_registry import ROOT, load, validate, unique_object
+from reproduction.verify_research_registry import ROOT, load, validate, unique_object, check_report_execution
 
 class ResearchRegistryTests(unittest.TestCase):
     def setUp(self):
@@ -84,6 +84,39 @@ class ResearchRegistryTests(unittest.TestCase):
     def test_report_execution_head_not_cited(self):
         self.rejected(lambda d: self.experiment(d, "E-ENVO")["artifacts"][0].update(execution_commit="0"*40))
 
+    def test_report_execution_swap(self):
+        for ident in ("E-POINT", "E-CUTS"):
+            with self.subTest(ident=ident):
+                data = deepcopy(self.data)
+                first, second = [a for a in self.experiment(data, ident)["artifacts"]
+                                 if a["version_source"] == "REPORT"]
+                first["execution_commit"], second["execution_commit"] = (
+                    second["execution_commit"], first["execution_commit"])
+                with self.assertRaisesRegex(ValueError, "artifact execution contract mismatch"):
+                    validate(ROOT, data)
+
+    def test_report_execution_downgrade(self):
+        data = deepcopy(self.data)
+        self.experiment(data, "E-POINT")["artifacts"][0].update(
+            version_source="UNRECORDED", execution_commit=None)
+        with self.assertRaisesRegex(ValueError, "missing required REPORT"):
+            validate(ROOT, data)
+
+    def test_report_execution_omission(self):
+        data = deepcopy(self.data)
+        self.experiment(data, "E-CUTS")["artifacts"].pop()
+        with self.assertRaisesRegex(ValueError, "missing required REPORT"):
+            validate(ROOT, data)
+
+    def test_full_report_citation(self):
+        version = "1234567" + "a" * 33
+        check_report_execution("execution 1234567", version, "test")
+        check_report_execution("execution " + version, version, "test")
+        wrong = "1234567" + "b" * 33
+        for text in (wrong, "1234567 " + wrong):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "conflicting"):
+                check_report_execution(text, version, "test")
+
     def test_unrecorded_execution_head_not_null(self):
         self.rejected(lambda d: self.experiment(d, "E-STAGEA")["artifacts"][0].update(execution_commit="0"*40))
 
@@ -101,6 +134,27 @@ class ResearchRegistryTests(unittest.TestCase):
 
     def test_decision_mismatch(self):
         self.rejected(lambda d: next(h for h in d["hypotheses"] if h["id"] == "H-CD").update(status="SUPPORTED"))
+
+    def test_required_decision_removed(self):
+        data = deepcopy(self.data)
+        self.experiment(data, "E-STAGEB")["decision"] = None
+        with self.assertRaisesRegex(ValueError, "required decision binding"):
+            validate(ROOT, data)
+
+    def test_required_decision_reassigned(self):
+        for field, value in (("hypothesis", "H-DEPTH"),
+                             ("artifact_path", "results/transfer-v2.json")):
+            with self.subTest(field=field):
+                data = deepcopy(self.data)
+                self.experiment(data, "E-STAGEB")["decision"][field] = value
+                with self.assertRaisesRegex(ValueError, "required decision binding"):
+                    validate(ROOT, data)
+
+    def test_required_stage_b_claim_reassigned(self):
+        data = deepcopy(self.data)
+        next(c for c in data["claims"] if c["id"] == "LS-CD")["hypothesis"] = "H-DEPTH"
+        with self.assertRaisesRegex(ValueError, "required Stage B claim binding"):
+            validate(ROOT, data)
 
     def test_decision_artifact_not_pinned(self):
         self.rejected(lambda d: self.experiment(d, "E-STAGEB")["decision"].update(artifact_path="results/transfer-v2.json"))
