@@ -18,18 +18,18 @@ SOURCES = (
 PREFIX = "http://purl.obolibrary.org/obo/ENVO_"
 
 
-def project(graph, names):
+def project(graph, names, prefix=PREFIX):
     ids = {}
     for node in graph["nodes"]:
         uri = node["id"]
-        if (not uri.startswith(PREFIX) or node.get("type") != "CLASS"
+        if (not uri.startswith(prefix) or node.get("type") != "CLASS"
                 or node.get("meta", {}).get("deprecated", False)):
             continue
-        suffix = uri[len(PREFIX):]
+        suffix = uri[len(prefix):]
         if not re.fullmatch("[0-9]+", suffix):
             raise ValueError(uri)
         key = int("1" + suffix)
-        if PREFIX + str(key)[1:] != uri or names.setdefault(key, uri) != uri:
+        if prefix + str(key)[1:] != uri or names.setdefault(key, uri) != uri:
             raise ValueError("ambiguous identifier")
         ids[uri] = key
     edges = {(ids[e["sub"]], ids[e["obj"]]) for e in graph["edges"]
