@@ -1,5 +1,8 @@
 """Run the preregistered #77 faithfulness evaluation (docs/faithfulness-eval-protocol.md).
 
+Usage (dev summary, no output file):
+    python -m reproduction.faithfulness_eval --dev
+
 Usage (test split, once, after the protocol is merged):
     python -m reproduction.faithfulness_eval results/faithfulness-eval-v1.json
 """
@@ -11,15 +14,16 @@ import math
 import re
 from pathlib import Path
 import subprocess
-import sys
+from argparse import ArgumentParser
 
 from logistream.core.faithfulness import (
     ACCEPT, NO_READING, REFUTED, SUPPORTED, UNIQUE, Provenance, Reading, SemanticRecord, decide,
     formalize, outcome, tally, translate)
 from logistream.core.semantic_core import Snapshot
-from reproduction.faithfulness_panel import SPLITS, panel
+from reproduction.faithfulness_panel import QUESTIONS, SPLITS, TEMPLATES, panel
 
 ROOT = Path(__file__).resolve().parents[1]
+OFFICIAL = "results/faithfulness-eval-v1.json"
 SYSTEMS = ("frontend", "annotated", "voice_blind")
 _PASSIVE = re.compile(r"([A-Z][a-z]*) is loved by ([A-Z][a-z]*)\.")
 
@@ -126,11 +130,20 @@ def summarize(rows):
     }
 
 
-def evaluate(split):
+def _proof_state(v):
+    return (v.status, v.readings, v.proposition, v.assumptions, v.background,
+            v.identity, v.base_identity, v.reading_ir)
+
+
+def _evaluate(split):
     snap = base(split)
     persons = frozenset(SPLITS[split])
     rows, injections, premises = [], [], []
+    # Check the actual split at evaluation time without a second panel pass.
+    expected_rows = len(persons) * (len(persons) - 1) * len(TEMPLATES) * len(QUESTIONS)
+    names = set()
     for i, row in enumerate(panel(split)):
+        names.update(row["query"][1:])
         for system in SYSTEMS:
             sem = semantic(system, row, persons)
             verdict, formals = run_system(snap, sem)
@@ -147,24 +160,31 @@ def evaluate(split):
                 v = decide(snap, sem, (bad,))
                 injections.append({"index": i, "kind": kind, "verdict": v.status, "reason": v.reason,
                                    "status_in": bad.status})
+            supported = {a: SUPPORTED for a in verdict.assumptions}
+            ok = decide(snap, sem, formals, supported)
             for p in sorted(verdict.assumptions):
-                # Baseline: every used premise SUPPORTED makes the verdict grounded.
-                # Then refuting one premise must flip only `grounded`.
-                ok = decide(snap, sem, formals, {a: SUPPORTED for a in verdict.assumptions})
-                truth = {a: SUPPORTED for a in verdict.assumptions} | {p: REFUTED}
+                truth = supported | {p: REFUTED}
                 v = decide(snap, sem, formals, truth)
                 premises.append({"index": i, "verdict": v.status, "grounded": v.grounded,
                                  "baseline_grounded": ok.grounded,
-                                 "refuted_recorded": (p, REFUTED) in v.premise_truth,
-                                 "same_proof_status": (v.readings, v.proposition, v.assumptions,
-                                                       v.background, v.identity, v.base_identity) ==
-                                 (verdict.readings, verdict.proposition, verdict.assumptions,
-                                  verdict.background, verdict.identity, verdict.base_identity)})
+                                 "baseline_supported": ok.premise_truth == tuple(sorted(supported.items())),
+                                 "refuted_recorded": v.premise_truth == tuple(sorted(truth.items())),
+                                 "same_proof_status": _proof_state(v) == _proof_state(ok),
+                                 "baseline_unchanged": _proof_state(ok) == _proof_state(verdict)})
+    if len(rows) != expected_rows * len(SYSTEMS) or names != persons:
+        raise ValueError("panel shape or split mismatch")
     return rows, injections, premises
 
 
 def report(split):
-    rows, injections, premises = evaluate(split)
+    """Repeatable developer entry point. Official evaluation requires main()."""
+    if split != "dev":
+        raise ValueError("dev only")
+    return _report(split)
+
+
+def _report(split):
+    rows, injections, premises = _evaluate(split)
     by = {}
     for system in SYSTEMS:
         mine = [r for r in rows if r["system"] == system]
@@ -184,7 +204,8 @@ def report(split):
             j["verdict"] == "REJECT" and j["reason"] == EXPECTED_REASON[j["kind"]] for j in injections),
         "C3_refuted_premise_not_grounded": bool(premises) and all(
             p["verdict"] == ACCEPT and p["baseline_grounded"] and not p["grounded"]
-            and p["refuted_recorded"] and p["same_proof_status"] for p in premises),
+            and p["baseline_supported"] and p["refuted_recorded"] and p["same_proof_status"]
+            and p["baseline_unchanged"] for p in premises),
     }
     wrong = [r for r in rows if r["system"] == "voice_blind" and r["outcome"] == "unfaithful_accept"]
     control = len(wrong)
@@ -199,25 +220,51 @@ def report(split):
             "rows": rows, "injection_rows": injections, "premise_rows": premises}
 
 
-def main(out):
-    if Path(out).exists():
-        raise SystemExit("result exists: the evaluation is run once")
-    subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=ROOT, check=True)
-    if subprocess.run(["git", "merge-base", "--is-ancestor", "HEAD", "origin/main"], cwd=ROOT).returncode:
-        raise SystemExit("HEAD must be on origin/main")
-    tree = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout
-    if tree.strip():
+def _reserve(out):
+    if out != OFFICIAL or Path.cwd().resolve() != ROOT:
+        raise SystemExit(f"run from the repository root with {OFFICIAL}")
+    path = ROOT / OFFICIAL
+    if path.parent.is_symlink() or path.exists() or path.is_symlink():
+        raise SystemExit("official path unavailable: do not rerun")
+
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    git("fetch", "-q", "origin", "refs/heads/main")
+    commit = git("rev-parse", "--verify", "HEAD")
+    if not commit or commit != git("rev-parse", "--verify", "FETCH_HEAD"):
+        raise SystemExit("HEAD must equal the fetched origin/main tip")
+    if git("status", "--porcelain", "--untracked-files=all"):
         raise SystemExit("working tree must be clean")
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    result = report("test")
-    result["commit"] = commit
-    for name in ("reproduction/faithfulness_panel.py", "reproduction/faithfulness_eval.py",
-                 "docs/faithfulness-eval-protocol.md"):
-        result.setdefault("sha256", {})[name] = sha256((ROOT / name).read_bytes()).hexdigest()
-    Path(out).parent.mkdir(parents=True, exist_ok=True)
-    Path(out).write_text(json.dumps(result, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+    # Exclusive creation before scoring. Keep even partial/empty files on failure.
+    try:
+        return commit, path.open("x", encoding="utf-8", newline="\n")
+    except FileExistsError:
+        raise SystemExit("official path already reserved: do not rerun") from None
+
+
+def main(out):
+    commit, stream = _reserve(out)
+    with stream:
+        result = _report("test")
+        result["commit"] = commit
+        for name in ("reproduction/faithfulness_panel.py", "reproduction/faithfulness_eval.py",
+                     "docs/faithfulness-eval-protocol.md"):
+            result.setdefault("sha256", {})[name] = sha256((ROOT / name).read_bytes()).hexdigest()
+        stream.write(json.dumps(result, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     print(result["status"], result["criteria"])
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    parser = ArgumentParser()
+    parser.add_argument("--dev", action="store_true")
+    parser.add_argument("out", nargs="?", choices=[OFFICIAL])
+    args = parser.parse_args()
+    if args.dev == bool(args.out):
+        parser.error("choose --dev or the official output path")
+    if args.dev:
+        summary = report("dev")
+        print(summary["split"], summary["status"], summary["criteria"])
+    else:
+        main(args.out)
