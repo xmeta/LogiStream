@@ -54,6 +54,7 @@ class ReplicationPanelTests(unittest.TestCase):
             for m in ("direct", "position"):
                 self.assertEqual(by_key["N", m, s, True, True]["applied"], 0)
             self.assertEqual(by_key["N", "position", s, True, True]["abstain"], 256)
+            self.assertLessEqual(by_key["N", "direct", s, True, True]["correct"], 7)
         result = decision(rows, groups=32)
         self.assertEqual(result["status"], "REPLICATED")
         self.assertTrue(result["scope_control"])
@@ -68,7 +69,7 @@ class ReplicationPanelTests(unittest.TestCase):
                 r.update(per_form={"1": counts}, per_pair=counts, correct=sum(counts),
                          abstain=r["abstain"] + 1)
                 break
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "known image"):
             decision(broken, groups=32)
 
     def test_validation_rejects_missing_rows(self):

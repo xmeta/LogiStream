@@ -108,9 +108,9 @@ def run():
                   platform=platform.platform(), rows=rows)
     try:
         result.update(decision(rows))
-    except ValueError as error:
+    except Exception as error:  # noqa: BLE001 - never lose the one-shot rows
         # Keep the one-shot rows even if validation fails; the status says so.
-        result.update(status="INVALID", error=str(error))
+        result.update(status="INVALID", error=f"{type(error).__name__}: {error}")
     return result
 
 

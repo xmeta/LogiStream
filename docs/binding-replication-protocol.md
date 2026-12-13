@@ -37,7 +37,7 @@ form 0 の同じラベルの文と文字列として一致し、H2 では form 2
   初期値は 11611–11615（default_rng）。補正の有無で同じ学習済み重みを共有する。
 - 実装確認は dev 32対で行った。H1/H2 の補正あり位置方式は除外構文で全件正答、
   N では位置方式が除外構文で全件棄権し、人物ID方式は初期値により256件中0〜7件を
-  正しく受理した。N の除外構文で補正の適用は0件。これらは
+  正しく受理した（上限7件をテストで検査）。N の除外構文で補正の適用は0件。これらは
   tests/test_binding_replication.py で検査する。評価対の採点はこのPRのマージ後、
   実行版コミットのクリーンな作業木で
   `python -m reproduction.binding_replication results/binding-replication-v1.json`
