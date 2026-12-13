@@ -30,6 +30,15 @@ def compare(with_timing=False):
     if len(set(fingerprints)) != len(tasks) or set(fingerprints) & earlier:
         raise ValueError("duplicate or overlaps Stage B H test fingerprints")
     stats = {cap: {r: Counter() for r in ROUTES} for cap in CAPS}
+    # Count disagreements on the same tasks, not differences of marginal totals.
+    paired = {
+        cap: {label: {"both_decided": 0, "both_unknown": 0,
+                      "fallback_only": 0, "slice_only": 0,
+                      "fallback_only_slice_stop": Counter(),
+                      "slice_only_fallback_stop": Counter()}
+              for label in ("VERIFIED", "NONDERIVED")}
+        for cap in CAPS
+    }
     timings = {cap: {r: [] for r in ROUTES} for cap in CAPS}
     exact_times = []
     for j, t in enumerate(tasks):
@@ -42,6 +51,7 @@ def compare(with_timing=False):
             raise ValueError(f"repository exact baseline disagrees with oracle: {j}")
         q = adapt(t)
         for cap in CAPS:
+            outcomes = {}
             for r_index in range(len(ROUTES)):
                 r = ROUTES[(r_index + j) % len(ROUTES)]
                 start = time.perf_counter_ns()
@@ -51,14 +61,26 @@ def compare(with_timing=False):
                     raise ValueError("meter disagreement")
                 if o["status"] not in (expected, "UNKNOWN"):
                     raise ValueError(f"incorrect decisive result: {j} {cap} {r}")
+                outcomes[r] = o
                 c = stats[cap][r]
                 c[o["status"]] += 1
                 c["work"] += o["used"]
                 if o["action"] == "cycle_restart": c["cycle_restart"] += 1
                 if o["stop"]: c["stop_"+o["stop"]] += 1
+            fallback = outcomes["goal_cut_or_indexed"]
+            sliced = outcomes["slice_resume"]
+            pair = paired[cap][expected]
+            if fallback["status"] == sliced["status"]:
+                pair["both_decided" if fallback["status"] == expected else "both_unknown"] += 1
+            elif fallback["status"] == expected:
+                pair["fallback_only"] += 1
+                pair["fallback_only_slice_stop"][sliced["stop"]] += 1
+            else:
+                pair["slice_only"] += 1
+                pair["slice_only_fallback_stop"][fallback["stop"]] += 1
     result = dict(base=EXECUTION_BASE, distinct_tasks=len(tasks), test_indices=[INDICES[0],INDICES[-1]],
                   stage_b_overlap=0, fingerprint_sha256=hashlib.sha256("".join(fingerprints).encode()).hexdigest(),
-                  exact_control_matches=len(tasks), caps=stats)
+                  exact_control_matches=len(tasks), caps=stats, paired_fallback_vs_slice=paired)
     if with_timing:
         def summary(ns): return dict(p50_us=round(median(ns)/1000,3),p95_us=round(percentile(ns,.95)/1000,3))
         result["timing_exploratory"] = dict(platform=platform.machine(), python=platform.python_version(),

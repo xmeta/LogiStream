@@ -16,6 +16,12 @@ def oracle(q):
 
 class Stop(Exception): pass
 class Cycle(Exception): pass
+class DepthLimit(Exception): pass
+
+# The recursive prototype admits at most 128 active unresolved atoms.
+# Exceeding this bound is an abstention, never a proof of a cycle or of absence.
+MAX_GOAL_DEPTH = 128
+
 class Meter:
     def __init__(self, cap):
         self.cap=cap
@@ -122,6 +128,7 @@ def goal_cut(q,producers,m):
         if h in q.facts: return True
         if h in solved: return solved[h]
         if h in stack: raise Cycle
+        if len(stack) >= MAX_GOAL_DEPTH: raise DepthLimit
         stack.add(h)
         for i in producers.get(h,()):
             m.tick()
@@ -220,6 +227,9 @@ def run(q,route,cap,divisor=3):
         reason=m.phase
     except Cycle:
         reason="unsupported_cycle"
+    except (DepthLimit, RecursionError):
+        # A host may also have less interpreter stack than the explicit bound.
+        reason="unsupported_depth"
     return dict(status=status,used=m.used,**m.costs,stop=reason,action=action,prefix=prefix)
 
 def percentile(xs,p):

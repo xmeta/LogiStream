@@ -107,6 +107,83 @@
   "distinct_tasks": 256,
   "exact_control_matches": 256,
   "fingerprint_sha256": "63e41f914a124be893b63cf2da3b1c816c7d712dc77f83d24661e40702bbb521",
+  "paired_fallback_vs_slice": {
+    "256": {
+      "NONDERIVED": {
+        "both_decided": 2,
+        "both_unknown": 117,
+        "fallback_only": 13,
+        "fallback_only_slice_stop": {
+          "check": 1,
+          "search": 8,
+          "slice": 4
+        },
+        "slice_only": 1,
+        "slice_only_fallback_stop": {
+          "search": 1
+        }
+      },
+      "VERIFIED": {
+        "both_decided": 6,
+        "both_unknown": 94,
+        "fallback_only": 21,
+        "fallback_only_slice_stop": {
+          "search": 16,
+          "slice": 5
+        },
+        "slice_only": 2,
+        "slice_only_fallback_stop": {
+          "check": 1,
+          "search": 1
+        }
+      }
+    },
+    "768": {
+      "NONDERIVED": {
+        "both_decided": 127,
+        "both_unknown": 3,
+        "fallback_only": 1,
+        "fallback_only_slice_stop": {
+          "check": 1
+        },
+        "slice_only": 2,
+        "slice_only_fallback_stop": {
+          "check": 2
+        }
+      },
+      "VERIFIED": {
+        "both_decided": 114,
+        "both_unknown": 5,
+        "fallback_only": 3,
+        "fallback_only_slice_stop": {
+          "check": 2,
+          "search": 1
+        },
+        "slice_only": 1,
+        "slice_only_fallback_stop": {
+          "search": 1
+        }
+      }
+    },
+    "2048": {
+      "NONDERIVED": {
+        "both_decided": 133,
+        "both_unknown": 0,
+        "fallback_only": 0,
+        "fallback_only_slice_stop": {},
+        "slice_only": 0,
+        "slice_only_fallback_stop": {}
+      },
+      "VERIFIED": {
+        "both_decided": 123,
+        "both_unknown": 0,
+        "fallback_only": 0,
+        "fallback_only_slice_stop": {},
+        "slice_only": 0,
+        "slice_only_fallback_stop": {}
+      }
+    }
+  },
   "stage_b_overlap": 0,
   "test_indices": [
     7000,
