@@ -1,0 +1,240 @@
+{
+  "base": "aa6fcac4a5993030fc0c22af2b3541f3b292b389",
+  "cases": [
+    18800,
+    18824
+  ],
+  "groups": {
+    "edit-16": {
+      "counts": {
+        "NONDERIVED": 288,
+        "PROVED": 96,
+        "fired": 3184,
+        "forward_body_visits": 7240,
+        "rebuild_entries": 76616,
+        "reuse_builds": 384,
+        "reuse_entries": 76616,
+        "seed_facts": 2048,
+        "selected_rules": 6224,
+        "slice_body_visits": 10576
+      },
+      "mean_us_pairs": [
+        [
+          246.01,
+          242.43
+        ],
+        [
+          230.49,
+          255.06
+        ],
+        [
+          225.29,
+          222.35
+        ],
+        [
+          213.95,
+          214.19
+        ]
+      ],
+      "median_us": [
+        227.89,
+        232.39
+      ],
+      "queries": 384,
+      "sha256": "f6151c3314aec8f4b981c11de8286ca8853f0107b5c08236184987b4a9158159"
+    },
+    "facts-16": {
+      "counts": {
+        "NONDERIVED": 288,
+        "PROVED": 96,
+        "fired": 3184,
+        "forward_body_visits": 7240,
+        "rebuild_entries": 76880,
+        "reuse_builds": 24,
+        "reuse_entries": 4805,
+        "seed_facts": 2048,
+        "selected_rules": 12448,
+        "slice_body_visits": 21152
+      },
+      "mean_us_pairs": [
+        [
+          222.17,
+          172.46
+        ],
+        [
+          209.92,
+          179.56
+        ],
+        [
+          226.72,
+          219.52
+        ],
+        [
+          245.44,
+          215.52
+        ]
+      ],
+      "median_us": [
+        224.445,
+        197.54000000000002
+      ],
+      "queries": 384,
+      "sha256": "85dd38e3f7157118c34a3f4802762a3abcc67968ae35f90f21a03697bf8708a5"
+    },
+    "reorder-16": {
+      "counts": {
+        "NONDERIVED": 192,
+        "PROVED": 192,
+        "fired": 6368,
+        "forward_body_visits": 14480,
+        "rebuild_entries": 76880,
+        "reuse_builds": 384,
+        "reuse_entries": 76880,
+        "seed_facts": 4096,
+        "selected_rules": 12448,
+        "slice_body_visits": 21152
+      },
+      "mean_us_pairs": [
+        [
+          320.05,
+          291.51
+        ],
+        [
+          427.94,
+          380.09
+        ],
+        [
+          298.8,
+          283.19
+        ],
+        [
+          285.3,
+          279.08
+        ]
+      ],
+      "median_us": [
+        309.425,
+        287.35
+      ],
+      "queries": 384,
+      "sha256": "f0903b636997ae4b9aa30721f580741185b2c1d4b02667744e417fc48bd2357a"
+    },
+    "same-1": {
+      "counts": {
+        "NONDERIVED": 12,
+        "PROVED": 12,
+        "fired": 398,
+        "forward_body_visits": 905,
+        "rebuild_entries": 4805,
+        "reuse_builds": 24,
+        "reuse_entries": 4805,
+        "seed_facts": 256,
+        "selected_rules": 778,
+        "slice_body_visits": 1322
+      },
+      "mean_us_pairs": [
+        [
+          244.85,
+          246.81
+        ],
+        [
+          259.16,
+          261.02
+        ],
+        [
+          245.76,
+          231.76
+        ],
+        [
+          244.4,
+          250.41
+        ]
+      ],
+      "median_us": [
+        245.305,
+        248.61
+      ],
+      "queries": 24,
+      "sha256": "e13db6fd6972d42c9bca9ad0576301f98055e2e316e9fc4aa6a6dbaeb44372ab"
+    },
+    "same-16": {
+      "counts": {
+        "NONDERIVED": 192,
+        "PROVED": 192,
+        "fired": 6368,
+        "forward_body_visits": 14480,
+        "rebuild_entries": 76880,
+        "reuse_builds": 24,
+        "reuse_entries": 4805,
+        "seed_facts": 4096,
+        "selected_rules": 12448,
+        "slice_body_visits": 21152
+      },
+      "mean_us_pairs": [
+        [
+          114.22,
+          80.9
+        ],
+        [
+          120.61,
+          92.96
+        ],
+        [
+          108.1,
+          80.25
+        ],
+        [
+          102.3,
+          75.88
+        ]
+      ],
+      "median_us": [
+        111.16,
+        80.575
+      ],
+      "queries": 384,
+      "sha256": "39a8b9f6ced280161114ada82701159b1103c59e54cdf0620f56ae3653313eee"
+    },
+    "same-4": {
+      "counts": {
+        "NONDERIVED": 48,
+        "PROVED": 48,
+        "fired": 1592,
+        "forward_body_visits": 3620,
+        "rebuild_entries": 19220,
+        "reuse_builds": 24,
+        "reuse_entries": 4805,
+        "seed_facts": 1024,
+        "selected_rules": 3112,
+        "slice_body_visits": 5288
+      },
+      "mean_us_pairs": [
+        [
+          134.09,
+          110.17
+        ],
+        [
+          195.25,
+          164.81
+        ],
+        [
+          204.51,
+          150.95
+        ],
+        [
+          157.14,
+          154.44
+        ]
+      ],
+      "median_us": [
+        176.195,
+        152.695
+      ],
+      "queries": 96,
+      "sha256": "8fee4c373ac3c9bef2a621495a781d5f63f236ce7a53e7544c2163a7c8bf310a"
+    }
+  },
+  "python": "3.12.16",
+  "system": "Linux",
+  "trials": 4
+}
