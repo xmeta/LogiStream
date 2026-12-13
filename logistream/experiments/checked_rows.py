@@ -52,6 +52,11 @@ class SharedMemory(IndexedMemory):
         self._edges = edges
 
     def _certify(self, root):
+        paths = self._build(root)
+        self.trees[root] = paths
+        return paths
+
+    def _build(self, root):
         if self._edges is None:
             self._prepare()
         paths = {}
@@ -67,7 +72,6 @@ class SharedMemory(IndexedMemory):
             for y in self._edges.get(x, ()):
                 if y not in paths:
                     raise ValueError("incomplete row")
-        self.trees[root] = paths
         return paths
 
     def ask(self, root, target):
