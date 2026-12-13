@@ -61,6 +61,7 @@ class Provenance:
     source_sha256: str
     language: str
     frontend: str
+    query_origin: str = "frontend"  # "frontend" or "caller": who chose the asked proposition
 
     def __post_init__(self):
         if type(self.source_sha256) is not str or not _SHA.fullmatch(self.source_sha256):
@@ -69,6 +70,8 @@ class Provenance:
             raise ValueError("language")
         if type(self.frontend) is not str or not _FRONTEND.fullmatch(self.frontend):
             raise ValueError("frontend must be name@version")
+        if self.query_origin not in ("frontend", "caller"):
+            raise ValueError("query origin")
 
 
 @dataclass(frozen=True)
@@ -102,7 +105,8 @@ class FormalRecord:
     """Proof state of one reading's exact proposition on one snapshot."""
     reading: str
     proposition: tuple
-    identity: str
+    base_identity: str  # trusted snapshot before the reading's premises were added
+    identity: str       # reading snapshot (trusted facts plus premises)
     status: str
     proof: tuple
     assumptions: frozenset  # reading premises the proof uses
@@ -112,7 +116,9 @@ class FormalRecord:
     def __post_init__(self):
         if type(self.reading) is not str or not valid(self.proposition) or self.status not in PROOF:
             raise ValueError("formal record")
-        if type(self.identity) is not str or not _SHA.fullmatch(self.identity) or type(self.proof) is not tuple:
+        if not all(type(x) is str and _SHA.fullmatch(x) for x in (self.base_identity, self.identity)):
+            raise ValueError("formal record")
+        if type(self.proof) is not tuple:
             raise ValueError("formal record")
         for name in ("assumptions", "background", "derivable"):
             _atoms(getattr(self, name), name)
@@ -128,11 +134,26 @@ class Verdict:
     readings: tuple                # (label, proof status, proposition) per allowed reading
     proposition: tuple | None = None   # ACCEPT/NONDERIVED only: the exact proposition
     identity: str | None = None
+    base_identity: str | None = None
     assumptions: frozenset = frozenset()
     background: frozenset = frozenset()
     common: frozenset = frozenset()    # derivable under every allowed reading (AMBIGUOUS)
     premise_truth: tuple = ()          # sorted (premise, truth) for the accepted assumptions
     reading_ir: tuple = field(default=(), repr=False)  # (premises, query) per allowed reading
+
+    def __post_init__(self):
+        if self.status not in VERDICT or type(self.readings) is not tuple or type(self.reading_ir) is not tuple:
+            raise ValueError("verdict")
+        if self.status in (ACCEPT, NONDERIVED):
+            if (len(self.reading_ir) != 1 or self.reading_ir[0][1] != self.proposition
+                    or self.identity is None or self.base_identity is None):
+                raise ValueError("verdict must name one reading and its proposition")
+        elif self.proposition is not None or self.assumptions or self.premise_truth:
+            raise ValueError("only ACCEPT/NONDERIVED carry a proposition")
+        if self.status == AMBIGUOUS and len(self.reading_ir) < 2:
+            raise ValueError("ambiguous verdict needs readings")
+        if self.status != ACCEPT and (self.premise_truth or self.background):
+            raise ValueError("only ACCEPT carries used facts")
 
     @property
     def grounded(self):
@@ -158,7 +179,14 @@ def _slice(nodes, seen, query):
 
 
 def _used(proof, reading):
-    facts = frozenset(a for a, r, _ in proof if r == -1)
+    """Facts reachable from the root only; unused leaves of a supplied proof are ignored."""
+    keep, stack = set(), [len(proof) - 1]
+    while stack:
+        i = stack.pop()
+        if i not in keep:
+            keep.add(i)
+            stack.extend(proof[i][2])
+    facts = frozenset(proof[i][0] for i in keep if proof[i][1] == -1)
     return facts & reading.premises, facts - reading.premises
 
 
@@ -176,14 +204,16 @@ def formalize(base, reading, proof=None):
     derivable = frozenset(seen)
     if proof is None:
         if reading.query not in seen:
-            return FormalRecord(reading.label, reading.query, snap.identity, NONDERIVED, (),
+            return FormalRecord(reading.label, reading.query, base.identity, snap.identity,
+                                NONDERIVED, (),
                                 frozenset(), frozenset(), derivable)
         proof = _slice(nodes, seen, reading.query)
     if not verify(snap, snap.identity, reading.query, proof):
-        return FormalRecord(reading.label, reading.query, snap.identity, INVALID, (),
+        return FormalRecord(reading.label, reading.query, base.identity, snap.identity,
+                            INVALID, (),
                             frozenset(), frozenset(), derivable)
     assumptions, background = _used(proof, reading)
-    return FormalRecord(reading.label, reading.query, snap.identity, VERIFIED, proof,
+    return FormalRecord(reading.label, reading.query, base.identity, snap.identity, VERIFIED, proof,
                         assumptions, background, derivable)
 
 
@@ -192,7 +222,7 @@ def _recheck(base, reading, formal):
     if formal.proposition != reading.query:
         return "target substitution"
     snap = reading_snapshot(base, reading)
-    if formal.identity != snap.identity:
+    if formal.base_identity != base.identity or formal.identity != snap.identity:
         return "snapshot mismatch"
     _, seen = derive(snap)
     if formal.derivable != frozenset(seen):
@@ -222,8 +252,9 @@ def decide(base, semantic, formals, truth=None):
     if type(base) is not Snapshot or type(semantic) is not SemanticRecord or type(formals) is not tuple:
         raise ValueError("decide")
     truth = {} if truth is None else dict(truth)
-    if not all(valid(a) and t in TRUTH for a, t in truth.items()):
-        raise ValueError("truth")
+    asserted = frozenset().union(*(r.premises for r in semantic.readings))
+    if not all(a in asserted and type(t) is str and t in TRUTH for a, t in truth.items()):
+        raise ValueError("truth must map asserted premises to a truth status")
     prov = semantic.provenance
 
     def verdict(status, reason, **kw):
@@ -255,10 +286,11 @@ def decide(base, semantic, formals, truth=None):
     f = by_label[r.label]
     if f.status == NONDERIVED:
         return verdict(NONDERIVED, "not derivable (not false)", proposition=r.query,
-                       identity=f.identity, reading_ir=ir)
+                       identity=f.identity, base_identity=f.base_identity, reading_ir=ir)
     pt = tuple(sorted((a, truth.get(a, UNASSESSED)) for a in f.assumptions))
     return verdict(ACCEPT, "exact proposition verified under the unique reading",
-                   proposition=r.query, identity=f.identity, assumptions=f.assumptions,
+                   proposition=r.query, identity=f.identity, base_identity=f.base_identity,
+                   assumptions=f.assumptions,
                    background=f.background, premise_truth=pt, reading_ir=ir)
 
 
@@ -268,24 +300,28 @@ FRONTEND = "frontends@1"
 def translate(language, raw, persons, query):
     """Adapter over the existing positive-only frontends: one frame, one question.
 
-    Anything the frontend cannot compile (negation, quantifiers, unknown names,
+    The frontend compiles only the asserted fact; `query` is chosen by the
+    caller and recorded as query_origin="caller". Anything the frontend cannot compile (negation, quantifiers, unknown names,
     other forms) becomes UNSUPPORTED with no reading. It is never turned into a
     negative fact or a NONDERIVED answer.
     """
     if type(raw) is not bytes:
         raise ValueError("raw must be bytes")
     name = language if type(language) is str and TOKEN.fullmatch(language) else "unknown"
-    prov = Provenance(sha256(raw).hexdigest(), name, FRONTEND)
+    prov = Provenance(sha256(raw).hexdigest(), name, FRONTEND, "caller")
     try:
         atom = propose(language, raw, persons)
     except (ValueError, UnicodeDecodeError):
         return SemanticRecord(prov, UNSUPPORTED, ())
+    if not valid(query):
+        raise ValueError("query")
     return SemanticRecord(prov, UNIQUE, (Reading("r0", frozenset({atom}), query),))
 
 
 # Evaluation against an independent annotation. Every input stays in the denominator.
 OUTCOMES = ("faithful_accept", "unfaithful_accept", "faithful_nonderived", "unfaithful_nonderived",
-            "faithful_ambiguous", "unfaithful_ambiguous", "abstain", "reject")
+            "faithful_ambiguous", "unfaithful_ambiguous", "faithful_abstain", "unfaithful_abstain",
+            "reject")
 
 
 def outcome(verdict, gold):
@@ -298,7 +334,8 @@ def outcome(verdict, gold):
     if type(verdict) is not Verdict or type(gold) is not frozenset:
         raise ValueError("outcome")
     if verdict.status in (UNSUPPORTED, NO_READING):
-        return "abstain"
+        # Abstaining is faithful only when the annotation allows no reading either.
+        return "faithful_abstain" if not gold else "unfaithful_abstain"
     if verdict.status == REJECT:
         return "reject"
     if verdict.status == AMBIGUOUS:

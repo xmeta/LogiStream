@@ -1,4 +1,4 @@
-"""Negative cases F1-F16 of docs/semantic-faithfulness-contract.md (#77)."""
+"""Negative cases F1-F17 of docs/semantic-faithfulness-contract.md (#77)."""
 from dataclasses import replace
 from hashlib import sha256
 from itertools import product
@@ -76,7 +76,9 @@ class Faithfulness(unittest.TestCase):
             v = decide(BASE, sem, ())
             self.assertEqual(v.status, UNSUPPORTED)
             self.assertIsNone(v.proposition)
-            self.assertEqual(outcome(v, frozenset()), "abstain")
+            self.assertEqual(outcome(v, frozenset()), "faithful_abstain")
+            gold = frozenset({(frozenset({("prami", "alis", "bob")}), ("likes", "alis", "bob"))})
+            self.assertEqual(outcome(v, gold), "unfaithful_abstain")
             stray = formalize(BASE, R_AB)
             self.assertEqual(decide(BASE, sem, (stray,)).status, REJECT)
 
@@ -94,6 +96,37 @@ class Faithfulness(unittest.TestCase):
                       Snapshot(3, BASE.facts | {("parent", "karl", "bob")}, BASE.rules)):
             v = decide(later, unique(R_ANC), (f,))
             self.assertEqual((v.status, v.reason), (REJECT, "snapshot mismatch"))
+        # Trusted fact and reading premise coincide: the reading snapshot is the
+        # same, but the base identity still tells them apart.
+        trusted = Snapshot(3, BASE.facts | R_ANC.premises, BASE.rules)
+        self.assertEqual(fa.reading_snapshot(trusted, R_ANC).identity, f.identity)
+        v = decide(trusted, unique(R_ANC), (f,))
+        self.assertEqual((v.status, v.reason), (REJECT, "snapshot mismatch"))
+        own = decide(trusted, unique(R_ANC), (formalize(trusted, R_ANC),))
+        self.assertEqual((own.status, own.base_identity), (ACCEPT, trusted.identity))
+        self.assertEqual(own.assumptions, R_ANC.premises)  # still the reading's assertion
+
+    def test_f2b_unused_leaves_are_not_assumptions(self):
+        extra = ("prami", "alis", "bob")
+        r = reading("anc", R_ANC.premises | {extra}, R_ANC.query)
+        good = formalize(BASE, r)
+        padded = ((extra, -1, ()),) + tuple((a, k, tuple(i + 1 for i in refs)) for a, k, refs in good.proof)
+        f = formalize(BASE, r, padded)
+        self.assertEqual(f.status, fa.VERIFIED)
+        self.assertEqual(f.assumptions, good.assumptions)
+        self.assertNotIn(extra, f.assumptions)
+        v = decide(BASE, unique(r), (f,), {extra: REFUTED})
+        self.assertEqual(v.status, ACCEPT)
+        self.assertFalse(v.grounded)  # the used premise is UNASSESSED; REFUTED extra is ignored
+        self.assertEqual(v.premise_truth, ((("parent", "bob", "karl"), UNASSESSED),))
+
+    def test_f2c_query_among_premises_is_conditional(self):
+        q = ("prami", "alis", "bob")
+        r = reading("echo", {q}, q)
+        v = decide(BASE, unique(r), (formalize(BASE, r),))
+        self.assertEqual((v.status, v.assumptions), (ACCEPT, frozenset({q})))
+        self.assertFalse(v.grounded)
+        self.assertTrue(decide(BASE, unique(r), (formalize(BASE, r),), {q: SUPPORTED}).grounded)
 
     def test_f7_translation_score_never_changes_verdict(self):
         f = formalize(BASE, R_ANC)
@@ -129,8 +162,9 @@ class Faithfulness(unittest.TestCase):
         self.assertEqual(refuted.premise_truth, ((p, REFUTED),))
         self.assertFalse(refuted.grounded)
         self.assertTrue(supported.grounded)
-        with self.assertRaises(ValueError):
-            decide(BASE, unique(R_ANC), (f,), {p: "TRUE"})
+        for bad in ({p: "TRUE"}, {p: ["x"]}, {("prami", "karl", "karl"): SUPPORTED}):
+            with self.assertRaises(ValueError):
+                decide(BASE, unique(R_ANC), (f,), bad)
 
     def test_f10_invalid_proofs(self):
         good = formalize(BASE, R_ANC).proof
@@ -183,7 +217,7 @@ class Faithfulness(unittest.TestCase):
             Reading("ab", frozenset({("prami", "alis")}), ("likes", "alis", "bob"))
 
     def test_f14_tally_keeps_every_input(self):
-        rows = ["faithful_accept", "unfaithful_accept", "abstain", "abstain", "reject"]
+        rows = ["faithful_accept", "unfaithful_accept", "faithful_abstain", "unfaithful_abstain", "reject"]
         t = tally(rows)
         self.assertEqual(t["n"], 5)
         self.assertEqual((t["unfaithful_accept_rate"], t["faithful_accept_rate"]), (0.2, 0.2))
@@ -201,6 +235,19 @@ class Faithfulness(unittest.TestCase):
                 Provenance(PROV.source_sha256, "english", frontend)
         with self.assertRaises(ValueError):
             Provenance("0" * 63, "english", "test@1")
+        with self.assertRaises(ValueError):
+            Provenance(PROV.source_sha256, "english", "test@1", "model")
+        self.assertEqual(sem.provenance.query_origin, "caller")
+        with self.assertRaises(ValueError):
+            translate("lojban", b"la .alis. prami la .bob.", PERSONS, ("likes", "alis"))
+
+    def test_f17_verdict_shape_is_checked(self):
+        for args, kw in ((("ACCEPT", "x", None, ()), {}),
+                         (("UNSUPPORTED", "x", None, ()), {"proposition": ("likes", "alis", "bob")}),
+                         (("AMBIGUOUS", "x", None, ()), {}),
+                         (("FALSE", "x", None, ()), {})):
+            with self.assertRaises(ValueError):
+                fa.Verdict(*args, **kw)
 
     def test_f16_all_frontend_forms_reach_the_same_verdict(self):
         q = ("likes", "alis", "bob")
