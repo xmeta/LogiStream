@@ -79,7 +79,7 @@ def prepare(model, query):
     require(query in names)
     if model.opposition:
         raise Refusal("opposing_reports")
-    pairs = normalize_pairs(model, roots)
+    pairs = normalize_pairs(model, roots, fixed)
     pending = set(roots) | set(fixed)
     order = []
     for a, b in model.implies:
@@ -92,16 +92,29 @@ def prepare(model, query):
     return roots, fixed, order, pairs
 
 
-def normalize_pairs(model, roots):
+def normalize_pairs(model, roots, fixed):
     """Unordered repeated observations constrain one event, never extra samples."""
     require(len(model.joints) + bool(model.joint) <= 6, "capacity")
     pairs = {}
     for row in ((model.joint,) if model.joint else ()) + model.joints:
         require(type(row) is tuple and len(row) == 3)
         a, b, bounds = row
-        require(type(a) is str and type(b) is str and a != b and a in roots and b in roots)
-        key = tuple(sorted((a, b)))
+        require(type(a) is str and type(b) is str and a != b
+                and (a in roots or a in fixed) and (b in roots or b in fixed))
         lo, hi = interval(bounds)
+        if a in fixed or b in fixed:
+            if b in fixed:
+                a, b = b, a
+            if not fixed[a] or b in fixed:
+                value = ONE if fixed[a] and fixed[b] else ZERO
+                require(lo <= value <= hi, "inconsistent")
+            else:
+                # True AND B = B. Intersect, never replace, its marginal.
+                old_lo, old_hi = roots[b]
+                roots[b] = max(old_lo, lo), min(old_hi, hi)
+                require(roots[b][0] <= roots[b][1], "inconsistent")
+            continue
+        key = tuple(sorted((a, b)))
         old_lo, old_hi = pairs.get(key, UNIT)
         pairs[key] = max(old_lo, lo), min(old_hi, hi)
     require(all(lo <= hi for lo, hi in pairs.values()), "inconsistent")
@@ -258,6 +271,7 @@ def evaluate(model, query, budget=2048):
         outer, gates = propagate(model, query, roots, fixed, order)
         require(outer[0] <= exact[0] <= exact[1] <= outer[1], "unsound")
         return dict(status="OK", outer=outer, exact=exact, worlds=n,
+                    outer_role="forward_bound", exact_role="model_diagnostic_only",
                     bases=bases, matrix_cells=cells, gates=gates)
     except Refusal as exc:
         return dict(status="UNKNOWN", reason=str(exc))

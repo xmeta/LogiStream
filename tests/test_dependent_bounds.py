@@ -93,3 +93,27 @@ class BoundsTests(unittest.TestCase):
         actual = report()
         self.assertEqual(actual, json.loads(path.read_text()))
         self.assertEqual(actual["methods"]["interval"]["covers_exact"], actual["feasible"])
+
+    def test_fixed_joint_reduction_both_orders(self):
+        third = (F(1, 3),)*2
+        for a, b in (("a", "b"), ("b", "a")):
+            for fixed in (True, False):
+                m = Model((("b", UNIT),), fixed=(("a", fixed),), joint=(a, b, third))
+                if fixed:
+                    row = evaluate(m, "b")
+                    self.assertEqual((row["outer"], row["exact"], row["worlds"]), (third, third, 2))
+                else:
+                    self.refused(m, "inconsistent", query="b")
+                m = Model((("b", third),), fixed=(("a", fixed),), joint=(a, b, (F(0), F(1, 2))))
+                self.assertEqual(evaluate(m, "b")["exact"], third)
+        for x, y in product((True, False), repeat=2):
+            fixed = (("a", x), ("b", y))
+            matching = Model((), fixed=fixed, joint=("a", "b", (F(x and y),)*2))
+            self.assertEqual(evaluate(matching, "a")["worlds"], 1)
+            self.refused(Model((), fixed=fixed, joint=("a", "b", (F(not (x and y)),)*2)),
+                         "inconsistent")
+
+    def test_reverse_upper_is_diagnostic_only(self):
+        row = evaluate(Model((("a", UNIT), ("b", (A, A))), implies=(("a", "b"),)), "a")
+        self.assertEqual((row["outer_role"], row["outer"]), ("forward_bound", UNIT))
+        self.assertEqual((row["exact_role"], row["exact"]), ("model_diagnostic_only", (0, A)))
