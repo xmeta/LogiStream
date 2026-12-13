@@ -42,6 +42,7 @@ python -m reproduction.run routing budget --run-id trial-01
 
 [4 形式の意味変換](docs/input-equivalence.md)では、制御ロジバン・制御英語・JSON・Datalog を同じ候補に変換し、登録の承認と分離している。
 [外部推論試験](docs/external-transfer.md)では、明示的な否定と選言の全分岐を扱う入力変換を検証した。
+[真偽問題の外部負例](docs/external-truth.md)では、検査済みの証明による解答に誤答がなく（事前固定した G4 の追試は 2,400/2,400 正答）、変換できない入力は棄権になった。
 [異種環境での再実行](docs/platform-replay.md)には、集計が一致しても経路表のバイト列が異なる例を記録した。外部の方による追試は[手引き](docs/external-replication.md)に従って報告できる。
 
 その後の[状態圧縮と最短証明の比較](docs/compact-study.md)では、固定モデルの記憶量削減、規則の再利用、祖先照会に特化した検査付き探索を評価した。
