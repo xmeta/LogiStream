@@ -980,7 +980,7 @@
       "id": "E-STAGEB",
       "path": "docs/phase6-stage-b.md",
       "blob_sha": "dc25e581030fc351c4af1b6cad718a8763e2b42f",
-      "snapshot": "e43c85d9c3e9b0c0b0629203f8fa03a998728915",
+      "snapshot": "e8c226fdef72ffb8632027008d5b8c0124357133",
       "scope": "20-seed confirmatory #55; post-merge audit and frozen replay-1 (§9)",
       "kind": "RESULT_REPORT",
       "artifacts": [
@@ -1063,8 +1063,8 @@
     {
       "id": "E-STAGEC",
       "path": "docs/phase6-stage-c.md",
-      "blob_sha": "65a35ba8fe45361ec3495a5e0b76d0b9753e99ee",
-      "snapshot": "e43c85d9c3e9b0c0b0629203f8fa03a998728915",
+      "blob_sha": "59e8fdbabea71f8b540bcf8ed6c3313246f456c0",
+      "snapshot": "e8c226fdef72ffb8632027008d5b8c0124357133",
       "scope": "20-seed adaptive-depth test #56 (frozen manifest PR #67, results §9)",
       "kind": "RESULT_REPORT",
       "artifacts": [
