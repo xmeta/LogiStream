@@ -10,7 +10,7 @@
 | 要素 | 実装 | 性質 |
 |---|---|---|
 | 原記録 | #35 の `Ledger`（ハッシュ連鎖の追記専用 `events` 表） | 整理と独立に追記を継続。ロールバックで取り消さない |
-| 方針イベント | `policy` 表（ACL / RETENTION / DELETE） | 追記のみ。現在の方針で回答を絞る |
+| 方針イベント | `policy` 表（ACL / RETENTION / DELETE） | 追記のみ。ACL・DELETE は現在の方針で回答を絞る。RETENTION は公開時の競合検出にのみ使い、保持期限の評価は未実装 |
 | 検証器版 | `verifier` 表 | 差替え後は旧版で検証した候補を公開しない |
 | 候補本体 | `<db>.bodies/<sha256>` の不変ファイル | 内容アドレス。読取り時にハッシュを再検査 |
 | 候補 manifest | `staged` 表（job ID ごとに一つ） | base 版、原記録 watermark、raw tip、方針 watermark、raw IDs、本体ハッシュ、operator 版、verifier 版、検査結果 |
@@ -30,7 +30,7 @@
    verifier 版、本体ハッシュ、watermark 以後の撤回・失効、方針 watermark 以後の ACL/保持/削除
    変更（候補の raw IDs に関わるもの）を検査し、再生検査をもう一度行ってから、`snapshots`
    への挿入とポインタの CAS を同じトランザクションで行う。競合は `REBASE_REQUIRED`、
-   検査不一致は `REJECTED` で、現行版は変えない。検証済み部分を別の base に無検査で移植しない。
+   検査不一致は `REJECTED` で、現行版は変えない。呼出し側が固定した raw tip が最新でなければ（公開までに原記録が追記された）`REBASE_REQUIRED` とし、見ていない撤回を見落とさない。検証済み部分を別の base に無検査で移植しない。
 3. **rollback(expected, target)**：保持された公開済み版へポインタだけを戻す。原記録・撤回・
    方針イベントは変えない。
 4. **answer(snapshot, query, tip, principal)**：読み手は版 ID を明示して固定する。回答は
@@ -67,6 +67,7 @@
 | watermark 後の撤回、ロールバック | 公開は `REBASE_REQUIRED`、撤回は旧版でも復活しない、原記録数不変 | `test_retraction_after_watermark_and_no_resurrection_on_rollback` |
 | ACL・削除の変更 | 公開は `REBASE_REQUIRED`、回答は現在の方針で絞る | `test_policy_changes` |
 | 検証器差替え・検証後の原記録追加 | 旧検証器の候補は拒否。追加後も候補は見ていない事実を主張しない | `test_verifier_swap_and_revision_after_validation` |
+| 公開時に raw tip が古い | `REBASE_REQUIRED`、現行版維持 | `test_stale_raw_tip_at_publish` |
 | 予算枯渇 | `UNKNOWN`、現行版維持 | `test_budget_exhaustion_keeps_current` |
 | 独立再生 | 台帳単独からの再生が本体と一致 | `test_independent_replay_matches` |
 

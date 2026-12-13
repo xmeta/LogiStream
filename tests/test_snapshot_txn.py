@@ -215,6 +215,13 @@ class SnapshotTxnTests(unittest.TestCase):
         snap = self.store.publish("j2", self.tip).snapshot
         self.assertEqual(self.store.answer(snap, "ancestor(a,d)", self.tip).status, "NOT_IN_SNAPSHOT")
 
+    def test_stale_raw_tip_at_publish(self):
+        self.store.stage("j1", self.tip)
+        stale = self.tip
+        self.tip = self.store.append(self.tip, [retract(("b", "c"), 3)])
+        self.assertEqual(self.store.publish("j1", stale).status, "REBASE_REQUIRED")
+        self.assertEqual(self.store.current(), ("", 0))
+
     def test_budget_exhaustion_keeps_current(self):
         old = self.stage_publish("j0")
         self.assertEqual(self.store.stage("j1", self.tip, budget=1).status, "UNKNOWN")

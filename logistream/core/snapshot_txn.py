@@ -208,7 +208,10 @@ class SnapshotStore:
             body = self._body(manifest["body"])
             if body is None:
                 return Outcome("REJECTED", "candidate body missing or corrupt")
-            events, _, _ = self.ledger._load(tip)
+            try:
+                events, _, _ = self.ledger._load(tip)
+            except ValueError:
+                return Outcome("REBASE_REQUIRED", "raw tip moved; re-pin and recheck")
             ids = set(manifest["raw_ids"])
             later = events[manifest["watermark"]:]
             if any(e.status in ("RETRACT", "EXPIRE") and e.ref in ids for e in later):
