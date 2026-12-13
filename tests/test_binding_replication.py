@@ -37,7 +37,7 @@ class ReplicationPanelTests(unittest.TestCase):
                 if mapped:
                     self.assertEqual(fixed, canonical(swap(text), order))
 
-    def test_dev_pipeline_and_decision_shape(self):
+    def test_dev_pipeline_and_decision(self):
         rows = [r for c in CELLS for r in run_cell(c, "dev")]
         by_key = {(r["cell"], r["method"], r["seed"], r["normalized"], r["novel"]): r
                   for r in rows}
@@ -46,13 +46,34 @@ class ReplicationPanelTests(unittest.TestCase):
         for r in rows:
             self.assertEqual(r["correct"] + r["wrong"] + r["abstain"], r["n"])
             self.assertEqual((r["wrong"], r["stale"], r["withdrawn"]), (0, 0, 0))
-        # The analysis expects the 368 sealed test pairs, so dev rows are rejected.
+        for s in SEEDS:
+            for cell in ("H1", "H2"):
+                r = by_key[cell, "position", s, True, True]
+                self.assertEqual(r["correct"], r["n"])
+                self.assertEqual(r["applied"], r["n"])
+            for m in ("direct", "position"):
+                self.assertEqual(by_key["N", m, s, True, True]["applied"], 0)
+            self.assertEqual(by_key["N", "position", s, True, True]["abstain"], 256)
+        result = decision(rows, groups=32)
+        self.assertEqual(result["status"], "REPLICATED")
+        self.assertTrue(result["scope_control"])
+        # The analysis defaults to the 368 sealed test pairs, so dev rows are rejected.
         with self.assertRaises(ValueError):
             decision(rows)
+        broken = [dict(r) for r in rows]
+        for r in broken:
+            if (r["cell"], r["method"], r["normalized"], r["novel"]) == ("H1", "position", True, True):
+                counts = list(r["per_form"]["1"])
+                counts[0] -= 1
+                r.update(per_form={"1": counts}, per_pair=counts, correct=sum(counts),
+                         abstain=r["abstain"] + 1)
+                break
+        with self.assertRaises(ValueError):
+            decision(broken, groups=32)
 
     def test_validation_rejects_missing_rows(self):
         with self.assertRaises(ValueError):
-            _validate([])
+            _validate([], 368)
 
 
 if __name__ == "__main__":

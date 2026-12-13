@@ -15,6 +15,7 @@ import numpy as np
 
 from logistream.experiments.binding import Receipt, check, fit, predict
 from reproduction.binding_repair import canonical, orders, swap
+from reproduction.binding_replication_analysis import decision
 from reproduction.binding_replication_panel import CELLS, SEEDS, pairs, panel
 
 METHODS = ("rule", "direct", "position")
@@ -40,9 +41,12 @@ def query(text, method, weights, order, live, version):
 def measure(cell, method, seed, normalized, weights, order, queries, live, novel, groups):
     used = order if normalized else None
     correct = [0] * groups
+    by_form = {}
     exact = wrong = abstain = stale = withdrawn = inconsistent = applied = 0
     times = []
-    for group, _, text, label in queries:
+    for form in sorted({row[1] for row in queries}):
+        by_form[form] = [0] * groups
+    for group, form, text, label in queries:
         if used is not None:
             applied += canonical(text, used) != text
         begin = perf_counter_ns()
@@ -60,17 +64,19 @@ def measure(cell, method, seed, normalized, weights, order, queries, live, novel
             stale += check(revised, 2, text, receipt)
             if receipt == Receipt(text, 1, label, live[label]):
                 correct[group] += 1
+                by_form[form][group] += 1
             else:
                 wrong += 1
         withdrawn += query(text, method, weights, used, revised, 2)[1] is not None
     return dict(cell=cell, method=method, seed=seed, normalized=normalized, novel=novel,
-                n=len(times), per_pair=correct, correct=sum(correct), exact=exact,
+                n=len(times), per_pair=correct,
+                per_form={str(k): v for k, v in by_form.items()}, correct=sum(correct), exact=exact,
                 wrong=wrong, abstain=abstain, stale=stale, withdrawn=withdrawn,
                 applied=applied, inconsistent=inconsistent, median_ns=median(times),
                 p95_ns=sorted(times)[ceil(len(times) * .95) - 1])
 
 
-def run_cell(cell, split="test"):
+def run_cell(cell, split):
     spec = CELLS[cell]
     train = list(panel("train", spec["train"]))
     order = orders(train)
@@ -97,10 +103,15 @@ def run():
     if subprocess.check_output(["git", "status", "--porcelain"]):
         raise ValueError("run from a clean checkout")
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    rows = [row for cell in CELLS for row in run_cell(cell)]
-    from reproduction.binding_replication_analysis import decision
-    return dict(head=head, python=sys.version, numpy=np.__version__,
-                platform=platform.platform(), rows=rows, **decision(rows))
+    rows = [row for cell in CELLS for row in run_cell(cell, "test")]
+    result = dict(head=head, python=sys.version, numpy=np.__version__,
+                  platform=platform.platform(), rows=rows)
+    try:
+        result.update(decision(rows))
+    except ValueError as error:
+        # Keep the one-shot rows even if validation fails; the status says so.
+        result.update(status="INVALID", error=str(error))
+    return result
 
 
 if __name__ == "__main__":
@@ -111,3 +122,5 @@ if __name__ == "__main__":
     with path.open("x", encoding="utf8", newline="\n") as out:
         json.dump(result, out, separators=(",", ":"))
         out.write("\n")
+    if result["status"] == "INVALID":
+        raise SystemExit(result["error"])
