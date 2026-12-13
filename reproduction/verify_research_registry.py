@@ -1,0 +1,168 @@
+"""Offline structural research-registry checks; not scientific or review verification."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+REGISTRY = "research/registry.json"
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def unique_object(pairs):
+    obj = {}
+    for key, val in pairs:
+        require(key not in obj, f"duplicate JSON key: {key}")
+        obj[key] = val
+    return obj
+
+def fields(obj, names, label):
+    require(type(obj) is dict and set(obj) == set(names.split()), f"{label}: wrong fields")
+
+def string(s, label):
+    require(type(s) is str and bool(s.strip()), f"{label}: nonempty string required")
+
+def sha(s, label):
+    require(type(s) is str and re.fullmatch(r"[0-9a-f]{40}", s), f"{label}: invalid SHA")
+
+def indexed(rows, key, prefix, label):
+    require(type(rows) is list and bool(rows), f"{label}: nonempty list required")
+    out = {}
+    for row in rows:
+        require(type(row) is dict and key in row, f"{label}: missing {key}")
+        ident = row[key]
+        require(type(ident) is str and re.fullmatch(prefix + r"[A-Z0-9-]+", ident), f"{label}: invalid ID")
+        require(ident not in out, f"{label}: duplicate {ident}")
+        out[ident] = row
+    return out
+
+def refs(values, target, label):
+    require(type(values) is list and all(type(v) is str for v in values), f"{label}: invalid reference list")
+    require(len(set(values)) == len(values), f"{label}: duplicate reference")
+    for val in values:
+        require(val in target, f"{label}: unknown reference {val}")
+
+def issues(values, label):
+    require(type(values) is list and bool(values) and all(type(v) is int and v > 0 for v in values), f"{label}: invalid Issue numbers")
+    require(len(set(values)) == len(values), f"{label}: duplicate Issue")
+
+def local_file(root, path):
+    string(path, "path")
+    p = Path(path)
+    require(not p.is_absolute() and ".." not in p.parts and "\\" not in path and ":" not in path, f"unsafe path: {path}")
+    resolved = (root / p).resolve()
+    require(resolved.is_relative_to(root.resolve()) and resolved.is_file(), f"missing or external file: {path}")
+    return resolved
+
+def blob_sha(path):
+    content = path.read_bytes()
+    return hashlib.sha1(b"blob " + str(len(content)).encode("ascii") + b"\0" + content).hexdigest()
+
+def validate(root, data):
+    fields(data, "schema_version baseline_commit architecture hypotheses claims experiments acceptance paper_mapping", "registry")
+    require(type(data["schema_version"]) is int and data["schema_version"] == 1, "unsupported schema")
+    sha(data["baseline_commit"], "baseline_commit")
+    a = indexed(data["architecture"], "id", "A-", "architecture")
+    h = indexed(data["hypotheses"], "id", "H-", "hypotheses")
+    e = indexed(data["experiments"], "id", "E-", "experiments")
+    c = indexed(data["claims"], "id", "LS-", "claims")
+    acc = indexed(data["acceptance"], "component", "A-", "acceptance")
+    maps = indexed(data["paper_mapping"], "claim", "LS-", "paper_mapping")
+    require(set(acc) == set(a), "acceptance coverage mismatch")
+    require(set(maps) == set(c), "paper mapping coverage mismatch")
+    for k, row in a.items():
+        fields(row, "id status scope issues depends_on", k)
+        require(row["status"] in ("PROPOSED", "EXECUTED", "ACCEPTED"), f"{k}: bad component status")
+        string(row["scope"], k)
+        issues(row["issues"], k)
+        refs(row["depends_on"], a, k)
+    visiting, done = set(), set()
+    def visit(k):
+        require(k not in visiting, f"dependency cycle: {k}")
+        if k not in done:
+            visiting.add(k)
+            for dep in a[k]["depends_on"]:
+                visit(dep)
+            visiting.remove(k)
+            done.add(k)
+    for k in a:
+        visit(k)
+    for k, row in e.items():
+        fields(row, "id path blob_sha snapshot scope", k)
+        sha(row["blob_sha"], k)
+        sha(row["snapshot"], k)
+        string(row["scope"], k)
+        require(blob_sha(local_file(root, row["path"])) == row["blob_sha"], f"{k}: evidence blob changed")
+    for k, row in h.items():
+        fields(row, "id component status scope issues evidence", k)
+        refs([row["component"]], a, k)
+        refs(row["evidence"], e, k)
+        issues(row["issues"], k)
+        string(row["scope"], k)
+        require(row["status"] in ("SUPPORTED", "REFUTED", "UNRESOLVED"), f"{k}: bad hypothesis status")
+        require(row["status"] == "UNRESOLVED" or bool(row["evidence"]), f"{k}: resolved without evidence")
+        require(a[row["component"]]["status"] != "PROPOSED" or row["status"] == "UNRESOLVED", f"{k}: proposed component has resolved hypothesis")
+    for k, row in c.items():
+        fields(row, "id component hypothesis status statement issues evidence", k)
+        refs([row["component"]], a, k)
+        refs(row["evidence"], e, k)
+        issues(row["issues"], k)
+        string(row["statement"], k)
+        status = row["status"]
+        require(status in ("POLICY", "PROPOSED", "OBSERVED", "SUPPORTED", "REFUTED", "UNRESOLVED"), f"{k}: bad claim status")
+        require(status not in ("OBSERVED", "SUPPORTED", "REFUTED") or bool(row["evidence"]), f"{k}: claim lacks evidence")
+        require(a[row["component"]]["status"] != "PROPOSED" or status == "PROPOSED", f"{k}: proposed component represented as result")
+        hyp = row["hypothesis"]
+        if hyp is not None:
+            refs([hyp], h, k)
+            require(h[hyp]["component"] == row["component"], f"{k}: hypothesis component mismatch")
+            expected = "UNRESOLVED" if status == "PROPOSED" else status
+            require(expected == h[hyp]["status"], f"{k}: hypothesis status mismatch")
+            require(set(h[hyp]["evidence"]) <= set(row["evidence"]), f"{k}: hypothesis evidence omitted")
+        else:
+            require(status not in ("SUPPORTED", "REFUTED", "UNRESOLVED"), f"{k}: hypothesis required")
+    for k, row in acc.items():
+        fields(row, "component status evidence scope", k)
+        refs(row["evidence"], e, k)
+        string(row["scope"], k)
+        require(row["status"] in ("PENDING", "NOT_ADOPTED", "ACCEPTED"), f"{k}: bad acceptance status")
+        require((row["status"] == "ACCEPTED") == (a[k]["status"] == "ACCEPTED"), f"{k}: acceptance status mismatch")
+        require(row["status"] == "PENDING" or bool(row["evidence"]), f"{k}: decision lacks evidence")
+        require(a[k]["status"] != "PROPOSED" or row["status"] == "PENDING", f"{k}: proposed component has adoption decision")
+    paths = set()
+    for k, row in maps.items():
+        fields(row, "claim path anchor", k)
+        require(row["anchor"] == k, f"{k}: anchor mismatch")
+        p = local_file(root, row["path"])
+        require(p.suffix == ".md", f"{k}: expected Markdown")
+        paths.add(p)
+        text = p.read_text(encoding="utf-8")
+        marker = f'<a id="{k}"></a>\n### {k} — {c[k]["status"]}\n\n{c[k]["statement"]}\n'
+        require(text.count(marker) == 1, f"{k}: missing, stale or duplicate paper mapping")
+    for p in paths:
+        actual = re.findall(r'<a id="(LS-[A-Z0-9-]+)"></a>', p.read_text(encoding="utf-8"))
+        expected = [k for k, row in maps.items() if local_file(root, row["path"]) == p]
+        require(sorted(actual) == sorted(expected), f"{p}: unmapped or duplicate claim anchor")
+
+def load(root):
+    return json.loads((root / REGISTRY).read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    args = parser.parse_args()
+    try:
+        data = load(args.root)
+        validate(args.root, data)
+    except (ValueError, TypeError, KeyError, OSError, RecursionError) as error:
+        print(f"research registry FAIL: {error}", file=sys.stderr)
+        return 1
+    print(f"research registry PASS: {len(data['claims'])} mapped claims, {len(data['experiments'])} pinned evidence reports")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
