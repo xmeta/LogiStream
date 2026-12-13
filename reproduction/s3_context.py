@@ -76,11 +76,11 @@ def summarize(rows):
 def primary_difference(rows, cell="load", only=None):
     """Mean over PRIMARY_BUDGETS of resolved(learned) - resolved(rule), paired by discourse.
 
-    `only` restricts to rows whose "unseen" flag equals it (secondary analysis).
+    `only` restricts to rows whose "held_out" flag equals it (descriptive only).
     """
     table = {}
     for r in rows:
-        if only is not None and r["unseen"] is not only:
+        if only is not None and r["held_out"] is not only:
             continue
         if r["cell"] == cell and r["method"] in ("rule", "learned") and r["budget"] in PRIMARY_BUDGETS:
             table.setdefault(r["item"], {})[(r["method"], r["budget"])] = r["resolved"]
@@ -101,13 +101,15 @@ def invalid_reasons(rows, scope_rows):
         if r["method"] == "full" and r["outcome"] not in (
                 "faithful_accept", "faithful_nonderived", "faithful_ambiguous", "faithful_abstain"):
             reasons.append(f"checker disagrees with gold: {r['cell']} item {r['item']}")
-        if r["method"] in SOUND and r["outcome"] in ("unfaithful_accept", "unfaithful_nonderived", "reject"):
+        if r["method"] in SOUND and r["outcome"] not in (
+                "faithful_accept", "faithful_nonderived", "faithful_ambiguous", "faithful_abstain",
+                "ambiguous_partial", "budget_abstain"):
             reasons.append(f"sound method {r['method']} {r['outcome']}: {r['cell']} item {r['item']}")
     reasons.extend(f"scope checker disagrees: item {r['item']}" for r in scope_rows if not r["match"])
     # Ranking cannot change a verdict once the budget covers the reading space.
     full_budget = {}
     for r in rows:
-        if r["cell"] in ("id", "pair") and r["method"] in ("rule", "learned") and \
+        if r["method"] in ("rule", "learned") and \
                 (r["budget"] is None or r["budget"] >= r["space"]):
             full_budget.setdefault((r["cell"], r["item"], r["budget"]), {})[r["method"]] = r["verdict"]
     reasons.extend(f"ranking changed a full-budget verdict: {k}" for k, v in sorted(
@@ -133,8 +135,8 @@ def decision(rows, scope_rows):
         status, why = "REJECT", "learned order lower bound not above 0"
     pairs = [r for r in rows if r["cell"] == "pair"]
     return dict(status=status, reason=why, primary=diff, median_full_calls_load=median_full,
-                secondary=dict(unseen=primary_difference(rows, only=True),
-                               seen=primary_difference(rows, only=False),
+                secondary=dict(with_anasubj=primary_difference(rows, only=True),
+                               without_anasubj=primary_difference(rows, only=False),
                                pair_strict_unfaithful=sum(r["method"] == "strict" and
                                                           r["outcome"] == "unfaithful_accept" for r in pairs)))
 

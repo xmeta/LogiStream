@@ -115,7 +115,10 @@ def rule_order(gaps):
 
 @dataclass
 class Ranker:
-    """Logistic model over per-candidate features; reading score = sum of gap logits."""
+    """Logistic model over per-candidate features.
+
+    A reading's score is fixed as the sum of its gaps' logits (not log-probabilities).
+    """
     weights: np.ndarray
 
     def order(self, gaps):
@@ -123,20 +126,23 @@ class Ranker:
         return sorted(space(gaps), key=lambda c: (-sum(l[p] for l, p in zip(logit, c)), c))
 
 
-UNSEEN_KIND = "anasubj"  # 「その人 は Y を …」: never seen by the ranker in training
+# 「その人 は Y を …」: its gaps are left out of the ranker's training labels. The
+# features do not encode the gap kind and the sentences still occur in training
+# discourses, so this is a held-out label set, not an unseen construction.
+HELD_OUT_KIND = "anasubj"
 
 
 def train_ranker(items, steps=500, lr=0.5, l2=1e-3):
     """Deterministic full-batch gradient descent from zero weights on train items.
 
     Label of a gap candidate: 1 if no trusted constraint blocks its atom.
-    Gaps of UNSEEN_KIND are left out, so that construction is unseen at test time.
+    Gaps of HELD_OUT_KIND are left out of the labels (see HELD_OUT_KIND).
     """
     x, y = [], []
     for it in items:
         overt, gaps, _ = parse(it["text"])
         for g in gaps:
-            if g["kind"] == UNSEEN_KIND:
+            if g["kind"] == HELD_OUT_KIND:
                 continue
             for p in g["candidates"]:
                 x.append(g["features"][p])
@@ -206,11 +212,17 @@ def run(it, method, budget, base, ranker=None):
     else:
         status = UNIQUE if survivors else NO_READING
     row = dict(method=method, budget=budget, calls=check.calls, space=len(space(gaps)),
-               unseen=any(g["kind"] == UNSEEN_KIND for g in gaps),
+               held_out=any(g["kind"] == HELD_OUT_KIND for g in gaps),
                gold=len(it["gold"]), status=status)
     if status == "BUDGET":
         row["outcome"] = "budget_abstain"
         row["verdict"] = None
+    elif status == AMBIGUOUS and not complete:
+        # Early stop: two checked readings prove ambiguity, but they are only a
+        # subset of the allowed readings. Not passed to decide/outcome, whose
+        # AMBIGUOUS verdict and `common` assume the full set.
+        row["outcome"] = "ambiguous_partial" if len(it["gold"]) >= 2 else "unfaithful_ambiguous_partial"
+        row["verdict"] = AMBIGUOUS
     else:
         readings = [Reading(f"r{i}", prem, query) for i, prem in enumerate(survivors)]
         sem = _record(it["text"], status, readings)
@@ -218,8 +230,8 @@ def run(it, method, budget, base, ranker=None):
         row["verdict"] = v.status
         row["outcome"] = outcome(v, it["gold"])
     row["ambiguity_detected"] = status == AMBIGUOUS and len(it["gold"]) >= 2
-    row["resolved"] = row["outcome"] in ("faithful_accept", "faithful_nonderived", "faithful_abstain") \
-        or row["ambiguity_detected"]
+    row["resolved"] = row["outcome"] in ("faithful_accept", "faithful_nonderived", "faithful_abstain",
+                                         "faithful_ambiguous", "ambiguous_partial")
     return row
 
 
