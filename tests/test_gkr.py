@@ -183,7 +183,7 @@ class EventRuleTests(unittest.TestCase):
         s.append(ev("s1", "k", "sign", D(2020, 1, 1), term_days=365))
         s.append(ev("r1", "k", "renew", D(2020, 12, 1), term_days=365))
         s.append(Completeness(**hdr("c", "k", D(2023, 1, 1)), kinds=("sign", "renew", "cancel"),
-                              through=D(2030, 1, 1)))
+                              through=D(2023, 1, 1)))
         self.assertEqual(evaluate(s, q("k", "contract", D(2021, 6, 1), D(2023, 1, 1))).value, "active")
         self.assertEqual(evaluate(s, q("k", "contract", D(2022, 1, 1), D(2023, 1, 1))).value, "inactive")
         s.append(ev("x", "k", "cancel", D(2021, 3, 1), known=D(2023, 2, 1)))
@@ -210,6 +210,70 @@ class EventRuleTests(unittest.TestCase):
         s.append(Completeness(**hdr("c", "p", D(2011, 1, 1)), kinds=("marry", "divorce"), through=D(2011, 1, 1)))
         self.assertEqual(evaluate(s, q("p", "spouse", D(2008, 1, 1), D(2011, 1, 1))).value, "q")
         self.assertEqual(evaluate(s, q("p", "spouse", D(2010, 6, 1), D(2011, 1, 1))).value, "none")
+
+
+class ReviewRegressionTests(unittest.TestCase):
+    """Findings of the independent review of PR #165."""
+
+    def test_refuted_completeness_is_ignored(self):
+        s = stores()
+        s.append(ev("h", "w", "hire", D(2010, 1, 1)))
+        s.append(Completeness(**hdr("c", "w", D(2011, 1, 1), "Refuted"), kinds=("hire", "leave"),
+                              through=D(2011, 1, 1)))
+        r = evaluate(s, q("w", "tenure", D(2011, 1, 1)))
+        self.assertEqual(r.status, CONDITIONAL)
+        self.assertNotIn("c", r.deps)
+
+    def test_refuted_newer_initial_stock_does_not_hide_events(self):
+        s = stores()
+        s.append(Fact(**hdr("i", "sku", D(2020, 1, 1), "Observed"), attribute="initial_stock",
+                      value=10, valid_from=D(2020, 1, 1)))
+        s.append(ev("a", "sku", "receive", D(2020, 1, 5), qty=5))
+        s.append(Fact(**hdr("j", "sku", D(2020, 1, 6), "Refuted"), attribute="initial_stock",
+                      value=10, valid_from=D(2020, 1, 6)))
+        self.assertEqual(evaluate(s, q("sku", "stock", D(2020, 1, 10))).value, 15)
+
+    def test_completeness_cannot_cover_the_future(self):
+        with self.assertRaises(ValueError):
+            Completeness(**hdr("c", "w", D(2011, 1, 1)), kinds=("hire",), through=D(2012, 1, 1))
+
+    def test_rule_time_zone_mismatch_is_unknown(self):
+        s = Store()
+        s.append(Rule(**dict(hdr("r", "*", D(2000, 1, 1), "Verified"), tz="UTC"), attribute="age",
+                      function="completed_years", version=1, effective_from=D(1900, 1, 1)))
+        s.append(Fact(**hdr("b", "p", D(2001, 1, 1)), attribute="birth_date",
+                      value=D(1990, 1, 1), valid_from=D(1990, 1, 1)))
+        self.assertEqual(evaluate(s, q("p", "age", D(2020, 1, 1), D(2002, 1, 1))).status, UNKNOWN)
+
+    def test_same_day_events_follow_registration_order(self):
+        s = stores()
+        s.append(ev("z-hire", "w", "hire", D(2010, 1, 1)))
+        s.append(ev("a-leave", "w", "leave", D(2010, 1, 1)))
+        r = evaluate(s, q("w", "tenure", D(2011, 1, 1)))
+        self.assertEqual(r.value, 0)
+
+    def test_renew_after_cancel_is_rejected(self):
+        s = stores()
+        s.append(ev("s1", "k", "sign", D(2020, 1, 1), term_days=365))
+        s.append(ev("x", "k", "cancel", D(2020, 6, 1)))
+        s.append(ev("r", "k", "renew", D(2020, 6, 1), term_days=365))
+        self.assertEqual(evaluate(s, q("k", "contract", D(2020, 7, 1))).status, UNKNOWN)
+        s2 = stores()
+        s2.append(ev("s1", "k", "sign", D(2020, 1, 1), term_days=365))
+        s2.append(ev("x", "k", "cancel", D(2020, 6, 1)))
+        s2.append(ev("s2", "k", "sign", D(2020, 6, 1), term_days=30))
+        self.assertEqual(evaluate(s2, q("k", "contract", D(2020, 6, 15))).value, "active")
+
+    def test_unrelated_completeness_not_a_dependency(self):
+        s = stores()
+        s.append(Fact(**hdr("b", "p", D(2001, 1, 1)), attribute="birth_date",
+                      value=D(1990, 1, 1), valid_from=D(1990, 1, 1)))
+        s.append(ev("m", "p", "marry", D(2001, 1, 1), partner="q"))
+        s.append(Completeness(**hdr("c", "p", D(2002, 1, 1), "Hypothesis"), kinds=("hire",),
+                              through=D(2002, 1, 1)))
+        r = evaluate(s, q("p", "spouse", D(2002, 1, 1)))
+        self.assertNotIn("c", r.deps)
+        self.assertEqual(r.trust, "Inferred")
 
 
 class RejectionTests(unittest.TestCase):

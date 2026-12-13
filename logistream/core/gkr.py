@@ -167,6 +167,8 @@ class Completeness(Record):
         for k in self.kinds:
             _name(k, "event kind")
         _date(self.through, "through")
+        if self.through > self.known_at:
+            raise ValueError("completeness cannot be declared for a future date")
 
 
 @dataclass(frozen=True)
@@ -319,14 +321,15 @@ def _events(env, kinds, since=None):
     t = env.q.t_valid
     rows = [r for r in env.view if type(r) is Event and r.entity == env.q.entity and r.kind_name in kinds]
     rows = [r for r in _scan(env, rows) if r.at <= t and (since is None or r.at > since)]
-    rows.sort(key=lambda r: (r.at, r.rid))
+    rows.sort(key=lambda r: r.at)  # stable: same-day events keep registration order
     for r in rows:
         env.use(r)
     covered = set()
-    for c in env.view:
-        if type(c) is Completeness and c.entity == env.q.entity and c.through >= t and env.tz_ok(c):
-            covered |= set(c.kinds) & set(kinds)
-            env.use(c)
+    decls = [c for c in env.view if type(c) is Completeness and c.entity == env.q.entity
+             and c.through >= t and set(c.kinds) & set(kinds)]
+    for c in _scan(env, decls):
+        covered |= set(c.kinds) & set(kinds)
+        env.use(c)
     if covered != set(kinds):
         env.assumptions.append("no unrecorded %s events up to %s" % (
             "/".join(sorted(set(kinds) - covered)), t.isoformat()))
@@ -384,12 +387,12 @@ def _tenure(env):
 def _contract(env):
     """'active' / 'inactive' at t_valid from sign/renew(term_days)/cancel."""
     rows = _events(env, ("sign", "renew", "cancel"))
-    end = None
+    end, cancelled = None, False
     for e in rows:
         if e.kind_name == "cancel":
-            if end is None or e.at >= end:
+            if end is None or cancelled or e.at >= end:
                 raise _Stop("cancel without active contract: " + e.rid)
-            end = e.at
+            end, cancelled = e.at, True
             continue
         term = e.get("term_days")
         if type(term) is not int or term <= 0:
@@ -397,9 +400,9 @@ def _contract(env):
         if e.kind_name == "sign":
             if end is not None and e.at < end:
                 raise _Stop("sign while active: " + e.rid)
-            end = e.at + timedelta(days=term)
+            end, cancelled = e.at + timedelta(days=term), False
         else:
-            if end is None or e.at > end:
+            if end is None or cancelled or e.at > end:
                 raise _Stop("renewal of a lapsed contract: " + e.rid)
             end = end + timedelta(days=term)
     return "active" if end is not None and env.q.t_valid < end else "inactive"
@@ -408,7 +411,8 @@ def _contract(env):
 def _stock(env):
     """Initial count (a fact) plus all receive/ship events after it."""
     rows = [r for r in env.view if type(r) is Fact and r.entity == env.q.entity
-            and r.attribute == "initial_stock" and r.valid_from <= env.q.t_valid]
+            and r.attribute == "initial_stock"]
+    rows = [r for r in _scan(env, rows) if r.valid_from <= env.q.t_valid]
     if not rows:
         raise _Stop("no initial stock before query time")
     base = max(rows, key=lambda r: (r.valid_from, r.rid))
@@ -450,9 +454,10 @@ RULES = {"completed_years": _age, "tenure_days": _tenure, "contract_status": _co
 
 # ---- evaluation ------------------------------------------------------------
 
-def _rule(view, q):
+def _rule(env):
     """Latest rule version for the attribute effective at t_valid and known at t_known."""
-    rules = [r for r in view if type(r) is Rule and r.attribute == q.attribute and r.status != "Refuted"]
+    q = env.q
+    rules = list(_scan(env, [r for r in env.view if type(r) is Rule and r.attribute == q.attribute]))
     live = [r for r in rules if r.effective_from <= q.t_valid]
     if not live:
         return None, bool(rules)
@@ -473,7 +478,7 @@ def evaluate(store, q, budget=10_000):
     env = _Env(store.asof(q.t_known), q, Budget(budget))
     rule = None
     try:
-        rule, exists = _rule(env.view, q)
+        rule, exists = _rule(env)
         if rule is None:
             if exists:
                 raise _Stop("no rule version effective at " + q.t_valid.isoformat())
