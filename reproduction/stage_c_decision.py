@@ -13,6 +13,8 @@ Output: results/stage-c/decision.json.
 """
 import gzip
 import json
+import math
+import re
 import sys
 from pathlib import Path
 
@@ -30,8 +32,17 @@ STATUSES = ('VERIFIED', 'NONDERIVED', 'UNKNOWN')
 SHIFT_BUDGETS = dict(zip(SHIFT, (4, 8, 24, 16, 48, 32)))  # = stage_a_model.BUDGET (tested)
 
 
+def unique_keys(pairs):
+    # In particular, repeated process IDs must not silently overwrite a hash.
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError('duplicate JSON key')
+    return obj
+
+
 def load(name):
-    return json.loads(gzip.decompress((OUT / name).read_bytes()))
+    data = gzip.decompress((OUT / name).read_bytes())
+    return json.loads(data, object_pairs_hook=unique_keys if name == 'test-controls.json.gz' else None)
 
 
 def validate(rows, cells, budgets):
@@ -95,6 +106,45 @@ def status_of(ratio_ci, acc_ci, wrong):
     return 'UNRESOLVED'
 
 
+def validate_weights(meta, runs):
+    """Require the complete frozen seed manifest and every (test cell, seed) hash."""
+    train = {}
+    for run in runs:
+        seed, digest = run['seed'], run['weights_sha256']
+        if type(seed) is not int or not 0 <= seed < SEEDS or str(seed) in train:
+            raise ValueError('bad or repeated training seed')
+        if not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest):
+            raise ValueError('invalid training digest')
+        train[str(seed)] = digest
+    if len(train) != SEEDS or meta['selection']['weights_sha256'] != train:
+        raise ValueError('incomplete or mismatched dev weights')
+    expected = {f'{cell}/{seed}': digest for cell in PRIMARY + SHIFT for seed, digest in train.items()}
+    if meta['weights_sha256'] != expected:
+        raise ValueError('incomplete or mismatched test weights')
+
+
+def validate_controls(controls, budgets):
+    """Controls run once per (cell, task) on seed zero, not once per model seed."""
+    labels = {}
+    for x in controls:
+        cell, index = x['cell'], x['index']
+        key = cell, index
+        if cell not in PRIMARY + SHIFT or type(index) is not int or not START <= index < START + N:
+            raise ValueError(f'bad control ID {key}')
+        if key in labels:
+            raise ValueError(f'duplicate control {key}')
+        status, firings = x['slice']
+        ms = x['direct_ms']
+        if (x['expected'] not in ('VERIFIED', 'NONDERIVED') or x['direct'] not in STATUSES
+                or status not in STATUSES or type(firings) is not int or not 0 <= firings <= budgets[cell]
+                or type(ms) not in (int, float) or not math.isfinite(ms) or ms < 0):
+            raise ValueError(f'bad control {key}')
+        labels[key] = x['expected']
+    if labels.keys() != {(c, i) for c in PRIMARY + SHIFT for i in range(START, START + N)}:
+        raise ValueError('incomplete control grid')
+    return labels
+
+
 def control_wrong(x):
     """slice may be UNKNOWN (budget); the direct checked evaluator must decide every query."""
     return x['slice'][0] not in ('UNKNOWN', x['expected']) or x['direct'] != x['expected']
@@ -137,30 +187,31 @@ def summary(z, cells, controls):
 
 
 def decide():
-    meta = json.loads((OUT / 'test-meta.json').read_text())
-    sel = meta['selection']
-    td, tc = sel['selected']['tau_d'], sel['selected']['tau_c']
-    rows, controls = load('test-rows.json.gz'), load('test-controls.json.gz')
-    stage_b = json.loads((ROOT / 'results' / 'stage-b' / 'selection.json').read_text())
-    budgets = {**stage_b['budget'], **SHIFT_BUDGETS}
-    train = {str(r['seed']): r['weights_sha256']
-             for r in json.loads((ROOT / 'results' / 'stage-b' / 'train.json').read_text())['runs']}
-    problems = []
-    if meta['missing']:
-        problems.append(f'missing processes {sorted(meta["missing"])}')
-    if any(v != train[k.split('/')[1]] for k, v in meta['weights_sha256'].items()):
-        problems.append('weights hash mismatch')
-    if sel['dev_sha256'] != {c: stage_b['dev_sha256'][c] for c in PRIMARY}:
-        problems.append('dev hash mismatch')
-    if sel != json.loads((OUT / 'selection.json').read_text()):
-        problems.append('test-meta selection differs from committed selection.json')
+    sel = None
     try:
+        meta = json.loads((OUT / 'test-meta.json').read_text(), object_pairs_hook=unique_keys)
+        sel = meta['selection']
+        td, tc = sel['selected']['tau_d'], sel['selected']['tau_c']
+        if meta['missing']:
+            raise ValueError(f'missing processes {sorted(meta["missing"])}')
+        stage_b = ROOT / 'results' / 'stage-b'
+        train = json.loads((stage_b / 'train.json').read_text(), object_pairs_hook=unique_keys)
+        validate_weights(meta, train['runs'])
+        config = json.loads((stage_b / 'selection.json').read_text(), object_pairs_hook=unique_keys)
+        budgets = {**config['budget'], **SHIFT_BUDGETS}
+        if sel['dev_sha256'] != {c: config['dev_sha256'][c] for c in PRIMARY}:
+            raise ValueError('dev hash mismatch')
+        if sel != json.loads((OUT / 'selection.json').read_text(), object_pairs_hook=unique_keys):
+            raise ValueError('test-meta selection differs from committed selection.json')
+        controls = load('test-controls.json.gz')
+        labels = validate_controls(controls, budgets)
+        rows = load('test-rows.json.gz')
+        if any(r['expected'] != labels[(r['cell'], r['index'])] for r in rows):
+            raise ValueError('control and model labels disagree')
         validate([r for r in rows if r['cell'] in PRIMARY], PRIMARY, budgets)
         validate([r for r in rows if r['cell'] in SHIFT], SHIFT, budgets)
-    except ValueError as e:
-        problems.append(str(e))
-    if problems:
-        return {'status': f'UNRESOLVED (invalid: {"; ".join(problems)})', 'selection': sel}
+    except (OSError, EOFError, KeyError, TypeError, ValueError, OverflowError) as e:
+        return {'status': f'UNRESOLVED (invalid: {e})', 'selection': sel}
     z = arrays([r for r in rows if r['cell'] in PRIMARY], list(PRIMARY), td, tc)
     zs = arrays([r for r in rows if r['cell'] in SHIFT], list(SHIFT), td, tc)
     ratio = float(z['ac'].sum() / z['fc'].sum())

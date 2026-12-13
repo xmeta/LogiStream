@@ -2,6 +2,7 @@
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from reproduction import stage_c_decision as D
 
@@ -74,6 +75,60 @@ class TestValidate(unittest.TestCase):
 
     def test_unknown_cell(self):
         self.rejects(lambda rs: rs[0].update(cell='Z'))
+
+
+class TestFrozenCoverage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.meta = json.loads((D.OUT / 'test-meta.json').read_text())
+        cls.train = json.loads((D.OUT.parent / 'stage-b' / 'train.json').read_text())['runs']
+        cls.controls = D.load('test-controls.json.gz')
+
+    def test_reject_control_omission_even_at_fixed_count(self):
+        rows = self.controls
+        a, b = [next(i for i, x in enumerate(rows) if (x['cell'], x['index']) == ('H', n))
+                for n in (502, 507)]
+        for bad in (rows[:a] + rows[a+1:], rows[:a] + [rows[b]] + rows[a+1:],
+                    rows + [rows[0]], rows[:a] + [dict(rows[a], index=502.0)] + rows[a+1:],
+                    rows[:a] + [dict(rows[a], cell='A')] + rows[a+1:]):
+            with patch.object(D, 'load', side_effect=[bad]), patch.object(D, 'bootstrap') as bootstrap:
+                self.assertTrue(D.decide()['status'].startswith('UNRESOLVED (invalid:'))
+                bootstrap.assert_not_called()
+
+    def test_control_label_must_agree_with_model(self):
+        c = self.controls[0]
+        opposite = 'NONDERIVED' if c['expected'] == 'VERIFIED' else 'VERIFIED'
+        with patch.object(D, 'load', side_effect=[self.controls, [dict(c, expected=opposite)]]):
+            self.assertIn('control and model labels disagree', D.decide()['status'])
+
+    def test_require_exact_process_hashes_before_loading_rows(self):
+        expected = self.meta['weights_sha256']
+        partial = {k: v for k, v in expected.items() if k != 'H/0'}
+        self.assertEqual(len(expected), 180)
+        read = Path.read_text
+        for hashes in (None, {}, partial, {**partial, 'H/00': expected['H/0']},
+                       {**expected, 'Z/0': expected['H/0']}, {**expected, 'A/1': 'x'},
+                       {**expected, 'I/19': expected['I/18']}):
+            meta = dict(self.meta, weights_sha256=hashes)
+            if hashes is None:
+                del meta['weights_sha256']
+            def read_meta(path):
+                return json.dumps(meta) if path == D.OUT / 'test-meta.json' else read(path)
+            with patch.object(Path, 'read_text', read_meta), patch.object(D, 'load') as load:
+                self.assertTrue(D.decide()['status'].startswith('UNRESOLVED (invalid:'))
+                load.assert_not_called()
+
+    def test_training_reference_is_complete_and_well_formed(self):
+        D.validate_weights(self.meta, self.train)
+        for bad in (self.train[:-1], self.train[1:] + [self.train[-1]],
+                    [dict(self.train[0], seed=False)] + self.train[1:],
+                    [dict(self.train[0], weights_sha256='z' * 64)] + self.train[1:]):
+            with self.assertRaises(ValueError):
+                D.validate_weights(self.meta, bad)
+        with self.assertRaises(ValueError):
+            D.validate_weights(dict(self.meta, selection={'weights_sha256': {}}), self.train)
+        with self.assertRaises(ValueError):
+            json.loads('{"H/0":"a","H/0":"b"}', object_pairs_hook=D.unique_keys)
 
 
 class TestConstants(unittest.TestCase):
