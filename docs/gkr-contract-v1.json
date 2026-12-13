@@ -1,0 +1,23 @@
+{
+  "schema_version": "gkr-python/1",
+  "scope": "synthetic-in-memory-only",
+  "wire_format": null,
+  "implicit_migrations": [],
+  "header": ["rid:str", "entity:str", "known_at:date", "tz:str", "evidence:str", "status:str"],
+  "records": {
+    "Fact": ["attribute:str", "value:object", "valid_from:date", "valid_to:date", "kind:str"],
+    "Event": ["kind_name:str", "at:date", "payload:tuple"],
+    "Rule": ["attribute:str", "function:str", "version:int", "effective_from:date"],
+    "RuleException": ["attribute:str", "value:object", "valid_from:date", "valid_to:date"],
+    "Completeness": ["kinds:tuple", "through:date"],
+    "Retraction": ["target:str"]
+  },
+  "Context": ["tz:str", "calendar:str", "leap_birthday:str"],
+  "Query": ["entity:str", "attribute:str", "t_valid:date", "t_known:date", "context:Context"],
+  "Result": ["status:str", "value:object", "reason:str", "assumptions:tuple", "deps:tuple", "rule:tuple", "trust:str", "kind:str"],
+  "context_defaults": {"calendar": "gregorian", "leap_birthday": "feb28"},
+  "rule_functions": ["completed_years", "contract_status", "spouse", "stock_level", "tenure_days"],
+  "trust_strongest_first": ["Verified", "Observed", "Reported", "Inferred", "Hypothesis", "Unknown"],
+  "excluded_input_status": "Refuted",
+  "result_statuses": ["VALUE", "CONDITIONAL", "UNKNOWN"]
+}
