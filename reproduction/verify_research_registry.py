@@ -9,6 +9,28 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "research/registry.json"
 
+# Reviewed artifact-level transcription of the execution citations in the
+# original reports. Short report IDs were resolved to full commits at
+# registration; these pairs must not be inferred from arbitrary report text.
+# Adding or changing REPORT evidence requires reviewing this contract.
+REPORT_EXECUTIONS = {
+    ("E-ENVO", "results/envo-revisions-v1.json"):
+        ("docs/envo-revisions.md", "46637d0da037397b5f3cd0c056b9b2b67c558e16"),
+    ("E-REVISION", "results/revision-forest-v1.json"):
+        ("docs/revision-forest.md", "53faad83e9117ff36a8ebe038998140d5f458194"),
+    ("E-POINT", "results/point-reachability-v1.json"):
+        ("docs/point-reachability.md", "1ab250bc3cd49610a09a68c3780c3b803e0b27f7"),
+    ("E-POINT", "results/point-filter-v1.json"):
+        ("docs/point-reachability.md", "30bf6b508ab61cf2c7c40c25ee4d7f9f16851ce0"),
+    ("E-CUTS", "results/reusable-cuts-v1.json"):
+        ("docs/reusable-cuts.md", "9fab239bb27e403b8a7aad24ed51aec7be652e84"),
+    ("E-CUTS", "results/reusable-portal-v1.json"):
+        ("docs/reusable-cuts.md", "51a31423e462bc918934b39aa8606440c3ed6979"),
+}
+REQUIRED_DECISIONS = {
+    "E-STAGEB": {"hypothesis": "H-CD", "artifact_path": "results/stage-b/decision.json"},
+}
+
 def require(ok, message):
     if not ok:
         raise ValueError(message)
@@ -62,6 +84,15 @@ def blob_sha(path):
     content = path.read_bytes()
     return hashlib.sha1(b"blob " + str(len(content)).encode("ascii") + b"\0" + content).hexdigest()
 
+def check_report_execution(report_text, version, label):
+    # A full citation with the same prefix must agree in all 40 digits.
+    # Only an actually abbreviated seven-digit citation permits prefix matching.
+    tokens = re.findall(r"(?<![0-9a-f])" + version[:7] +
+                        r"(?:[0-9a-f]{33})?(?![0-9a-f])", report_text)
+    require(bool(tokens) and all(t in (version[:7], version) for t in tokens),
+            f"{label}: execution citation missing or conflicting")
+
+
 def validate(root, data):
     fields(data, "schema_version baseline_commit architecture hypotheses claims experiments acceptance paper_mapping", "registry")
     require(type(data["schema_version"]) is int and data["schema_version"] == 2, "unsupported schema")
@@ -93,6 +124,8 @@ def validate(root, data):
         visit(k)
     result_evidence = set()
     seen_reports = set()
+    seen_report_versions = set()
+    require(set(REQUIRED_DECISIONS) <= set(e), "missing required decision evidence")
     for k, row in e.items():
         fields(row, "id path blob_sha snapshot scope kind artifacts decision", k)
         sha(row["blob_sha"], k)
@@ -131,8 +164,14 @@ def validate(root, data):
                     recorded = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
                     require(type(recorded) is dict and recorded.get("head") == version, f"{k}: result execution head mismatch")
                 else:
-                    require(re.search(r"(?<![0-9a-f])" + version[:7] + r"(?:[0-9a-f]{33})?(?![0-9a-f])", report_text), f"{k}: execution version not cited in report")
+                    key = (k, item["path"])
+                    require(REPORT_EXECUTIONS.get(key) == (row["path"], version),
+                            f"{k}: artifact execution contract mismatch: {item['path']}")
+                    check_report_execution(report_text, version, k)
+                    seen_report_versions.add(key)
         decision = row["decision"]
+        if k in REQUIRED_DECISIONS:
+            require(decision == REQUIRED_DECISIONS[k], f"{k}: required decision binding mismatch")
         if decision is not None:
             fields(decision, "hypothesis artifact_path", k)
             refs([decision["hypothesis"]], h, k)
@@ -145,6 +184,10 @@ def validate(root, data):
             record = json.loads(decision_file.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
             require(type(record) is dict and record.get("status") in ("SUPPORTED", "REFUTED", "UNRESOLVED"), f"{k}: unknown experimental decision")
             require(record["status"] == hypothesis["status"], f"{k}: experimental decision contradicts hypothesis")
+    require(seen_report_versions == set(REPORT_EXECUTIONS), "missing required REPORT execution binding")
+    require("LS-CD" in c and c["LS-CD"]["hypothesis"] == "H-CD"
+            and "E-STAGEB" in c["LS-CD"]["evidence"],
+            "LS-CD: required Stage B claim binding mismatch")
     for k, row in h.items():
         fields(row, "id component status scope issues evidence", k)
         refs([row["component"]], a, k)

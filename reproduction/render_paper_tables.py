@@ -21,6 +21,40 @@ TABLES = {
 }
 
 
+# Generated results belong to specific claim ranges and numbered sections.
+# A complete marker block must not be movable to another claim or section.
+TABLE_PLACEMENT = {
+    "frontier": ("10.19", "LS-FRONTIER"),
+    "role": ("10.19", "LS-ROLE"),
+    "stage-b": ("10.20", "LS-CD"),
+    "transfer": ("10.21", "LS-TRANSFER"),
+    "envo": ("10.21", "LS-ENVO"),
+}
+
+
+def check_placement(text, name, start, end):
+    require(name in TABLE_PLACEMENT, f"{name}: missing placement contract")
+    section, claim = TABLE_PLACEMENT[name]
+    anchor = f'<a id="{claim}"></a>'
+    require(text.count(anchor) == 1, f"{name}: missing or duplicate claim anchor")
+    match = re.search(r"^" + re.escape(anchor) + r"\n### " + re.escape(claim)
+                      + r" — [A-Z]+$", text, re.MULTILINE)
+    require(match is not None, f"{name}: missing claim heading")
+    headings = list(re.finditer(r"^(#{1,6}) .+$", text, re.MULTILINE))
+    parents = [h for h in headings if h.start() < match.start() and len(h[1]) <= 2]
+    require(bool(parents) and parents[-1][0].startswith(f"## {section} "),
+            f"{name}: wrong section")
+    following = [h.start() for h in headings if h.start() >= match.end()]
+    boundary = min(following, default=len(text))
+    # A following claim anchor immediately precedes its heading. Exclude
+    # that anchor too rather than permitting a block inside its marker.
+    following_anchors = [a.start() for a in re.finditer(
+        r'^<a id="LS-[A-Z0-9-]+"></a>$', text, re.MULTILINE)
+        if a.start() >= match.end()]
+    boundary = min([boundary, *following_anchors])
+    require(match.end() <= start < end <= boundary, f"{name}: wrong claim placement")
+
+
 def number(value):
     require(type(value) in (int, float) and math.isfinite(value), "invalid numeric result")
     return value
@@ -150,6 +184,10 @@ def synchronize(text, blocks, write=False):
         spans.append((begin, finish, "\n\n" + block + "\n\n", name))
     spans.sort()
     require(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])), "nested or overlapping tables")
+    for begin, finish, block, name in spans:
+        start = f"<!-- research-table:start:{name} -->"
+        end = f"<!-- research-table:end:{name} -->"
+        check_placement(text, name, begin - len(start), finish + len(end))
     for begin, finish, block, name in reversed(spans):
         if not write:
             require(text[begin:finish] == block, f"{name}: stale generated table")

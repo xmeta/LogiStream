@@ -54,6 +54,44 @@ class PaperTableTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             synchronize("<!-- research-table:end:a -->\n<!-- research-table:start:a -->", {"a": "A"}, write=True)
 
+    def full_block(self, name):
+        start = f"<!-- research-table:start:{name} -->"
+        end = f"<!-- research-table:end:{name} -->"
+        begin = self.paper.index(start)
+        finish = self.paper.index(end) + len(end)
+        return self.paper[begin:finish]
+
+    def test_complete_table_swap(self):
+        first, second = self.full_block("frontier"), self.full_block("role")
+        token = "TABLE_SWAP_PLACEHOLDER"
+        self.assertNotIn(token, self.paper)
+        text = self.paper.replace(first, token).replace(second, first).replace(token, second)
+        for write in (False, True):
+            with self.subTest(write=write), self.assertRaisesRegex(ValueError, "wrong claim placement"):
+                synchronize(text, self.blocks, write=write)
+
+    def test_table_moved_to_other_section(self):
+        block = self.full_block("envo")
+        text = self.paper.replace(block, "").replace(
+            "# 11. 本格評価計画（全規模の評価は未実施）",
+            "# 11. 本格評価計画（全規模の評価は未実施）\n\n" + block)
+        self.assertNotEqual(text, self.paper)
+        for write in (False, True):
+            with self.subTest(write=write), self.assertRaisesRegex(ValueError, "wrong claim placement"):
+                synchronize(text, self.blocks, write=write)
+
+    def test_claim_and_table_moved_to_other_section(self):
+        start = self.paper.index('<a id="LS-ENVO"></a>')
+        block = self.full_block("envo")
+        finish = self.paper.index(block) + len(block)
+        claim = self.paper[start:finish]
+        text = self.paper.replace(claim, "").replace(
+            "# 11. 本格評価計画（全規模の評価は未実施）",
+            "# 11. 本格評価計画（全規模の評価は未実施）\n\n" + claim)
+        self.assertNotEqual(text, self.paper)
+        with self.assertRaisesRegex(ValueError, "wrong section"):
+            synchronize(text, self.blocks)
+
     def test_unpinned_source(self):
         registry = deepcopy(self.registry)
         report = next(r for r in registry["experiments"] if r["id"] == "E-STAGEB")

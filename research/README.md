@@ -31,16 +31,25 @@ is pinned by its exact Git blob SHA. Artifact `execution_commit` and
 * `RESULT_HEAD`: a full commit recorded in the artifact's top-level JSON
   `head`, verified by the gate.
 * `REPORT`: a commit resolved from an execution identifier cited in the
-  pinned report. The gate checks citation text, not commit existence,
-  identity beyond the cited prefix, or ancestry.
+  pinned report. The reviewed REPORT_EXECUTIONS contract in the validator
+  fixes evidence ID, report path, artifact path and resolved full commit for
+  each of the six current REPORT artifacts. Registry-only swaps, omissions,
+  and downgrades to UNRECORDED fail. Full citations require all 40 digits;
+  only genuinely short citations permit seven-digit matching. New REPORT
+  pairs require checking the original report's artifact association and
+  resolving its cited commit. Offline checks do not establish live commit
+  existence or ancestry.
 * `UNRECORDED`: no verified execution commit recorded for this artifact;
   the field must be null. In particular, do not substitute the observed
   snapshot or a planning/selection commit for the execution commit.
 
-An optional non-null `decision` binds a pinned JSON artifact's top-level
-`status` to a specific hypothesis referencing that report. The current
-binding is Stage B (#55); other experiments may require different explicit
-contracts. This is a status consistency check, not a fresh statistical analysis.
+A non-null decision binds a pinned JSON artifact's top-level status to a
+specific hypothesis referencing that report. Stage B (#55) has a mandatory
+contract: E-STAGEB must bind results/stage-b/decision.json to H-CD, and LS-CD
+must retain that hypothesis and evidence reference. Deletion or reassignment
+fails even if registry and paper status are edited together. Other experiments
+may add explicit contracts. This is a status consistency check, not a fresh
+statistical analysis.
 
 CI checks current bytes against pinned Git blob SHA, not the existence or
 ancestry of the referenced snapshot. Use a clean LF checkout for byte-exact
@@ -67,7 +76,7 @@ mapping remain follow-up work under #104.
 
 ## Generated paper tables and historical inventory
 
-`python -m reproduction.render_paper_tables` verifies five selected tables against registry-pinned results. `--write` updates only the delimited table blocks of the integrated draft; no raw result is changed. Run the same checks in CI. The source units and denominators are stated in the paper. Non-generated prose and old tables still require semantic/numeric review.
+`python -m reproduction.render_paper_tables` verifies five selected tables against registry-pinned results. `--write` updates only the delimited table blocks of the integrated draft; no raw result is changed. Run the same checks in CI. The source units and denominators are stated in the paper. The TABLE_PLACEMENT contract binds every table to its numbered section and claim heading/anchor range; both check and write reject complete block swaps or relocation to another claim or section. Non-generated prose and old tables still require semantic/numeric review.
 
 `historical_inventory.json` pins v0.1 and inventories its 19 numbered propositions and 17 initial experiment subsections. All are `NOT_REASSESSED`: inventory coverage and verbatim preservation of inherited §4–8.4 and §10.1–10.17 are checked, but this is not a new proof or exhaustive claim-by-claim scientific audit. Changes to those inherited spans require an explicit migration of the preservation contract, not silent rewriting.
 

@@ -1268,7 +1268,7 @@ IIDで全体校正のother群は103/791（13.02%）の誤りを示す。群構�
 
 関連: [#44](https://github.com/xmeta/LogiStream/issues/44)。資料: [E-FRONTIER](system-frontier.md)。
 
-[システム比較](system-frontier.md)の初回保存済み結果。各セルはCPU照会中央値ms / 事後計上時間予算内の正答数/全件。学習は別費用で、時間予算はOSによる強制ではない。
+[システム比較](system-frontier.md)の初回保存済み結果。各セルは履歴取込から出力までのCPUバッチ所要時間の中央値（ms、p50） / 事後計上時間予算内の正答件数/全件。単発（single）は1照会/バッチ、反復（repeat）・始点変更（vary）・撤回（revoke）は各8照会/バッチ。p50は個別照会の中央値ではない。時間予算はバッチ全体に対する平均1 ms/照会（単発1 ms、その他8 ms）を満たすかを事後判定する。学習は別費用で、時間予算はOSによる強制ではない。
 
 <!-- research-table:start:frontier -->
 
