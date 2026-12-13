@@ -153,6 +153,24 @@ def check_decision_claims(claims):
                 f"{claim_id}: required {label} claim binding mismatch")
 
 
+def check_phase5_acceptance(acceptance, claims, experiments):
+    # One historical acceptance, not a general rule that a result implies adoption.
+    direct = acceptance.get("A-DIRECT", {})
+    if direct.get("status") != "ACCEPTED":
+        return
+    claim = claims.get("LS-DIRECT", {})
+    report = experiments.get("E-PHASE5", {})
+    require("E-PHASE5" in direct["evidence"] and claim.get("component") == "A-DIRECT"
+            and claim.get("status") == "OBSERVED" and "E-PHASE5" in claim["evidence"]
+            and report.get("path") == "docs/phase5.md", "Phase 5 acceptance binding mismatch")
+    heads = {(r["path"], r["execution_commit"]) for r in report["artifacts"]
+             if r["version_source"] == "RESULT_HEAD"}
+    require({
+        ("results/pilot-v1/integration-first.json", "e41a66ab183716cf35a72dce6461496fd3d80ae2"),
+        ("results/pilot-v1/integration-reviewed.json", "ea90aae542383ae6007f49137ab1497742e85310"),
+    } <= heads, "Phase 5 acceptance requires initial and reviewed execution heads")
+
+
 # Reviewed aliases from #123, in R01..R12 order. Existing Issue IDs remain
 # canonical. No new claim or hypothesis is implied by a shared Issue number.
 ROADMAP_ISSUES = (77, 115, 97, 101, 118, 75, 119, 122, 102, 120, 121, 99)
@@ -348,6 +366,7 @@ def validate(root, data):
         require((row["status"] == "ACCEPTED") == (a[k]["status"] == "ACCEPTED"), f"{k}: acceptance status mismatch")
         require(row["status"] == "PENDING" or bool(result_evidence.intersection(row["evidence"])), f"{k}: decision lacks evidence")
         require(a[k]["status"] != "PROPOSED" or row["status"] == "PENDING", f"{k}: proposed component has adoption decision")
+    check_phase5_acceptance(acc, c, e)
     paths = set()
     for k, row in maps.items():
         fields(row, "claim path anchor", k)

@@ -43,6 +43,13 @@ is pinned by its exact Git blob SHA. Artifact `execution_commit` and
   the field must be null. In particular, do not substitute the observed
   snapshot or a planning/selection commit for the execution commit.
 
+While A-DIRECT is ACCEPTED, its acceptance and the OBSERVED LS-DIRECT
+claim must both cite E-PHASE5 (docs/phase5.md). Keep the original and reviewed
+integration runs as RESULT_HEAD records at their reviewed execution commits.
+Additional citations are allowed; another result for A-DIRECT alone is not
+the Phase 5 acceptance report. This checks references, not approval or adoption
+of any other component.
+
 A non-null decision binds a pinned JSON artifact's top-level status to a
 specific hypothesis referencing that report. Stage B (#55) has a mandatory
 contract: E-STAGEB must bind results/stage-b/decision.json to H-CD, and LS-CD
