@@ -52,7 +52,7 @@ REPLICATED なら観測済みの助詞対に限って補正を前処理に使う
 
 ## S3（段階3、[#127](https://github.com/xmeta/LogiStream/issues/127)）: 省略・照応・多義
 
-段階1の [#77](https://github.com/xmeta/LogiStream/issues/77) の意味忠実性・証明妥当性の分離に依存する。
+段階1の [#77](https://github.com/xmeta/LogiStream/issues/77) のうち、意味として許される読みと形式的に導ける結論を分けて記録する契約部分に依存する。
 
 **対象。** 制御日本語の2〜4文の談話と質問。（a）主体・対象のゼロ代名詞、
 （b）「その人」による複数先行詞の照応、（c）「全員が…しなかった」型の否定と
@@ -100,7 +100,7 @@ REPLICATED なら観測済みの助詞対に限って補正を前処理に使う
    検査を通らなかった候補を、先行詞・作用域・役割の誤りに帰属させて生成器の
    学習信号にする。正解注釈なしで検査結果だけから学べるか、同じ例数での
    予算内正答率の改善と、誤りの種類別の減少で評価する。
-4. **S7 分布移行と外部の候補生成器（段階4: [#46](https://github.com/xmeta/LogiStream/issues/46)・[#78](https://github.com/xmeta/LogiStream/issues/78)）。**
+4. **S7 分布移行と外部の候補生成器（[#78](https://github.com/xmeta/LogiStream/issues/78)、段階4の [#46](https://github.com/xmeta/LogiStream/issues/46) に接続）。**
    未見の述語、語彙の言い換え、長い談話へ広げる。既存LLMを候補生成器として
    同じ検査器の下に置く比較もここで行う。外部資産はライセンスを確認するまで
    取り込まない。
