@@ -138,6 +138,8 @@ class Rule(Record):
     def __post_init__(self):
         self._check()
         _name(self.attribute, "attribute")
+        if self.entity != "*":
+            raise ValueError("rules require global entity '*'")
         if self.function not in RULES:
             raise ValueError("unknown rule function")
         if type(self.version) is not int or self.version < 1:
@@ -535,6 +537,9 @@ def evaluate(store, q, budget=10_000):
                 value = exc[0].value
             else:
                 value = RULES[rule.function](env)
+        # A missing override must not silently fall back to the rule either.
+        if value is None:
+            raise _Stop("missing value for " + q.attribute)
     except _Stop as stop:
         return Result(UNKNOWN, reason=stop.reason, deps=tuple(env.deps),
                       rule=(rule.rid, rule.version) if rule else ())
