@@ -3,7 +3,7 @@ from fractions import Fraction as F
 import unittest
 
 from logistream.core.ledger import GENESIS, RULES, Ledger, Record, parse, solve
-from reproduction.proof_evidence import Estimate, Identity, project
+from reproduction.proof_evidence import Endpoint, Estimate, Identity, Joint, project
 
 Q = "ancestor(a,c)"
 A, B, C = "parent(a,c)", "parent(a,b)", "parent(b,c)"
@@ -121,3 +121,46 @@ class ProjectionTests(unittest.TestCase):
         self.refused("ambiguous_objection")
         self.setup_case((A, "parent(a,b)", "parent(b,d)", "parent(d,c)"))
         self.refused("capacity", answers=(self.direct, self.path("abdc")))
+
+    def test_three_root_joint_audit(self):
+        self.setup_case((B, "parent(b,d)", "parent(d,c)"))
+        self.estimates = tuple(replace(e, bounds=(F(1, 2),)*2) for e in self.estimates)
+        a, b, c = (Endpoint(e.tip, e.event, e.identity) for e in self.estimates)
+        ab = Joint(a, b, (F(3, 8),)*2, "survey-1")
+        ac = Joint(a, c, (F(3, 8),)*2, "survey-2")
+        self.assertEqual(self.run_case()["support"]["exact"], (0, F(1, 2)))
+        self.assertEqual(self.run_case(joints=(ab,))["support"]["exact"], (0, F(3, 8)))
+        reverse = Joint(b, a, ab.bounds, "survey-3")
+        rows = (ab, ac, reverse)
+        r = self.run_case(joints=rows)["support"]
+        self.assertEqual(r["paths"], ((1, 3, 5),))
+        self.assertEqual(r["joints"], rows)
+        self.assertEqual(r["exact"], (F(1, 4), F(3, 8)))
+        self.assertEqual(r["outer"], (0, F(1, 2)))
+        self.refused("inconsistent", joints=(ab, ac, Joint(b, c, (F(0),)*2, "survey-4")))
+        self.refused("capacity", joints=(ab,)*7)
+
+    def test_joints_are_bound_to_used_support_only(self):
+        self.setup_case((A, B, C), (B,))
+        a, b, c, dissent = (Endpoint(e.tip, e.event, e.identity) for e in self.estimates)
+        self.assertEqual(b.identity, dissent.identity)
+        ab = Joint(a, b, (F(1, 4),)*2, "survey")
+        # Unused leaf even though admitted and present in the submitted proof.
+        self.refused("joint_binding", estimates=self.estimates[:1], joints=(ab,))
+        kw = {"answers": (self.direct, self.path("abc"))}
+        # Three non-point marginals plus one joint exceed the original LP cap.
+        self.refused("capacity", **kw, joints=(ab,))
+        self.estimates = tuple(replace(e, bounds=(F(1, 2),)*2) for e in self.estimates)
+        result = self.run_case(**kw, joints=(ab,))
+        self.assertEqual(result["support"]["joints"], (ab,))
+        self.assertNotIn("joints", result["opposition"])
+        for end in (dissent, a, replace(b, event=99), replace(b, event=True)):
+            self.refused("joint_binding", **kw, joints=(ab, replace(ab, right=end)))
+        for end in (replace(b, tip="0"*64), replace(b, identity=c.identity),
+                    replace(b, identity=replace(b.identity, time=8)),
+                    replace(b, identity=replace(b.identity, model="N"))):
+            self.refused("joint_scope", **kw, joints=(ab, replace(ab, right=end)))
+        self.refused("joint_source", **kw, joints=(replace(ab, source=" "),))
+        self.refused("joint_source", **kw, joints=(("independent", a, b),))
+        self.refused("invalid", **kw, joints=(replace(ab, bounds=(0.25, 0.25)),))
+        self.refused("incomplete", **kw, estimates=self.estimates[:-1], joints=(ab,))
