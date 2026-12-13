@@ -79,7 +79,7 @@
 
 ### R-E — 二時間軸と増分維持
 - Jensen, Soo & Snodgrass (1994), “Unifying Temporal Data Models via a Conceptual Model.” [DOI](https://doi.org/10.1016/0306-4379(94)90013-2)：valid-time/transaction-time。
-- “Resolution of Time Concepts in Temporal Databases” (1994). [DOI](https://doi.org/10.1016/0020-0255(94)90059-0)：event-timeを含む時間概念、遡及/遅延更新。
+- Chakravarthy & Kim (1994), “Resolution of Time Concepts in Temporal Databases.” [DOI](https://doi.org/10.1016/0020-0255(94)90059-0)：event-timeを含む時間概念、遡及/遅延更新。
 - Kara et al. (2024), “F-IVM: Analytics over Relational Databases under Updates.” [DOI](https://doi.org/10.1007/s00778-023-00817-w)：higher-order IVMとfactorized computation。
 - Budiu et al. (2025), “DBSP: Automatic Incremental View Maintenance for Rich Query Languages.” [DOI](https://doi.org/10.1007/s00778-025-00922-y) · [arXiv](https://arxiv.org/abs/2203.16684)：rich queryのincrementalization。
 - Hammer et al. (2014), “Adapton: Composable, Demand-Driven Incremental Computation.” [DOI](https://doi.org/10.1145/2594291.2594324) · [project](https://matthewhammer.org/adapton/)：demand-driven dependency recomputation。
