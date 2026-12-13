@@ -1,0 +1,249 @@
+"""Negative and positive tests for the #56 reasoning transaction (docs/phase6-transaction.md)."""
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+
+from logistream.core.ledger import GENESIS, Answer, Ledger, Record
+from logistream.core import reasoning_transaction as RT
+from logistream.core.reasoning_transaction import Budget, BudgetExhausted, ConcurrentUse, Coordinator
+
+
+def chain(*pairs):
+    """parent(x,y) reports followed by their admissions."""
+    reports = [Record(f'parent({x},{y})', 'sensor', k + 1) for k, (x, y) in enumerate(pairs)]
+    admits = [Record(r.raw, 'operator', 100 + k, 'ADMIT', k + 1) for k, r in enumerate(reports)]
+    return reports, admits
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.file = Path(folder.name) / 'h.sqlite'
+        self.ledger = Ledger(self.file)
+        self.addCleanup(self.ledger.close)
+        reports, admits = chain(('a', 'b'), ('b', 'c'))
+        tip = self.ledger.append(GENESIS, reports + admits)
+        self.co = Coordinator(self.ledger, tip)
+
+    def rows(self):
+        con = sqlite3.connect(self.file)
+        try:
+            return con.execute('SELECT * FROM events ORDER BY n').fetchall()
+        finally:
+            con.close()
+
+    def authoritative(self):
+        return self.rows(), self.co.tip, self.co.epoch
+
+
+class TestPositive(Base):
+    def test_publish_verified_without_writing(self):
+        before = self.authoritative()
+        tx = self.co.begin('ancestor(a,c)', 'req-1')
+        self.assertEqual(tx.run(), 'VERIFIED')
+        out = tx.publish()
+        self.assertEqual(out.status, 'PUBLISHED')
+        self.assertEqual((out.published.tip, out.published.epoch), (self.co.tip, self.co.epoch))
+        self.assertEqual(out.published.request_id, 'req-1')
+        snap, tip, _ = self.co.current()
+        self.assertTrue(out.published.answer.recheck(snap, tip, 'ancestor(a,c)'))
+        self.assertEqual(self.authoritative(), before)     # publication is not admission
+
+    def test_nonderived_needs_saturation(self):
+        tx = self.co.begin('ancestor(c,a)', 'req-2')
+        tx.run()
+        self.assertEqual(tx.publish().status, 'NONDERIVED')
+
+    def test_admission_is_separate_and_advances_epoch(self):
+        tip0, e0 = self.co.tip, self.co.epoch
+        reports, _ = chain(('c', 'd'))
+        tip1 = self.co.admit(reports)
+        self.assertNotEqual(tip1, tip0)
+        self.assertEqual(self.co.epoch, e0 + 1)
+
+
+class TestStale(Base):
+    def test_revision_after_begin_is_stale(self):
+        tx = self.co.begin('ancestor(a,c)', 'req-s')
+        tx.run()
+        self.co.admit([Record('parent(c,d)', 'sensor', 9)])
+        before = self.authoritative()
+        out = tx.publish()
+        self.assertEqual(out.status, 'STALE')
+        self.assertIsNone(out.published)
+        self.assertEqual(self.authoritative(), before)
+
+    def test_old_checked_answer_not_current(self):
+        tx = self.co.begin('ancestor(a,c)', 'req-o')
+        tx.run()
+        ans = tx._workspace['answer']
+        old_snap, old_tip = tx.snapshot, tx.tip
+        self.assertTrue(ans.recheck(old_snap, old_tip, 'ancestor(a,c)'))   # valid for its version
+        self.co.admit([Record('parent(c,d)', 'sensor', 9)])
+        snap, tip, _ = self.co.current()
+        self.assertFalse(ans.recheck(snap, tip, 'ancestor(a,c)'))            # never for the current one
+        self.assertEqual(tx.publish().status, 'STALE')
+
+    def test_retraction_makes_old_proof_unpublishable(self):
+        tx = self.co.begin('ancestor(a,c)', 'req-r')
+        tx.run()
+        self.co.admit([Record('parent(b,c)', 'operator', 200, 'RETRACT', 2)])
+        out = tx.publish(policy='restart')
+        self.assertEqual(out.status, 'NONDERIVED')        # rerun on the current snapshot
+        self.assertEqual(tx.tip, self.co.tip)
+
+    def test_restart_charges_the_same_budget(self):
+        tx = self.co.begin('ancestor(a,c)', 'req-b', Budget(rule_visits=200))
+        tx.run()
+        first = tx.meter.used['rule_visits']
+        self.co.admit([Record('parent(c,d)', 'sensor', 9)])
+        out = tx.publish(policy='restart')
+        self.assertEqual(out.status, 'PUBLISHED')
+        self.assertGreater(dict(out.used)['rule_visits'], first)
+
+    def test_restart_exhausts_budget(self):
+        tx = self.co.begin('ancestor(a,c)', 'req-x')
+        tx.run()
+        tx.meter = RT.Meter(Budget(rule_visits=tx.meter.used['rule_visits']))
+        tx.meter.used = dict(tx.meter.used, rule_visits=tx.meter.budget.rule_visits)
+        self.co.admit([Record('parent(c,d)', 'sensor', 9)])
+        before = self.authoritative()
+        out = tx.publish(policy='restart')
+        self.assertEqual(out.status, 'UNKNOWN')
+        self.assertEqual(self.authoritative(), before)
+
+    def test_aba_restored_pin_is_stale(self):
+        tx = self.co.begin('ancestor(a,c)', 'req-aba')
+        tx.run()
+        self.co.restored(self.co.tip)          # same tip value, new epoch
+        self.assertEqual(tx.tip, self.co.tip)
+        self.assertEqual(tx.publish().status, 'STALE')
+
+    def test_interleaved_transactions(self):
+        """Deterministic interleaving: T1 begins, T2 admits, T1 publishes stale, T3 publishes."""
+        t1 = self.co.begin('ancestor(a,c)', 't1')
+        t1.run()
+        self.co.admit([Record('parent(c,d)', 'sensor', 9)])
+        t3 = self.co.begin('ancestor(a,c)', 't3')
+        t3.run()
+        self.assertEqual(t1.publish().status, 'STALE')
+        self.assertEqual(t3.publish().status, 'PUBLISHED')
+
+
+class TestFailures(Base):
+    def test_budget_counters(self):
+        for k in RT.COUNTERS:
+            with self.subTest(k):
+                b = Budget(**{k: 0}) if k != 'loop_steps' else Budget(loop_steps=0)
+                tx = self.co.begin('ancestor(a,c)', f'b-{k}', b)
+                before = self.authoritative()
+                with self.assertRaises(BudgetExhausted):
+                    tx.run(loops=1) if k == 'loop_steps' else tx.run()
+                self.assertEqual(self.authoritative(), before)
+
+    def test_depth_is_a_maximum(self):
+        m = RT.Meter(Budget(depth=3))
+        m.charge('depth', 2)
+        m.charge('depth', 3)
+        self.assertEqual(m.used['depth'], 3)
+        with self.assertRaises(BudgetExhausted):
+            m.charge('depth', 4)
+
+    def test_invalid_inputs_capture_nothing(self):
+        before = self.authoritative()
+        for text, rid in (('ancestor(a,z)', 'ok'), ('parent(a,b)', 'ok'), ('ancestor(a,c)', ''),
+                          ('ancestor(a,c)', 'bad id!'), ('ancestor(a,c)', 7)):
+            with self.subTest(text=text, rid=rid), self.assertRaises(ValueError):
+                self.co.begin(text, rid)
+        with self.assertRaises(ValueError):
+            Budget(rule_visits=-1)
+        with self.assertRaises(ValueError):
+            Coordinator(self.ledger, '0' * 64)
+        self.assertEqual(self.authoritative(), before)
+
+    def test_cancel(self):
+        tx = self.co.begin('ancestor(a,c)', 'c1')
+        tx.run()
+        tx.cancel()
+        self.assertEqual(tx.publish().status, 'CANCELLED')
+        with self.assertRaises(RuntimeError):
+            tx.run()
+
+    def test_publish_twice_refused(self):
+        tx = self.co.begin('ancestor(a,c)', 'p2')
+        tx.run()
+        tx.publish()
+        with self.assertRaises(RuntimeError):
+            tx.publish()
+
+    def test_failure_mid_publish_leaves_state(self):
+        for point in ('checked-version', 'rechecked'):
+            with self.subTest(point):
+                tx = self.co.begin('ancestor(a,c)', f'h-{point}')
+                tx.run()
+                before = self.authoritative()
+
+                def boom(p, point=point):
+                    if p == point:
+                        raise OSError('injected')
+                with self.assertRaises(OSError):
+                    tx.publish(_hook=boom)
+                self.assertEqual(self.authoritative(), before)
+                self.assertFalse(self.co._lock.locked())
+
+    def test_partial_admission_rolls_back(self):
+        before = self.authoritative()
+        bad = [Record('parent(c,d)', 'sensor', 9), Record('parent(z,z)', 'sensor', 10)]
+        with self.assertRaises(ValueError):
+            self.co.admit(bad)
+        self.assertEqual(self.authoritative(), before)
+
+    def test_concurrent_publish_refused(self):
+        tx = self.co.begin('ancestor(a,c)', 'cc')
+        tx.run()
+        other = self.co.begin('ancestor(a,b)', 'cc2')
+        other.run()
+
+        def nested(p):
+            if p == 'checked-version':
+                with self.assertRaises(ConcurrentUse):
+                    other.publish()
+                with self.assertRaises(ConcurrentUse):
+                    self.co.admit([Record('parent(c,d)', 'sensor', 9)])
+        self.assertEqual(tx.publish(_hook=nested).status, 'PUBLISHED')
+        self.assertEqual(other.publish().status, 'PUBLISHED')
+
+    def test_forged_proof_rejected(self):
+        tx = self.co.begin('ancestor(a,c)', 'forge')
+        tx.run()
+        ans = tx._workspace['answer']
+        forged = Answer('VERIFIED', ans.tip, ans.identity, ans.query, ans.proof[:-1] or ((('x',), -1, ()),),
+                        0, 0, 1)
+        tx._workspace['answer'] = forged
+        before = self.authoritative()
+        out = tx.publish()
+        self.assertEqual(out.status, 'UNKNOWN')
+        self.assertEqual(out.reason, 'recheck failed')
+        self.assertEqual(self.authoritative(), before)
+
+    def test_no_mutable_alias(self):
+        tx = self.co.begin('ancestor(a,c)', 'alias', Budget(loop_steps=4))
+        tx.run(rank=lambda rule: 0, loops=2)
+        view = tx.workspace()
+        view['answer'] = None
+        view['scores'].append('evil')
+        self.assertIsNotNone(tx._workspace['answer'])
+        self.assertEqual(tx._workspace['scores'], ['ranked'])
+        with self.assertRaises(AttributeError):
+            tx.snapshot.facts.add(('parent', 'c', 'a'))     # frozenset
+        with self.assertRaises(Exception):
+            tx.snapshot.version = 99                         # frozen snapshot
+        out = tx.publish()
+        with self.assertRaises(Exception):
+            out.published.tip = 'x'
+
+
+if __name__ == '__main__':
+    unittest.main()

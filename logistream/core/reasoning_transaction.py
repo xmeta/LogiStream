@@ -1,0 +1,246 @@
+"""Transactional reasoning workspace for the ledger profile (issue #56, second half).
+
+Design: docs/phase6-recurrent-research.md section 4 ("Transaction contract");
+report: docs/phase6-transaction.md. No performance claim.
+
+* ``begin`` captures an immutable snapshot, the trusted tip, the coordinator
+  epoch, the parsed query and a request ID. Speculative state (scores, the
+  candidate answer, caches) lives in a private workspace that is never
+  returned by reference.
+* A logical ``Budget`` (loop_steps, rule_visits, proof_checks, depth,
+  workspace_bytes) is enforced across the whole transaction; every retry and
+  fallback is charged to the same meter.
+* ``publish`` re-reads the caller's CURRENT trusted ledger state, requires the
+  same tip AND the same coordinator epoch (an epoch catches ABA: a restored
+  ledger whose tip equals an old pin), and re-checks the proof with the
+  independent checker against the current snapshot and the original request.
+  A checked answer for an older version is never reported as current.
+* Publishing a derived answer writes nothing. Facts change only through the
+  explicit ``Coordinator.admit`` control path (``ledger.append``), which also
+  advances the epoch. There is no automatic pin update.
+* Serialized use only: the coordinator refuses overlapping publish/admit calls
+  (non-blocking lock). Atomicity holds inside one SQLite store only; nothing is
+  claimed about an external pin store and the database together.
+"""
+from dataclasses import dataclass
+import re
+import threading
+
+from logistream.core.ledger import Answer, Ledger, parse, solve
+
+COUNTERS = ('loop_steps', 'rule_visits', 'proof_checks', 'depth', 'workspace_bytes')
+POLICIES = ('discard', 'restart')
+_REQUEST = re.compile(r'[A-Za-z0-9._:-]{1,64}')
+_TIP = re.compile(r'[0-9a-f]{64}')
+
+
+class BudgetExhausted(Exception):
+    pass
+
+
+class ConcurrentUse(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Budget:
+    loop_steps: int = 0
+    rule_visits: int = 5000
+    proof_checks: int = 72
+    depth: int = 8
+    workspace_bytes: int = 1 << 16
+
+    def __post_init__(self):
+        for k in COUNTERS:
+            v = getattr(self, k)
+            if type(v) is not int or v < 0:
+                raise ValueError(f'{k} must be a nonnegative int')
+
+
+class Meter:
+    """Cumulative charges against one Budget; depth is a maximum, not a sum."""
+
+    def __init__(self, budget):
+        if type(budget) is not Budget:
+            raise ValueError('budget')
+        self.budget = budget
+        self.used = dict.fromkeys(COUNTERS, 0)
+
+    def remaining(self, k):
+        return getattr(self.budget, k) - self.used[k]
+
+    def charge(self, k, n):
+        if k not in COUNTERS or type(n) is not int or n < 0:
+            raise ValueError('charge')
+        new = max(self.used[k], n) if k == 'depth' else self.used[k] + n
+        if new > getattr(self.budget, k):
+            self.used[k] = getattr(self.budget, k)
+            raise BudgetExhausted(k)
+        self.used[k] = new
+
+
+@dataclass(frozen=True)
+class Published:
+    """A derived answer valid for exactly (tip, epoch). Not an admission."""
+    request_id: str
+    tip: str
+    epoch: int
+    answer: Answer
+
+
+@dataclass(frozen=True)
+class Outcome:
+    status: str            # PUBLISHED, NONDERIVED, STALE, UNKNOWN, CANCELLED
+    request_id: str
+    published: Published = None
+    reason: str = ''
+    used: tuple = ()       # ((counter, amount), ...)
+
+
+class Coordinator:
+    """Owns the trusted ledger, its pin and an epoch. Caller-serialized."""
+
+    def __init__(self, ledger, tip):
+        if type(ledger) is not Ledger or type(tip) is not str or not _TIP.fullmatch(tip):
+            raise ValueError('ledger or tip')
+        ledger.read(tip)           # the pin must match the stored history
+        self._ledger, self._tip, self._epoch = ledger, tip, 0
+        self._lock = threading.Lock()
+
+    @property
+    def tip(self):
+        return self._tip
+
+    @property
+    def epoch(self):
+        return self._epoch
+
+    def _enter(self):
+        if not self._lock.acquire(blocking=False):
+            raise ConcurrentUse('overlapping publish/admit; serialize callers')
+
+    def admit(self, records):
+        """The only path that changes facts: one SQLite transaction, then the pin and epoch."""
+        self._enter()
+        try:
+            tip = self._ledger.append(self._tip, list(records))
+            self._tip, self._epoch = tip, self._epoch + 1
+            return tip
+        finally:
+            self._lock.release()
+
+    def restored(self, tip):
+        """Record an external restore: the pin may equal an old one, the epoch never does."""
+        self._enter()
+        try:
+            self._ledger.read(tip)
+            self._tip, self._epoch = tip, self._epoch + 1
+        finally:
+            self._lock.release()
+
+    def current(self):
+        snap, _, digest = self._ledger.read(self._tip)
+        return snap, digest, self._epoch
+
+    def begin(self, text, request_id, budget=Budget()):
+        return Transaction(self, text, request_id, budget)
+
+
+class Transaction:
+    """One request. States: OPEN -> DONE | CANCELLED. Never writes the ledger."""
+
+    def __init__(self, coordinator, text, request_id, budget):
+        if type(request_id) is not str or not _REQUEST.fullmatch(request_id):
+            raise ValueError('request id')
+        self.query = parse(text, 'ancestor')       # raises before any state is captured
+        self._co, self.text, self.request_id = coordinator, text, request_id
+        self.meter = Meter(budget)
+        self.state = 'OPEN'
+        self._capture()
+
+    def _capture(self):
+        snap, tip, epoch = self._co.current()
+        self.snapshot, self.tip, self.epoch = snap, tip, epoch   # Snapshot is frozen
+        self._workspace = {}
+
+    def _check_open(self):
+        if self.state != 'OPEN':
+            raise RuntimeError(f'transaction {self.state}')
+
+    def workspace(self):
+        """A detached copy for inspection; mutating it cannot change the transaction."""
+        return {k: (list(v) if type(v) is list else v) for k, v in self._workspace.items()}
+
+    def run(self, rank=None, loops=0):
+        """Speculative derivation on the captured snapshot within the remaining budget.
+
+        ``rank`` orders rule attempts (untrusted; it cannot accept anything);
+        ``loops`` is the number of neural loop steps spent producing it.
+        """
+        self._check_open()
+        self.meter.charge('loop_steps', loops)
+        fuel = self.meter.remaining('rule_visits')
+        checks = self.meter.remaining('proof_checks')
+        ans = solve(self.snapshot, self.tip, self.text, rank=rank, fuel=fuel,
+                    max_depth=self.meter.budget.depth, max_checks=checks)
+        self.meter.charge('rule_visits', ans.attempts)
+        self.meter.charge('proof_checks', ans.checks)
+        self.meter.charge('depth', ans.depth)
+        self.meter.charge('workspace_bytes', len(repr(ans.proof).encode()))
+        self._workspace = {'answer': ans, 'scores': [] if rank is None else ['ranked'], 'loops': loops}
+        if ans.status == 'UNKNOWN':   # solve stops at a limit: name it instead of a silent UNKNOWN
+            self._workspace = {}
+            raise BudgetExhausted('rule_visits' if ans.attempts >= fuel else
+                                  'proof_checks' if ans.checks >= checks else 'depth')
+        return ans.status
+
+    def cancel(self):
+        if self.state == 'OPEN':
+            self.state = 'CANCELLED'
+            self._workspace = {}
+
+    def _used(self):
+        return tuple(sorted(self.meter.used.items()))
+
+    def publish(self, policy='discard', rank=None, loops=0, _hook=None):
+        """Version check + independent recheck against the coordinator's current state."""
+        if policy not in POLICIES:
+            raise ValueError('policy')
+        if self.state == 'CANCELLED':
+            return Outcome('CANCELLED', self.request_id, used=self._used())
+        self._check_open()
+        co = self._co
+        co._enter()
+        try:
+            while True:
+                ans = self._workspace.get('answer')
+                if ans is None:
+                    raise RuntimeError('run before publish')
+                snap, tip, epoch = co.current()
+                if _hook:
+                    _hook('checked-version')
+                fresh = tip == self.tip and epoch == self.epoch and snap.identity == self.snapshot.identity
+                if fresh:
+                    break
+                if policy == 'discard':
+                    self.state, self._workspace = 'DONE', {}
+                    return Outcome('STALE', self.request_id, reason='version changed', used=self._used())
+                self._capture()                       # restart under the remaining budget
+                self.run(rank=rank, loops=loops)      # BudgetExhausted -> UNKNOWN below
+            self.state = 'DONE'
+            if ans.status == 'VERIFIED':
+                self.meter.charge('proof_checks', 1)
+                if not ans.recheck(snap, tip, self.text) or ans.query != self.query:
+                    return Outcome('UNKNOWN', self.request_id, reason='recheck failed', used=self._used())
+                if _hook:
+                    _hook('rechecked')
+                return Outcome('PUBLISHED', self.request_id, Published(self.request_id, tip, epoch, ans),
+                               used=self._used())
+            if ans.status == 'NONDERIVED':
+                return Outcome('NONDERIVED', self.request_id, reason='saturated', used=self._used())
+            return Outcome('UNKNOWN', self.request_id, reason='no proof', used=self._used())
+        except BudgetExhausted as e:
+            self.state, self._workspace = 'DONE', {}
+            return Outcome('UNKNOWN', self.request_id, reason=f'budget {e}', used=self._used())
+        finally:
+            co._lock.release()
