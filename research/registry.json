@@ -1,0 +1,510 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+  "architecture": [
+    {
+      "id": "A-DIRECT",
+      "status": "ACCEPTED",
+      "scope": "Phase 5 finite logic, exact dictionary and source replay; see acceptance report",
+      "issues": [
+        37
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "A-NEURAL",
+      "status": "EXECUTED",
+      "scope": "isolated neural guidance and memory experiments; no general default adoption",
+      "issues": [
+        44,
+        45,
+        55,
+        56,
+        69
+      ],
+      "depends_on": [
+        "A-DIRECT"
+      ]
+    },
+    {
+      "id": "A-PGEM",
+      "status": "PROPOSED",
+      "scope": "epistemic types, probability bounds, Lean admission, revision and calibration",
+      "issues": [
+        71,
+        72,
+        73,
+        74,
+        75
+      ],
+      "depends_on": [
+        "A-DIRECT"
+      ]
+    },
+    {
+      "id": "A-GKR",
+      "status": "PROPOSED",
+      "scope": "generative facts, temporal derivation and rule discovery",
+      "issues": [
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93
+      ],
+      "depends_on": [
+        "A-PGEM"
+      ]
+    },
+    {
+      "id": "A-AMC",
+      "status": "PROPOSED",
+      "scope": "adaptive consolidation, reversible raw compression, skills and continual learning",
+      "issues": [
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103
+      ],
+      "depends_on": [
+        "A-PGEM",
+        "A-GKR"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "H-CENTRAL",
+      "component": "A-NEURAL",
+      "status": "UNRESOLVED",
+      "scope": "general architecture-level capability, reliability and lifecycle Pareto benefit",
+      "issues": [
+        44,
+        68,
+        70
+      ],
+      "evidence": [
+        "E-FRONTIER",
+        "E-PHASE5"
+      ]
+    },
+    {
+      "id": "H-FRONTIER",
+      "component": "A-NEURAL",
+      "status": "REFUTED",
+      "scope": "universal dominance within #44 finite CPU workloads only",
+      "issues": [
+        44
+      ],
+      "evidence": [
+        "E-FRONTIER"
+      ]
+    },
+    {
+      "id": "H-ROLE",
+      "component": "A-NEURAL",
+      "status": "REFUTED",
+      "scope": "preregistered equal-capacity role-specific improvement threshold in #45",
+      "issues": [
+        45
+      ],
+      "evidence": [
+        "E-ROLE"
+      ]
+    },
+    {
+      "id": "H-CD",
+      "component": "A-NEURAL",
+      "status": "REFUTED",
+      "scope": "Stage B improvement greater than +3 percentage points at fixed selection",
+      "issues": [
+        55
+      ],
+      "evidence": [
+        "E-STAGEB"
+      ]
+    },
+    {
+      "id": "H-DEPTH",
+      "component": "A-NEURAL",
+      "status": "UNRESOLVED",
+      "scope": "Stage C adaptive depth; manifest only at observation",
+      "issues": [
+        56
+      ],
+      "evidence": []
+    },
+    {
+      "id": "H-PGEM",
+      "component": "A-PGEM",
+      "status": "UNRESOLVED",
+      "scope": "typed confidence and proof admission benefits",
+      "issues": [
+        71,
+        73
+      ],
+      "evidence": []
+    },
+    {
+      "id": "H-GKR",
+      "component": "A-GKR",
+      "status": "UNRESOLVED",
+      "scope": "lifecycle benefit of generative knowledge",
+      "issues": [
+        86,
+        92
+      ],
+      "evidence": []
+    },
+    {
+      "id": "H-AMC",
+      "component": "A-AMC",
+      "status": "UNRESOLVED",
+      "scope": "longitudinal capability and cost of consolidation",
+      "issues": [
+        94,
+        103
+      ],
+      "evidence": []
+    }
+  ],
+  "claims": [
+    {
+      "id": "LS-POLICY",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "POLICY",
+      "statement": "The owner prioritizes best overall AI architecture, not novelty or minimum component count.",
+      "issues": [
+        68,
+        70
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-DIRECT",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "Phase 5 retains checked direct inference, exact dictionary and source replay in the accepted finite scope.",
+      "issues": [
+        37
+      ],
+      "evidence": [
+        "E-PHASE5"
+      ]
+    },
+    {
+      "id": "LS-CENTRAL",
+      "component": "A-NEURAL",
+      "hypothesis": "H-CENTRAL",
+      "status": "UNRESOLVED",
+      "statement": "General architecture superiority remains unresolved.",
+      "issues": [
+        44,
+        68,
+        70
+      ],
+      "evidence": [
+        "E-FRONTIER",
+        "E-PHASE5"
+      ]
+    },
+    {
+      "id": "LS-FRONTIER",
+      "component": "A-NEURAL",
+      "hypothesis": "H-FRONTIER",
+      "status": "REFUTED",
+      "statement": "Universal dominance in the finite six-route CPU study was refuted.",
+      "issues": [
+        44
+      ],
+      "evidence": [
+        "E-FRONTIER"
+      ]
+    },
+    {
+      "id": "LS-ROLE",
+      "component": "A-NEURAL",
+      "hypothesis": "H-ROLE",
+      "status": "REFUTED",
+      "statement": "The equal-capacity role-specific threshold was not met; initial unequal-capacity gains are confounded.",
+      "issues": [
+        45
+      ],
+      "evidence": [
+        "E-ROLE",
+        "E-PHASE5"
+      ]
+    },
+    {
+      "id": "LS-STAGEA",
+      "component": "A-NEURAL",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "Stage A exploratory gate passed; not a confirmatory result.",
+      "issues": [
+        55
+      ],
+      "evidence": [
+        "E-STAGEA"
+      ]
+    },
+    {
+      "id": "LS-CD",
+      "component": "A-NEURAL",
+      "hypothesis": "H-CD",
+      "status": "REFUTED",
+      "statement": "Stage B +0.97 pp, 95% interval [+0.04,+1.89] below +3 pp target.",
+      "issues": [
+        55
+      ],
+      "evidence": [
+        "E-STAGEB"
+      ]
+    },
+    {
+      "id": "LS-DEPTH",
+      "component": "A-NEURAL",
+      "hypothesis": "H-DEPTH",
+      "status": "UNRESOLVED",
+      "statement": "Stage C manifest frozen; no result at the observed snapshot.",
+      "issues": [
+        56
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-PGEM",
+      "component": "A-PGEM",
+      "hypothesis": "H-PGEM",
+      "status": "PROPOSED",
+      "statement": "Typed epistemic confidence and Lean admission are proposed, not established.",
+      "issues": [
+        71,
+        72,
+        73,
+        74,
+        75
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-GKR",
+      "component": "A-GKR",
+      "hypothesis": "H-GKR",
+      "status": "PROPOSED",
+      "statement": "Generative knowledge and temporal derivation are proposed, not established.",
+      "issues": [
+        86,
+        92
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-AMC",
+      "component": "A-AMC",
+      "hypothesis": "H-AMC",
+      "status": "PROPOSED",
+      "statement": "Periodic/event-driven consolidation and skill extraction are proposed, not established.",
+      "issues": [
+        94,
+        103
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-TRANSFER",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "External synthetic-generator transfer: checked coverage 32/600 to 497/600; not general language understanding.",
+      "issues": [
+        46
+      ],
+      "evidence": [
+        "E-TRANSFER"
+      ]
+    },
+    {
+      "id": "LS-ENVO",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "ENVO four versions: no unique-edge splits; index did not halve time; identifier collision adds 499–512 false reachable pairs.",
+      "issues": [
+        46,
+        74,
+        76
+      ],
+      "evidence": [
+        "E-ENVO"
+      ]
+    }
+  ],
+  "experiments": [
+    {
+      "id": "E-PHASE5",
+      "path": "docs/phase5.md",
+      "blob_sha": "d6130014022c300d86fe15aa3f78345691ff4742",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "Phase 5 acceptance report; exact runs and limits are in report"
+    },
+    {
+      "id": "E-FRONTIER",
+      "path": "docs/system-frontier.md",
+      "blob_sha": "89e1d7a37f3d77d9f6a07787bac07b9f148ee89d",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "finite six-route CPU comparison #44"
+    },
+    {
+      "id": "E-ROLE",
+      "path": "docs/role-controls.md",
+      "blob_sha": "eeb041b20621f4f68b97478a6cae7eda5c96e9fd",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "equal-capacity comparison #45"
+    },
+    {
+      "id": "E-STAGEA",
+      "path": "docs/phase6-stage-a.md",
+      "blob_sha": "87346b73d3474e3890dd60a1a9bcf2c7cda25930",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "exploratory gate; not confirmatory"
+    },
+    {
+      "id": "E-STAGEB",
+      "path": "docs/phase6-stage-b.md",
+      "blob_sha": "0ecc0fc2920f117ae533afe422fa808f180fdd71",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "20-seed confirmatory #55"
+    },
+    {
+      "id": "E-ENVO",
+      "path": "docs/envo-revisions.md",
+      "blob_sha": "9645ddd4675c07267f12d8bfbed7da5e12cee8af",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "public versions; generated queries; execution 46637d0"
+    },
+    {
+      "id": "E-TRANSFER",
+      "path": "docs/external-transfer.md",
+      "blob_sha": "26689e462778ee55f82bc565fd25fe91fdb5fe3a",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "external synthetic generator; executions 8109d5d and 4938455"
+    }
+  ],
+  "acceptance": [
+    {
+      "component": "A-DIRECT",
+      "status": "ACCEPTED",
+      "evidence": [
+        "E-PHASE5"
+      ],
+      "scope": "Phase 5 finite logic, exact dictionary and source replay; see acceptance report"
+    },
+    {
+      "component": "A-NEURAL",
+      "status": "NOT_ADOPTED",
+      "evidence": [
+        "E-FRONTIER",
+        "E-ROLE",
+        "E-STAGEB"
+      ],
+      "scope": "isolated neural guidance and memory experiments; no general default adoption"
+    },
+    {
+      "component": "A-PGEM",
+      "status": "PENDING",
+      "evidence": [],
+      "scope": "epistemic types, probability bounds, Lean admission, revision and calibration"
+    },
+    {
+      "component": "A-GKR",
+      "status": "PENDING",
+      "evidence": [],
+      "scope": "generative facts, temporal derivation and rule discovery"
+    },
+    {
+      "component": "A-AMC",
+      "status": "PENDING",
+      "evidence": [],
+      "scope": "adaptive consolidation, reversible raw compression, skills and continual learning"
+    }
+  ],
+  "paper_mapping": [
+    {
+      "claim": "LS-POLICY",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-POLICY"
+    },
+    {
+      "claim": "LS-DIRECT",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-DIRECT"
+    },
+    {
+      "claim": "LS-CENTRAL",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-CENTRAL"
+    },
+    {
+      "claim": "LS-FRONTIER",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-FRONTIER"
+    },
+    {
+      "claim": "LS-ROLE",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-ROLE"
+    },
+    {
+      "claim": "LS-STAGEA",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-STAGEA"
+    },
+    {
+      "claim": "LS-CD",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-CD"
+    },
+    {
+      "claim": "LS-DEPTH",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-DEPTH"
+    },
+    {
+      "claim": "LS-PGEM",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-PGEM"
+    },
+    {
+      "claim": "LS-GKR",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-GKR"
+    },
+    {
+      "claim": "LS-AMC",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-AMC"
+    },
+    {
+      "claim": "LS-TRANSFER",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-TRANSFER"
+    },
+    {
+      "claim": "LS-ENVO",
+      "path": "docs/LogiStream_Research_Status.md",
+      "anchor": "LS-ENVO"
+    }
+  ]
+}
