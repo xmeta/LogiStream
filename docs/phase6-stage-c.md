@@ -1,8 +1,8 @@
 # Phase 6 Stage C: #56 adaptive recurrent depth, frozen manifest
 
-Status: PROPOSED manifest (frozen at the merge commit of this document;
-written 2026-12-13 JST; base commit e07179c). No Stage C data have been
-generated. Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)
+Status: manifest frozen at the merge commit of PR #67 (written 2026-12-13
+JST; base commit e07179c); results recorded in section 9 (outcome:
+UNRESOLVED). Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)
 §4 and §9 row #56. "Stage C" names this #56 experiment; the design's §9
 stage letters are not reused. Scope: the adaptive-depth half of #56. The
 transactional workspace (snapshot/tip/request capture, isolated
@@ -181,3 +181,86 @@ at most.
   fixed-first / adaptive-first by seed parity; torch single-threaded.
 * Archives are written once; any supplementary data use a new replay ID
   and never overwrite them.
+
+## 9. Results (recorded)
+
+Harness: `logistream/core/adaptive_depth.py` (stop rule, MAC weights),
+`logistream/experiments/stage_c.py`, decision
+`reproduction/stage_c_decision.py`, tests `tests/test_adaptive_depth.py`,
+`tests/test_stage_c.py`, `tests/test_stage_c_results.py`. All 20 weight
+hashes matched `results/stage-b/train.json`, and the dev SHA-256 of G/H/I matched
+Stage B. There were no missing processes: dev processes took at most 4 s and test
+processes at most 10.1 s, against the 900 s ceiling.
+
+Dev calibration (`results/stage-c/selection.json`, committed in 78cd585
+before test generation): selected tau_d = 0.3, tau_c = 0.03, with dev cost ratio
+0.798 and dev accuracy difference -0.31 pt (admissible >= -0.5). The selection
+lies on the upper edge of the tau_d grid. Every pair with a lower dev
+ratio lost more than 0.5 pt.
+
+Test (indices 500..999, 20 seeds; `test-rows.json.gz`, `test-meta.json`,
+`decision.json`):
+
+**Primary (#56): cost ratio 0.808, 95% [0.771, 0.843]. Accuracy difference
+-0.31 pt, 95% [-1.09, +0.54]. UNRESOLVED.** The cost target is met (UB <
+0.90), but the accuracy lower bound misses -1 pt by 0.09 pt, so the result is
+neither SUPPORTED nor REFUTED (m = 1). There were 0 wrong VERIFIED or
+NONDERIVED outcomes on any route or cell, and 0 `shape` collisions with
+train or earlier test ranges in any cell.
+
+| cell | B | fixed acc | adaptive acc | cost ratio | mean stop | premature / late-better | deepening acc | deepening cost | slice acc |
+|---|---|---|---|---|---|---|---|---|---|
+| G | 8 | 0.799 | 0.798 | 0.831 | 13.2 | 116 / 110 | 0.855 | 0.278 | 0.780 |
+| H | 16 | 0.383 | 0.382 | 0.604 | 9.5 | 26 / 22 | 0.429 | 0.696 | 0.384 |
+| I | 16 | 0.828 | 0.820 | 0.889 | 14.1 | 191 / 109 | 0.937 | 0.194 | 0.910 |
+
+The direct checked evaluator decides every test query correctly, with a
+median time of 0.06-0.08 ms in G/H/I. Wall time, an observation only (CPU,
+one thread, median per query in G/H/I), is 5.97 ms for the 16-loop model
+forward pass and 6.70 ms for the adaptive one: per-loop stop checks in
+NumPy cost more wall time than the loops they save in G (5.52 vs 6.53 ms)
+and I (8.99 vs 11.05 ms), while H is faster (5.18 vs 4.26 ms). Over all
+nine cells the medians are 4.2 and 2.9 ms. The logical cost model counts
+MACs, not this wall time. On the Stage A shift cells A-F (secondary, thresholds not
+recalibrated), the cost ratio is 0.468 and the accuracy difference is +0.04 pt.
+
+Interpretation and limits.
+
+* The calibrated stop cuts the logical cost by about 19% on the deeper G/H/I
+  cells and by about 53% on the shallower Stage A cells. The point loss is
+  about 0.3 pt. The preregistered accuracy constraint is not established,
+  however, so #56's adaptive-depth hypothesis is UNRESOLVED, not supported.
+  Most of the risk is in cell I, where premature stops (191) outnumber
+  late-better stops (109).
+* Iterative deepening by proof is more accurate than both fixed and
+  adaptive in G, H and I (+5.6/+4.6/+10.9 pt over fixed). Its logical cost
+  is lower than both in G and I (0.278 and 0.194 of fixed), but in H it is
+  lower than fixed only: 0.696 against adaptive's 0.604. This result is secondary and carries no status. Deepening also does
+  not run at the same budget: each stage searches with the full budget B,
+  so it may spend up to 5B firings. It is a candidate for a separately
+  preregistered test, not a finding of this manifest.
+* Deviations and gaps, disclosed: `bounded_map` uses a `multiprocessing`
+  pool of four workers that are reused across (cell, seed) jobs, not a
+  fresh process per job (the computation is deterministic and each job
+  discards its own warm-up). `reproduction/stage_c_decision.py` was
+  committed with the test results (1c4e708), not before test generation;
+  it implements section 6 as written and `tests/test_stage_c_results.py`
+  recomputes the selection independently. Not reported: positive
+  coverage, the cost split into components, the cost of slice and direct,
+  and the cost of fixed R = 1/2/4/8 (their accuracy is reported).
+  Collision-stratified metrics are moot because there are 0 collisions.
+  Test SHA-256 is recorded from the seed-0 process of each cell.
+* Positive coverage (share of VERIFIED-expected test queries proved),
+  fixed / adaptive: G 58.7 / 58.6%, H 64.9 / 64.8%, I 62.3 / 60.5%. The
+  1.8 pt drop in I agrees with the premature-stop count above.
+* Review follow-up (PR #144, after the results; the decision is unchanged
+  and `tests/test_stage_c_results.py` still recomputes `decision.json`
+  byte-for-byte): `stage_c_decision.py` now treats an UNKNOWN outcome of the
+  direct checked evaluator as invalid, refuses a test-meta selection that
+  differs from the committed `selection.json`, and has branch tests
+  (`tests/test_stage_c_decision.py`). The 900 s ceiling is checked by the
+  parent after each job rather than by killing the process, and a worker
+  that raises `SystemExit` is recorded only as a timeout after the pool's
+  overall wait; neither occurred in this run.
+* Synthetic Horn tasks, one architecture, CPU. The exact direct evaluator
+  remains far cheaper than any neural route, and no default changes (#44).

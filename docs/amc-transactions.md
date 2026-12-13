@@ -1,0 +1,84 @@
+# AMC：トランザクション型スナップショットと安全なロールバック（#99）
+
+本書は #99 の最初の参照実装 [`logistream/core/snapshot_txn.py`](../logistream/core/snapshot_txn.py) と
+故障注入試験 [`tests/test_snapshot_txn.py`](../tests/test_snapshot_txn.py) の契約を記す。
+対象は合成の親子関係プロファイル（#35 の `ledger.py` と同じ有限領域）であり、性能・耐久性の
+一般的優位は主張しない。研究仮説は未検証のまま扱う。
+
+## 1. 構成
+
+| 要素 | 実装 | 性質 |
+|---|---|---|
+| 原記録 | #35 の `Ledger`（ハッシュ連鎖の追記専用 `events` 表） | 整理と独立に追記を継続。ロールバックで取り消さない |
+| 方針イベント | `policy` 表（ACL / RETENTION / DELETE） | 追記のみ。ACL・DELETE は現在の方針で回答を絞る。RETENTION は公開時の競合検出にのみ使い、保持期限の評価は未実装 |
+| 検証器版 | `verifier` 表 | 差替え後は旧版で検証した候補を公開しない |
+| 候補本体 | `<db>.bodies/<sha256>` の不変ファイル | 内容アドレス。読取り時にハッシュを再検査 |
+| 候補 manifest | `staged` 表（job ID ごとに一つ） | base 版、原記録 watermark、raw tip、方針 watermark、raw IDs、本体ハッシュ、operator 版、verifier 版、検査結果 |
+| 公開済み版 | `snapshots` 表 | 旧版を保持し、ロールバック先として参照可能 |
+| 公開ポインタ | `pointer` 表（一行）と `pointer_log` | CAS で切替。履歴を残す |
+
+原記録の永続化経路は #35 の台帳だけで、新たな原記録ストアは作らない。
+
+## 2. 手順
+
+1. **stage(job, tip)**：現在のポインタを base として固定し、raw tip と watermark（その時点の
+   原記録数）を固定する。導出（祖先閉包）を予算付きで計算し、予算超過なら `UNKNOWN` で何も
+   置かない。原記録から独立に再生して本体と一致するか検査し、一時ファイル → fsync →
+   rename → ディレクトリ fsync の順で本体を書き、最後に manifest を一つのトランザクションで
+   `staged` に挿入する。同じ job ID の再実行は既存の候補を返す（冪等）。
+2. **publish(job, tip)**：`BEGIN IMMEDIATE` の中で、manifest のハッシュ、base 版がまだ現行か、
+   verifier 版、本体ハッシュ、watermark 以後の撤回・失効、方針 watermark 以後の ACL/保持/削除
+   変更（候補の raw IDs に関わるもの）を検査し、再生検査をもう一度行ってから、`snapshots`
+   への挿入とポインタの CAS を同じトランザクションで行う。競合は `REBASE_REQUIRED`、
+   検査不一致は `REJECTED` で、現行版は変えない。呼出し側が固定した raw tip が最新でなければ（公開までに原記録が追記された）`REBASE_REQUIRED` とし、見ていない撤回を見落とさない。検証済み部分を別の base に無検査で移植しない。
+3. **rollback(expected, target)**：保持された公開済み版へポインタだけを戻す。原記録・撤回・
+   方針イベントは変えない。
+4. **answer(snapshot, query, tip, principal)**：読み手は版 ID を明示して固定する。回答は
+   その版の本体から引くが、導出の支持集合に、**現在の**原記録で撤回・失効された記録、
+   削除された記録、principal から見えない記録が含まれれば `UNKNOWN` を返す。これにより
+   ロールバック後も撤回済みの事実が復活しない。版に無い事実は `NOT_IN_SNAPSHOT`
+   （watermark 時点で導出されなかったという意味で、否定の証明ではない）。
+5. **rebuild(snapshot, tip)**：派生本体が壊れた場合、原記録から再生して manifest の本体ハッシュと
+   一致するときだけ書き戻す。逆方向（派生から原記録を直す）は行わない。
+
+## 3. 耐久性の前提
+
+* SQLite の原子的コミット（WAL、`synchronous=FULL`）を前提とする。ポインタ・`snapshots`・
+  `staged`・原記録は同じ SQLite ファイルにあり、**単一ストア内の原子性のみ**を保証する。
+* 候補本体は別ファイルだが、manifest が公開されるより前に fsync 済みであり、読取り時に
+  ハッシュを検査する。本体が欠損・破損していれば公開を拒否し、公開後なら `UNKNOWN` と
+  rebuild で扱う。
+* 複数ストア（別DB・オブジェクトストア・ニューラル重み等）に跨る原子性は**未実装**。
+* ファイルシステムやディスクが fsync を守らない場合の保証は無い。電源断の実機試験はしていない
+  （プロセス強制終了 `os._exit` と例外注入で模擬した）。
+
+## 4. 中断点と可視状態（試験で確認）
+
+| 中断点 | 可視状態 | 試験 |
+|---|---|---|
+| 本体の一時書込み後（stage） | 何も staged されない。現行版のまま | `test_torn_or_corrupt_candidate_rejected_and_rebuilt` |
+| ディスク不足（ENOSPC）を一時書込みで注入 | 現行版のまま。再試行で stage 可能 | `test_disk_full_leaves_state_unchanged` |
+| publish: BEGIN 直後 / 検査後 / snapshots 挿入後 / コミット直前 | 旧版のみ（例外とプロセス強制終了の両方） | `test_crash_at_each_publish_point_shows_old_or_new_only`、`test_process_kill_mid_publish` |
+| publish: コミット後 | 新版のみ。再実行は `already published` | 同上 |
+| 本体の破損・切詰め | 公開拒否、公開後は `UNKNOWN`、rebuild で復旧 | `test_torn_or_corrupt_candidate_rejected_and_rebuilt` |
+| manifest 改竄 | 公開拒否 | `test_manifest_tamper_rejected` |
+| 重複ジョブ・base 競合 | 冪等再開、後発は `REBASE_REQUIRED` | `test_duplicate_jobs_and_base_conflict` |
+| 長時間読者 | 固定した旧版を読み続ける | `test_long_reader_keeps_pinned_version` |
+| watermark 後の撤回、ロールバック | 公開は `REBASE_REQUIRED`、撤回は旧版でも復活しない、原記録数不変 | `test_retraction_after_watermark_and_no_resurrection_on_rollback` |
+| ACL・削除の変更 | 公開は `REBASE_REQUIRED`、回答は現在の方針で絞る | `test_policy_changes` |
+| 検証器差替え・検証後の原記録追加 | 旧検証器の候補は拒否。追加後も候補は見ていない事実を主張しない | `test_verifier_swap_and_revision_after_validation` |
+| 公開時に raw tip が古い | `REBASE_REQUIRED`、現行版維持 | `test_stale_raw_tip_at_publish` |
+| 予算枯渇 | `UNKNOWN`、現行版維持 | `test_budget_exhaustion_keeps_current` |
+| 独立再生 | 台帳単独からの再生が本体と一致 | `test_independent_replay_matches` |
+
+## 5. 残る作業
+
+* **R12 部分**：概念・技能・ニューラル差分の更新候補を独立評価器と固定基準で検査して
+  COMMIT/ROLLBACK すること、評価器や基準を候補側から変えられないことの検査は、#77（R01）と
+  #94/#95/#96/#74/#90 に依存するため本 PR では行わない。
+* **期限失効**の時計境界（#86 の型付き時間依存）との接続、#74/#90 の改訂・失効契約との共通化。
+* **性能**：オンライン p99、ロック時間、復旧時間、CPU/I/O 競合、資源上限（候補・旧版・WAL・
+  一時領域・検証費用）は未測定。測定する場合は仮説・負荷・予算・判定基準を事前登録してから行う。
+* 旧版の保持期間と回収（GC）は未実装。現状は全版を保持する。
+* 単一書込み者を前提とする。複数プロセスの同時 publish は SQLite のロックで直列化されるが、
+  並行負荷下の試験は未実施。

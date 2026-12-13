@@ -8,6 +8,7 @@ pub mod bounded;
 pub mod compiler;
 pub mod epistemic;
 mod indexed;
+pub mod lean;
 pub mod prepared;
 pub mod stream;
 pub mod typed;
