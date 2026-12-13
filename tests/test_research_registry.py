@@ -229,6 +229,30 @@ class ResearchRegistryTests(unittest.TestCase):
     def test_plan_only_cannot_support_acceptance(self):
         self.rejected(lambda d: next(c for c in d["acceptance"] if c["component"] == "A-DIRECT").update(evidence=["E-HME"]))
 
+    def test_phase5_acceptance_requires_its_own_evidence(self):
+        for section, key, name in (("acceptance", "component", "A-DIRECT"),
+                                   ("claims", "id", "LS-DIRECT")):
+            data = deepcopy(self.data)
+            row = next(r for r in data[section] if r[key] == name)
+            row["evidence"] = ["E-POINT"]  # another result for the same component
+            with self.subTest(section=section), self.assertRaisesRegex(ValueError, "Phase 5"):
+                validate(ROOT, data)
+            row["evidence"].append("E-PHASE5")
+            validate(ROOT, data)
+
+    def test_phase5_acceptance_keeps_both_execution_heads(self):
+        for suffix in ("first", "reviewed"):
+            for action in ("remove", "downgrade"):
+                data = deepcopy(self.data)
+                rows = self.experiment(data, "E-PHASE5")["artifacts"]
+                item = next(r for r in rows if r["path"].endswith(f"integration-{suffix}.json"))
+                if action == "remove":
+                    rows.remove(item)
+                else:
+                    item.update(version_source="UNRECORDED", execution_commit=None)
+                with self.subTest(run=suffix, action=action), self.assertRaisesRegex(ValueError, "Phase 5"):
+                    validate(ROOT, data)
+
     def test_decision_mismatch(self):
         self.rejected(lambda d: next(h for h in d["hypotheses"] if h["id"] == "H-CD").update(status="SUPPORTED"))
 
