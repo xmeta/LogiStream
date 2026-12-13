@@ -64,7 +64,7 @@ def blob_sha(path):
 
 def validate(root, data):
     fields(data, "schema_version baseline_commit architecture hypotheses claims experiments acceptance paper_mapping", "registry")
-    require(type(data["schema_version"]) is int and data["schema_version"] == 1, "unsupported schema")
+    require(type(data["schema_version"]) is int and data["schema_version"] == 2, "unsupported schema")
     sha(data["baseline_commit"], "baseline_commit")
     a = indexed(data["architecture"], "id", "A-", "architecture")
     h = indexed(data["hypotheses"], "id", "H-", "hypotheses")
@@ -91,12 +91,47 @@ def validate(root, data):
             done.add(k)
     for k in a:
         visit(k)
+    result_evidence = set()
+    seen_reports = set()
     for k, row in e.items():
-        fields(row, "id path blob_sha snapshot scope", k)
+        fields(row, "id path blob_sha snapshot scope kind artifacts", k)
         sha(row["blob_sha"], k)
         sha(row["snapshot"], k)
         string(row["scope"], k)
-        require(blob_sha(local_file(root, row["path"])) == row["blob_sha"], f"{k}: evidence blob changed")
+        report = local_file(root, row["path"])
+        require(report.suffix == ".md", f"{k}: expected Markdown evidence")
+        require(report not in seen_reports, f"{k}: duplicate evidence report")
+        seen_reports.add(report)
+        require(blob_sha(report) == row["blob_sha"], f"{k}: evidence blob changed")
+        require(row["kind"] in ("RESULT_REPORT", "PLAN"), f"{k}: invalid evidence kind")
+        artifacts = row["artifacts"]
+        require(type(artifacts) is list, f"{k}: invalid artifacts")
+        require(bool(artifacts) == (row["kind"] == "RESULT_REPORT"), f"{k}: plan/result artifact mismatch")
+        if row["kind"] == "RESULT_REPORT":
+            result_evidence.add(k)
+        report_text = report.read_text(encoding="utf-8")
+        seen_artifacts = set()
+        for item in artifacts:
+            fields(item, "path blob_sha execution_commit version_source", k)
+            path = local_file(root, item["path"])
+            require(path.is_relative_to((root / "results").resolve()), f"{k}: artifact outside results")
+            require(path not in seen_artifacts, f"{k}: duplicate artifact")
+            seen_artifacts.add(path)
+            sha(item["blob_sha"], k)
+            require(blob_sha(path) == item["blob_sha"], f"{k}: result artifact blob changed: {item['path']}")
+            source = item["version_source"]
+            version = item["execution_commit"]
+            require(source in ("RESULT_HEAD", "REPORT", "UNRECORDED"), f"{k}: invalid version source")
+            if source == "UNRECORDED":
+                require(version is None, f"{k}: unrecorded version must be null")
+            else:
+                sha(version, k)
+                if source == "RESULT_HEAD":
+                    require(path.suffix == ".json", f"{k}: RESULT_HEAD requires JSON")
+                    recorded = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+                    require(type(recorded) is dict and recorded.get("head") == version, f"{k}: result execution head mismatch")
+                else:
+                    require(re.search(r"(?<![0-9a-f])" + version[:7] + r"(?:[0-9a-f]{33})?(?![0-9a-f])", report_text), f"{k}: execution version not cited in report")
     for k, row in h.items():
         fields(row, "id component status scope issues evidence", k)
         refs([row["component"]], a, k)
@@ -104,7 +139,7 @@ def validate(root, data):
         issues(row["issues"], k)
         string(row["scope"], k)
         require(row["status"] in ("SUPPORTED", "REFUTED", "UNRESOLVED"), f"{k}: bad hypothesis status")
-        require(row["status"] == "UNRESOLVED" or bool(row["evidence"]), f"{k}: resolved without evidence")
+        require(row["status"] == "UNRESOLVED" or bool(result_evidence.intersection(row["evidence"])), f"{k}: resolved without evidence")
         require(a[row["component"]]["status"] != "PROPOSED" or row["status"] == "UNRESOLVED", f"{k}: proposed component has resolved hypothesis")
     for k, row in c.items():
         fields(row, "id component hypothesis status statement issues evidence", k)
@@ -114,7 +149,7 @@ def validate(root, data):
         string(row["statement"], k)
         status = row["status"]
         require(status in ("POLICY", "PROPOSED", "OBSERVED", "SUPPORTED", "REFUTED", "UNRESOLVED"), f"{k}: bad claim status")
-        require(status not in ("OBSERVED", "SUPPORTED", "REFUTED") or bool(row["evidence"]), f"{k}: claim lacks evidence")
+        require(status not in ("OBSERVED", "SUPPORTED", "REFUTED") or bool(result_evidence.intersection(row["evidence"])), f"{k}: claim lacks evidence")
         require(a[row["component"]]["status"] != "PROPOSED" or status == "PROPOSED", f"{k}: proposed component represented as result")
         hyp = row["hypothesis"]
         if hyp is not None:
@@ -131,7 +166,7 @@ def validate(root, data):
         string(row["scope"], k)
         require(row["status"] in ("PENDING", "NOT_ADOPTED", "ACCEPTED"), f"{k}: bad acceptance status")
         require((row["status"] == "ACCEPTED") == (a[k]["status"] == "ACCEPTED"), f"{k}: acceptance status mismatch")
-        require(row["status"] == "PENDING" or bool(row["evidence"]), f"{k}: decision lacks evidence")
+        require(row["status"] == "PENDING" or bool(result_evidence.intersection(row["evidence"])), f"{k}: decision lacks evidence")
         require(a[k]["status"] != "PROPOSED" or row["status"] == "PENDING", f"{k}: proposed component has adoption decision")
     paths = set()
     for k, row in maps.items():
@@ -161,7 +196,8 @@ def main():
     except (ValueError, TypeError, KeyError, OSError, RecursionError) as error:
         print(f"research registry FAIL: {error}", file=sys.stderr)
         return 1
-    print(f"research registry PASS: {len(data['claims'])} mapped claims, {len(data['experiments'])} pinned evidence reports")
+    count = sum(len(row["artifacts"]) for row in data["experiments"])
+    print(f"research registry PASS: {len(data['claims'])} mapped claims, {len(data['experiments'])} pinned evidence documents, {count} pinned result artifacts")
     return 0
 
 if __name__ == "__main__":
