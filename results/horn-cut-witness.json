@@ -1,0 +1,229 @@
+{
+  "base": "7c0cf329eec02e467501dab6c1fee010934df9c6",
+  "caps": {
+    "256": {
+      "scan": {
+        "negative_decided": 16,
+        "negative_stop_check": 9,
+        "negative_stop_index": 64,
+        "negative_stop_search": 29,
+        "negative_stop_slice": 75,
+        "negative_work": 49006,
+        "positive_decided": 12
+      },
+      "witness": {
+        "negative_decided": 16,
+        "negative_stop_check": 9,
+        "negative_stop_index": 64,
+        "negative_stop_search": 29,
+        "negative_stop_slice": 75,
+        "negative_work": 48981,
+        "positive_decided": 12
+      },
+      "witness_write": {
+        "negative_decided": 15,
+        "negative_stop_check": 7,
+        "negative_stop_index": 64,
+        "negative_stop_search": 32,
+        "negative_stop_slice": 75,
+        "negative_work": 49079,
+        "positive_decided": 12
+      }
+    },
+    "512": {
+      "scan": {
+        "negative_decided": 137,
+        "negative_stop_check": 14,
+        "negative_stop_index": 1,
+        "negative_stop_search": 35,
+        "negative_stop_slice": 6,
+        "negative_work": 80080,
+        "positive_decided": 111
+      },
+      "witness": {
+        "negative_decided": 137,
+        "negative_stop_check": 14,
+        "negative_stop_index": 1,
+        "negative_stop_search": 35,
+        "negative_stop_slice": 6,
+        "negative_work": 79789,
+        "positive_decided": 111
+      },
+      "witness_write": {
+        "negative_decided": 135,
+        "negative_stop_check": 12,
+        "negative_stop_index": 1,
+        "negative_stop_search": 39,
+        "negative_stop_slice": 6,
+        "negative_work": 80856,
+        "positive_decided": 111
+      }
+    },
+    "768": {
+      "scan": {
+        "negative_decided": 192,
+        "negative_stop_search": 1,
+        "negative_work": 85306,
+        "positive_decided": 179
+      },
+      "witness": {
+        "negative_decided": 192,
+        "negative_stop_search": 1,
+        "negative_work": 84862,
+        "positive_decided": 179
+      },
+      "witness_write": {
+        "negative_decided": 191,
+        "negative_stop_check": 1,
+        "negative_stop_search": 1,
+        "negative_work": 86337,
+        "positive_decided": 179
+      }
+    },
+    "2048": {
+      "scan": {
+        "negative_decided": 193,
+        "negative_work": 85559,
+        "positive_decided": 191
+      },
+      "witness": {
+        "negative_decided": 193,
+        "negative_work": 85112,
+        "positive_decided": 191
+      },
+      "witness_write": {
+        "negative_decided": 193,
+        "negative_work": 86596,
+        "positive_decided": 191
+      }
+    }
+  },
+  "fingerprint_sha256": "3b16480c21d6515ad8a7e94d895b68e8d276906be0f18e81e0accd8582571d08",
+  "negative_changes_vs_scan": {
+    "256": {
+      "witness": {
+        "gained": [],
+        "lost": []
+      },
+      "witness_write": {
+        "gained": [],
+        "lost": [
+          12143
+        ]
+      }
+    },
+    "512": {
+      "witness": {
+        "gained": [],
+        "lost": []
+      },
+      "witness_write": {
+        "gained": [],
+        "lost": [
+          12021,
+          12034
+        ]
+      }
+    },
+    "768": {
+      "witness": {
+        "gained": [],
+        "lost": []
+      },
+      "witness_write": {
+        "gained": [],
+        "lost": [
+          12322
+        ]
+      }
+    },
+    "2048": {
+      "witness": {
+        "gained": [],
+        "lost": []
+      },
+      "witness_write": {
+        "gained": [],
+        "lost": []
+      }
+    }
+  },
+  "negative_high_cap": {
+    "scan": {
+      "check": {
+        "median": 26,
+        "total": 5110
+      },
+      "index": {
+        "median": 226,
+        "total": 45468
+      },
+      "search": {
+        "median": 95,
+        "total": 18666
+      },
+      "slice": {
+        "median": 85,
+        "total": 16315
+      },
+      "used": {
+        "median": 429,
+        "total": 85559
+      }
+    },
+    "witness": {
+      "check": {
+        "median": 24,
+        "total": 4663
+      },
+      "index": {
+        "median": 226,
+        "total": 45468
+      },
+      "search": {
+        "median": 95,
+        "total": 18666
+      },
+      "slice": {
+        "median": 85,
+        "total": 16315
+      },
+      "used": {
+        "median": 426,
+        "total": 85112
+      }
+    },
+    "witness_write": {
+      "check": {
+        "median": 24,
+        "total": 4663
+      },
+      "index": {
+        "median": 226,
+        "total": 45468
+      },
+      "search": {
+        "median": 102,
+        "total": 20150
+      },
+      "slice": {
+        "median": 85,
+        "total": 16315
+      },
+      "used": {
+        "median": 437,
+        "total": 86596
+      }
+    }
+  },
+  "prior_fingerprint_overlap": 0,
+  "test_indices": [
+    12000,
+    12383
+  ],
+  "totals": {
+    "NONDERIVED": 193,
+    "VERIFIED": 191,
+    "audited_non_derivations": 1610
+  }
+}
