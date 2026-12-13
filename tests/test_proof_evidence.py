@@ -1,0 +1,123 @@
+from dataclasses import replace
+from fractions import Fraction as F
+import unittest
+
+from logistream.core.ledger import GENESIS, RULES, Ledger, Record, parse, solve
+from reproduction.proof_evidence import Estimate, Identity, project
+
+Q = "ancestor(a,c)"
+A, B, C = "parent(a,c)", "parent(a,b)", "parent(b,c)"
+P = (F(2, 5), F(3, 5))
+
+
+class ProjectionTests(unittest.TestCase):
+    def setup_case(self, inputs=(A,), objections=()):
+        self.store = Ledger(":memory:")
+        self.addCleanup(self.store.close)
+        rows = []
+        for i, text in enumerate(inputs):
+            rows.append(Record(text, f"sensor{i}", 7))
+            rows.append(Record(text, "operator", 9, "ADMIT", len(rows)))
+        rows.extend(Record(text, f"opponent{i}", 7, "REFUTED") for i, text in enumerate(objections))
+        self.tip = self.store.append(GENESIS, rows)
+        self.snap = self.store.read(self.tip)[0]
+        self.direct = solve(self.snap, self.tip, Q)
+        self.estimates = tuple(Estimate(self.tip, i, Identity(parse(r.raw, "parent"), 7, "M"), P)
+                               for i, r in enumerate(rows, 1) if r.status != "ADMIT")
+
+    def path(self, vertices):
+        # A separate valid proof of the same query via exact ground rules.
+        nodes = []
+        for a, b in zip(vertices, vertices[1:]):
+            nodes.append((("parent", a, b), -1, ()))
+        for i in reversed(range(len(vertices)-1)):
+            head = ("ancestor", vertices[i], vertices[-1])
+            refs = (i,) if i == len(vertices)-2 else (i, len(nodes)-1)
+            rule = RULES.index((head, tuple(nodes[j][0] for j in refs)))
+            nodes.append((head, rule, refs))
+        candidate = replace(self.direct, proof=tuple(nodes))
+        self.assertTrue(candidate.recheck(self.snap, self.tip, Q))
+        return candidate
+
+    def run_case(self, **changes):
+        kw = dict(store=self.store, tip=self.tip, text=Q, answers=(self.direct,),
+                  estimates=self.estimates, time=7, model="M")
+        return project(**(kw | changes))
+
+    def refused(self, reason, **kw):
+        self.assertEqual(self.run_case(**kw), {"status": "UNKNOWN", "reason": reason})
+
+    def test_repeated_and_redundant_routes(self):
+        # E or (E and F and G) = E. No circular proof dependencies.
+        self.setup_case((A, "parent(c,b)", C))
+        long = self.path("acbc")
+        result = self.run_case(answers=(long, self.direct, long))
+        r = result["support"]
+        self.assertEqual(r["paths"], ((1,), (1, 3, 5)))
+        self.assertEqual(r["exact"], P)
+        self.assertEqual(r["outer"], P)
+        self.assertEqual(len(r["origins"]), 3)
+        self.assertEqual(r["origins"][0].source, "sensor0")
+        self.assertEqual(r["origins"][0].estimate.tip, self.tip)
+        self.assertIsNone(result["opposition"])
+        # Real solve() includes unrelated facts. Reachable cone ignores them.
+        s = self.run_case(answers=(self.direct, self.direct), estimates=self.estimates[:1])
+        self.assertEqual(s["support"]["outer"], P)
+
+    def test_two_distinct_paths_and_separate_counter_report(self):
+        self.setup_case((A, B, C), (B,))
+        data = tuple(replace(e, bounds=(x, x)) for e, x in
+                     zip(self.estimates, (F(1, 5), F(4, 5), F(4, 5), F(9, 10))))
+        result = self.run_case(answers=(self.direct, self.path("abc")), estimates=data)
+        self.assertEqual(result["support"]["exact"], (F(3, 5), 1))
+        self.assertEqual(result["opposition"]["exact"], (F(9, 10),)*2)
+        self.assertEqual(result["opposition"]["origins"][0].status, "REFUTED")
+        self.assertEqual(result["opposition"]["paths"], ((7,),))
+        self.refused("incomplete", answers=(self.direct, self.path("abc")), estimates=data[:3])
+
+    def test_scope_pin_and_type(self):
+        self.setup_case()
+        e, = self.estimates
+        for changes in (dict(model="N"), dict(time=8), dict(time=True),
+                        dict(subject=parse(B, "parent"))):
+            self.refused("scope", estimates=(replace(e, identity=replace(e.identity, **changes)),))
+        for changes in (dict(event=True), dict(event=2), dict(tip="0"*64)):
+            self.refused("binding", estimates=(replace(e, **changes),))
+        self.refused("invalid", estimates=(replace(e, bounds=(0.4, 0.6)),))
+        self.refused("binding", estimates=(e, e))
+        self.refused("capacity", answers=(self.direct,)*17)
+        self.refused("proof", text="ancestor(b,c)")
+        self.refused("proof", answers=(replace(self.direct, identity="f"*64),))
+
+    def test_same_snapshot_different_history_and_retraction(self):
+        self.setup_case()
+        other = Ledger(":memory:")
+        self.addCleanup(other.close)
+        tip = other.append(GENESIS, (Record(A, "unrelated", 7), Record(A, "operator", 9, "ADMIT", 1)))
+        self.assertEqual(self.snap.identity, other.read(tip)[0].identity)
+        self.refused("proof", store=other, tip=tip)
+        tip2 = self.store.append(self.tip, (Record(A, "operator", 11, "RETRACT", 1),))
+        self.refused("invalid")  # old trusted tip no longer current
+        self.refused("proof", tip=tip2)
+
+    def test_deep_corrupt_ledger_payload(self):
+        self.setup_case()
+        # Within the ledger's 4096-character limit, but too deep for json.loads.
+        payload = "[" * 2047 + "0" + "]" * 2047
+        with self.store.db:
+            self.store.db.execute("UPDATE events SET payload=? WHERE n=1", (payload,))
+        self.refused("invalid")
+
+    def test_self_support_and_false_status(self):
+        self.setup_case((A, "parent(a,a)"))
+        self.refused("self_support", answers=(self.path("aac"),))
+        self.refused("proof", answers=(replace(self.direct, status="NONDERIVED"),))
+        self.refused("proof", answers=(replace(self.direct, proof=((self.direct.query, 0, (0,)),)),))
+
+    def test_duplicate_ownership_and_capacity(self):
+        self.setup_case((A, A))
+        self.refused("ambiguous_origin")
+        self.setup_case((A,), (A, A))
+        self.refused("ambiguous_objection")
+        self.setup_case((A, "parent(a,b)", "parent(b,d)", "parent(d,c)"))
+        self.refused("capacity", answers=(self.direct, self.path("abdc")))
