@@ -90,3 +90,67 @@ class GkrContractTests(unittest.TestCase):
         self.assertEqual((history, active), ([], {}))
         ledger.transition(history, active, raw)
         self.assertEqual((history, active), ([raw], {}))
+
+
+class GkrValueAndScopeTests(unittest.TestCase):
+    day = date(2000, 1, 1)
+    now = date(2020, 1, 1)
+
+    def ask(self, store, attribute, entity="p", when=None):
+        return g.evaluate(store, g.Query(entity, attribute, when or self.now,
+                                         self.now, g.Context("UTC")))
+
+    def test_missing_direct_value_does_not_imply_known_or_conditional(self):
+        for kind in ("BaseHistorical", "DynamicObservation"):
+            for status in ("Observed", "Hypothesis"):
+                store = g.Store()
+                store.append(g.Fact("f", "p", self.day, "UTC", "fixture:f", status,
+                                    "reading", valid_from=self.day, kind=kind))
+                result = self.ask(store, "reading")
+                self.assertEqual((result.status, result.value, result.deps),
+                                 (g.UNKNOWN, None, ("f",)))
+                self.assertTrue(result.reason)
+                self.assertEqual(len(store.log), 1)
+
+    def test_false_like_values_are_not_missing(self):
+        for value in (0, False, "", ()):
+            store = g.Store()
+            store.append(g.Fact("f", "p", self.day, "UTC", "fixture:f", "Observed",
+                                "reading", value, self.day))
+            result = self.ask(store, "reading")
+            self.assertEqual((result.status, result.trust), (g.VALUE, "Observed"))
+            self.assertIs(result.value, value)
+
+    def test_only_global_rules_no_partial_registration(self):
+        store = g.Store()
+        store.append(g.Fact("b", "p", self.day, "UTC", "fixture:b", "Observed",
+                            "birth_date", self.day, self.day))
+        before = tuple(store.log)
+
+        def register(entity):
+            store.append(g.Rule("r", entity, self.day, "UTC", "fixture:r", "Verified",
+                                "age", "completed_years", 1, self.day))
+
+        for entity in ("other", "p", " *", "", None, 0, True):
+            with self.subTest(entity=entity), self.assertRaises(ValueError):
+                register(entity)
+            self.assertEqual(tuple(store.log), before)
+            self.assertEqual(self.ask(store, "age").status, g.UNKNOWN)
+        register("*")  # same ID remains available
+        result = self.ask(store, "age")
+        self.assertEqual((result.status, result.value, result.deps), (g.VALUE, 20, ("r", "b")))
+
+    def test_missing_override_is_local_and_never_falls_back(self):
+        store = g.Store()
+        store.append(g.Rule("r", "*", self.day, "UTC", "fixture:r", "Verified",
+                            "age", "completed_years", 1, self.day))
+        for who in ("p", "other"):
+            store.append(g.Fact(who, who, self.day, "UTC", "birth", "Observed",
+                                "birth_date", self.day, self.day))
+        store.append(g.RuleException("x", "p", self.day, "UTC", "exception", "Reported",
+                                     "age", None, self.day, self.now))
+        result = self.ask(store, "age", when=date(2019, 1, 1))
+        self.assertEqual((result.status, result.deps, result.rule),
+                         (g.UNKNOWN, ("r", "x"), ("r", 1)))
+        self.assertEqual(self.ask(store, "age", "other", date(2019, 1, 1)).value, 19)
+        self.assertEqual(self.ask(store, "age").value, 20)
