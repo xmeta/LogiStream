@@ -3,7 +3,9 @@ from fractions import Fraction as F
 import unittest
 
 from logistream.core.ledger import GENESIS, RULES, Ledger, Record, parse, solve
-from reproduction.proof_evidence import Endpoint, Estimate, Identity, Joint, project
+from reproduction.proof_evidence import (
+    AxiomLeaf, AxiomScope, Endpoint, Estimate, Identity, Joint, project,
+)
 
 Q = "ancestor(a,c)"
 A, B, C = "parent(a,c)", "parent(a,b)", "parent(b,c)"
@@ -164,3 +166,54 @@ class ProjectionTests(unittest.TestCase):
         self.refused("joint_source", **kw, joints=(("independent", a, b),))
         self.refused("invalid", **kw, joints=(replace(ab, bounds=(0.25, 0.25)),))
         self.refused("incomplete", **kw, estimates=self.estimates[:-1], joints=(ab,))
+
+    def test_verified_scope_folds_joint_and_preserves_audit(self):
+        self.setup_case((B, C), (B,))
+        x, y, counter = self.estimates
+        y = replace(y, bounds=(F(0), F(1)))
+        a, b = (Endpoint(e.tip, e.event, e.identity) for e in (x, y))
+        scope = AxiomScope("T", self.tip, self.snap, (a,))
+        leaf = AxiomLeaf(scope, a)
+        joint = Joint(b, a, (F(1, 3),)*2, "pair-source")
+        kw = dict(scope=scope, axioms=(leaf,), estimates=(y, counter), joints=(joint,))
+        r = self.run_case(**kw)
+        self.assertEqual(r["support"]["outer"], (F(1, 3),)*2)
+        self.assertEqual(r["support"]["exact"], (F(1, 3),)*2)
+        self.assertEqual(r["support"]["axioms"], (leaf,))
+        self.assertEqual(r["support"]["axiom_sources"][0][1].source, "sensor0")
+        self.assertEqual(r["support"]["joints"], (joint,))
+        self.assertEqual([o.estimate.event for o in r["support"]["origins"]], [3])
+        self.assertEqual(r["opposition"]["outer"], P)
+        self.assertNotIn("axioms", r["opposition"])
+        self.refused("binding", **(kw | dict(estimates=(x, y, counter))))
+        self.refused("incomplete", **(kw | dict(estimates=(y,))))
+        self.refused("inconsistent", **(kw | dict(estimates=(self.estimates[1], counter))))
+        explicit = self.run_case(estimates=(replace(x, bounds=(F(1),)*2), y, counter),
+                                 joints=(joint,))["support"]
+        self.assertNotIn("axioms", explicit)
+        self.assertEqual(len(explicit["origins"]), 2)
+        self.assertEqual(explicit["exact"], r["support"]["exact"])
+
+    def test_no_typetag_or_foreign_scope_authority(self):
+        self.setup_case((A,), (A,))
+        x, counter = self.estimates
+        a = Endpoint(x.tip, x.event, x.identity)
+        scope = AxiomScope("T", self.tip, self.snap, (a,))
+        leaf = AxiomLeaf(scope, a)
+        kw = dict(scope=scope, axioms=(leaf,), estimates=(counter,))
+        self.assertEqual(self.run_case(**kw)["support"]["outer"], (1, 1))
+        self.refused("axiom_scope", **(kw | dict(scope=None)))
+        self.refused("axiom_binding", **(kw | dict(scope=replace(scope))))
+        self.refused("axiom_binding", **(kw | dict(axioms=(AxiomLeaf(scope, replace(a)),))))
+        self.refused("axiom_binding", **(kw | dict(axioms=(True,))))
+        self.refused("incomplete", **(kw | dict(axioms=())))
+        self.refused("axiom_scope", **(kw | dict(scope=replace(scope, tip="0"*64))))
+        self.refused("axiom_scope", **(kw | dict(scope=replace(scope, snapshot=replace(
+            self.snap, facts=frozenset({parse(B, "parent")}))))))
+        for wrong in (replace(a, event=counter.event), replace(a, event=True),
+                      replace(a, identity=replace(a.identity, subject=parse(B, "parent")))):
+            fake = replace(scope, approved=(wrong,))
+            self.refused("axiom_binding", scope=fake, axioms=(AxiomLeaf(fake, wrong),),
+                         estimates=(counter,))
+        self.refused("axiom_scope", **(kw | dict(model="foreign")))
+        self.refused("axiom_scope", **(kw | dict(time=8)))
