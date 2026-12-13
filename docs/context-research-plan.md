@@ -1,10 +1,36 @@
-# 文脈依存理解とその後の研究計画（2026-12-13）
+# 研究ロードマップと文脈依存理解の計画（2026-12-13）
 
 構造化潜在表現の試験1（[binding.md](binding.md)）の結論は、規則で一意に読める
 制御文では規則方式を維持し、学習機構は規則では一意に決まらない入力で評価する、
-というものだった。本書はその次の重点研究（S3）と、S3 の後に取り組む課題を
-順序と判断基準付きで固定する。すべて未検証の研究仮説であり、各段の実験条件は
-従来どおり実行前に別PRで事前登録する。本書は既存の採否を変更しない。
+というものだった。本書は所有者の推奨ロードマップ（2026-12-13）の5段階に沿って
+研究の順序を固定し、第3段階の文脈依存理解（S3）の設計を記す。すべて未検証の
+研究仮説であり、各実験の条件は従来どおり実行前に別PRで事前登録する。
+本書は既存の採否と Issue の優先度を変更しない。
+
+## 推奨ロードマップ
+
+| 段階 | 目的 | Issue |
+| --- | --- | --- |
+| 1 形式的信頼基盤 | PGEM・ECL、Lean連携、意味忠実性、証明失効 | [#71](https://github.com/xmeta/LogiStream/issues/71)・[#73](https://github.com/xmeta/LogiStream/issues/73)・[#74](https://github.com/xmeta/LogiStream/issues/74)・[#77](https://github.com/xmeta/LogiStream/issues/77) |
+| 2 継続的知識管理 | 生成的知識、時間依存導出、安全な記憶整理、復旧 | [#86](https://github.com/xmeta/LogiStream/issues/86)・[#94](https://github.com/xmeta/LogiStream/issues/94)・[#99](https://github.com/xmeta/LogiStream/issues/99) |
+| 3 ニューラル推論・意味理解の有効条件 | 適応深度、文脈依存理解、潜在表現、異種記憶 | [#56](https://github.com/xmeta/LogiStream/issues/56)・[#69](https://github.com/xmeta/LogiStream/issues/69)・[#107](https://github.com/xmeta/LogiStream/issues/107)・[#127](https://github.com/xmeta/LogiStream/issues/127) |
+| 4 外部ベンチマークとスケーリング | 未見課題、モデル規模、分布変化、環境横断再現 | [#46](https://github.com/xmeta/LogiStream/issues/46)・[#47](https://github.com/xmeta/LogiStream/issues/47)・[#80](https://github.com/xmeta/LogiStream/issues/80) |
+| 5 統合効果とパレート優位性 | 全構成の相互作用、等資源比較、長期総費用 | [#44](https://github.com/xmeta/LogiStream/issues/44)・[#68](https://github.com/xmeta/LogiStream/issues/68)・[#70](https://github.com/xmeta/LogiStream/issues/70) |
+
+**段階1の順序。** 依存関係から #71（型付き信頼状態の契約）→ #73（Lean 証明の受入）→
+#77（意味忠実性・証明妥当性・経験的真実性の分離）→ #74（増分的改訂と証明失効）。
+#77 は S3 の検査器が返す「意味として許される読み」と「形式的に導ける結論」を
+別の欄に記録するための前提で、S3 の事前登録は #77 の契約が固まってから行う。
+
+**段階2。** #86 の型付き時間依存関係、#94 の記憶整理契約、#99 のトランザクション型
+スナップショットと復旧。S4 で読みを仮説文脈として保持するときの版と復旧に使う。
+
+**段階3。** S3（#127）は段階1の #77 に依存する。#56 は [Stage C の事前登録](phase6-stage-c.md)
+を基点に適応深度を評価する。#69 は強い記号推論器を上回る負荷条件の探索、#107 は
+異種記憶の統合評価で、いずれも段階1・2の信頼境界の下で行う。
+
+**段階4・5。** 段階3で既定経路に残った機構だけを外部ベンチマーク（#46）、環境横断
+再現（#47）、規模拡大（#80）に進め、最後に等資源のパレート比較（#44・#70）で採否を決める。
 
 ## S2（完了、REPLICATED）: 語順正規化の別分割・別除外構文での再現
 
@@ -18,9 +44,9 @@ REPLICATED なら観測済みの助詞対に限って補正を前処理に使う
 再現したセルの助詞対に限る。NOT_REPLICATED なら補正を使わず原文のまま与える。
 結果は H1・H2 とも REPLICATED だったので、S3 では観測済みの助詞対に限って補正を使う。
 
-## S3（次の研究、[#127](https://github.com/xmeta/LogiStream/issues/127)）: 省略・照応・多義
+## S3（段階3、[#127](https://github.com/xmeta/LogiStream/issues/127)）: 省略・照応・多義
 
-[#77](https://github.com/xmeta/LogiStream/issues/77) の意味忠実性・証明妥当性の分離に依存する。
+段階1の [#77](https://github.com/xmeta/LogiStream/issues/77) の意味忠実性・証明妥当性の分離に依存する。
 
 **対象。** 制御日本語の2〜4文の談話と質問。（a）主体・対象のゼロ代名詞、
 （b）「その人」による複数先行詞の照応、（c）「全員が…しなかった」型の否定と
@@ -51,12 +77,12 @@ REPLICATED なら観測済みの助詞対に限って補正を前処理に使う
 **判断。** 実用的な規模で全列挙が同等の品質を低費用で達成するなら、この用途で
 学習方式を見送り S4 を記号的に進める。H-C1 が支持されれば S6 を先に行う。
 
-## S3 の後に取り組む課題
+## S3 の後に取り組む課題（段階3の内側と段階4・5への接続）
 
-順序は S3 の結果で入れ替える。各課題は既存 Issue に対応付け、新しい機構を
-既定経路に入れるのは等資源の強い対照に勝った場合だけとする。
+順序は S3 の結果で入れ替える。新しい機構を既定経路に入れるのは等資源の強い対照に
+勝った場合だけとする。段階1・2の契約（信頼状態、意味忠実性、版、復旧）を使う。
 
-1. **S4 読みを仮説文脈として保持する（[#119](https://github.com/xmeta/LogiStream/issues/119)）。**
+1. **S4 読みを仮説文脈として保持する（[#119](https://github.com/xmeta/LogiStream/issues/119)、段階2の #99 を使う）。**
    曖昧さを解消せずに、全ての読みで成り立つ結論（懐疑的含意）だけを受理し、
    一部の読みでだけ成り立つ結論は文脈付きで保留する。読みごとの証明を文脈IDと
    版に束縛し、別の読みへの漏洩を回帰試験で拒否する。比較は読みごとの知識ベース
@@ -68,11 +94,11 @@ REPLICATED なら観測済みの助詞対に限って補正を前処理に使う
    検査を通らなかった候補を、先行詞・作用域・役割の誤りに帰属させて生成器の
    学習信号にする。正解注釈なしで検査結果だけから学べるか、同じ例数での
    予算内正答率の改善と、誤りの種類別の減少で評価する。
-4. **S7 分布移行と外部の候補生成器（[#78](https://github.com/xmeta/LogiStream/issues/78)）。**
+4. **S7 分布移行と外部の候補生成器（段階4: [#46](https://github.com/xmeta/LogiStream/issues/46)・[#78](https://github.com/xmeta/LogiStream/issues/78)）。**
    未見の述語、語彙の言い換え、長い談話へ広げる。既存LLMを候補生成器として
    同じ検査器の下に置く比較もここで行う。外部資産はライセンスを確認するまで
    取り込まない。
-5. **S8 曖昧さの規模による経路選択と総費用（[#122](https://github.com/xmeta/LogiStream/issues/122)、[#70](https://github.com/xmeta/LogiStream/issues/70)、[#44](https://github.com/xmeta/LogiStream/issues/44)）。**
+5. **S8 曖昧さの規模による経路選択と総費用（段階5: [#122](https://github.com/xmeta/LogiStream/issues/122)・[#70](https://github.com/xmeta/LogiStream/issues/70)・[#44](https://github.com/xmeta/LogiStream/issues/44)）。**
    規則・全列挙・潜在順位付けを、予測される読み空間の大きさで切り替える。
    単独の最良経路に対する等資源のパレート比較で採否を決める。
 
