@@ -47,6 +47,42 @@ LogiStream is a research architecture for continual neuro-symbolic intelligence,
 
 本稿の貢献は、条件付き数理分析と反例、実行可能な限定参照核、強い対照との比較、否定的結果を含む研究管理、および継続知識の研究契約である。古典的定理や既存技術の再利用自体を新規性としない。汎用LLM、全機構統合、実世界の事実性、無条件の計算量改善、SOTAは主張しない。
 
+## 1.3 ロジバンの選定根拠と研究上の位置付け
+
+<a id="LS-LOJBAN-SELECTION"></a>
+### LS-LOJBAN-SELECTION — POLICY
+
+ロジバンを人間と機械の共通言語を研究するための第一候補とするが、必須の内部表現とはせず、形式保証を共通の型付き意味IRと検査器に限定する。
+
+関連: [#48](https://github.com/xmeta/LogiStream/issues/48)、[#77](https://github.com/xmeta/LogiStream/issues/77)、[#104](https://github.com/xmeta/LogiStream/issues/104)。ここでの選定は研究上の方針であり、既定実行経路の変更や性能優位の実証ではない。
+
+人間とAIが発話・文章・知識記述・形式推論を接続する共通言語を利用できるか、という目的に照らし、ロジバンを選ぶ理由は以下の設計特性の組合せにある。
+
+1. **発話可能性**：参照文法CLL [7] 第3章 [49] は音素、音節、強勢、表記等を規定する。音声を使った人間のコミュニケーションを想定して設計されており、JSONのようにデータ交換を主目的とする形式を単に音読することとは異なる。音韻体系の存在は音声認識精度、習得容易性や実際の対話性能を保証しない。
+2. **機械処理可能性**：CLL第21章 [50] にはEBNFによる機械文法（Final Baseline）が掲載されている。文法版・字句規則・対応範囲を固定して構文解析結果を再現できる。camxes、jbofi'e、ilmentufa等の実装が公開資料 [51] に列挙されている。ただし、一般の自然言語にも構文解析器はあり、ロジバンの特徴は形式的解析を言語設計時から意識している点にある。文法の版や実装が異なれば解析結果も異なり得る。
+3. **述語と意味役割**：bridi、selbri、sumti、項位置、項転換等の機構 [7, 52] は、述語・引数を持つ共通IRへの写像を設計するための明示的な足場になる。論理演算、量化、疑問、態度等を含む汎用的な言語表現を想定する。ただし形式推論への変換は対応部分言語・辞書・文脈に依存する。
+4. **既存資産と実現可能性**：参照文法、辞書、教材、公開解析器、利用者コミュニティの存在 [7, 51] は、仕様の再利用、実装差分の調査、再現可能な評価のための工学的根拠となる。類似言語の中での知名度や普及順位は調査しておらず、既存資産の存在を人気・利用者数・品質の優位性に置き換えない。
+
+| 比較対象 | 主目的と特徴 | 本研究での役割 |
+|---|---|---|
+| ロジバン | 発話・文章による汎用コミュニケーション、述語中心の形式文法 | 人間・機械間の共通言語候補 |
+| JSON・S式 | 構造化データ交換・形式構造の表記。意味はスキーマ等で与える | 機械表現の費用・忠実度対照 |
+| Python・Datalog | 計算・規則記述。発話対話を目的とした独自の音韻体系はない | 実行・推論および形式入力の対照 |
+| 日本語・英語 | 広い人間のコミュニケーション、豊富な言語資源 | 自然言語理解・対話の対照 |
+| Attempto Controlled English（ACE） | 英語の制御部分言語。談話表示構造への変換を備える [53, 54] | 発話可能な形式意味表現の強い比較候補 |
+| Loglan等の論理言語 | 論理言語として近い設計目的 | 選定特性の比較候補。比較実験は未実施 |
+
+音韻・文法・既存資産に関する設計根拠は、性能比較とは独立して確認できる。これらを併せ持つことは初期研究対象としての合理性を与えるが、ロジバンだけが要件を満たすことや、他の言語より優れていることを意味しない。比較資産の成熟度を定量化する場合は、文法版、独立実装数、ライセンス、利用可能なコーパスの規模・重複・品質、保守状況を固定した調査手順で記録する。
+
+**信頼境界。** 構文解析の一意性は意味の一意性ではない。tanruの修飾関係 [55]、語義、指示対象、文脈、項の省略、量化の解釈は別途解決が必要である。音声入力では音声認識誤りも加わる。意味が確定しない入力を形式証明の成功だけで正当化しない。入力言語ごとのアダプターから型付き意味IRへ変換し、未知・曖昧・未対応の表現は確認または棄権とする。記憶・推論・証明検査は可能な限り入力言語から独立させる。ロジバン専用の構文解析・語彙・証明関連資産との接続候補は§9.1に示すが、実装済みの統合を意味しない。
+
+<a id="LS-INPUT-EQUIVALENCE"></a>
+### LS-INPUT-EQUIVALENCE — OBSERVED
+
+限定された一つの二項関係の4形式比較では各76/76入力の判定と各192/192下流照会が一致し、ロジバン固有の精度上の利益は認められなかった。
+
+[#48の実験報告](input-equivalence.md) と [保存済み結果](../results/input-formats.json)（E-INPUT、実行版 b75d022758b0f5a85ea316444afb2d0322bc5895）による。制御ロジバン、制御英語、JSON、Datalogを、8識別子とprami一関係の64正例・12負例で比較した。独立追加試験LS48-Aも448/448入力が一致したと報告されているが、同じ意味グラフ・同じ端末であり、Datalogの新規正例はない。追加試験の数値は報告に基づき、今回新たに独立再実行したものではない。#48の任意入力経路という判定を維持する。発話・一般文・語義解決・習得・大規模学習や推論の優位性はこの実験の対象外であり、§11.2.1と#77で別途検証する。
+
 # 2. 関連研究
 
 | 研究系統 | 代表研究 | 本稿との差分・位置付け |
@@ -1556,10 +1592,28 @@ B3の実装や学習済み重みが得られない場合は明示した再実装
 | 置換閉路・非可換合成 | 深度学習範囲1–4、外挿8–64 | 深度別精度、誤差伝播、推論費用 |
 | RULER [25]・長文脈QA | 1k–128kの事実保持・複数検索 | 品質、実効コンテキスト、TTFT |
 | FineWeb-Edu等 | 自然言語性能、バイト/サブワード別 | bits/byte、perplexity、学習FLOPs |
-| 意味変換対照 | ロジバン・JSON・Datalog・日本語等 | IR一致率、役割誤り、変換時間 |
+| 意味変換対照 | ロジバン・JSON・Datalog・ACE・日本語・英語等 | IR一致率、役割誤り、変換時間 |
 | 因果・仮説 | 交絡、介入、反例、矛盾 | 検証可能性、UNKNOWNの適切さ |
 
 合成論理データは訓練とテストで実体名だけでなく規則テンプレート・グラフ構造を分離する。正解IR・証明をテスト用検索ストアに含めない。ロジバンの比較では、同一の意味グラフから各表現を生成し、意味内容を揃える。解析器には人手確認IRを与えるoracle条件と、実際の文字列を解析する条件を設ける。バイト数、トークン数、命題数、符号化・解析コストの各軸を報告する。異なるトークナイザのperplexityを直接比較しない。
+
+### 11.2.1 共通言語としての効果の要因分離（未実施の追加評価計画）
+
+<a id="LS-LOJBAN-EFFECT"></a>
+### LS-LOJBAN-EFFECT — UNRESOLVED
+
+ロジバンを経由することによる一般的な意味保持、対話性能、学習・推論効率および継続知識管理の改善は未解決である。
+
+関連: [#77](https://github.com/xmeta/LogiStream/issues/77)、[#48](https://github.com/xmeta/LogiStream/issues/48)。§1.3の選定理由と既存の限定比較を出発点とし、次の追加評価を提案する。独立テスト・許可されたデータ・資源・判定閾値は実験前に固定する。
+
+| 検証対象 | 比較・評価指標 |
+|---|---|
+| 構文と意味の忠実度 | 文法版固定の構文受理・構文木一致、独立正解IR一致、役割・量化・否定・指示対象・時点・単位の誤り、棄権・誤受理 |
+| 入力経路の効果 | 同一意味グラフ・同一推論核で直接IR、JSON/Datalog、制御ロジバン、ACE、日本語・英語の直接変換とロジバン経由を比較。変換回数、累積誤差、証明対象との一致 |
+| 資源とライフサイクル | 入力バイト・トークン・命題数、音声・翻訳・解析・検査を含むエンドツーエンド総時間、メモリ、学習データと計算予算、保存・検索・改訂時の意味保持と費用 |
+| 人間との対話 | 利用者の熟達度・訓練時間・課題難度を記録し、同意を得た音声・文章評価で発話理解率、課題達成率、誤り訂正回数、習得費用を比較 |
+
+正解IRを直接入力するoracle対照と実際の入力変換を区別し、言語資源量、モデル・辞書・パーサー品質、トークナイザ、利用者熟達度の交絡を明示する。未知の項や曖昧表現を除外して見かけの精度を高めない。既存の#48の結果を再解釈して性能支持に変えず、強い比較候補に対する非劣性と費用の改善を事前規定した指標で評価する。差がない場合は言語非依存IRを維持し、ロジバンを任意経路として利用する。全言語に対する優位性や音声対話の実装完了は主張しない。
 
 ## 11.3 予算・スケーリング・測定方法
 
@@ -1724,6 +1778,20 @@ LogiStreamの目的は能力・信頼性・効率・改訂可能性を総合的�
 
 [48] Huang, D., Niles-Weed, J., Ward, R. Streaming k-PCA: Efficient guarantees for Oja’s algorithm, beyond rank-one updates. PMLR 134, 2021. https://proceedings.mlr.press/v134/huang21a.html
 
+[49] Cowan, J. W. The Complete Lojban Language, ch. 3, The hills are alive with the sounds of Lojban. https://vrici.lojban.org/~gleki/cll/build/xhtml_chapter_chunks/chapter-phonology.html
+
+[50] Cowan, J. W. The Complete Lojban Language, ch. 21, Formal grammars. https://vrici.lojban.org/~gleki/cll/build/xhtml_chapter_chunks/chapter-grammars.html
+
+[51] La Lojban. Dictionaries, Glossers and parsers (community software directory). https://mw.lojban.org/papri/Dictionaries%2C_Glossers_and_parsers
+
+[52] Cowan, J. W. The Complete Lojban Language, ch. 2, A quick tour of Lojban grammar. https://vrici.lojban.org/~gleki/cll/build/xhtml_chapter_chunks/chapter-tour.html
+
+[53] Attempto Project. Project description: Attempto Controlled English. https://attempto.ifi.uzh.ch/site/main.php?text=description%2Fdescription.html
+
+[54] Attempto Project. APE Webservice: translation to Discourse Representation Structures and logical forms. https://attempto.ifi.uzh.ch/site/docs/ape_webservice.html
+
+[55] Cowan, J. W. The Complete Lojban Language, ch. 5, The structure of Lojban selbri. https://vrici.lojban.org/~gleki/cll/build/xhtml_chapter_chunks/chapter-selbri.html
+
 # 付録A：初版の再現性情報（歴史的記録）
 
 初版 v0.1 の限定機構実験は Python と NumPy で再現できる。リポジトリ直下で以下を実行する。旧版のフラット配置用コマンドは廃止した。保存済みのログは実行当時の記録である。
@@ -1772,4 +1840,4 @@ python -m reproduction.audit_package
 
 # 付録C：現行研究管理と表の再生成
 
-[研究管理台帳](../research/registry.json)の26主張を本文に対応付ける。初版の数理命題・実験節は引き継いだが、新たな独立数学査読を実施したものではない。追加実験の実行版と選択結果の固定は台帳、全実行条件は個別報告を参照する。表の照合は `python -m reproduction.render_paper_tables`、明示的な再生成は `python -m reproduction.render_paper_tables --write`。台帳と本文の整合は `python -m reproduction.verify_research_registry`。これらは構造と保存値の検査で、CI成功は科学的正当性・正式受入・全主張の網羅を保証しない。
+[研究管理台帳](../research/registry.json)に登録した各主張を本文に対応付ける。初版の数理命題・実験節は引き継いだが、新たな独立数学査読を実施したものではない。追加実験の実行版と選択結果の固定は台帳、全実行条件は個別報告を参照する。表の照合は `python -m reproduction.render_paper_tables`、明示的な再生成は `python -m reproduction.render_paper_tables --write`。台帳と本文の整合は `python -m reproduction.verify_research_registry`。これらは構造と保存値の検査で、CI成功は科学的正当性・正式受入・全主張の網羅を保証しない。

@@ -321,6 +321,20 @@
       ]
     },
     {
+      "id": "H-LOJBAN-EFFECT",
+      "component": "A-DIRECT",
+      "status": "UNRESOLVED",
+      "scope": "General language-specific semantic fidelity, dialogue and lifecycle benefit beyond the restricted #48 comparison",
+      "issues": [
+        48,
+        77,
+        104
+      ],
+      "evidence": [
+        "E-INPUT"
+      ]
+    },
+    {
       "id": "H-VROWS",
       "status": "REFUTED",
       "scope": "固定32始点で FIFO が索引更新に対し総時間を半減しヒープ2倍以内を保てるか",
@@ -681,6 +695,49 @@
       ]
     },
     {
+      "id": "LS-LOJBAN-SELECTION",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "POLICY",
+      "statement": "ロジバンを人間と機械の共通言語を研究するための第一候補とするが、必須の内部表現とはせず、形式保証を共通の型付き意味IRと検査器に限定する。",
+      "issues": [
+        48,
+        77,
+        104
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-INPUT-EQUIVALENCE",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "限定された一つの二項関係の4形式比較では各76/76入力の判定と各192/192下流照会が一致し、ロジバン固有の精度上の利益は認められなかった。",
+      "issues": [
+        48,
+        77,
+        104
+      ],
+      "evidence": [
+        "E-INPUT"
+      ]
+    },
+    {
+      "id": "LS-LOJBAN-EFFECT",
+      "component": "A-DIRECT",
+      "hypothesis": "H-LOJBAN-EFFECT",
+      "status": "UNRESOLVED",
+      "statement": "ロジバンを経由することによる一般的な意味保持、対話性能、学習・推論効率および継続知識管理の改善は未解決である。",
+      "issues": [
+        48,
+        77,
+        104
+      ],
+      "evidence": [
+        "E-INPUT"
+      ]
+    },
+    {
       "id": "LS-VROWS",
       "hypothesis": "H-VROWS",
       "status": "REFUTED",
@@ -1028,6 +1085,23 @@
       "decision": null
     },
     {
+      "id": "E-INPUT",
+      "path": "docs/input-equivalence.md",
+      "blob_sha": "48a177e7a8d6f3f84f28f1ca38ded49c7611f924",
+      "snapshot": "9576e856c8dbd95a3b8ab88cbc1a3ebaafed3f1d",
+      "scope": "Restricted four-format single-relation experiment #48; independent supplement reported in text; no general language advantage",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/input-formats.json",
+          "blob_sha": "f73fd852a3478570af21098c53e49ee0c1cdc97f",
+          "execution_commit": "b75d022758b0f5a85ea316444afb2d0322bc5895",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": null
+    },
+    {
       "id": "E-VROWS",
       "path": "docs/versioned-rows.md",
       "blob_sha": "c42423a20cadcf24800a8a6c41b841367fff939f",
@@ -1228,6 +1302,21 @@
       "claim": "LS-HME-W",
       "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-HME-W"
+    },
+    {
+      "claim": "LS-LOJBAN-SELECTION",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-LOJBAN-SELECTION"
+    },
+    {
+      "claim": "LS-INPUT-EQUIVALENCE",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-INPUT-EQUIVALENCE"
+    },
+    {
+      "claim": "LS-LOJBAN-EFFECT",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-LOJBAN-EFFECT"
     },
     {
       "claim": "LS-VROWS",
