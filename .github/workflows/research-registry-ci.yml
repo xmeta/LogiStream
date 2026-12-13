@@ -20,3 +20,5 @@ jobs:
       - run: python -m unittest tests.test_research_registry -v
       - run: python -m reproduction.render_paper_tables
       - run: python -m unittest tests.test_paper_tables -v
+      - run: python -m reproduction.audit_historical_tables
+      - run: python -m unittest tests.test_historical_tables -v
