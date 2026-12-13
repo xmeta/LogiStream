@@ -73,4 +73,25 @@ BLAS は wheel の既定に従う。スレッド数は `OPENBLAS_NUM_THREADS=1` 
 実際の CPython バージョンとアーキテクチャを依存導入前に検査する。
 環境名・バージョン・NumPy 固定・再学習条件・合否基準は変更しない。
 ただし配布形式が異なるため、元の setup-python インストーラーの成功とは
-区別する。再試行の結果は完了したログに基づき追記する。
+区別する。
+
+## 再試行の観測（2026-12-13）
+
+[PR #132](https://github.com/xmeta/LogiStream/pull/132) の head
+[`fa7bf4ff56765027be100952b15f592b9ebe477f`](https://github.com/xmeta/LogiStream/commit/fa7bf4ff56765027be100952b15f592b9ebe477f)
+に対応する [run 49096342064](https://github.com/xmeta/LogiStream/actions/runs/49096342064)
+では、[18 ジョブすべてが成功](https://api.github.com/repos/xmeta/LogiStream/actions/runs/49096342064/jobs?per_page=100)した。
+初回に失敗した [Windows ARM64 / Python 3.13.5](https://github.com/xmeta/LogiStream/actions/runs/49096342064/job/151024104252)
+も、上記 NuGet 版を用いた再試行で成功した。
+[成果物一覧](https://api.github.com/repos/xmeta/LogiStream/actions/runs/49096342064/artifacts?per_page=100)
+では 18 件すべてのサイズが 0 バイトを超えていた。マトリクスの保存設定は 30 日間。
+ここで確認したのは実行結果と成果物のメタデータで、18 件の中身をダウンロードして
+再検算したものではない。開発側の CI であり、外部研究者による独立追試ではない。
+後続コミットの CI や main への統合後の回帰試験とも区別する。
+
+保存済みの各フォルダは、例えば次のように検査する。対象は 1 件以上必須で、
+対象なし・空文字・空白のみのパスは検査成功とせず、終了コード 2 を返す。
+
+```sh
+python -m reproduction.platform_replay --verify results/platform-linux results/platform-win
+```

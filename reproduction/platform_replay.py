@@ -1,4 +1,5 @@
 """Re-fit both frozen role panels. Only use the public synthetic archives."""
+import argparse
 from hashlib import sha256
 import json
 import os
@@ -92,10 +93,22 @@ def verify(folder, root=Path("results")):
     return manifest
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify", action="store_true", help="check one or more saved replay folders")
+    parser.add_argument("folders", metavar="FOLDER", nargs="+")
+    args = parser.parse_args(argv)
+    if any(not path.strip() for path in args.folders):
+        parser.error("FOLDER must not be blank")
+    if not args.verify:
+        if len(args.folders) != 1:
+            parser.error("replay requires exactly one output folder")
+        run(Path(args.folders[0]))
+        return
+    for path in args.folders:
+        m = verify(Path(path))
+        print(path, m["system"], m.get("machine", ""), m["blas"], "pass")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "--verify":
-        for path in sys.argv[2:]:
-            m = verify(Path(path))
-            print(path, m["system"], m["machine"] if "machine" in m else "", m["blas"], "pass")
-    else:
-        run(Path(sys.argv[1]))
+    main()
