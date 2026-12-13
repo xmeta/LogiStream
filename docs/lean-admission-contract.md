@@ -151,3 +151,13 @@ lojban-proof からの入力は、同じ封筒と成果物の形で受け取る�
 全反例の試験、既存試験と #71 の反例の回帰、`cargo test`・`clippy -D warnings`・`fmt`、
 独立査読、PRの先頭コミットでのCI成功とマージ後の main での回帰。段階2の正例は
 固定ツールチェーンでの実行記録を伴う。合格しても既定経路への採用ではない。
+
+## 段階1の実装状況
+
+`rust/semantic-kernel/src/lean.rs` と `tests/lean.rs`。Lean は実行しない。
+生成器（前置・命題・検査用ファイル、定数名 `c_<token>`）、`LeanProfile`
+（`TrustedKernel` を要求）、封筒の構文解析と照合（`WrongTheory` → `Mismatch`）、
+記録済み監査報告の厳密な解析と判定（`AuditVerdict` のみ）、依存なしの SHA-256。
+試験済み: L1・L2（`Consistent` は受理ではなく、経験的前提を残す）、L3〜L7、L9〜L13、
+L15（`compile_fail`）、L16（段階1は文字列での防御のみ）、L19、L20。
+段階2に残す: L8、L14、L17、L18、L21〜L24（カーネルでの再生と `ProvenCert` の発行が必要）。
