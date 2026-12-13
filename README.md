@@ -8,7 +8,7 @@
 
 [推論と記憶の改善7案](docs/reasoning-memory-proposals.md)では、各案の仕組み、具体例、実装状況、次の検証条件を説明します。[循環対応タブリングの処理例](docs/reasoning-memory-proposals.md#tabling)から試作コードと実験結果をたどれます。
 
-[現在の研究優先順位と判断根拠](docs/context-research-plan.md#review-20261214)では、意味の検査に合格しても対応率が60%から10%に落ちる開発例と、次に検証すべき仮説を示します。
+[全体の段階判断案](docs/context-research-plan.md#review-20261214) · [改善7案の着手順](https://github.com/xmeta/LogiStream/issues/123) · [指標の改善幅と測定条件](docs/architecture-metrics.md)
 
 リポジトリのルートで Python 3.13 と [requirements.txt](requirements.txt) の NumPy を使います。以下は PowerShell と Bash の両方で実行できます。
 
