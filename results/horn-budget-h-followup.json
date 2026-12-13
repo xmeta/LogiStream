@@ -1,0 +1,115 @@
+{
+  "base": "425db594eb0c512fc6c9d8954ddce4d609abc461",
+  "caps": {
+    "256": {
+      "goal_cut": {
+        "NONDERIVED": 12,
+        "UNKNOWN": 218,
+        "VERIFIED": 26,
+        "stop_check": 14,
+        "stop_index": 100,
+        "stop_search": 42,
+        "stop_unsupported_cycle": 62,
+        "work": 60182
+      },
+      "goal_cut_or_indexed": {
+        "NONDERIVED": 15,
+        "UNKNOWN": 214,
+        "VERIFIED": 27,
+        "cycle_restart": 62,
+        "stop_check": 16,
+        "stop_index": 100,
+        "stop_search": 98,
+        "work": 63787
+      },
+      "indexed": {
+        "NONDERIVED": 3,
+        "UNKNOWN": 248,
+        "VERIFIED": 5,
+        "stop_check": 4,
+        "stop_index": 100,
+        "stop_search": 144,
+        "work": 65438
+      },
+      "slice_resume": {
+        "NONDERIVED": 3,
+        "UNKNOWN": 245,
+        "VERIFIED": 8,
+        "stop_check": 4,
+        "stop_index": 100,
+        "stop_search": 51,
+        "stop_slice": 90,
+        "work": 65328
+      }
+    },
+    "768": {
+      "goal_cut": {
+        "NONDERIVED": 64,
+        "UNKNOWN": 115,
+        "VERIFIED": 77,
+        "stop_check": 1,
+        "stop_unsupported_cycle": 114,
+        "work": 74944
+      },
+      "goal_cut_or_indexed": {
+        "NONDERIVED": 128,
+        "UNKNOWN": 11,
+        "VERIFIED": 117,
+        "cycle_restart": 114,
+        "stop_check": 3,
+        "stop_search": 8,
+        "work": 102432
+      },
+      "indexed": {
+        "NONDERIVED": 125,
+        "UNKNOWN": 19,
+        "VERIFIED": 112,
+        "stop_check": 2,
+        "stop_search": 17,
+        "work": 127523
+      },
+      "slice_resume": {
+        "NONDERIVED": 129,
+        "UNKNOWN": 12,
+        "VERIFIED": 115,
+        "stop_check": 5,
+        "stop_search": 6,
+        "stop_slice": 1,
+        "work": 120726
+      }
+    },
+    "2048": {
+      "goal_cut": {
+        "NONDERIVED": 65,
+        "UNKNOWN": 114,
+        "VERIFIED": 77,
+        "stop_unsupported_cycle": 114,
+        "work": 74945
+      },
+      "goal_cut_or_indexed": {
+        "NONDERIVED": 133,
+        "VERIFIED": 123,
+        "cycle_restart": 114,
+        "work": 104044
+      },
+      "indexed": {
+        "NONDERIVED": 133,
+        "VERIFIED": 123,
+        "work": 130309
+      },
+      "slice_resume": {
+        "NONDERIVED": 133,
+        "VERIFIED": 123,
+        "work": 121910
+      }
+    }
+  },
+  "distinct_tasks": 256,
+  "exact_control_matches": 256,
+  "fingerprint_sha256": "63e41f914a124be893b63cf2da3b1c816c7d712dc77f83d24661e40702bbb521",
+  "stage_b_overlap": 0,
+  "test_indices": [
+    7000,
+    7255
+  ]
+}
