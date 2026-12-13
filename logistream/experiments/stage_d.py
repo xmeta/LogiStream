@@ -14,18 +14,13 @@ import itertools
 import json
 import sys
 import time
+from collections import Counter
 from pathlib import Path
-
-import numpy as np
-import torch
 
 from logistream.core import adaptive_depth as AD
 from logistream.core.demand_core import Index
 from logistream.core.guided_search import search
 from logistream.core.proof_tasks import generate, least_model, shape
-from logistream.experiments import stage_a_model as A
-from logistream.experiments import stage_b as B
-from logistream.experiments import stage_c as C
 from logistream.experiments.stage_a_baselines import GRID as STAGE_A_GRID, orders
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,7 +33,7 @@ PRIMARY = ('G', 'H', 'I')
 DEPTHS = (1, 2, 4, 8, 16)
 SCHEDULES = tuple(s for m in range(2, len(DEPTHS) + 1) for s in itertools.combinations(DEPTHS, m))
 ROUTES = ('DR', 'DC')
-MIN_GAIN_PT = 1.0
+MIN_GAIN_PT = 1
 TERMINAL = ('VERIFIED', 'NONDERIVED')
 
 
@@ -110,6 +105,8 @@ def deepening_full(task, L, budget):
 
 
 def logits(model, task):
+    from logistream.experiments import stage_c as C
+
     it = C.loops(model, task)
     hs, ls = zip(*(next(it) for _ in range(CAP)))
     return hs[0].shape[0], list(ls)
@@ -126,6 +123,9 @@ def evaluate(task, L, budget):
 
 
 def _run(args):
+    import torch
+    from logistream.experiments import stage_c as C
+
     split_name, cell, seed = args
     torch.set_num_threads(1)
     t0 = time.perf_counter()
@@ -152,6 +152,8 @@ def _run(args):
 
 
 def run_split(split_name):
+    from logistream.experiments import stage_b as B
+
     jobs = [(split_name, c, s) for c in PRIMARY for s in SEEDS]
     done, missing = B.bounded_map(_run, jobs, 4)
     name = lambda j: f'{j[1]}/{j[2]}'  # noqa: E731
@@ -171,26 +173,32 @@ def cost_route(row, out):
 
 def select(rows):
     """Section 5: per route, max dev accuracy gain among schedules with dev cost ratio < 1.0."""
+    # Equal cell sizes make the cell mean exactly the pooled paired gain.
+    counts = Counter(r['cell'] for r in rows)
+    if set(counts) != set(PRIMARY) or len(set(counts.values())) != 1:
+        raise ValueError('need balanced primary cells')
     fc = sum(cost_fixed(r) for r in rows)
     out = {}
     for route in ROUTES:
-        cands = {}
+        cands, eligible = {}, []
         for s in SCHEDULES:
             k = key(s)
-            acc, cost = {c: [] for c in PRIMARY}, 0
+            gain = cost = 0
             for r in rows:
                 o = r[route][k]
-                acc[r['cell']].append((o[0] == r['expected']) - (r['fixed'][0] == r['expected']))
+                gain += (o[0] == r['expected']) - (r['fixed'][0] == r['expected'])
                 cost += cost_route(r, o)
             cands[k] = {'schedule': list(s), 'cost_ratio': cost / fc,
-                        'accuracy_difference_pt': float(np.mean([np.mean(v) for v in acc.values()]) * 100)}
-        ok = [c for c in cands.values() if c['cost_ratio'] < 1.0]
-        best = (max(ok, key=lambda c: (c['accuracy_difference_pt'], -c['cost_ratio'],
-                                       -len(c['schedule']), [-x for x in c['schedule']]))
-                if ok else None)
+                        'accuracy_difference_pt': 100 * gain / len(rows)}
+            if cost < fc:
+                eligible.append((-gain, cost, len(s), s))
+        best = None
+        if eligible:
+            neg_gain, _, _, chosen = min(eligible)
+            best = cands[key(chosen)]
         if best is None:
             status = 'REFUTED (dev only): no schedule with dev cost ratio < 1.0'
-        elif best['accuracy_difference_pt'] <= MIN_GAIN_PT:
+        elif -100 * neg_gain <= MIN_GAIN_PT * len(rows):
             status = 'REFUTED (dev only): selected dev accuracy gain <= +1 pt'
         else:
             status = 'TEST'
@@ -215,6 +223,8 @@ def gz_json(obj):
 
 
 def cmd_dev():
+    from logistream.experiments import stage_c as C
+
     OUT.mkdir(parents=True, exist_ok=True)
     refuse_existing('dev-rows.json.gz', 'selection.json')
     res, missing = run_split('dev')
@@ -235,6 +245,8 @@ def cmd_dev():
 
 def leakage(shapes_by_cell):
     """Shape collisions with Stage A train 0..63,999 (Stage A configs, as Stage C) and earlier tests 0..999."""
+    from logistream.experiments import stage_a_model as A, stage_c as C
+
     wanted = {h for v in shapes_by_cell.values() for h in v}
     train = {h for cfg in STAGE_A_GRID for k in range(A.TRAIN_INDICES)
              for g in [generate('train', k, cfg)] for h in [shape(g.snapshot, g.query)] if h in wanted}
@@ -248,6 +260,9 @@ def leakage(shapes_by_cell):
 
 
 def cmd_test():
+    import torch
+    from logistream.experiments import stage_c as C
+
     sel_path = OUT / 'selection.json'
     sel = json.loads(sel_path.read_text())
     if sel.get('status') != 'TEST':

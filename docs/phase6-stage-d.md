@@ -33,12 +33,16 @@ equal `results/stage-b/selection.json`). Test: a fresh range, indices
 1000..1499 per cell, generated only after the §5 selection is committed
 (Stage B used 0..499, Stage C 500..999). `shape` collisions with Stage A
 train 0..63,999 and with earlier test ranges 0..999 are reported per cell;
-colliding tasks are kept and also scored separately. No shift cells.
+all tasks stay in the primary analysis. A secondary accuracy difference
+is reported for non-colliding tasks only. No shift cells.
 
 ## 3. Routes (every route: total firings <= B)
 
 Scores of stage R are the head logits l_R of the continued pass (computed
-once from the initial snapshot, as in Stage C). A schedule S is an
+once from the initial snapshot, as in Stage C). The harness actually computes
+all 16 loops and heads once per query and shares the scores. Lazy execution
+below describes logical charges only, not measured compute savings.
+A schedule S is an
 increasing tuple of depths from {1, 2, 4, 8, 16} with |S| = m >= 2. Its
 budget split is q = floor(B / m) firings for each of the first m - 1 stages
 and B - (m - 1) q for the last stage.
@@ -47,11 +51,11 @@ and B - (m - 1) q for the last stage.
 * DR, deepening with restart: for k = 1..m, a fresh `search` from the
   snapshot with scores l_(S_k) and the stage-k budget; stop at the first
   VERIFIED or NONDERIVED; otherwise UNKNOWN after stage m. Loops are
-  computed lazily up to the depth of the last stage run, never restarted.
+  charged lazily up to the depth of the last stage run, never restarted.
 * DC, deepening with continuation: one `search` with total budget B whose
   order uses l_(S_k) while the number of firings so far t satisfies
   k = min(m, 1 + floor(t / q)). The search state (derived atoms, agenda) is
-  kept across stages; only the scores change. Loops are computed up to the
+  kept across stages; only the scores change. Loops are charged up to the
   depth of the last stage whose scores were requested (stage 1 is always
   charged).
 
@@ -65,7 +69,7 @@ direct (exact checked evaluator).
 ## 4. Logical cost
 
 Stage C §4 MAC weights (`adaptive_depth`): embedding 320 a; loop
-8192 (a + n); head 64 n per stage whose scores are computed; firing 1.
+8192 (a + n); head 64 n per stage reached; firing 1.
 No stop checks (the stop is a proof result, not a state test).
 fixed = 320 a + 16 loops + 1 head + firings. DR/DC = 320 a + (deepest stage
 reached) loops + (stages reached) heads + all firings. The cost ratio is
@@ -78,7 +82,10 @@ accuracy difference (route minus fixed, all queries, seed mean then cell
 mean) and the dev cost ratio. For each of DR and DC separately select the
 schedule with the largest dev accuracy difference among schedules with dev
 cost ratio < 1.0; ties: lower cost ratio, then fewer stages, then the
-lexicographically smaller tuple.
+lexicographically smaller tuple. The balanced grid permits ranking on integer
+net hits and summed costs before division. Compare 100 times net hits with
+the count of pairs for the strict +1 pt gate. Likewise each balanced test
+bootstrap draw sums paired net hits before converting to percentage points.
 
 Pre-specified dev outcome per route: if no schedule has dev cost ratio < 1.0
 or the selected dev accuracy difference is <= +1 pt, that route is not tested
@@ -115,8 +122,8 @@ added or replaced after test results exist.
 
 Reported without status: per-cell accuracy and cost ratio, positive
 coverage, stage reached and stage of success, the secondary routes of §3,
-collision-stratified metrics (non-colliding tasks only). Wall time is not
-measured in Stage D. Beating the
+collision-stratified metrics (non-colliding tasks only). Process and direct-control times are diagnostic only;
+no route wall-time comparison is made. Beating the
 fixed neural route changes no default; the exact direct evaluator is
 expected to remain far cheaper (#44).
 

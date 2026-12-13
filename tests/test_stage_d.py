@@ -146,7 +146,7 @@ class TestDecideEndToEnd(unittest.TestCase):
         controls = [{'cell': c, 'index': i, 'expected': 'VERIFIED', 'slice': ['UNKNOWN', 1], 'direct': 'VERIFIED',
                      'direct_ms': 0.1} for c in D.PRIMARY for i in range(D.START, D.START + D.N)]
         meta = {'selection': sel, 'missing': {}, 'weights_sha256': w,
-                'test_sha256': {k: 'x' for k in w}, 'leakage': {c: {'train': [], 'earlier_test': []}
+                'test_sha256': {k: 'a' * 64 for k in w}, 'leakage': {c: {'train': [], 'earlier_test': []}
                                                                for c in D.PRIMARY}}
         (out / 'selection.json').write_text(json.dumps(sel))
         (out / 'test-meta.json').write_text(json.dumps(meta))
@@ -168,7 +168,7 @@ class TestDecideEndToEnd(unittest.TestCase):
         self.assertEqual(res['cells']['G']['DR_stage_of_success'], {'1': 10000, '2': 0, '3': 0, '4': 0, '5': 0})
 
     def test_selection_mismatch_invalid(self):
-        changed = dict(self.sel, dev_sha256={'G': 'x', 'H': 'y', 'I': 'z'})
+        changed = dict(self.sel, routes=dict(self.sel['routes'], DR={'status': 'TEST', 'selected': {'schedule': [2, 4]}}))
         (self.out / 'selection.json').write_text(json.dumps(changed))
         res = D.decide()
         self.assertIn('differs from committed selection.json', res['status'])
@@ -180,9 +180,29 @@ class TestDecideEndToEnd(unittest.TestCase):
         self.assertIn('dev hash mismatch', D.decide()['status'])
 
     def test_both_refuted_on_dev(self):
-        sel = dict(self.sel, status='REFUTED (dev only)')
+        sel = dict(self.sel, status='REFUTED (dev only)', routes={
+            'DR': {'status': 'REFUTED (dev only): no schedule with dev cost ratio < 1.0', 'selected': None},
+            'DC': self.sel['routes']['DC']})
         (self.out / 'selection.json').write_text(json.dumps(sel))
         self.assertEqual(D.decide()['status'], 'REFUTED (dev only)')
+
+    def test_modes_and_hashes_fail_closed(self):
+        routes = self.sel['routes']
+        invalid = 'UNRESOLVED (invalid:'
+        for change in ({'status': 'OTHER'}, {'status': 'REFUTED (dev only)'},
+                       {'routes': {'DC': routes['DC']}}, {'routes': dict(routes, DR=routes['DC'])},
+                       {'routes': dict(routes, DC=dict(routes['DC'], status='REFUTED nonsense'))}):
+            bad = dict(self.sel, **change)
+            (self.out / 'selection.json').write_text(json.dumps(bad))
+            (self.out / 'test-meta.json').write_text(json.dumps(dict(self.meta, selection=bad)))
+            self.assertTrue(D.decide()['status'].startswith(invalid), change)
+        (self.out / 'selection.json').write_text(json.dumps(self.sel))
+        hashes = self.meta['test_sha256']
+        for grid in ({}, {k: v for k, v in hashes.items() if not k.startswith('I/')},
+                     {**hashes, 'I/19': 'b' * 64}, {**hashes, 'I/20': 'a' * 64},
+                     {k: 'x' for k in hashes}, {k: None for k in hashes}):
+            (self.out / 'test-meta.json').write_text(json.dumps(dict(self.meta, test_sha256=grid)))
+            self.assertTrue(D.decide()['status'].startswith(invalid))
 
     def test_duplicate_json_key_invalid(self):
         (self.out / 'test-meta.json').write_text('{"missing": {}, "missing": {}}')
@@ -190,8 +210,40 @@ class TestDecideEndToEnd(unittest.TestCase):
             D.decide()
 
 
-@unittest.skipUnless(HAS_TORCH, 'optional PyTorch pilot')
 class TestSelectAndCost(unittest.TestCase):
+    def test_exact_dev_gain_and_ranking(self):
+        from logistream.experiments import stage_d as S
+        rows = []
+        for c, n, equal in zip(D.PRIMARY, (8, 70, 42), (40, 40, 40)):
+            for i in range(max(n, equal) + 1):
+                r = row(c, hit=False)
+                for route in D.ROUTES:
+                    if i < n or (route == 'DC' and c == 'I' and i == n):
+                        r[route]['1-4'][0] = 'VERIFIED'
+                    if i < equal:
+                        r[route]['1-2'][0] = 'VERIFIED'
+                rows.append(r)
+            rows.extend([row(c, hit=False)] * (4000 - max(n, equal) - 1))
+        result = S.select(rows)
+        self.assertEqual(result['DR']['candidates']['1-4']['accuracy_difference_pt'], 1.0)
+        self.assertEqual(result['DR']['selected']['schedule'], [1, 2])
+        self.assertTrue(result['DR']['status'].startswith('REFUTED (dev only)'))
+        self.assertEqual(result['DC']['selected']['schedule'], [1, 4])
+        self.assertEqual(result['DC']['status'], 'TEST')
+
+    def test_exact_bootstrap_boundary(self):
+        import numpy as np
+        hits = np.zeros((3, 20, 500))
+        for cell, n in zip(hits, (3, 175, 122)):
+            cell.flat[:n] = 1
+        z = {'fh': np.zeros_like(hits), 'DRh': hits, 'DRc': np.ones_like(hits),
+             'fc': np.full_like(hits, 2)}
+        with mock.patch.object(D, 'REPS', 1), mock.patch.object(np.random, 'default_rng') as rng:
+            rng.return_value.integers.side_effect = [np.arange(20), np.tile(np.arange(500), (3, 1))]
+            acc, cost = D.bootstrap(z, {'DR': '1-2'})['DR']
+        self.assertEqual(acc, [1.0, 1.0])
+        self.assertEqual(D.route_status(acc, cost), 'REFUTED')
+
     def test_select_rules(self):
         from logistream.core import adaptive_depth as AD
         from logistream.experiments import stage_d as S

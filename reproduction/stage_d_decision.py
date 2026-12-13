@@ -50,7 +50,7 @@ def load(name):
     return json.loads(gzip.decompress((OUT / name).read_bytes()), object_pairs_hook=unique_keys)
 
 
-def validate_weights(meta, runs):
+def expected_weights(runs):
     """Complete frozen seed manifest; every (cell, seed) job hashed to it, in dev and test."""
     train = {}
     for run in runs:
@@ -61,7 +61,14 @@ def validate_weights(meta, runs):
             raise ValueError('invalid training digest')
         train[str(seed)] = digest
     expected = {f'{c}/{s}': d for c in PRIMARY for s, d in train.items()}
-    if len(train) != SEEDS or meta['weights_sha256'] != expected:
+    if len(train) != SEEDS:
+        raise ValueError('incomplete training manifest')
+    return expected
+
+
+def validate_weights(meta, runs):
+    expected = expected_weights(runs)
+    if meta['weights_sha256'] != expected:
         raise ValueError('incomplete or mismatched test weights')
     if meta['selection']['weights_sha256'] != expected:
         raise ValueError('incomplete or mismatched dev weights')
@@ -197,6 +204,53 @@ def read_json(path):
     return json.loads(path.read_text(), object_pairs_hook=unique_keys)
 
 
+def gain_pt(hits, fixed):
+    # Both the full grid and each resample have equal counts per cell.
+    return 100 * (int(hits.sum(dtype=np.int64)) - int(fixed.sum(dtype=np.int64))) / hits.size
+
+
+def validate_selection(sel, stage_b, runs):
+    no_schedule = 'REFUTED (dev only): no schedule with dev cost ratio < 1.0'
+    low_gain = 'REFUTED (dev only): selected dev accuracy gain <= +1 pt'
+    if set(sel['routes']) != set(ROUTES):
+        raise ValueError('incomplete route set')
+    picks = {}
+    for r, v in sel['routes'].items():
+        mode = v['status']
+        if mode == no_schedule:
+            if v['selected'] is not None:
+                raise ValueError('unexpected selected schedule')
+            continue
+        if mode not in ('TEST', low_gain):
+            raise ValueError('invalid route mode')
+        depths = v['selected']['schedule']
+        if type(depths) is not list or any(type(d) is not int for d in depths):
+            raise ValueError('invalid schedule depths')
+        k = '-'.join(map(str, depths))
+        if k not in SCHEDULES:
+            raise ValueError('invalid schedule')
+        if mode == 'TEST':
+            picks[r] = k
+    if sel['status'] != ('TEST' if picks else 'REFUTED (dev only)'):
+        raise ValueError('inconsistent selection mode')
+    if sel['dev_sha256'] != {c: stage_b['dev_sha256'][c] for c in PRIMARY}:
+        raise ValueError('dev hash mismatch')
+    if sel['weights_sha256'] != expected_weights(runs):
+        raise ValueError('incomplete or mismatched dev weights')
+    return picks
+
+
+def validate_test_hashes(hashes):
+    if set(hashes) != {f'{c}/{s}' for c in PRIMARY for s in range(SEEDS)}:
+        raise ValueError('incomplete or unexpected test SHA-256 grid')
+    for c in PRIMARY:
+        digest = hashes[f'{c}/0']
+        if not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest):
+            raise ValueError('invalid test SHA-256')
+        if any(hashes[f'{c}/{s}'] != digest for s in range(SEEDS)):
+            raise ValueError('test SHA-256 differs between seeds of a cell')
+
+
 def bootstrap(z, picks, seed=57):
     rng = np.random.default_rng(seed)
     acc = {r: np.empty(REPS) for r in picks}
@@ -207,7 +261,7 @@ def bootstrap(z, picks, seed=57):
         pick = lambda x: np.take_along_axis(x[:, s, :], t[:, None, :], 2)  # noqa: E731
         fh, fc = pick(z['fh']), pick(z['fc']).sum()
         for r in picks:
-            acc[r][b] = (pick(z[r + 'h']) - fh).mean((1, 2)).mean() * 100
+            acc[r][b] = gain_pt(pick(z[r + 'h']), fh)
             cost[r][b] = pick(z[r + 'c']).sum() / fc
     ci = lambda v: [float(x) for x in np.percentile(v, LEVEL)]  # noqa: E731
     return {r: (ci(acc[r]), ci(cost[r])) for r in picks}
@@ -215,38 +269,32 @@ def bootstrap(z, picks, seed=57):
 
 def decide():
     committed = read_json(OUT / 'selection.json')
-    if committed.get('status') != 'TEST':  # both routes refuted on dev: no test exists (section 5)
+    root = ROOT / 'results' / 'stage-b'
+    try:
+        stage_b = read_json(root / 'selection.json')
+        runs = read_json(root / 'train.json')['runs']
+        picks = validate_selection(committed, stage_b, runs)
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        return {'status': f'UNRESOLVED (invalid: selection: {e})'}
+    if not picks:
         return {'status': 'REFUTED (dev only)', 'routes': {r: {'status': v['status']}
                                                           for r, v in committed['routes'].items()}}
     meta = read_json(OUT / 'test-meta.json')
-    sel = meta['selection']
-    stage_b = json.loads((ROOT / 'results' / 'stage-b' / 'selection.json').read_text())
-    runs = json.loads((ROOT / 'results' / 'stage-b' / 'train.json').read_text())['runs']
-    problems = []
-    if meta['missing']:
-        problems.append(f'missing processes {sorted(meta["missing"])}')
     try:
+        sel = meta['selection']
+        if sel != committed:
+            raise ValueError('test-meta selection differs from committed selection.json')
+        if meta['missing'] != {}:
+            raise ValueError('missing processes')
         validate_weights(meta, runs)
-    except (ValueError, KeyError, TypeError, AttributeError) as e:
-        problems.append(str(e))
-    if sel != committed:
-        problems.append('test-meta selection differs from committed selection.json')
-    if sel['dev_sha256'] != {c: stage_b['dev_sha256'][c] for c in PRIMARY}:
-        problems.append('dev hash mismatch')
-    picks = {r: '-'.join(map(str, v['selected']['schedule']))
-             for r, v in sel['routes'].items() if v['status'] == 'TEST'}
-    rows, controls = load('test-rows.json.gz'), load('test-controls.json.gz')
-    try:
+        validate_test_hashes(meta['test_sha256'])
+        rows, controls = load('test-rows.json.gz'), load('test-controls.json.gz')
         validate(rows, stage_b['budget'], SCHEDULES)
         labels = validate_controls(controls, stage_b['budget'])
         if any(labels[r['cell'], r['index']] != r['expected'] for r in rows):
             raise ValueError('row label differs from control label')
-        if any(len({meta['test_sha256'].get(f'{c}/{s}') for s in range(SEEDS)}) != 1 for c in PRIMARY):
-            raise ValueError('test SHA-256 differs between seeds of a cell')
-    except (ValueError, KeyError, TypeError, AttributeError) as e:
-        problems.append(f'archive: {e}')
-    if problems:
-        return {'status': f'UNRESOLVED (invalid: {"; ".join(problems)})', 'selection': sel}
+    except (ValueError, KeyError, TypeError, AttributeError, OSError, EOFError) as e:
+        return {'status': f'UNRESOLVED (invalid: archive: {e})', 'selection': committed}
     wrong = sum(wrong_count(r, SCHEDULES) for r in rows) + sum(map(control_wrong, controls))
     z = arrays(rows, picks)
     posmask = z['pos'].astype(bool)
@@ -262,7 +310,7 @@ def decide():
             continue
         acc_ci, cost_ci = cis[r]
         routes[r] = {'schedule': v['selected']['schedule'], 'status': route_status(acc_ci, cost_ci),
-                     'accuracy_difference_pt': float((z[r + 'h'] - z['fh']).mean((1, 2)).mean() * 100),
+                     'accuracy_difference_pt': gain_pt(z[r + 'h'], z['fh']),
                      'accuracy_difference_ci975_pt': acc_ci,
                      'cost_ratio': float(z[r + 'c'].sum() / z['fc'].sum()), 'cost_ratio_ci975': cost_ci}
     cells = {}
@@ -288,7 +336,7 @@ def decide():
     return {'status': status, 'm': 2, 'replicates': REPS, 'bootstrap_seed': 57, 'routes': routes,
             'cells': cells, 'wrong_decided_all': wrong,
             'secondary': {'deepening_full_vs_fixed_5B_accuracy_pt':
-                          float((z['df_h'] - z['f5h']).mean((1, 2)).mean() * 100),
+                          gain_pt(z['df_h'], z['f5h']),
                           'deepening_full_vs_fixed_5B_cost_ratio': float(z['df_c'].sum() / z['f5c'].sum())},
             'non_colliding': {r: {'tasks_per_seed': int((~collide[:, 0, :]).sum()),
                                   'accuracy_difference_pt': float((z[r + 'h'] - z['fh'])[~collide].mean() * 100)
