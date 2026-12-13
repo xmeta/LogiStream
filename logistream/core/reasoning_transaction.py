@@ -148,21 +148,39 @@ class Coordinator:
         return Transaction(self, text, request_id, budget)
 
 
+@dataclass(frozen=True)
+class _Request:
+    text: str
+    query: tuple
+    request_id: str
+    initial_tip: str
+    initial_epoch: int
+
+
 class Transaction:
     """One request. States: OPEN -> DONE | CANCELLED. Never writes the ledger."""
 
     def __init__(self, coordinator, text, request_id, budget):
         if type(request_id) is not str or not _REQUEST.fullmatch(request_id):
             raise ValueError('request id')
-        self.query = parse(text, 'ancestor')       # raises before any state is captured
-        self._co, self.text, self.request_id = coordinator, text, request_id
+        query = parse(text, 'ancestor')       # raises before any state is captured
+        self._co = coordinator
         self.meter = Meter(budget)
-        self.state = 'OPEN'
+        self._state = 'OPEN'
         self._capture()
+        self._request = _Request(text, query, request_id, self.tip, self.epoch)
+
+    # A restart changes only the active snapshot/version, never the request.
+    text = property(lambda self: self._request.text)
+    query = property(lambda self: self._request.query)
+    request_id = property(lambda self: self._request.request_id)
+    snapshot = property(lambda self: self._capture_data[0])
+    tip = property(lambda self: self._capture_data[1])
+    epoch = property(lambda self: self._capture_data[2])
+    state = property(lambda self: self._state)
 
     def _capture(self):
-        snap, tip, epoch = self._co.current()
-        self.snapshot, self.tip, self.epoch = snap, tip, epoch   # Snapshot is frozen
+        self._capture_data = self._co.current()   # (frozen Snapshot, tip, epoch)
         self._workspace = {}
 
     def _check_open(self):
@@ -191,6 +209,9 @@ class Transaction:
             self.meter.charge('proof_checks', ans.checks)
             self.meter.charge('depth', ans.depth)
             self.meter.charge('workspace_bytes', len(repr(ans.proof).encode()))
+            if self.state == 'CANCELLED':
+                return 'CANCELLED'
+            self._check_open()
             if ans.status == 'UNKNOWN':
                 # solve stopped at a limit. Its result does not say which one, so name
                 # every counter that may have bound (depth truncation is always possible).
@@ -198,27 +219,32 @@ class Transaction:
                     ['proof_checks'] if ans.checks >= checks else []) + ['depth']
                 raise BudgetExhausted('|'.join(names))
         except BudgetExhausted:
-            self.state = 'EXHAUSTED'
+            if self.state == 'CANCELLED':
+                return 'CANCELLED'
+            self._state = 'EXHAUSTED'
             raise
         self._workspace = {'answer': ans, 'scores': [] if rank is None else ['ranked'], 'loops': loops}
         return ans.status
 
     def cancel(self):
         if self.state == 'OPEN':
-            self.state = 'CANCELLED'
+            self._state = 'CANCELLED'
             self._workspace = {}
 
     def _used(self):
         return tuple(sorted(self.meter.used.items()))
+
+    def _cancelled(self, **version):
+        return Outcome('CANCELLED', self.request_id, used=self._used(), **version)
 
     def publish(self, policy='discard', rank=None, loops=0, _hook=None):
         """Version check + independent recheck against the coordinator's current state."""
         if policy not in POLICIES:
             raise ValueError('policy')
         if self.state == 'CANCELLED':
-            return Outcome('CANCELLED', self.request_id, used=self._used())
+            return self._cancelled()
         if self.state == 'EXHAUSTED':
-            self.state = 'DONE'
+            self._state = 'DONE'
             return Outcome('UNKNOWN', self.request_id, reason='budget exhausted', used=self._used())
         self._check_open()
         co = self._co
@@ -226,6 +252,10 @@ class Transaction:
         ver = {}
         try:
             while True:
+                # Also checked after each restart: cancellation is terminal.
+                if self.state == 'CANCELLED':
+                    return self._cancelled(**ver)
+                self._check_open()
                 ans = self._workspace.get('answer')
                 if ans is None:
                     raise RuntimeError('run before publish')
@@ -233,31 +263,42 @@ class Transaction:
                 ver = dict(tip=tip, epoch=epoch)
                 if _hook:
                     _hook('checked-version')
+                if self.state == 'CANCELLED':
+                    return self._cancelled(**ver)
+                self._check_open()
                 fresh = tip == self.tip and epoch == self.epoch and snap.identity == self.snapshot.identity
                 if fresh:
                     break
                 if policy == 'discard':
-                    self.state, self._workspace = 'DONE', {}
+                    self._state, self._workspace = 'DONE', {}
                     return Outcome('STALE', self.request_id, reason='version changed', used=self._used(),
                                    tip=tip, epoch=epoch)
                 self._capture()                       # restart under the remaining budget
                 self.run(rank=rank, loops=loops)      # BudgetExhausted -> UNKNOWN below
-            if ans.status == 'VERIFIED':
+            # Bind both outcomes to the original syntax and the current version.
+            bound = (ans.query == self.query == parse(self.text, 'ancestor')
+                     and ans.tip == tip and ans.identity == snap.identity)
+            if bound and ans.status == 'VERIFIED':
                 self.meter.charge('proof_checks', 1)
-                if not ans.recheck(snap, tip, self.text) or ans.query != self.query:
-                    self.state = 'DONE'
-                    return Outcome('UNKNOWN', self.request_id, reason='recheck failed', used=self._used(), **ver)
-                if _hook:
+                bound = ans.recheck(snap, tip, self.text)
+                if bound and _hook:
                     _hook('rechecked')
-                self.state = 'DONE'
+            if self.state == 'CANCELLED':
+                return self._cancelled(**ver)
+            self._check_open()
+            self._state = 'DONE'
+            if not bound:
+                return Outcome('UNKNOWN', self.request_id, reason='recheck failed', used=self._used(), **ver)
+            if ans.status == 'VERIFIED':
                 return Outcome('PUBLISHED', self.request_id, Published(self.request_id, tip, epoch, ans),
                                used=self._used(), **ver)
-            self.state = 'DONE'
-            if ans.status == 'NONDERIVED':   # from the checked solver's saturation, not re-verified here
+            if ans.status == 'NONDERIVED':   # checked solver saturation, not a negative certificate
                 return Outcome('NONDERIVED', self.request_id, reason='saturated', used=self._used(), **ver)
             return Outcome('UNKNOWN', self.request_id, reason='no proof', used=self._used(), **ver)
         except BudgetExhausted as e:
-            self.state, self._workspace = 'DONE', {}
+            if self.state == 'CANCELLED':
+                return self._cancelled(**ver)
+            self._state, self._workspace = 'DONE', {}
             return Outcome('UNKNOWN', self.request_id, reason=f'budget {e}', used=self._used(), **ver)
         finally:
             co._lock.release()

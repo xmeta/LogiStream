@@ -58,6 +58,25 @@ class TestPositive(Base):
         self.assertEqual(out.status, 'NONDERIVED')
         self.assertEqual((out.tip, out.epoch), (self.co.tip, self.co.epoch))
 
+    def test_request_and_version_are_read_only(self):
+        tx = self.co.begin('ancestor(a,c)', 'fixed')
+        for name in ('text', 'query', 'request_id', 'snapshot', 'tip', 'epoch', 'state'):
+            with self.subTest(name=name), self.assertRaises(AttributeError):
+                setattr(tx, name, getattr(tx, name))
+        self.assertEqual(tx.run(), 'VERIFIED')
+        self.assertEqual(tx.publish().published.request_id, 'fixed')
+
+    def test_negative_restart_preserves_request(self):
+        tx = self.co.begin('ancestor(c,a)', 'negative')
+        self.assertEqual(tx.run(), 'NONDERIVED')
+        self.co.admit([Record('parent(c,d)', 'sensor', 9)])
+        before = self.authoritative()
+        out = tx.publish(policy='restart')
+        self.assertEqual((out.status, out.request_id), ('NONDERIVED', 'negative'))
+        self.assertEqual((out.tip, out.epoch), (self.co.tip, self.co.epoch))
+        self.assertEqual(tx.text, 'ancestor(c,a)')
+        self.assertEqual(self.authoritative(), before)
+
     def test_admission_is_separate_and_advances_epoch(self):
         tip0, e0 = self.co.tip, self.co.epoch
         reports, _ = chain(('c', 'd'))
@@ -204,6 +223,16 @@ class TestFailures(Base):
         self.assertEqual(tx.publish().status, 'CANCELLED')
         with self.assertRaises(RuntimeError):
             tx.run()
+
+    def test_cancel_is_terminal(self):
+        tx = self.co.begin('ancestor(c,a)', 'stop')
+        before = self.authoritative()
+        tx.cancel()
+        tx.cancel()
+        self.assertEqual(tx.publish(policy='restart').status, 'CANCELLED')
+        self.assertEqual(tx.state, 'CANCELLED')
+        self.assertEqual(tx.workspace(), {})
+        self.assertEqual(self.authoritative(), before)
 
     def test_publish_twice_refused(self):
         tx = self.co.begin('ancestor(a,c)', 'p2')
