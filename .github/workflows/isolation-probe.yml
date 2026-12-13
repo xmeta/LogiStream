@@ -19,16 +19,17 @@ jobs:
           cd "$(mktemp -d)"
           curl -qfsS --proto '=https' --max-time 20 --max-filesize 8192 \
             "https://raw.githubusercontent.com/xmeta/LogiStream/$GITHUB_SHA/tools/isolation_probe.c" -o probe.c
-          echo 'bfa938d63fe6ecc5e8d6ed2b8ccc15ca2bdfd34f934e483695bd59ab8abe0435  probe.c' | sha256sum -c -
+          echo 'ca3b0d5f11db638b9550ad78becf1390035c2ef82c852035d420014fe80f279b  probe.c' | sha256sum -c -
           mkdir image
           gcc -std=c11 -Wall -Wextra -Werror -static probe.c -o image/probe
           printf '%s\n' 'FROM scratch' 'COPY probe /probe' 'ENTRYPOINT ["/probe"]' > image/Dockerfile
           docker build --network none --pull=false -t ls-probe:local image
+          create_probe() {
           cid=$(docker create --pull=never --network none --read-only --user 65534:65534 \
             --security-opt=no-new-privileges:true --cap-drop ALL --cgroupns private \
             --tmpfs /tmp:rw,noexec,nosuid,nodev,size=1048576,mode=1777 \
             --cpus 0.5 --memory 64m --memory-swap 64m --pids-limit 16 \
-            --ulimit cpu=2:2 --ulimit fsize=1024:1024 --log-driver none ls-probe:local)
+            --ulimit cpu=2:2 --ulimit fsize=1024:1024 --log-driver none ls-probe:local "$@")
           trap 'timeout 5 docker rm -f "$cid" >/dev/null' EXIT
           docker inspect "$cid" > state.json
           python3 -I - <<'PY'
@@ -50,9 +51,35 @@ jobs:
               raise SystemExit('unexpected ulimits')
           print('host configuration checked:', expected, 'CPU 2s, file 1024 B')
           PY
+          }
+          create_probe
           # No container logs. Capture at most 1025 combined bytes; reject >1024.
           timeout -k 1s 10s docker start -a "$cid" 2>&1 | head -c 1025 > output
           test "$(wc -c < output)" -le 1024
           test "$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}' "$cid")" = 'exited 0 false'
           echo 'verified: lo-only no-egress-route readonly-root private-tmp uid65534 no-caps nnp cgroup2 cpu0.5 memory64MiB pids16 cpu2s alarm5s file1024' | cmp - output
           cat output
+          trap - EXIT
+          timeout 5 docker rm "$cid" >/dev/null
+          # Recheck the same isolation and observe the daemon stop an inert process.
+          create_probe wait
+          (timeout -k 1s 15s docker start -a "$cid" 2>&1 | stdbuf -o0 head -c 1025 > waiting) &
+          client=$!
+          for i in {1..40}; do
+            if cmp -s output waiting; then break; fi
+            sleep 0.1
+          done
+          cmp output waiting
+          status=0
+          timeout -k 1s 2s docker wait "$cid" > /dev/null || status=$?
+          test "$status" = 124
+          test "$(timeout 3 docker inspect -f '{{.State.Running}}' "$cid")" = true
+          timeout 3 docker kill --signal=KILL "$cid" >/dev/null
+          code=$(timeout 3 docker wait "$cid")
+          test "$code" = 137
+          status=0
+          wait "$client" || status=$?
+          test "$status" = 137
+          cmp output waiting
+          test "$(timeout 3 docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Pid}}' "$cid")" = 'exited 137 false 0'
+          echo 'deadline observed: docker kill, exited 137, no OOM, PID 0'

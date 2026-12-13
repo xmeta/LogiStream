@@ -65,7 +65,7 @@ static void limit(int id, rlim_t target) {
     CHECK(!getrlimit(id, &l) && l.rlim_cur == target && l.rlim_max == target);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
     CHECK(alarm(5) == 0 && alarm(5) > 0);
     process();
     network();
@@ -84,5 +84,11 @@ int main(void) {
     CHECK(fd >= 0 && write(fd, block, sizeof block) == 1024);
     CHECK(write(fd, block, 1) == -1 && errno == EFBIG && !close(fd));
     puts("verified: lo-only no-egress-route readonly-root private-tmp uid65534 no-caps nnp cgroup2 cpu0.5 memory64MiB pids16 cpu2s alarm5s file1024");
+    CHECK(fflush(stdout) == 0);
+    if (argc == 2 && !strcmp(argv[1], "wait")) {
+        CHECK(alarm(30) > 0);
+        for (;;) pause();  // inert; host deadline must terminate this container
+    }
+    CHECK(argc == 1);
     return 0;
 }
