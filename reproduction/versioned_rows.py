@@ -48,9 +48,9 @@ def stream(nodes, edges, seed, mode):
 
 def oracle(initial, batches):
     slots = dict(enumerate(initial, 1))
-    ids = list(slots)
+    ids = dict(enumerate(slots))
     for i, (slot, fact, queries) in enumerate(batches, len(initial) + 1):
-        slots.pop(ids[slot], None)
+        slots.pop(ids.get(slot), None)
         if fact is not None:
             slots[i] = fact
         ids[slot] = i

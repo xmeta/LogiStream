@@ -4,13 +4,47 @@ from random import Random
 import unittest
 
 from logistream.experiments.checked_rows import SharedMemory
-from logistream.experiments.versioned_rows import VersionedMemory
+from logistream.experiments.versioned_rows import SparseSupports, VersionedMemory
 
 
-ROUTES = ("flush", "fifo", "select")
+ROUTES = ("flush", "fifo", "select", "sparse")
 
 
 class VersionedRowsTests(unittest.TestCase):
+    def test_source_outside_previous_lineage_then_new_connection(self):
+        m = VersionedMemory("fifo")
+        m.update(0, (False, 0, 1))
+        self.assertEqual(m.ask(0, 3).path, ())
+        m.update(1, (False, 2, 3))
+        m.update(2, (True, 0, 3))
+        denied = m.ask(0, 3)
+        self.assertEqual((denied.path, denied.objection, m.reused), ((), 3, 1))
+        m.update(3, (False, 1, 2))
+        self.assertEqual(m.ask(0, 3).path, (1, 4, 2))
+        self.assertFalse(m.check_evidence(replace(denied, tip=m.tip), (0, 3)))
+        m.update(3, None)
+        m.update(4, (False, 1, 3))
+        self.assertEqual(m.ask(0, 3).path, (1, 6))
+
+    def test_select_uses_prior_window_including_oldest(self):
+        for gap in (255, 256):
+            m = VersionedMemory("select")
+            m.ask(1, 0)
+            self.assertNotIn(1, m.trees)
+            for n in range(gap):
+                m.ask(n + 2, 0)
+            m.ask(1, 0)
+            self.assertEqual(1 in m.trees, gap == 255)
+            self.assertLessEqual(len(m._counts), 256)
+
+    def test_search_corruption_is_not_a_negative(self):
+        for policy in ROUTES:
+            m = SparseSupports() if policy == "sparse" else VersionedMemory(policy)
+            m.update(1, (False, 1, 2))
+            m.out[1].clear()
+            with self.assertRaisesRegex(ValueError, "incomplete row"):
+                m.ask(1, 2)
+
     def test_seeded_updates_match_independent_closure_and_active_records(self):
         rng = Random(7)
         vertices = range(6)
@@ -20,7 +54,7 @@ class VersionedRowsTests(unittest.TestCase):
             for _ in range(64)
         ]
         for route in ROUTES:
-            memory = VersionedMemory(route)
+            memory = SparseSupports() if route == "sparse" else VersionedMemory(route)
             shared = SharedMemory()
             active = {}
             for revision, (slot, fact) in enumerate(updates, 1):
@@ -59,7 +93,7 @@ class VersionedRowsTests(unittest.TestCase):
         query = (0, 0)
         for route in ROUTES:
             with self.subTest(route=route):
-                memory = VersionedMemory(route)
+                memory = SparseSupports() if route == "sparse" else VersionedMemory(route)
                 for slot, fact in enumerate((
                     (False, 0, 1), (False, 0, 1), (False, 1, 0),
                     (True, 0, 0), (True, 0, 0),
@@ -89,7 +123,7 @@ class VersionedRowsTests(unittest.TestCase):
     def test_retained_row_count_is_bounded(self):
         for route in ("fifo", "select"):
             with self.subTest(route=route):
-                memory = VersionedMemory(route)
+                memory = SparseSupports() if route == "sparse" else VersionedMemory(route)
                 for root in range(300):
                     memory.update(root, (False, root, 300))
                 for root in range(300):

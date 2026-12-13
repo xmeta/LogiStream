@@ -93,3 +93,38 @@ class VersionedMemory(SharedMemory):
                 self.trees[root] = version, paths
         query = root, target
         return Evidence(self.tip, query, paths.get(target, ()), self._objections.get(query))
+
+
+class SparseSupports(VersionedMemory):
+    """Allocate a support collection only while multiple records back a fact."""
+
+    def __init__(self):
+        super().__init__("flush")
+
+    def _index(self, fact, n, insert):
+        negative, x, y = fact
+        if negative:
+            table, key = self._objections, (x, y)
+        else:
+            table, key = self._edges.setdefault(x, {}), y
+        if insert:
+            if self._fact(n) != fact:
+                raise ValueError("invalid live record")
+            if key not in table:
+                table[key] = n
+            else:
+                if fact not in self._records:
+                    self._records[fact] = {table[key]: None}
+                self._records[fact][n] = None
+        elif fact in self._records:
+            records = self._records[fact]
+            del records[n]
+            table[key] = next(iter(records))
+            if len(records) == 1:
+                del self._records[fact]
+        else:
+            if table[key] != n:
+                raise ValueError("wrong support")
+            del table[key]
+            if not negative and not table:
+                del self._edges[x]
