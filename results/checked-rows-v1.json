@@ -1,0 +1,2007 @@
+{
+  "python": "3.13.12 (tags/v3.13.12:1cbe481, Feb  3 2026, 18:22:25) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "envo": {
+    "sources": [
+      [
+        "2025-08-19",
+        "156dd8a9a8962657b2645524d8da93aedb647106",
+        "29eb4832d869665e52c0b61379cef4190a84b717a75127b2868fd7ddc09dd51c"
+      ],
+      [
+        "2025-10-20",
+        "277923374a245312d14d413340abeafb1d7507ae",
+        "3bbce0f0bc4a7f78a1d99807911cf7e5e44cc39ed67eddbafbe78059ddcfda47"
+      ],
+      [
+        "2026-06-26",
+        "a2455d1a77e46bb8a664d65a157166b539269042",
+        "c3c288b9d95cf1e62b0146bcb2a365bdbd294b0072bbf2efab8819e5db8fff2b"
+      ],
+      [
+        "2026-10-23",
+        "f3979d8c3b6a468285aa7d94b57448346b893944",
+        "6e3c1f8352091d3b5575c97ba8e487220a8cf62456555a7628260bced00fda9d"
+      ]
+    ],
+    "rows": [
+      {
+        "nodes": 3872,
+        "edges": 4135,
+        "added": 4135,
+        "removed": 0,
+        "reachable": 17317,
+        "lost": 0,
+        "gained": 17317,
+        "questions": 0,
+        "positives": 0,
+        "collisions": 42,
+        "spurious": 499,
+        "denominator": 14992384
+      },
+      {
+        "nodes": 3872,
+        "edges": 4135,
+        "added": 0,
+        "removed": 0,
+        "reachable": 17317,
+        "lost": 0,
+        "gained": 0,
+        "questions": 69268,
+        "positives": 17357,
+        "collisions": 42,
+        "spurious": 499,
+        "denominator": 14992384
+      },
+      {
+        "nodes": 3872,
+        "edges": 4128,
+        "added": 1,
+        "removed": 8,
+        "reachable": 17235,
+        "lost": 82,
+        "gained": 0,
+        "questions": 69268,
+        "positives": 17280,
+        "collisions": 42,
+        "spurious": 499,
+        "denominator": 14992384
+      },
+      {
+        "nodes": 4007,
+        "edges": 4329,
+        "added": 294,
+        "removed": 93,
+        "reachable": 17610,
+        "lost": 713,
+        "gained": 1088,
+        "questions": 68940,
+        "positives": 16568,
+        "collisions": 42,
+        "spurious": 512,
+        "denominator": 16056049
+      }
+    ],
+    "short": {
+      "runs": {
+        "indexed": [
+          {
+            "ns": 31333800,
+            "times": [
+              [
+                25109500,
+                0
+              ],
+              [
+                600,
+                1251800
+              ],
+              [
+                88400,
+                1305900
+              ],
+              [
+                2268100,
+                1309500
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 32502000,
+            "times": [
+              [
+                25433500,
+                0
+              ],
+              [
+                300,
+                1656800
+              ],
+              [
+                138200,
+                1747700
+              ],
+              [
+                2343200,
+                1182300
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 28817600,
+            "times": [
+              [
+                23208300,
+                0
+              ],
+              [
+                300,
+                1169200
+              ],
+              [
+                80700,
+                1128100
+              ],
+              [
+                2150400,
+                1080600
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 31580800,
+            "times": [
+              [
+                25525300,
+                0
+              ],
+              [
+                500,
+                1229900
+              ],
+              [
+                90000,
+                1190700
+              ],
+              [
+                2254400,
+                1290000
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 28790600,
+            "times": [
+              [
+                22834000,
+                0
+              ],
+              [
+                400,
+                1219100
+              ],
+              [
+                82200,
+                1195500
+              ],
+              [
+                2237300,
+                1222100
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 28903900,
+            "times": [
+              [
+                23138400,
+                0
+              ],
+              [
+                400,
+                1182600
+              ],
+              [
+                86100,
+                1175800
+              ],
+              [
+                2201200,
+                1119400
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          }
+        ],
+        "cached": [
+          {
+            "ns": 30472000,
+            "times": [
+              [
+                23358400,
+                0
+              ],
+              [
+                400,
+                1626500
+              ],
+              [
+                99000,
+                1493000
+              ],
+              [
+                2199300,
+                1695400
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 49457000,
+            "times": [
+              [
+                41999700,
+                0
+              ],
+              [
+                400,
+                1791600
+              ],
+              [
+                173600,
+                1585100
+              ],
+              [
+                2279000,
+                1627600
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 30727400,
+            "times": [
+              [
+                23678800,
+                0
+              ],
+              [
+                300,
+                1618700
+              ],
+              [
+                102300,
+                1502500
+              ],
+              [
+                2215600,
+                1609200
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 33574900,
+            "times": [
+              [
+                25203900,
+                0
+              ],
+              [
+                400,
+                1796700
+              ],
+              [
+                174700,
+                1770700
+              ],
+              [
+                2537700,
+                2090800
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 31263600,
+            "times": [
+              [
+                24113300,
+                0
+              ],
+              [
+                300,
+                1751300
+              ],
+              [
+                115800,
+                1519100
+              ],
+              [
+                2243200,
+                1520600
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 33338800,
+            "times": [
+              [
+                26137600,
+                0
+              ],
+              [
+                300,
+                1687500
+              ],
+              [
+                109000,
+                1510600
+              ],
+              [
+                2222800,
+                1671000
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          }
+        ],
+        "shared": [
+          {
+            "ns": 43622700,
+            "times": [
+              [
+                25790200,
+                0
+              ],
+              [
+                400,
+                5020200
+              ],
+              [
+                360600,
+                4380500
+              ],
+              [
+                2761700,
+                5309100
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 46088300,
+            "times": [
+              [
+                25927300,
+                0
+              ],
+              [
+                500,
+                4928700
+              ],
+              [
+                469600,
+                4894300
+              ],
+              [
+                3014300,
+                6853600
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 39872700,
+            "times": [
+              [
+                23351700,
+                0
+              ],
+              [
+                300,
+                4768400
+              ],
+              [
+                265100,
+                4045100
+              ],
+              [
+                2645900,
+                4796200
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 44826900,
+            "times": [
+              [
+                26228900,
+                0
+              ],
+              [
+                300,
+                4738000
+              ],
+              [
+                343100,
+                4416300
+              ],
+              [
+                3154800,
+                5945500
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 40254700,
+            "times": [
+              [
+                23350400,
+                0
+              ],
+              [
+                200,
+                4682100
+              ],
+              [
+                274100,
+                4660200
+              ],
+              [
+                2564600,
+                4723100
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 39391500,
+            "times": [
+              [
+                23803600,
+                0
+              ],
+              [
+                300,
+                4665600
+              ],
+              [
+                243900,
+                3860400
+              ],
+              [
+                2390600,
+                4427100
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          }
+        ]
+      },
+      "peaks": {
+        "indexed": 3330908,
+        "cached": 3356308,
+        "shared": 4341648
+      }
+    },
+    "full": {
+      "runs": {
+        "indexed": [
+          {
+            "ns": 609201700,
+            "times": [
+              [
+                22485900,
+                0
+              ],
+              [
+                300,
+                217988600
+              ],
+              [
+                384600,
+                187570600
+              ],
+              [
+                2704500,
+                178067200
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 518170400,
+            "times": [
+              [
+                22359400,
+                0
+              ],
+              [
+                300,
+                163217700
+              ],
+              [
+                423700,
+                167576100
+              ],
+              [
+                2665800,
+                161927400
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 552810400,
+            "times": [
+              [
+                22894200,
+                0
+              ],
+              [
+                300,
+                173792400
+              ],
+              [
+                406900,
+                181368600
+              ],
+              [
+                2618700,
+                171729300
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 531299300,
+            "times": [
+              [
+                22231700,
+                0
+              ],
+              [
+                300,
+                156501500
+              ],
+              [
+                348300,
+                176744100
+              ],
+              [
+                2504500,
+                172968900
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 535868400,
+            "times": [
+              [
+                22786200,
+                0
+              ],
+              [
+                400,
+                170881600
+              ],
+              [
+                434300,
+                175569000
+              ],
+              [
+                2486300,
+                163710600
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 515125700,
+            "times": [
+              [
+                23043100,
+                0
+              ],
+              [
+                200,
+                161752200
+              ],
+              [
+                303600,
+                157140900
+              ],
+              [
+                2381300,
+                170504400
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          }
+        ],
+        "cached": [
+          {
+            "ns": 436050400,
+            "times": [
+              [
+                22703500,
+                0
+              ],
+              [
+                300,
+                136166100
+              ],
+              [
+                891500,
+                141542500
+              ],
+              [
+                3331500,
+                131415000
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 433035200,
+            "times": [
+              [
+                22968700,
+                0
+              ],
+              [
+                200,
+                130603200
+              ],
+              [
+                874100,
+                132967800
+              ],
+              [
+                2898100,
+                142723100
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 486173200,
+            "times": [
+              [
+                25505100,
+                0
+              ],
+              [
+                500,
+                158211500
+              ],
+              [
+                945100,
+                151941500
+              ],
+              [
+                3225400,
+                146344100
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 449140100,
+            "times": [
+              [
+                23101700,
+                0
+              ],
+              [
+                200,
+                147807400
+              ],
+              [
+                1088600,
+                142730900
+              ],
+              [
+                3101000,
+                131310300
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 460529700,
+            "times": [
+              [
+                22354100,
+                0
+              ],
+              [
+                400,
+                134984200
+              ],
+              [
+                955200,
+                159630400
+              ],
+              [
+                3230100,
+                139375300
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 430953900,
+            "times": [
+              [
+                23080800,
+                0
+              ],
+              [
+                300,
+                134136800
+              ],
+              [
+                1446200,
+                137453400
+              ],
+              [
+                3344400,
+                131492000
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          }
+        ],
+        "shared": [
+          {
+            "ns": 280245200,
+            "times": [
+              [
+                23490200,
+                0
+              ],
+              [
+                300,
+                84235700
+              ],
+              [
+                954400,
+                82683300
+              ],
+              [
+                3223900,
+                85657400
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 278837700,
+            "times": [
+              [
+                22540200,
+                0
+              ],
+              [
+                300,
+                82767500
+              ],
+              [
+                1066500,
+                84680300
+              ],
+              [
+                3326100,
+                84456800
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 295566500,
+            "times": [
+              [
+                23163000,
+                0
+              ],
+              [
+                200,
+                86664100
+              ],
+              [
+                1496500,
+                90681300
+              ],
+              [
+                3494700,
+                90066700
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 288635900,
+            "times": [
+              [
+                23117900,
+                0
+              ],
+              [
+                700,
+                84928100
+              ],
+              [
+                1196100,
+                90979800
+              ],
+              [
+                3829600,
+                84583700
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 322356300,
+            "times": [
+              [
+                23465500,
+                0
+              ],
+              [
+                300,
+                107833200
+              ],
+              [
+                1526400,
+                95072100
+              ],
+              [
+                3724100,
+                90734700
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          },
+          {
+            "ns": 282825200,
+            "times": [
+              [
+                22792900,
+                0
+              ],
+              [
+                400,
+                85948700
+              ],
+              [
+                1164200,
+                85316100
+              ],
+              [
+                3257900,
+                84345000
+              ]
+            ],
+            "tips": [
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "bf31be47e5fb81b1d5c7c7c707d373a21d4f087690755679352cf88a035cc5b7",
+              "e5918fc428bcac1264d008ebada30a1d8370be4673219ac72df9169a8540d633",
+              "dc8cdcd85fa08b68d8fe13646bdb11a77ad7b2f7cc1ddbc7eabbf680e5dc21da"
+            ]
+          }
+        ]
+      },
+      "peaks": {
+        "indexed": 4424020,
+        "cached": 5615784,
+        "shared": 6001600
+      }
+    },
+    "audit": {
+      "indexed": {
+        "positive": 51205,
+        "empty_accepted": 51205,
+        "lost": 795
+      },
+      "cached": {
+        "positive": 51205,
+        "empty_accepted": 51205,
+        "lost": 795
+      },
+      "shared": {
+        "positive": 51205,
+        "empty_accepted": 0,
+        "lost": 795
+      }
+    }
+  },
+  "pato": {
+    "sources": [
+      [
+        "2025-02-01",
+        "66530c3da61eb1563d48d94c03d8fc1f95d001b8",
+        "73492c8b0e55fde94dbfd4a5b6ab53e1214162a0a99da66a7e0902369fd0e95b"
+      ],
+      [
+        "2025-05-14",
+        "3c8f76d30e446a621932c84260d0a3887e73dc54",
+        "cd44f0331960bd5c3eddb3e391e569d24be896bdeb4143a1276960f180d6055f"
+      ],
+      [
+        "2026-10-01",
+        "b0bb18b5973ad684b315d838c8b8df1ed07ba58c",
+        "4a50b7217dbff7cc407d994f3633df30289e5d86385768f7174e6a0d3b4b01fd"
+      ]
+    ],
+    "rows": [
+      {
+        "nodes": 1881,
+        "edges": 2217,
+        "added": 2217,
+        "removed": 0,
+        "reachable": 10501,
+        "lost": 0,
+        "gained": 10501,
+        "questions": 0,
+        "positives": 0,
+        "collisions": 0,
+        "spurious": 0,
+        "denominator": 3538161
+      },
+      {
+        "nodes": 1887,
+        "edges": 2227,
+        "added": 10,
+        "removed": 0,
+        "reachable": 10546,
+        "lost": 0,
+        "gained": 45,
+        "questions": 42004,
+        "positives": 10561,
+        "collisions": 0,
+        "spurious": 0,
+        "denominator": 3560769
+      },
+      {
+        "nodes": 1943,
+        "edges": 2274,
+        "added": 138,
+        "removed": 91,
+        "reachable": 9674,
+        "lost": 1359,
+        "gained": 487,
+        "questions": 42184,
+        "positives": 9233,
+        "collisions": 0,
+        "spurious": 0,
+        "denominator": 3775249
+      }
+    ],
+    "short": {
+      "runs": {
+        "indexed": [
+          {
+            "ns": 15768500,
+            "times": [
+              [
+                12339500,
+                0
+              ],
+              [
+                54900,
+                1092700
+              ],
+              [
+                1263500,
+                1017900
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 16266300,
+            "times": [
+              [
+                12307300,
+                0
+              ],
+              [
+                60400,
+                1452800
+              ],
+              [
+                1338900,
+                1106900
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 15050400,
+            "times": [
+              [
+                11691300,
+                0
+              ],
+              [
+                65100,
+                1065500
+              ],
+              [
+                1224300,
+                1004200
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 15029200,
+            "times": [
+              [
+                11748800,
+                0
+              ],
+              [
+                53800,
+                1040400
+              ],
+              [
+                1210800,
+                975400
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 16440500,
+            "times": [
+              [
+                12598900,
+                0
+              ],
+              [
+                56500,
+                1293200
+              ],
+              [
+                1379300,
+                1112600
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 15284700,
+            "times": [
+              [
+                11815200,
+                0
+              ],
+              [
+                54300,
+                1068500
+              ],
+              [
+                1253400,
+                1093300
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          }
+        ],
+        "cached": [
+          {
+            "ns": 16335100,
+            "times": [
+              [
+                12201500,
+                0
+              ],
+              [
+                56300,
+                1548000
+              ],
+              [
+                1247900,
+                1281400
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 15856200,
+            "times": [
+              [
+                11662600,
+                0
+              ],
+              [
+                53200,
+                1420900
+              ],
+              [
+                1258400,
+                1461100
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 16854300,
+            "times": [
+              [
+                12781300,
+                0
+              ],
+              [
+                59100,
+                1492300
+              ],
+              [
+                1244800,
+                1276800
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 16959700,
+            "times": [
+              [
+                12635200,
+                0
+              ],
+              [
+                56900,
+                1578700
+              ],
+              [
+                1314500,
+                1374400
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 16107800,
+            "times": [
+              [
+                12072700,
+                0
+              ],
+              [
+                54500,
+                1452600
+              ],
+              [
+                1245600,
+                1282400
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 16498500,
+            "times": [
+              [
+                12401000,
+                0
+              ],
+              [
+                56900,
+                1474000
+              ],
+              [
+                1262700,
+                1303900
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          }
+        ],
+        "shared": [
+          {
+            "ns": 18868200,
+            "times": [
+              [
+                12224800,
+                0
+              ],
+              [
+                54900,
+                2607800
+              ],
+              [
+                1370900,
+                2609800
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 19154600,
+            "times": [
+              [
+                12333200,
+                0
+              ],
+              [
+                63500,
+                2889000
+              ],
+              [
+                1342500,
+                2526400
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 19112100,
+            "times": [
+              [
+                12233500,
+                0
+              ],
+              [
+                57600,
+                2889500
+              ],
+              [
+                1398900,
+                2532600
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 19306900,
+            "times": [
+              [
+                12387800,
+                0
+              ],
+              [
+                59700,
+                2948600
+              ],
+              [
+                1363500,
+                2547300
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 19438500,
+            "times": [
+              [
+                12353400,
+                0
+              ],
+              [
+                56600,
+                2831900
+              ],
+              [
+                1436100,
+                2760500
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 18946100,
+            "times": [
+              [
+                12292600,
+                0
+              ],
+              [
+                58100,
+                2757700
+              ],
+              [
+                1334800,
+                2502900
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          }
+        ]
+      },
+      "peaks": {
+        "indexed": 1657829,
+        "cached": 1683405,
+        "shared": 2192429
+      }
+    },
+    "full": {
+      "runs": {
+        "indexed": [
+          {
+            "ns": 192020900,
+            "times": [
+              [
+                12491500,
+                0
+              ],
+              [
+                65700,
+                90783900
+              ],
+              [
+                1443000,
+                87236800
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 202569800,
+            "times": [
+              [
+                13202100,
+                0
+              ],
+              [
+                57400,
+                96515800
+              ],
+              [
+                1403100,
+                91391400
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 209332900,
+            "times": [
+              [
+                12313200,
+                0
+              ],
+              [
+                57900,
+                98357200
+              ],
+              [
+                1438900,
+                97165700
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 240740300,
+            "times": [
+              [
+                14738900,
+                0
+              ],
+              [
+                62100,
+                110421000
+              ],
+              [
+                1567600,
+                113950700
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 234871100,
+            "times": [
+              [
+                13344000,
+                0
+              ],
+              [
+                54700,
+                115469900
+              ],
+              [
+                1656300,
+                104346200
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 224529500,
+            "times": [
+              [
+                13293800,
+                0
+              ],
+              [
+                56300,
+                99629000
+              ],
+              [
+                1449100,
+                110101300
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          }
+        ],
+        "cached": [
+          {
+            "ns": 175704500,
+            "times": [
+              [
+                18829200,
+                0
+              ],
+              [
+                53500,
+                78495300
+              ],
+              [
+                1702700,
+                76623800
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 176125700,
+            "times": [
+              [
+                13231400,
+                0
+              ],
+              [
+                72500,
+                83054000
+              ],
+              [
+                1901800,
+                77866000
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 176217500,
+            "times": [
+              [
+                12552400,
+                0
+              ],
+              [
+                58000,
+                85266800
+              ],
+              [
+                1876100,
+                76464200
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 185012000,
+            "times": [
+              [
+                15699600,
+                0
+              ],
+              [
+                60200,
+                86356100
+              ],
+              [
+                1854900,
+                81041200
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 192640300,
+            "times": [
+              [
+                13010000,
+                0
+              ],
+              [
+                57600,
+                87012600
+              ],
+              [
+                2142900,
+                90417200
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 181644700,
+            "times": [
+              [
+                15247600,
+                0
+              ],
+              [
+                56000,
+                83900100
+              ],
+              [
+                1753800,
+                80687200
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          }
+        ],
+        "shared": [
+          {
+            "ns": 114540300,
+            "times": [
+              [
+                12814600,
+                0
+              ],
+              [
+                66000,
+                50082700
+              ],
+              [
+                2153100,
+                49423900
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 118004800,
+            "times": [
+              [
+                14635100,
+                0
+              ],
+              [
+                61600,
+                51910200
+              ],
+              [
+                1932200,
+                49465700
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 115718900,
+            "times": [
+              [
+                12933000,
+                0
+              ],
+              [
+                58200,
+                50470600
+              ],
+              [
+                2059900,
+                50197200
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 118558400,
+            "times": [
+              [
+                13871600,
+                0
+              ],
+              [
+                60200,
+                53433100
+              ],
+              [
+                2243900,
+                48949600
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 144190200,
+            "times": [
+              [
+                18720700,
+                0
+              ],
+              [
+                69200,
+                70678800
+              ],
+              [
+                1917000,
+                52804500
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          },
+          {
+            "ns": 141407700,
+            "times": [
+              [
+                14158700,
+                0
+              ],
+              [
+                65600,
+                60236200
+              ],
+              [
+                2292400,
+                64654800
+              ]
+            ],
+            "tips": [
+              "4cf4d85c42770004c8c3d601bb693438caccb1e4fa0edbdc92693b3a2a0996d1",
+              "b1a93eb528eb317a5f02b5e117de24efc0545311e7af40861786605f689de0d8",
+              "f2b7a7f148608d475083ec73c6e01a97b5e3e76501e4851088ae5de015fc66ba"
+            ]
+          }
+        ]
+      },
+      "peaks": {
+        "indexed": 2171493,
+        "cached": 2454226,
+        "shared": 2958445
+      }
+    },
+    "audit": {
+      "indexed": {
+        "positive": 19794,
+        "empty_accepted": 19794,
+        "lost": 1359
+      },
+      "cached": {
+        "positive": 19794,
+        "empty_accepted": 19794,
+        "lost": 1359
+      },
+      "shared": {
+        "positive": 19794,
+        "empty_accepted": 0,
+        "lost": 1359
+      }
+    }
+  }
+}

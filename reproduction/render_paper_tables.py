@@ -7,8 +7,11 @@ import json
 import math
 from pathlib import Path
 import re
+from statistics import median
 import sys
 
+from reproduction.checked_rows import PATO
+from reproduction.envo_source import SOURCES as ENVO_SOURCES
 from reproduction.verify_research_registry import ROOT, load, validate, local_file, require, unique_object, blob_sha
 
 PAPER = "docs/LogiStream_Paper_v02_ja.md"
@@ -18,6 +21,7 @@ TABLES = {
     "stage-b": ("E-STAGEB", "results/stage-b/decision.json"),
     "transfer": ("E-TRANSFER", "results/transfer-v2.json"),
     "envo": ("E-ENVO", "results/envo-revisions-v1.json"),
+    "checked-rows": ("E-ROWS", "results/checked-rows-v1.json"),
 }
 
 
@@ -29,6 +33,7 @@ TABLE_PLACEMENT = {
     "stage-b": ("10.20", "LS-CD"),
     "transfer": ("10.21", "LS-TRANSFER"),
     "envo": ("10.21", "LS-ENVO"),
+    "checked-rows": ("10.21", "LS-ROWS"),
 }
 
 
@@ -154,7 +159,139 @@ def envo(data):
     return table(["版", "頂点", "辺", "到達対", "減少", "増加", "質問", "肯定", "余分な到達対"], output)
 
 
-RENDERERS = {"frontier": frontier, "role": role, "stage-b": stage_b, "transfer": transfer, "envo": envo}
+CHECKED_ROUTES = ("indexed", "cached", "shared")
+CHECKED_REPETITIONS = 6
+
+
+def checked_row_counts(rows, source_count):
+    require(type(rows) is list and len(rows) == source_count, "checked rows: invalid release count")
+    old_edges = old_reachable = 0
+    for row in rows:
+        nodes, edges, added, removed, reachable, lost, gained, questions, positives, spurious, denominator = (
+            count(row[key]) for key in ("nodes", "edges", "added", "removed", "reachable",
+                                       "lost", "gained", "questions", "positives", "spurious",
+                                       "denominator"))
+        require(0 < nodes and denominator == nodes**2 and edges <= reachable
+                and reachable + spurious <= denominator and count(row["collisions"]) <= nodes // 2,
+                "checked rows: invalid graph counts")
+        require(removed <= old_edges and added <= edges and edges == old_edges - removed + added,
+                "checked rows: inconsistent edge counts")
+        require(lost <= old_reachable and gained <= reachable
+                and reachable == old_reachable - lost + gained,
+                "checked rows: inconsistent reachability counts")
+        # The previous closure and its reversal are unioned, then the same
+        # number of random queries is appended.
+        require(2 * old_reachable <= questions <= 4 * old_reachable
+                and questions % 2 == 0 and positives <= questions,
+                "checked rows: invalid question counts")
+        old_edges, old_reachable = edges, reachable
+
+
+def checked_runs(cell, audited_rows, reference_tips):
+    runs, peaks = cell["runs"], cell["peaks"]
+    require(set(runs) == set(peaks) == set(CHECKED_ROUTES), "checked rows: wrong routes")
+    totals, heap = {}, {}
+    for route in CHECKED_ROUTES:
+        trials = runs[route]
+        require(type(trials) is list and len(trials) == CHECKED_REPETITIONS,
+                "checked rows: wrong repetition count")
+        heap[route] = count(peaks[route])
+        require(heap[route] > 0, "checked rows: invalid peak heap")
+        totals[route] = []
+        for trial in trials:
+            times = trial["times"]
+            require(type(times) is list and len(times) == len(audited_rows),
+                    "checked rows: invalid stage count")
+            require(trial["tips"] == reference_tips, "checked rows: inconsistent tips")
+            stages = 0
+            for pair, row in zip(times, audited_rows, strict=True):
+                require(type(pair) is list and len(pair) == 2, "checked rows: invalid timing pair")
+                update, query = map(count, pair)
+                require(row["questions"] > 0 or query == 0, "checked rows: timing without questions")
+                stages += update + query
+            total = count(trial["ns"])
+            require(total > 0 and total == stages, "checked rows: inconsistent total time")
+            totals[route].append(total)
+    return totals, heap
+
+
+def checked_rows(data, expected_status=None):
+    for field in ("python", "platform"):
+        require(type(data[field]) is str and data[field].strip(), "checked rows: invalid runtime metadata")
+    measurements, audits = [], []
+    for panel, sources in (("envo", ENVO_SOURCES), ("pato", PATO)):
+        report = data[panel]
+        require(report["sources"] == [list(source) for source in sources],
+                "checked rows: wrong release sources")
+        rows = report["rows"]
+        checked_row_counts(rows, len(sources))
+        short_questions = sum(min(256, r["questions"]) for r in rows)
+        full_questions = sum(r["questions"] for r in rows)
+        positive = sum(r["positives"] for r in rows)
+        lost = sum(r["lost"] for r in rows)
+        require(0 < short_questions < full_questions and positive > 0 and lost > 0,
+                "checked rows: empty workload or audit")
+        audit = report["audit"]
+        require(set(audit) == set(CHECKED_ROUTES), "checked rows: wrong audit routes")
+        accepted = []
+        for route in CHECKED_ROUTES:
+            checks = audit[route]
+            require(count(checks["positive"]) == positive and count(checks["lost"]) == lost,
+                    "checked rows: inconsistent audit counts")
+            empty = count(checks["empty_accepted"])
+            require(empty <= positive and (route != "shared" or empty == 0),
+                    "checked rows: invalid empty witness acceptance")
+            accepted.append(f"{empty:,}/{positive:,}")
+        audits.append([panel.upper(), f"{full_questions:,}", *accepted, f"{lost:,}"])
+
+        # All timings replay the same sequence of revisions within a panel.
+        trials = report["full"]["runs"]["indexed"]
+        require(type(trials) is list and bool(trials), "checked rows: missing indexed runs")
+        tips = trials[0]["tips"]
+        require(type(tips) is list and len(tips) == len(rows)
+                and all(type(tip) is str and re.fullmatch(r"[0-9a-f]{64}", tip) for tip in tips),
+                "checked rows: invalid tips")
+        for prior, current, row in zip(tips[:-1], tips[1:], rows[1:], strict=True):
+            require((prior != current) == bool(row["added"] or row["removed"]),
+                    "checked rows: inconsistent revision tip")
+
+        for mode, questions in (("short", short_questions), ("full", full_questions)):
+            times, peaks = checked_runs(report[mode], rows, tips)
+            cells = [f"{median(times[route]) / 10**6:.2f} / {peaks[route] / 2**20:.2f}"
+                     for route in CHECKED_ROUTES]
+            measurements.append([panel.upper(), mode, f"{questions:,}", *cells])
+            if panel == "pato":
+                pairs = zip(*(times[route] for route in CHECKED_ROUTES), strict=True)
+                if mode == "short":
+                    short_over = sum(4 * shared > 5 * indexed for indexed, _, shared in pairs)
+                else:
+                    full_half = sum(2 * shared <= min(indexed, cached) for indexed, cached, shared in pairs)
+                    heap_ok = peaks["shared"] <= 2 * peaks["indexed"]
+                    heap_ratio = peaks["shared"] / peaks["indexed"]
+
+    status = "SUPPORTED" if full_half >= 5 and heap_ok else "REFUTED"
+    if expected_status is not None:
+        require(status == expected_status, "checked rows: registry decision mismatch")
+    adoption = "汎用採用を見送り" if short_over >= 2 else "短い負荷の見送り条件は不成立"
+    names = ["索引＋BFS", "経路保存", "検査共有"]
+    return (
+        table(["パネル", "負荷", "質問数", *names], measurements)
+        + "\n\n各方式は6反復の総時間中央値（ms） / 別走行のピークヒープ（MiB）。\n\n"
+        + table(["パネル", "全質問数", *names, "消失到達対数"], audits)
+        + "\n\n各方式は全問負荷の肯定照会で経路を空にした証人の受理件数 / 改変件数。"
+        + "消失到達対では全方式が旧証人と tip 差替えを拒否。"
+        + f"\n\nPATO 全問では同じ反復の最速対照の半分以下が {full_half}/{CHECKED_REPETITIONS} 回"
+        + f"（基準は5回以上）、共有方式のピークヒープは索引＋BFSの {heap_ratio:.2f} 倍"
+        + f"（基準は2倍以下）。主仮説の判定は **{status}**。"
+        + f"短い負荷で索引＋BFSの1.25倍を超えたのは {short_over}/{CHECKED_REPETITIONS} 回"
+        + f"（見送り基準は2回以上）で、{adoption}。"
+    )
+
+
+RENDERERS = {
+    "frontier": frontier, "role": role, "stage-b": stage_b, "transfer": transfer, "envo": envo,
+    "checked-rows": checked_rows,
+}
 
 
 def render(root, registry):
@@ -165,7 +302,12 @@ def render(root, registry):
         require(record["kind"] == "RESULT_REPORT", f"{name}: not result evidence")
         require(sum(a["path"] == path for a in record["artifacts"]) == 1, f"{name}: source not pinned")
         data = json.loads(local_file(root, path).read_text(encoding="utf-8"), object_pairs_hook=unique_object)
-        output[name] = RENDERERS[name](data)
+        if name == "checked-rows":
+            decisions = [h["status"] for h in registry["hypotheses"] if h["id"] == "H-ROWS"]
+            require(len(decisions) == 1, "checked rows: missing hypothesis")
+            output[name] = checked_rows(data, decisions[0])
+        else:
+            output[name] = RENDERERS[name](data)
     return output
 
 

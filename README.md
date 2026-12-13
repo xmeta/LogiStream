@@ -4,7 +4,11 @@
 
 ## 研究管理と論文の同期（#104）
 
-[研究管理台帳](research/README.md) と [v0.2統合改訂草稿](docs/LogiStream_Paper_v02_ja.md) は現行の主要主張・証拠・採否を対応付ける。[研究状況追補](docs/LogiStream_Research_Status.md) は先行する履歴資料であり、現行の台帳対応先ではない。初版論文は歴史的記録として保持する。`python -m reproduction.verify_research_registry` でオフラインの構造整合性を検査する。`python -m reproduction.render_paper_tables` で選択5表と初版の継承部分を照合できる。全主張の網羅性・科学的妥当性・正式受入を保証するものではない。
+[研究管理台帳](research/README.md) と [v0.2統合改訂草稿](docs/LogiStream_Paper_v02_ja.md) は現行の主要主張・証拠・採否を対応付ける。[研究状況追補](docs/LogiStream_Research_Status.md) は先行する履歴資料であり、現行の台帳対応先ではない。初版論文は歴史的記録として保持する。`python -m reproduction.verify_research_registry` でオフラインの構造整合性を検査する。`python -m reproduction.render_paper_tables` で選択6組の表と初版の継承部分を照合できる。全主張の網羅性・科学的妥当性・正式受入を保証するものではない。
+
+[始点別の検査共有](docs/checked-rows.md)では、PATO の肯定回答から経路を取り除いた19,794件を全て拒否した。全件照会で総時間は短縮したが半減基準に届かず、短い照会では負担が増えた。既定採用は見送る。
+
+[異種記憶の提案と計画](docs/hme.md)には #107–110、#56、#57 の仮説・反例・対照と、出典監査の状況を記録した。型・版・権限による経路選択の参照コードは単体試験用であり、学習済み機構の評価は未実施。
 
 ## Phase 2–5 の追試
 

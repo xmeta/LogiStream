@@ -1,8 +1,9 @@
 """Negative controls for the registry gate (no repository mutations)."""
 from copy import deepcopy
+import json
 import unittest
 
-from reproduction.verify_research_registry import ROOT, load, validate, unique_object, check_report_execution
+from reproduction.verify_research_registry import ROOT, load, validate, unique_object, check_report_execution, check_hme
 
 class ResearchRegistryTests(unittest.TestCase):
     def setUp(self):
@@ -10,6 +11,28 @@ class ResearchRegistryTests(unittest.TestCase):
 
     def test_current_registry(self):
         validate(ROOT, self.data)
+
+    def test_hme_source_and_plan_boundaries(self):
+        text = (ROOT / "docs/hme.md").read_text(encoding="utf8")
+        plan = json.loads(text.split("~~~json")[1].split("~~~")[0])
+        h = {x["id"]: x for x in self.data["hypotheses"]}
+        c = {x["id"]: x for x in self.data["claims"]}
+        for field, value in (("sha256", "0" * 64), ("independently_verified", True),
+                             ("author_reports", [])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check_hme(dict(plan, source={**plan["source"], field: value}), h, c)
+        for field, value in (("manifest", "run"), ("result", "success"), ("acceptance", "ACCEPTED"),
+                             ("controls", ""), ("issue", 110)):
+            changed = deepcopy(plan)
+            changed["plans"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check_hme(changed, h, c)
+        self.rejected(lambda d: next(x for x in d["claims"] if x["id"] == "LS-HME-E").update(issues=[109]))
+        self.rejected(lambda d: next(x for x in d["architecture"] if x["id"] == "A-HME")["issues"].remove(49))
+
+    def test_rows_adoption_and_pin(self):
+        self.rejected(lambda d: next(x for x in d["acceptance"] if x["component"] == "A-ROWS").update(status="PENDING"))
+        self.rejected(lambda d: self.experiment(d, "E-ROWS")["artifacts"][0].update(execution_commit="0"*40))
 
     def rejected(self, modify):
         data = deepcopy(self.data)

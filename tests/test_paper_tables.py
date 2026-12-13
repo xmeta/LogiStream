@@ -4,7 +4,7 @@ import json
 import unittest
 
 from reproduction.render_paper_tables import (
-    ROOT, PAPER, HISTORICAL_PAPER, check_historical, historical_items,
+    ROOT, PAPER, HISTORICAL_PAPER, check_historical, checked_rows, historical_items,
     render, synchronize, stage_b, transfer, number,
 )
 from reproduction.verify_research_registry import load, validate
@@ -22,8 +22,85 @@ class PaperTableTests(unittest.TestCase):
         self.assertEqual(synchronize(self.paper, self.blocks), self.paper)
         check_historical(ROOT, self.paper)
 
-    def test_all_five_tables(self):
-        self.assertEqual(set(self.blocks), {"frontier", "role", "stage-b", "transfer", "envo"})
+    def test_all_six_tables(self):
+        self.assertEqual(set(self.blocks), {"frontier", "role", "stage-b", "transfer", "envo", "checked-rows"})
+
+    def test_shared_speed_claim_must_match_recomputed_gate(self):
+        registry = deepcopy(self.registry)
+        next(h for h in registry["hypotheses"] if h["id"] == "H-ROWS")["status"] = "SUPPORTED"
+        with self.assertRaisesRegex(ValueError, "registry decision mismatch"):
+            render(ROOT, registry)
+
+    def test_checked_rows_report(self):
+        block = self.blocks["checked-rows"]
+        for line in (
+            "| ENVO | short | 768 | 30.12 / 3.18 | 32.30 / 3.20 | 41.94 / 4.14 |",
+            "| PATO | full | 84,188 | 216.93 / 2.07 | 178.93 / 2.34 | 118.28 / 2.82 |",
+            "| ENVO | 207,476 | 51,205/51,205 | 51,205/51,205 | 0/51,205 | 795 |",
+            "| PATO | 84,188 | 19,794/19,794 | 19,794/19,794 | 0/19,794 | 1,359 |",
+            "半分以下が 0/6 回（基準は5回以上）",
+            "索引＋BFSの 1.36 倍（基準は2倍以下）",
+            "**REFUTED**",
+            "1.25倍を超えたのは 2/6 回",
+            "汎用採用を見送り",
+        ):
+            with self.subTest(line=line):
+                self.assertIn(line, block)
+
+    @staticmethod
+    def checked_rows_data():
+        return json.loads((ROOT / "results/checked-rows-v1.json").read_text(encoding="utf-8"))
+
+    def test_checked_rows_rejects_bad_evidence(self):
+        cases = (
+            (("sources", 0, 1), "0" * 40, "wrong release sources"),
+            (("rows", 1, "denominator"), 0, "invalid graph counts"),
+            (("rows", 1, "positives"), True, "invalid count"),
+            (("rows", 1, "questions"), 1, "invalid question counts"),
+            (("rows", 1, "lost"), 1, "inconsistent reachability counts"),
+            (("audit", "indexed", "positive"), 1, "inconsistent audit counts"),
+            (("audit", "cached", "lost"), 1, "inconsistent audit counts"),
+            (("audit", "shared", "empty_accepted"), 1, "invalid empty witness acceptance"),
+            (("audit", "cached", "empty_accepted"), 20000, "invalid empty witness acceptance"),
+            (("short", "runs", "cached"), [], "wrong repetition count"),
+            (("short", "peaks", "shared"), -1, "invalid count"),
+            (("short", "runs", "cached", 0, "tips", 1), "0" * 64, "inconsistent tips"),
+            (("short", "runs", "cached", 0, "times", 0, 1), 1, "timing without questions"),
+            (("full", "runs", "shared", 0, "ns"), 0, "inconsistent total time"),
+            (("full", "runs", "shared", 0, "times", 0, 0), 100.0, "invalid count"),
+        )
+        original = self.checked_rows_data()
+        for path, value, message in cases:
+            record = deepcopy(original)
+            target = record["pato"]
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, message):
+                checked_rows(record)
+
+    def test_checked_rows_applies_preregistered_boundaries(self):
+        record = self.checked_rows_data()
+        panel = record["pato"]
+        # Full compares against the faster control in the same repetition.
+        # Five pairs meet the half-time criterion exactly. The sixth would
+        # pass if the calculation used the slower indexed control.
+        for mode, totals in (
+            ("full", {"indexed": [120] * 6, "cached": [100] * 6, "shared": [50] * 5 + [51]}),
+            ("short", {"indexed": [100] * 6, "cached": [200] * 6, "shared": [125] * 5 + [126]}),
+        ):
+            for route, values in totals.items():
+                for trial, total in zip(panel[mode]["runs"][route], values, strict=True):
+                    trial["times"] = [[total, 0], [0, 0], [0, 0]]
+                    trial["ns"] = total
+        peaks = panel["full"]["peaks"]
+        peaks["shared"] = 2 * peaks["indexed"]
+        block = checked_rows(record)
+        self.assertIn("半分以下が 5/6 回", block)
+        self.assertIn("1.25倍を超えたのは 1/6 回", block)
+        self.assertIn("**SUPPORTED**", block)
+        peaks["shared"] += 1
+        self.assertIn("**REFUTED**", checked_rows(record))
 
     def test_stale_table(self):
         text = self.paper.replace("一次差: +0.97ポイント", "一次差: +9.99ポイント")
@@ -66,6 +143,14 @@ class PaperTableTests(unittest.TestCase):
         token = "TABLE_SWAP_PLACEHOLDER"
         self.assertNotIn(token, self.paper)
         text = self.paper.replace(first, token).replace(second, first).replace(token, second)
+        for write in (False, True):
+            with self.subTest(write=write), self.assertRaisesRegex(ValueError, "wrong claim placement"):
+                synchronize(text, self.blocks, write=write)
+
+    def test_checked_rows_moved_to_other_claim(self):
+        first, second = self.full_block("envo"), self.full_block("checked-rows")
+        text = self.paper.replace(second, "").replace(first, first + "\n" + second)
+        self.assertNotEqual(text, self.paper)
         for write in (False, True):
             with self.subTest(write=write), self.assertRaisesRegex(ValueError, "wrong claim placement"):
                 synchronize(text, self.blocks, write=write)
