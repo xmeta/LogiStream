@@ -1,6 +1,10 @@
-# LogiStream v0.1 — 論文・再現資料
+# LogiStream — 研究論文・再現資料
 
 本資料はLogiStreamの独立して読める研究提案プレプリントと、実行済み機構実験の再現パッケージです。学習済みLLMや本番システムではありません。
+
+## 研究管理と論文の同期（#104）
+
+[研究管理台帳](research/README.md) と [v0.2統合改訂草稿](docs/LogiStream_Paper_v02_ja.md) は現行の主要主張・証拠・採否を対応付ける。[研究状況追補](docs/LogiStream_Research_Status.md) は先行する履歴資料であり、現行の台帳対応先ではない。初版論文は歴史的記録として保持する。`python -m reproduction.verify_research_registry` でオフラインの構造整合性を検査する。`python -m reproduction.render_paper_tables` で選択5表と初版の継承部分を照合できる。全主張の網羅性・科学的妥当性・正式受入を保証するものではない。
 
 ## Phase 2–5 の追試
 

@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "source": "docs/LogiStream_Paper_ja.md",
+  "blob_sha": "8addedf55feaa660783a743d05bb64781b91b6d3",
+  "propositions": [
+    {
+      "id": "P-1",
+      "title": "因果性",
+      "source_line": 155,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-2",
+      "title": "加算記憶における干渉上界",
+      "source_line": 242,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-3",
+      "title": "デルタ更新の条件付き非拡大性",
+      "source_line": 266,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-4",
+      "title": "理想化多段読み出しの誤差伝播",
+      "source_line": 544,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-5",
+      "title": "有限正Horn論理の停止性・最小不動点",
+      "source_line": 566,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-6",
+      "title": "検査済み出力の条件付き健全性",
+      "source_line": 580,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-7",
+      "title": "固定状態の情報容量",
+      "source_line": 627,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-8",
+      "title": "条件付き構造一般化",
+      "source_line": 228,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-9",
+      "title": "正則化ブロック更新",
+      "source_line": 314,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-10",
+      "title": "照会保存性",
+      "source_line": 603,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-11",
+      "title": "有限候補集合に対する選択的リスクの同時上界",
+      "source_line": 673,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-12",
+      "title": "群の混合比変化に対する選択的リスク保証",
+      "source_line": 694,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-13",
+      "title": "観測障壁における順序付き要約の保存",
+      "source_line": 385,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-14",
+      "title": "既知キーの最新値保持に必要な情報量",
+      "source_line": 421,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-15",
+      "title": "アフィン遷移と共有部分空間の閉性",
+      "source_line": 432,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-16",
+      "title": "射影誤差の条件付き上界",
+      "source_line": 467,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-17",
+      "title": "基底の埋込みと異基底遷移の合成",
+      "source_line": 493,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-18",
+      "title": "直交残差による局所欠損と誤差の伝播",
+      "source_line": 511,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "id": "P-19",
+      "title": "境界誤差予算の不変条件",
+      "source_line": 522,
+      "review_status": "NOT_REASSESSED"
+    }
+  ],
+  "experimental_sections": [
+    {
+      "section": "10.1",
+      "title": "目的と設定",
+      "source_line": 759,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.2",
+      "title": "結果",
+      "source_line": 771,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.3",
+      "title": "解釈と限界",
+      "source_line": 799,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.4",
+      "title": "複数因子キーと更新方式の比較（実施済み）",
+      "source_line": 805,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.5",
+      "title": "ゲート更新の比較と数値反例（実施済み）",
+      "source_line": 844,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.6",
+      "title": "限定形式核の検証（実施済み）",
+      "source_line": 857,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.7",
+      "title": "証明検査による反復訂正（実施済み）",
+      "source_line": 861,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.8",
+      "title": "未観測組合せの構造的一般化（実施済み）",
+      "source_line": 877,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.9",
+      "title": "相関キーと単一パスブロック更新（実施済み）",
+      "source_line": 909,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.10",
+      "title": "照会関連性抽出と形式経路の評価（実施済み）",
+      "source_line": 926,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.11",
+      "title": "CPU更新時間の探索的測定（実施済み）",
+      "source_line": 938,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.12",
+      "title": "構造予測経路の校正付き選択（実施済み）",
+      "source_line": 954,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.13",
+      "title": "ハード計上予算下の遅延評価ルーター（実施済み）",
+      "source_line": 983,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.14",
+      "title": "観測群の構成変化・条件付きラベル変化と証拠予算（実施済み）",
+      "source_line": 1000,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.15",
+      "title": "因果的意味集約・固定容量保持（実施済み）",
+      "source_line": 1030,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.16",
+      "title": "共有部分空間遷移木・編集・射影誤差（実施済み）",
+      "source_line": 1077,
+      "review_status": "NOT_REASSESSED"
+    },
+    {
+      "section": "10.17",
+      "title": "局所部分空間の遷移木・状態依存上界・適応ランク（実施済み）",
+      "source_line": 1127,
+      "review_status": "NOT_REASSESSED"
+    }
+  ]
+}
