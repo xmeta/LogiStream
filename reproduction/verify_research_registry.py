@@ -135,6 +135,19 @@ def check_hme(plan, hypotheses, claims):
                 f"{key}: HME proposal binding mismatch")
 
 
+def check_decision_claims(claims):
+    # Matching status alone does not identify the hypothesis behind a paper claim.
+    for label, claim_id, evidence in (
+            ("Stage B", "LS-CD", "E-STAGEB"),
+            ("Stage C", "LS-DEPTH", "E-STAGEC"),
+            ("role-binding", "LS-BINDING", "E-BINDING")):
+        claim = claims.get(claim_id, {})
+        citations = claim.get("evidence")
+        require(claim.get("hypothesis") == REQUIRED_DECISIONS[evidence]["hypothesis"]
+                and type(citations) is list and evidence in citations,
+                f"{claim_id}: required {label} claim binding mismatch")
+
+
 def validate(root, data):
     fields(data, "schema_version baseline_commit architecture hypotheses claims experiments acceptance paper_mapping", "registry")
     require(type(data["schema_version"]) is int and data["schema_version"] == 2, "unsupported schema")
@@ -164,6 +177,7 @@ def validate(root, data):
             done.add(k)
     for k in a:
         visit(k)
+    check_decision_claims(c)
     result_evidence = set()
     seen_reports = set()
     seen_report_versions = set()
@@ -250,9 +264,6 @@ def validate(root, data):
             and h["H-ROWS"]["component"] == "A-ROWS"
             and acc.get("A-ROWS", {}).get("status") == "NOT_ADOPTED"
             and acc["A-ROWS"]["evidence"] == ["E-ROWS"], "shared rows binding mismatch")
-    require("LS-CD" in c and c["LS-CD"]["hypothesis"] == "H-CD"
-            and "E-STAGEB" in c["LS-CD"]["evidence"],
-            "LS-CD: required Stage B claim binding mismatch")
     for k, row in h.items():
         fields(row, "id component status scope issues evidence", k)
         refs([row["component"]], a, k)
