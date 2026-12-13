@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class FaithfulnessEvalProtocol(unittest.TestCase):
     def test_gold_is_independent_of_the_system(self):
-        tree = ast.parse((ROOT / "reproduction/faithfulness_panel.py").read_text())
+        tree = ast.parse((ROOT / "reproduction/faithfulness_panel.py").read_text(encoding="utf-8"))
         imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
         imported |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
         self.assertEqual(imported, {"itertools"})

@@ -115,13 +115,16 @@ class TestBoundedMap(unittest.TestCase):
     def test_timeout_and_error_are_recorded(self):
         from logistream.experiments import stage_b as B
         old = B.CEILING
-        B.CEILING = 1
+        # Spawn workers import PyTorch before even the zero-second job can return.
+        import multiprocessing
+        B.CEILING = 10 if multiprocessing.get_start_method() == 'spawn' else 1
+        slow = 3 * B.CEILING
         try:
-            done, missing = B.bounded_map(_sleep, [0, 3, 'x'], 3)
+            done, missing = B.bounded_map(_sleep, [0, 'x', slow], 3)
         finally:
             B.CEILING = old
         self.assertEqual(done, {0: 0})
-        self.assertEqual(missing[3], 'timeout')
+        self.assertEqual(missing[slow], 'timeout')
         self.assertTrue(missing['x'].startswith('error'))
 
 
