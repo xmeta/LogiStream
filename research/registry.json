@@ -460,7 +460,7 @@
         },
         {
           "path": "results/role-minimum.json",
-          "blob_sha": "3855e8bf440e80a9c2bb204ca32fa0dc83935ab8",
+          "blob_sha": "3855e8bf440e70a9c2bb204ca32fa0dc83935ab8",
           "execution_commit": "e04057d4325f119d3c720fef26c79775c003a688",
           "version_source": "RESULT_HEAD"
         }
