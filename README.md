@@ -4,6 +4,25 @@
 
 [テーマ別の論文構成と証拠の範囲](docs/papers/README.md)から、[改訂時の検査費用に絞った短報草稿](docs/papers/revision-cost.md)を読めます。包括版と過去の研究記録は引き続き参照できます。
 
+## 研究開発を始める
+
+リポジトリのルートで Python 3.13 と [requirements.txt](requirements.txt) の NumPy を使います。以下は PowerShell と Bash の両方で実行できます。
+
+```sh
+python -m reproduction.run --list
+python -m unittest tests.test_routing -v
+python -m reproduction.run routing budget --run-id trial-01
+```
+
+最後のコマンドはルーティング関連の2件だけを実行し、`reproduced/trial-01/` の出力を `results/` と照合します。差異があれば終了コードは非ゼロになり、調査用に出力が残ります。別の試行には新しい ID を使ってください。ID を省略すると従来どおり `reproduced/` 直下の対象ファイルを更新します。
+
+| 作業 | 参照先 |
+|---|---|
+| 共通のアルゴリズムを変更する | [core](logistream/core/) と [単体テスト](tests/)。例として[特徴量と費用](logistream/core/routing_features.py)を[予算ルーター](logistream/core/budget_router.py)と[校正実験](logistream/experiments/routing_experiment.py)で共有しています。 |
+| 新しい仮説を試す | [experiments](logistream/experiments/) に条件・乱数種・対照を置き、時間計測は [benchmarks](logistream/benchmarks/) に分けます。共通実装から実験モジュールへの依存は避けます。 |
+| 再現対象を追加する | JSON を標準出力に書くモジュールを用意し、[参照実験一覧](reproduction/reference.py) に名前、モジュール、出力ファイル、照合先を1行追加します。壁時計計測だけ照合先を省略します。 |
+| 個別の追試や論文の裏付けを調べる | [Phase 5](docs/phase5.md)、[Phase 6](docs/phase6-recurrent-research.md)、[研究管理台帳](research/README.md) を参照してください。外部入力や個別の評価手順を伴う追試は一括実行の対象外です。 |
+
 ## 研究管理と論文の同期（#104）
 
 [Issue管理契約](docs/issue-management.md) と [管理関係の版付き記録](research/issue_relationships.json) は研究課題の命名・分類・親子・依存関係を整理する。研究台帳とは責務を分離し、オフライン検査は live GitHub 状態や研究の採否を保証しない。
@@ -53,18 +72,20 @@
 ## ディレクトリ構成
 
 ```
-docs/            論文（LogiStream_Paper_ja.md）
+docs/            論文・テーマ別の実験計画と報告
+research/        主張・実験・証拠・論文の対応を記録する台帳
+rust/semantic-kernel/  Rust 版の意味処理核と評価手順
 logistream/
-  core/          再利用される中核実装（*_core.py, budget_router.py）
+  core/          再利用される中核実装・共有する特徴量と費用の定義
   experiments/   決定的な数値実験（*_experiment.py, evidence_pilot.py）
   benchmarks/    非決定的なCPU壁時計計測（*_benchmark.py）
 tests/           単体テスト（test_*.py）
 results/         保存済み結果JSON（*_results.json, results.json）
-reproduction/    再現スクリプト・ログ（run_all.sh, verify_reproduction.py, *.txt）
+reproduction/    参照実験一覧・実行・照合、個別の追試と監査、過去のログ
 reproduced/      再実行の出力先（git管理外）
 ```
 
-論文中のファイル名は旧フラット構成のままです。ファイル名は変更しておらず、上記ディレクトリへ移しただけです。
+初版論文中のファイル名は旧フラット構成のままです。以下の表では `core/`、`experiments/`、`benchmarks/` の先頭の `logistream/` を省略しています。
 
 | ファイル | 内容 |
 |---|---|
@@ -97,7 +118,9 @@ reproduced/      再実行の出力先（git管理外）
 Python 3.13.5、NumPy 2.3.5、CPU、OPENBLAS_NUM_THREADS=1で数値実験を実行しました。既に依存関係がある環境ではネットワーク不要です。形式核は標準ライブラリのみを使用します。依存関係のインストールは利用者が許可した環境で行ってください。
 
 ```bash
-bash reproduction/run_all.sh   # 全実験を python -m logistream.<pkg>.<module> で再実行し、reproduced/ に出力、テストと照合まで実行
+python -m reproduction.run all --skip-timing  # 参照実験15件、単体テスト、保存結果との照合
+python -m reproduction.run all                # CPU時間計測3件も含める
+bash reproduction/run_all.sh                  # 上の all と同じ。従来の Bash 用入口
 ```
 
 リポジトリのルートで実行してください。個別実行例（`reproduced/` は先に `mkdir reproduced` で作成）: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`（件数は実行結果を参照。Phase 0回帰テストを追加）。`reproduction/*.txt` と `reproduction_log.txt` は初版時点のログで、テスト件数は44件です（`test_subspace.py` に1件追加）。
