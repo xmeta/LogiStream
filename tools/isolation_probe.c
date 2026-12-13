@@ -73,17 +73,18 @@ int main(int argc, char **argv) {
     CHECK(!statvfs("/", &fs) && (fs.f_flag & ST_RDONLY));
     CHECK(!statvfs("/tmp", &fs) && !(fs.f_flag & ST_RDONLY));
     CHECK(fs.f_blocks * fs.f_frsize == 1048576 && (fs.f_flag & ST_NOSUID));
-    exact("/sys/fs/cgroup/cpu.max", "50000 100000\n");
-    exact("/sys/fs/cgroup/memory.max", "67108864\n");
-    exact("/sys/fs/cgroup/pids.max", "16\n");
-    limit(RLIMIT_CPU, 2);
+    CHECK(!statvfs("/dev/shm", &fs) && fs.f_blocks * fs.f_frsize == 1048576);
+    exact("/sys/fs/cgroup/cpu.max", "100000 100000\n");
+    exact("/sys/fs/cgroup/memory.max", "536870912\n");
+    exact("/sys/fs/cgroup/pids.max", "32\n");
+    limit(RLIMIT_CPU, 5);
     limit(RLIMIT_FSIZE, 1024);
     CHECK(signal(SIGXFSZ, SIG_IGN) != SIG_ERR);
     int fd = open("/tmp/check", O_WRONLY | O_CREAT | O_EXCL, 0600);
     char block[1024] = {0};
     CHECK(fd >= 0 && write(fd, block, sizeof block) == 1024);
     CHECK(write(fd, block, 1) == -1 && errno == EFBIG && !close(fd));
-    puts("verified: lo-only no-egress-route readonly-root private-tmp uid65534 no-caps nnp cgroup2 cpu0.5 memory64MiB pids16 cpu2s alarm5s file1024");
+    puts("verified: lo-only no-egress-route readonly-root private-tmp uid65534 no-caps nnp cgroup2 cpu1 memory512MiB pids32 cpu5s alarm5s file1024");
     CHECK(fflush(stdout) == 0);
     if (argc == 2 && !strcmp(argv[1], "wait")) {
         CHECK(alarm(30) > 0);

@@ -1,4 +1,4 @@
-name: One-shot isolation probe
+name: One-shot gated Lean smoke
 'on':
   push:
     branches: [issue-73-isolation-probe]
@@ -7,9 +7,9 @@ jobs:
   sandbox:
     if: github.repository == 'xmeta/LogiStream' && github.ref == 'refs/heads/issue-73-isolation-probe' && github.event.deleted == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 12
     steps:
-      - name: Verify synthetic fixture only (no Lean)
+      - name: Isolate, verify pinned distribution and check synthetic identity only
         shell: bash
         run: |
           set -euo pipefail
@@ -19,17 +19,19 @@ jobs:
           cd "$(mktemp -d)"
           curl -qfsS --proto '=https' --max-time 20 --max-filesize 8192 \
             "https://raw.githubusercontent.com/xmeta/LogiStream/$GITHUB_SHA/tools/isolation_probe.c" -o probe.c
-          echo 'ca3b0d5f11db638b9550ad78becf1390035c2ef82c852035d420014fe80f279b  probe.c' | sha256sum -c -
+          echo 'a9b25e36c8d85a7ceca75e863e13e89e3db62a382f1c92e22e40664782868c27  probe.c' | sha256sum -c -
           mkdir image
           gcc -std=c11 -Wall -Wextra -Werror -static probe.c -o image/probe
           printf '%s\n' 'FROM scratch' 'COPY probe /probe' 'ENTRYPOINT ["/probe"]' > image/Dockerfile
           docker build --network none --pull=false -t ls-probe:local image
+          image=ls-probe:local
+          entry=/probe
           create_probe() {
           cid=$(docker create --pull=never --network none --read-only --user 65534:65534 \
             --security-opt=no-new-privileges:true --cap-drop ALL --cgroupns private \
             --tmpfs /tmp:rw,noexec,nosuid,nodev,size=1048576,mode=1777 \
-            --cpus 0.5 --memory 64m --memory-swap 64m --pids-limit 16 \
-            --ulimit cpu=2:2 --ulimit fsize=1024:1024 --log-driver none ls-probe:local "$@")
+            --shm-size 1m --cpus 1 --memory 512m --memory-swap 512m --pids-limit 32 \
+            --ulimit cpu=5:5 --ulimit fsize=1024:1024 --log-driver none --entrypoint "$entry" "$image" "$@")
           trap 'timeout 5 docker rm -f "$cid" >/dev/null' EXIT
           docker inspect "$cid" > state.json
           python3 -I - <<'PY'
@@ -37,8 +39,8 @@ jobs:
           c, = json.load(open('state.json'))
           h = c['HostConfig']
           expected = dict(NetworkMode='none', ReadonlyRootfs=True, Privileged=False,
-                          CapDrop=['ALL'], CgroupnsMode='private', NanoCpus=500000000,
-                          Memory=67108864, MemorySwap=67108864, PidsLimit=16,
+                          CapDrop=['ALL'], CgroupnsMode='private', NanoCpus=1000000000,
+                          ShmSize=1048576, Memory=536870912, MemorySwap=536870912, PidsLimit=32,
                           Tmpfs={'/tmp':'rw,noexec,nosuid,nodev,size=1048576,mode=1777'})
           for k, v in expected.items():
               if h[k] != v: raise SystemExit('unexpected ' + k)
@@ -47,17 +49,18 @@ jobs:
               or 'no-new-privileges:true' not in h['SecurityOpt']):
               raise SystemExit('unexpected runtime configuration')
           limits = {u['Name']: (u['Soft'], u['Hard']) for u in h['Ulimits']}
-          if limits.get('cpu') != (2,2) or limits.get('fsize') != (1024,1024):
+          if limits.get('cpu') != (5,5) or limits.get('fsize') != (1024,1024):
               raise SystemExit('unexpected ulimits')
-          print('host configuration checked:', expected, 'CPU 2s, file 1024 B')
+          print('host configuration checked:', expected, 'CPU 5s, file 1024 B')
           PY
           }
+          verify_profile() {
           create_probe
           # No container logs. Capture at most 1025 combined bytes; reject >1024.
           timeout -k 1s 10s docker start -a "$cid" 2>&1 | head -c 1025 > output
           test "$(wc -c < output)" -le 1024
           test "$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}' "$cid")" = 'exited 0 false'
-          echo 'verified: lo-only no-egress-route readonly-root private-tmp uid65534 no-caps nnp cgroup2 cpu0.5 memory64MiB pids16 cpu2s alarm5s file1024' | cmp - output
+          echo 'verified: lo-only no-egress-route readonly-root private-tmp uid65534 no-caps nnp cgroup2 cpu1 memory512MiB pids32 cpu5s alarm5s file1024' | cmp - output
           cat output
           trap - EXIT
           timeout 5 docker rm "$cid" >/dev/null
@@ -83,3 +86,49 @@ jobs:
           cmp output waiting
           test "$(timeout 3 docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Pid}}' "$cid")" = 'exited 137 false 0'
           echo 'deadline observed: docker kill, exited 137, no OOM, PID 0'
+          timeout 5 docker rm "$cid" >/dev/null
+          trap - EXIT
+          }
+
+          # No Lean bytes before actual deadline test at this resource profile.
+          verify_profile
+          curl -qfsS --proto '=https' --max-time 20 --max-filesize 16384 \
+            "https://raw.githubusercontent.com/xmeta/LogiStream/$GITHUB_SHA/tools/stage_smoke.py" -o stage.py
+          echo '134570c9e789c82283226ce2e6e9709010d2bf888b5e6c2e1119d56131aaf5da  stage.py' | sha256sum -c -
+          timeout -k 3s 300s python3 -I -B stage.py
+          # Bound payload and allocated context separately; daemon overhead is runner-managed.
+          test "$(du -s -B1 image | cut -f1)" -le 2147483648
+          test "$(du -sb image | cut -f1)" -le 2147483648
+          image=ls-smoke:local
+          timeout -k 3s 180s docker build --network none --pull=false -t "$image" image
+          test "$(docker image inspect -f '{{.Size}}' "$image")" -le 2147483648
+          verify_profile
+
+          # No raw output from target; kill the container itself on any failure.
+          run_checked() {
+          entry=/opt/bin/lean
+          create_probe "$@"
+          status=0
+          timeout -k 1s 10s docker start -a "$cid" 2>&1 | head -c 1025 > result || status=$?
+          if ((status != 0)) || (( $(wc -c < result) > 1024 )); then
+            timeout 3 docker kill --signal=KILL "$cid" >/dev/null 2>&1 || :
+            timeout 3 docker wait "$cid" >/dev/null
+            test "$(timeout 3 docker inspect -f '{{.State.Status}} {{.State.Pid}}' "$cid")" = 'exited 0'
+            echo 'smoke failed or exceeded limits'
+            exit 1
+          fi
+          test "$(timeout 3 docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Pid}}' "$cid")" = 'exited 0 false 0'
+          timeout 5 docker rm "$cid" >/dev/null
+          trap - EXIT
+          }
+          run_checked --version
+          python3 -I - <<'PY'
+          import pathlib, re
+          data = pathlib.Path('result').read_bytes()
+          if not re.fullmatch(rb'Lean \(version 4\.35\.0, x86_64-[a-z-]+, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release\)\n', data):
+              raise SystemExit('unsupported version response')
+          print('Lean 4.35.0 release commit matched')
+          PY
+          run_checked -j1 -T100000 /Identity.lean
+          test ! -s result
+          echo 'H -> H smoke only; no replay, no admission'
