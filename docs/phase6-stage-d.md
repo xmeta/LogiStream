@@ -115,7 +115,8 @@ added or replaced after test results exist.
 
 Reported without status: per-cell accuracy and cost ratio, positive
 coverage, stage reached and stage of success, the secondary routes of §3,
-collision-stratified metrics, and wall time (observation only). Beating the
+collision-stratified metrics (non-colliding tasks only). Wall time is not
+measured in Stage D. Beating the
 fixed neural route changes no default; the exact direct evaluator is
 expected to remain far cheaper (#44).
 

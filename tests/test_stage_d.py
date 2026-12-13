@@ -1,6 +1,11 @@
 """Stage D harness and decision checks (#56, docs/phase6-stage-d.md section 7)."""
+import gzip
 import importlib.util
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from reproduction import stage_d_decision as D
 
@@ -28,12 +33,13 @@ class TestDecisionRule(unittest.TestCase):
         self.assertTrue(D.control_wrong({**ok, 'direct': 'UNKNOWN'}))
 
 
-def row(cell='G', seed=0, index=1000, sched=('1-16',)):
+def row(cell='G', seed=0, index=1000, hit=True):
+    o = ['VERIFIED', 1] if hit else ['UNKNOWN', 1]
     r = {'cell': cell, 'seed': seed, 'index': index, 'a': 3, 'n': 2, 'expected': 'VERIFIED',
-         'fixed': ['VERIFIED', 1], 'fixed_5B': ['VERIFIED', 1], 'deepening_full': ['VERIFIED', 1, 1, 1],
-         'fixed_R': {'1': ['UNKNOWN', 8]}}
+         'fixed': ['UNKNOWN', 1], 'fixed_5B': list(o), 'deepening_full': [o[0], 1, 1, 1],
+         'fixed_R': {R: ['UNKNOWN', 1] for R in ('1', '2', '4', '8')}}
     for route in D.ROUTES:
-        r[route] = {s: ['VERIFIED', 1, 16, 2] for s in sched}
+        r[route] = {s: [o[0], 1, D.schedule(s)[0], 1] for s in D.SCHEDULES}
     return r
 
 
@@ -47,10 +53,10 @@ class TestValidate(unittest.TestCase):
         rows = self.full()
         mutate(rows)
         with self.assertRaises((ValueError, KeyError)):
-            D.validate(rows, self.budgets, ['1-16'])
+            D.validate(rows, self.budgets, D.SCHEDULES)
 
     def test_complete_passes(self):
-        D.validate(self.full(), self.budgets, ['1-16'])
+        D.validate(self.full(), self.budgets, D.SCHEDULES)
 
     def test_missing(self):
         self.rejects(lambda rs: rs.pop())
@@ -70,6 +76,12 @@ class TestValidate(unittest.TestCase):
     def test_route_over_budget(self):
         self.rejects(lambda rs: rs[0]['DR'].update({'1-16': ['VERIFIED', 9, 16, 2]}))
 
+    def test_deepest_must_match_schedule(self):
+        self.rejects(lambda rs: rs[0]['DR'].update({'1-16': ['VERIFIED', 1, 16, 1]}))
+
+    def test_bad_fixed_R(self):
+        self.rejects(lambda rs: rs[0]['fixed_R'].pop('8'))
+
     def test_bad_status(self):
         self.rejects(lambda rs: rs[0].update(fixed=['PROVED', 1]))
 
@@ -77,7 +89,7 @@ class TestValidate(unittest.TestCase):
         self.rejects(lambda rs: rs[0]['DC'].pop('1-16'))
 
     def test_stages_exceed_depth(self):
-        self.rejects(lambda rs: rs[0]['DC'].update({'1-16': ['VERIFIED', 1, 2, 3]}))
+        self.rejects(lambda rs: rs[0]['DC'].update({'1-16': ['VERIFIED', 1, 16, 3]}))
 
 
 class TestEvidence(unittest.TestCase):
@@ -113,6 +125,107 @@ class TestEvidence(unittest.TestCase):
             mutate(xs)
             with self.assertRaises(ValueError):
                 D.validate_controls(xs, b)
+
+
+class TestDecideEndToEnd(unittest.TestCase):
+    """Synthetic complete archive in a temporary results/stage-d; DR always proves, fixed never does."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        out = Path(self.tmp.name)
+        root = D.ROOT / 'results' / 'stage-b'
+        stage_b = json.loads((root / 'selection.json').read_text())
+        runs = json.loads((root / 'train.json').read_text())['runs']
+        w = {f'{c}/{r["seed"]}': r['weights_sha256'] for c in D.PRIMARY for r in runs}
+        sel = {'status': 'TEST', 'dev_sha256': {c: stage_b['dev_sha256'][c] for c in D.PRIMARY},
+               'weights_sha256': w,
+               'routes': {'DR': {'status': 'TEST', 'selected': {'schedule': [1, 16]}},
+                          'DC': {'status': 'REFUTED (dev only): selected dev accuracy gain <= +1 pt',
+                                 'selected': {'schedule': [1, 16]}}}}
+        rows = [row(c, s, i) for c in D.PRIMARY for s in range(D.SEEDS) for i in range(D.START, D.START + D.N)]
+        controls = [{'cell': c, 'index': i, 'expected': 'VERIFIED', 'slice': ['UNKNOWN', 1], 'direct': 'VERIFIED',
+                     'direct_ms': 0.1} for c in D.PRIMARY for i in range(D.START, D.START + D.N)]
+        meta = {'selection': sel, 'missing': {}, 'weights_sha256': w,
+                'test_sha256': {k: 'x' for k in w}, 'leakage': {c: {'train': [], 'earlier_test': []}
+                                                               for c in D.PRIMARY}}
+        (out / 'selection.json').write_text(json.dumps(sel))
+        (out / 'test-meta.json').write_text(json.dumps(meta))
+        (out / 'test-rows.json.gz').write_bytes(gzip.compress(json.dumps(rows).encode()))
+        (out / 'test-controls.json.gz').write_bytes(gzip.compress(json.dumps(controls).encode()))
+        self.out, self.sel, self.meta = out, sel, meta
+        patcher = mock.patch.object(D, 'OUT', out)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_supported_path(self):
+        with mock.patch.object(D, 'REPS', 50):
+            res = D.decide()
+        self.assertEqual(res['routes']['DR']['status'], 'SUPPORTED')
+        self.assertEqual(res['routes']['DR']['accuracy_difference_pt'], 100.0)
+        self.assertTrue(res['routes']['DC']['status'].startswith('REFUTED (dev only)'))
+        self.assertEqual(res['status'], 'SUPPORTED')
+        self.assertEqual(res['cells']['G']['DR_stage_of_success'], {'1': 10000, '2': 0, '3': 0, '4': 0, '5': 0})
+
+    def test_selection_mismatch_invalid(self):
+        changed = dict(self.sel, dev_sha256={'G': 'x', 'H': 'y', 'I': 'z'})
+        (self.out / 'selection.json').write_text(json.dumps(changed))
+        res = D.decide()
+        self.assertIn('differs from committed selection.json', res['status'])
+
+    def test_dev_hash_mismatch_invalid(self):
+        bad = dict(self.sel, dev_sha256={'G': 'x', 'H': 'y', 'I': 'z'})
+        (self.out / 'selection.json').write_text(json.dumps(bad))
+        (self.out / 'test-meta.json').write_text(json.dumps(dict(self.meta, selection=bad)))
+        self.assertIn('dev hash mismatch', D.decide()['status'])
+
+    def test_both_refuted_on_dev(self):
+        sel = dict(self.sel, status='REFUTED (dev only)')
+        (self.out / 'selection.json').write_text(json.dumps(sel))
+        self.assertEqual(D.decide()['status'], 'REFUTED (dev only)')
+
+    def test_duplicate_json_key_invalid(self):
+        (self.out / 'test-meta.json').write_text('{"missing": {}, "missing": {}}')
+        with self.assertRaises(ValueError):
+            D.decide()
+
+
+@unittest.skipUnless(HAS_TORCH, 'optional PyTorch pilot')
+class TestSelectAndCost(unittest.TestCase):
+    def test_select_rules(self):
+        from logistream.core import adaptive_depth as AD
+        from logistream.experiments import stage_d as S
+        good = {D.schedule(k): ['VERIFIED', 1, D.schedule(k)[0], 1] for k in D.SCHEDULES}
+        rows = []
+        for c in D.PRIMARY:
+            r = {'cell': c, 'a': 3, 'n': 2, 'expected': 'VERIFIED', 'fixed': ['UNKNOWN', 8]}
+            for route in D.ROUTES:
+                r[route] = {S.key(s): list(good[s]) for s in S.SCHEDULES}
+            rows.append(r)
+        sel = S.select(rows)
+        for route in D.ROUTES:
+            # every schedule gains 100 pt; tie on accuracy -> lowest cost = first depth 1, fewest stages, (1, 2)
+            self.assertEqual(sel[route]['selected']['schedule'], [1, 2])
+            self.assertEqual(sel[route]['status'], 'TEST')
+            self.assertAlmostEqual(sel[route]['candidates']['1-2']['cost_ratio'],
+                                   AD.cost_deepening(3, 2, 1, 1, 1) / AD.cost_fixed(3, 2, 8))
+        for r in rows:  # no gain anywhere -> dev refutation at the +1 pt boundary
+            r['fixed'] = ['VERIFIED', 1]
+        self.assertTrue(S.select(rows)['DR']['status'].startswith('REFUTED (dev only): selected dev accuracy'))
+        for r in rows:  # every schedule as costly as fixed -> no admissible schedule
+            for route in D.ROUTES:
+                for k in r[route]:
+                    r[route][k] = ['VERIFIED', 1, 16, 1]
+            r['fixed'] = ['UNKNOWN', 1]
+        self.assertTrue(S.select(rows)['DC']['status'].startswith('REFUTED (dev only): no schedule'))
+
+    def test_cost_accounting_hand_sized(self):
+        from logistream.core import adaptive_depth as AD
+        from logistream.experiments import stage_d as S
+        row_ = {'a': 4, 'n': 3, 'fixed': ['VERIFIED', 5]}
+        self.assertEqual(S.cost_fixed(row_), 320 * 4 + 16 * 8192 * 7 + 64 * 3 + 5)
+        self.assertEqual(S.cost_route(row_, ['VERIFIED', 6, 4, 3]), 320 * 4 + 4 * 8192 * 7 + 3 * 64 * 3 + 6)
+        self.assertEqual(AD.cost_deepening(4, 3, 4, 3, 6), S.cost_route(row_, ['UNKNOWN', 6, 4, 3]))
 
 
 @unittest.skipUnless(HAS_TORCH, 'optional PyTorch pilot')
@@ -176,29 +289,40 @@ class TestHarness(unittest.TestCase):
                 self.assertEqual([st, f], S.fixed(t, L, b))
 
     def test_dc_switch_points_and_charges(self):
-        from logistream.core import guided_search as G
+        """Distinct score tables per depth reveal which depth ordered each firing."""
         S = self.S
-        t, L, b = self.cases[-1]
-        seen = []
-        real = G.search
+        checked = 0
+        for t, L, b in self.cases:
+            if b == 16:
+                checked += self._switch(S, t, L, b)
+        self.assertGreater(checked, 0)
+
+    def _switch(self, S, t, L, b):
+        marked = [[float(R * 1000 + k) for k in range(len(L[0]))] for R in range(1, 17)]
+        used = []
 
         def spy(snap, query, order, budget):
             def wrapped(st, ids):
-                seen.append(st.step)
-                return order(st, ids)
-            return real(snap, query, wrapped, budget=budget)
+                out = order(st, ids)
+                used.append((st.step, round(out[0] // 1000)))
+                return out
+            return S_search(snap, query, wrapped, budget=budget)
 
-        S.search, saved = spy, S.search
+        S_search, S.search = S.search, spy
         try:
-            sched = (1, 4, 16)
-            st, f, deepest, stages = S.dc(t, L, sched, b)
+            st, f, deepest, stages = S.dc(t, marked, (1, 4, 16), b)
         finally:
-            S.search = saved
-        q = S.split(b, 3)[0]
+            S.search = S_search
+        if not used:  # no scored choice (e.g. single candidates); nothing to check
+            return 0
+        # B = 16, m = 3: q = 5; firings 0..4 use depth 1, 5..9 depth 4, 10.. depth 16
+        for step, R in used:
+            self.assertEqual(R, 1 if step < 5 else 4 if step < 10 else 16)
+        last = max(s for s, _ in used)
+        self.assertEqual(stages, 1 if last < 5 else 2 if last < 10 else 3)
+        self.assertEqual(deepest, (1, 4, 16)[stages - 1])
         self.assertLessEqual(f, b)
-        want = max(min(3, 1 + x // q) for x in seen) if seen else 1
-        self.assertEqual(stages, want)
-        self.assertEqual(deepest, sched[stages - 1])
+        return 1
 
 
 if __name__ == '__main__':

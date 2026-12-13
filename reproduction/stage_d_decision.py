@@ -16,6 +16,7 @@ makes it UNRESOLVED (invalid).
     python -m reproduction.stage_d_decision --write  # write results/stage-d/decision.json once
 """
 import gzip
+import itertools
 import json
 import math
 import re
@@ -35,6 +36,7 @@ SEEDS, N, START, REPS, GAIN, COST = 20, 500, 1000, 10_000, 1.0, 1.0
 LEVEL = (1.25, 98.75)  # 97.5% two-sided, Bonferroni m = 2
 STATUSES = ('VERIFIED', 'NONDERIVED', 'UNKNOWN')
 DEPTHS = (1, 2, 4, 8, 16)
+SCHEDULES = tuple('-'.join(map(str, s)) for m in range(2, 6) for s in itertools.combinations(DEPTHS, m))
 
 
 def unique_keys(pairs):
@@ -110,12 +112,17 @@ def control_wrong(x):
     return x['slice'][0] not in ('UNKNOWN', x['expected']) or x['direct'] != x['expected']
 
 
-def _out(o, budget, extra):
+def _out(o, budget, extra, sched=DEPTHS):
+    """[status, firings] or, with extra, [status, firings, deepest, stages]; deepest = sched[stages - 1]."""
     ok = type(o) is list and len(o) == 2 + extra and o[0] in STATUSES
     ok = ok and all(type(v) is int for v in o[1:]) and 0 <= o[1] <= budget
     if ok and extra:
-        ok = o[2] in DEPTHS and 1 <= o[3] <= o[2]
+        ok = 1 <= o[3] <= len(sched) and o[2] == sched[o[3] - 1]
     return ok
+
+
+def schedule(key):
+    return tuple(int(x) for x in key.split('-'))
 
 
 def validate(rows, budgets, schedules):
@@ -134,11 +141,16 @@ def validate(rows, budgets, schedules):
         if r['expected'] not in ('VERIFIED', 'NONDERIVED') or not _out(r['fixed'], b, 0):
             raise ValueError(f'bad row {key}')
         for route in ROUTES:
+            if type(r[route]) is not dict or set(r[route]) != set(schedules):
+                raise ValueError(f'bad {route} schedule set in {key}')
             for s in schedules:
-                if not _out(r[route].get(s), b, 2):
+                if not _out(r[route][s], b, 2, schedule(s)):
                     raise ValueError(f'bad {route} {s} in {key}')
         if not _out(r['fixed_5B'], 5 * b, 0) or not _out(r['deepening_full'], 5 * b, 2):
             raise ValueError(f'bad secondary in {key}')
+        if type(r['fixed_R']) is not dict or set(r['fixed_R']) != {'1', '2', '4', '8'} or not all(
+                _out(o, b, 0) for o in r['fixed_R'].values()):
+            raise ValueError(f'bad fixed_R in {key}')
     want = {(c, s, i) for c in PRIMARY for s in range(SEEDS) for i in range(START, START + N)}
     if seen != want:
         raise ValueError(f'missing {len(want - seen)} / unexpected {len(seen - want)} rows')
@@ -153,12 +165,18 @@ def wrong_count(row, schedules):
 
 def arrays(rows, picks):
     shape = (len(PRIMARY), SEEDS, N)
-    z = {k: np.zeros(shape) for k in ('fh', 'fc', 'f5h', 'f5c', 'df_h', 'df_c')}
+    z = {k: np.zeros(shape) for k in ('fh', 'fc', 'f5h', 'f5c', 'df_h', 'df_c', 'pos')}
+    for R in ('1', '2', '4', '8'):
+        z['fR' + R] = np.zeros(shape)
     for r in picks:
-        z[r + 'h'], z[r + 'c'] = np.zeros(shape), np.zeros(shape)
+        for x in ('h', 'c', 'reach', 'success'):
+            z[r + x] = np.zeros(shape)
     for row in rows:
         k, s, i = PRIMARY.index(row['cell']), row['seed'], row['index'] - START
         e, a, n = row['expected'], row['a'], row['n']
+        z['pos'][k, s, i] = e == 'VERIFIED'
+        for R, o in row['fixed_R'].items():
+            z['fR' + R][k, s, i] = o[0] == e
         z['fh'][k, s, i] = row['fixed'][0] == e
         z['fc'][k, s, i] = AD.cost_fixed(a, n, row['fixed'][1])
         z['f5h'][k, s, i] = row['fixed_5B'][0] == e
@@ -170,7 +188,13 @@ def arrays(rows, picks):
             o = row[r][sched]
             z[r + 'h'][k, s, i] = o[0] == e
             z[r + 'c'][k, s, i] = AD.cost_deepening(a, n, o[2], o[3], o[1])
+            z[r + 'reach'][k, s, i] = o[3]
+            z[r + 'success'][k, s, i] = o[3] if o[0] == e else 0
     return z
+
+
+def read_json(path):
+    return json.loads(path.read_text(), object_pairs_hook=unique_keys)
 
 
 def bootstrap(z, picks, seed=57):
@@ -190,7 +214,11 @@ def bootstrap(z, picks, seed=57):
 
 
 def decide():
-    meta = json.loads((OUT / 'test-meta.json').read_text())
+    committed = read_json(OUT / 'selection.json')
+    if committed.get('status') != 'TEST':  # both routes refuted on dev: no test exists (section 5)
+        return {'status': 'REFUTED (dev only)', 'routes': {r: {'status': v['status']}
+                                                          for r, v in committed['routes'].items()}}
+    meta = read_json(OUT / 'test-meta.json')
     sel = meta['selection']
     stage_b = json.loads((ROOT / 'results' / 'stage-b' / 'selection.json').read_text())
     runs = json.loads((ROOT / 'results' / 'stage-b' / 'train.json').read_text())['runs']
@@ -199,9 +227,9 @@ def decide():
         problems.append(f'missing processes {sorted(meta["missing"])}')
     try:
         validate_weights(meta, runs)
-    except (ValueError, KeyError, TypeError) as e:
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
         problems.append(str(e))
-    if sel != json.loads((OUT / 'selection.json').read_text()):
+    if sel != committed:
         problems.append('test-meta selection differs from committed selection.json')
     if sel['dev_sha256'] != {c: stage_b['dev_sha256'][c] for c in PRIMARY}:
         problems.append('dev hash mismatch')
@@ -209,21 +237,23 @@ def decide():
              for r, v in sel['routes'].items() if v['status'] == 'TEST'}
     rows, controls = load('test-rows.json.gz'), load('test-controls.json.gz')
     try:
-        validate(rows, stage_b['budget'], sorted(picks.values()))
+        validate(rows, stage_b['budget'], SCHEDULES)
         labels = validate_controls(controls, stage_b['budget'])
         if any(labels[r['cell'], r['index']] != r['expected'] for r in rows):
             raise ValueError('row label differs from control label')
         if any(len({meta['test_sha256'].get(f'{c}/{s}') for s in range(SEEDS)}) != 1 for c in PRIMARY):
             raise ValueError('test SHA-256 differs between seeds of a cell')
-    except (ValueError, KeyError, TypeError) as e:
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
         problems.append(f'archive: {e}')
     if problems:
         return {'status': f'UNRESOLVED (invalid: {"; ".join(problems)})', 'selection': sel}
-    wrong = sum(wrong_count(r, sorted(set(picks.values()))) for r in rows) + sum(map(control_wrong, controls))
+    wrong = sum(wrong_count(r, SCHEDULES) for r in rows) + sum(map(control_wrong, controls))
     z = arrays(rows, picks)
-    posmask = np.zeros(z['fh'].shape, dtype=bool)
-    for row in rows:
-        posmask[PRIMARY.index(row['cell']), row['seed'], row['index'] - START] = row['expected'] == 'VERIFIED'
+    posmask = z['pos'].astype(bool)
+    collide = np.zeros(z['fh'].shape, dtype=bool)
+    for k, c in enumerate(PRIMARY):
+        for i in {i for v in meta['leakage'][c].values() for i in v}:
+            collide[k, :, i - START] = True
     cis = bootstrap(z, picks)
     routes = {}
     for r, v in sel['routes'].items():
@@ -245,6 +275,11 @@ def decide():
                     **{f'{r}_accuracy': float(z[r + 'h'][k].mean()) for r in picks},
                     **{f'{r}_cost_ratio': float(z[r + 'c'][k].sum() / z['fc'][k].sum()) for r in picks},
                     **{f'{r}_positive_coverage': float(z[r + 'h'][k][posmask[k]].mean()) for r in ('f', *picks)},
+                    'fixed_accuracy_by_R': {R: float(z['fR' + R][k].mean()) for R in ('1', '2', '4', '8')},
+                    **{f'{r}_stage_reached': {str(m): int((z[r + 'reach'][k] == m).sum()) for m in range(1, 6)}
+                       for r in picks},
+                    **{f'{r}_stage_of_success': {str(m): int((z[r + 'success'][k] == m).sum()) for m in range(1, 6)}
+                       for r in picks},
                     'slice_accuracy': float(np.mean([x['slice'][0] == x['expected'] for x in controls
                                                      if x['cell'] == c])),
                     'direct_accuracy': float(np.mean([x['direct'] == x['expected'] for x in controls
@@ -255,6 +290,9 @@ def decide():
             'secondary': {'deepening_full_vs_fixed_5B_accuracy_pt':
                           float((z['df_h'] - z['f5h']).mean((1, 2)).mean() * 100),
                           'deepening_full_vs_fixed_5B_cost_ratio': float(z['df_c'].sum() / z['f5c'].sum())},
+            'non_colliding': {r: {'tasks_per_seed': int((~collide[:, 0, :]).sum()),
+                                  'accuracy_difference_pt': float((z[r + 'h'] - z['fh'])[~collide].mean() * 100)
+                                  if (~collide).any() else None} for r in picks},
             'leakage_collisions': {c: {k: len(v) for k, v in d.items()} for c, d in meta['leakage'].items()}}
 
 

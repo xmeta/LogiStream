@@ -198,12 +198,25 @@ def select(rows):
     return out
 
 
+def write_once(path, data):
+    if path.exists():
+        sys.exit(f'{path} exists; Stage D archives are written once')
+    path.write_bytes(data)
+
+
+def refuse_existing(*names):
+    for n in names:
+        if (OUT / n).exists():
+            sys.exit(f'{OUT / n} exists; Stage D archives are written once')
+
+
 def gz_json(obj):
     return gzip.compress(json.dumps(obj, separators=(',', ':')).encode(), mtime=0)
 
 
 def cmd_dev():
     OUT.mkdir(parents=True, exist_ok=True)
+    refuse_existing('dev-rows.json.gz', 'selection.json')
     res, missing = run_split('dev')
     if missing:
         sys.exit(f'missing dev processes: {sorted(missing)}')
@@ -215,8 +228,8 @@ def cmd_dev():
            'weights_sha256': {k: v['weights_sha256'] for k, v in res.items()},
            'process_seconds': {k: v['seconds'] for k, v in res.items()},
            'status': 'TEST' if any(v['status'] == 'TEST' for v in sel.values()) else 'REFUTED (dev only)'}
-    C.write_once(OUT / 'dev-rows.json.gz', gz_json(rows))
-    C.write_once(OUT / 'selection.json', (json.dumps(out, indent=1, sort_keys=True) + '\n').encode())
+    write_once(OUT / 'dev-rows.json.gz', gz_json(rows))
+    write_once(OUT / 'selection.json', (json.dumps(out, indent=1, sort_keys=True) + '\n').encode())
     return out
 
 
@@ -241,6 +254,7 @@ def cmd_test():
         sys.exit(f'no test: {sel.get("status")}')
     if not C.committed(sel_path):
         sys.exit('commit results/stage-d/selection.json before generating test')
+    refuse_existing('test-rows.json.gz', 'test-controls.json.gz', 'test-meta.json')
     res, missing = run_split('test')
     rows = [r for k in sorted(res) for r in res[k]['rows']]
     controls = [r for k in sorted(res) for r in res[k]['controls']]
@@ -250,9 +264,9 @@ def cmd_test():
             'weights_sha256': {k: v['weights_sha256'] for k, v in res.items()},
             'process_seconds': {k: v['seconds'] for k, v in res.items()},
             'leakage': leakage(shapes), 'torch': torch.__version__}
-    C.write_once(OUT / 'test-rows.json.gz', gz_json(rows))
-    C.write_once(OUT / 'test-controls.json.gz', gz_json(controls))
-    C.write_once(OUT / 'test-meta.json', (json.dumps(meta, indent=1, sort_keys=True) + '\n').encode())
+    write_once(OUT / 'test-rows.json.gz', gz_json(rows))
+    write_once(OUT / 'test-controls.json.gz', gz_json(controls))
+    write_once(OUT / 'test-meta.json', (json.dumps(meta, indent=1, sort_keys=True) + '\n').encode())
 
 
 if __name__ == '__main__':
