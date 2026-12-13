@@ -1,18 +1,11 @@
-"""One-shot S3 (#127) run. See docs/s3-context-protocol.md.
+"""S3 (#127) preregistration: dev diagnostics only."""
 
-    python -m reproduction.s3_context results/s3-context-v1.json
-
-Scores the held-out test cells once. Tests call run_cell/decision on dev only.
-"""
-import hashlib
-import json
-from pathlib import Path
-import subprocess
-import sys
+if __name__ == "__main__":
+    raise SystemExit("S3 official evaluation disabled: preregistration only")
 
 import numpy as np
 
-from logistream.experiments.s3_context import base_snapshot, check_scope, run, train_ranker
+from logistream.experiments.s3_context import base_snapshot, check_scope, run
 from reproduction.s3_context_panel import PERSONS, panel
 
 METHODS = ("strict", "rule", "learned", "full")
@@ -139,33 +132,3 @@ def decision(rows, scope_rows):
                                without_anasubj=primary_difference(rows, only=False),
                                pair_strict_unfaithful=sum(r["method"] == "strict" and
                                                           r["outcome"] == "unfaithful_accept" for r in pairs)))
-
-
-def main(out):
-    if Path(out).exists():
-        raise SystemExit("result exists: the evaluation is run once")
-    subprocess.run(["git", "fetch", "-q", "origin", "main"], check=True)
-    if subprocess.run(["git", "merge-base", "--is-ancestor", "HEAD", "origin/main"]).returncode:
-        raise SystemExit("HEAD must be on origin/main")
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=True).stdout
-    if dirty.strip():
-        raise SystemExit("working tree must be clean")
-    ranker = train_ranker(panel("train", "id"))
-    rows = [r for cell in ("id", "length", "load", "pair") for r in run_cell("test", cell, ranker)]
-    scope_rows = run_scope("test")
-    hashes = {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in (
-        "reproduction/s3_context_panel.py", "reproduction/s3_context.py",
-        "logistream/experiments/s3_context.py", "docs/s3-context-protocol.md")}
-    result = dict(experiment="S3-context-v1", commit=commit, sha256=hashes,
-                  ranker_weights=[float(w) for w in ranker.weights],
-                  decision=decision(rows, scope_rows), summary=summarize(rows),
-                  scope=dict(n=len(scope_rows), match=sum(r["match"] for r in scope_rows)),
-                  rows=rows, scope_rows=scope_rows)
-    Path(out).parent.mkdir(parents=True, exist_ok=True)
-    Path(out).write_text(json.dumps(result, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
-    print(json.dumps(result["decision"], ensure_ascii=False))
-
-
-if __name__ == "__main__":
-    main(sys.argv[1])

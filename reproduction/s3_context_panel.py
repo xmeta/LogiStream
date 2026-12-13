@@ -205,6 +205,8 @@ def pair_group(rng, people, group):
 
 
 def panel(split, cell):
+    if split not in ("train", "dev"):
+        raise ValueError("S3 preregistration permits train/dev only")
     n, lengths, seed = CELLS[(split, cell)]
     rng = Random(seed)
     people = list(GROUPS[split])
