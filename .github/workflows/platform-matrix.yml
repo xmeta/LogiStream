@@ -33,8 +33,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: matrix.os != 'windows-11-arm' || matrix.python != '3.13.5'
         with:
           python-version: ${{ matrix.python }}
+      # The hosted-toolcache installer failed while downgrading 3.13.17.
+      # Install the exact official CPython ARM64 NuGet build side-by-side.
+      - name: Set up CPython 3.13.5 ARM64 without system installation
+        if: matrix.os == 'windows-11-arm' && matrix.python == '3.13.5'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'logistream-python-3.13.5-arm64'
+          nuget.exe install pythonarm64 -Version 3.13.5 -ExcludeVersion -OutputDirectory $dir -Source 'https://api.nuget.org/v3/index.json' -NonInteractive
+          if ($LASTEXITCODE -ne 0) { throw 'CPython NuGet installation failed' }
+          $pythonDir = Join-Path $dir 'pythonarm64/tools'
+          $pythonExe = Join-Path $pythonDir 'python.exe'
+          & $pythonExe -m pip --version
+          if ($LASTEXITCODE -ne 0) {
+            & $pythonExe -m ensurepip --default-pip
+            if ($LASTEXITCODE -ne 0) { throw 'CPython pip bootstrap failed' }
+          }
+          $pythonDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Verify actual interpreter version and architecture
+        env:
+          EXPECTED_PYTHON: ${{ matrix.python }}
+          EXPECTED_ARCH: ${{ runner.arch }}
+        run: |
+          python -c "import os, platform, sys; expected=tuple(map(int,os.environ['EXPECTED_PYTHON'].split('.'))); actual=sys.version_info[:len(expected)]; machine=platform.machine().lower(); allowed={'ARM64':{'arm64','aarch64'},'X64':{'amd64','x86_64'}}[os.environ['EXPECTED_ARCH']]; print(sys.executable,sys.version,machine); sys.exit(0 if sys.implementation.name=='cpython' and actual==expected and machine in allowed else 'Unexpected interpreter version or architecture')"
       - run: python -VV && git rev-parse HEAD && git rev-parse HEAD^{tree}
       - run: python -m pip install -r requirements.txt
       - run: python -c "import numpy; numpy.show_config()"
