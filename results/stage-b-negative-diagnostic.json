@@ -1,0 +1,2637 @@
+{
+  "archive_blob": "7498ea7644269d2f92f0e478e071b0a558cbdf2d",
+  "archived_unknown_negatives": 242,
+  "budget_firings": 16,
+  "cell": "H",
+  "labels": {
+    "NONDERIVED": 259,
+    "VERIFIED": 241
+  },
+  "negative_rows": [
+    {
+      "all_rules": 66,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 18,
+      "demand_slice_body_visits": 26,
+      "full_firings": 38,
+      "index": 0
+    },
+    {
+      "all_rules": 75,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 25,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 37,
+      "full_firings": 46,
+      "index": 3
+    },
+    {
+      "all_rules": 118,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 8,
+      "demand_forward_body_visits": 22,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 46,
+      "full_firings": 82,
+      "index": 6
+    },
+    {
+      "all_rules": 119,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 30,
+      "demand_rules": 32,
+      "demand_slice_body_visits": 49,
+      "full_firings": 53,
+      "index": 8
+    },
+    {
+      "all_rules": 85,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 11,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 33,
+      "full_firings": 29,
+      "index": 10
+    },
+    {
+      "all_rules": 65,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 12,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 30,
+      "full_firings": 13,
+      "index": 12
+    },
+    {
+      "all_rules": 96,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 11,
+      "demand_rules": 17,
+      "demand_slice_body_visits": 30,
+      "full_firings": 55,
+      "index": 13
+    },
+    {
+      "all_rules": 111,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 19,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 30,
+      "full_firings": 69,
+      "index": 15
+    },
+    {
+      "all_rules": 134,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 34,
+      "demand_rules": 34,
+      "demand_slice_body_visits": 58,
+      "full_firings": 101,
+      "index": 16
+    },
+    {
+      "all_rules": 78,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 9,
+      "demand_forward_body_visits": 20,
+      "demand_rules": 18,
+      "demand_slice_body_visits": 29,
+      "full_firings": 42,
+      "index": 17
+    },
+    {
+      "all_rules": 57,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 12,
+      "demand_slice_body_visits": 19,
+      "full_firings": 13,
+      "index": 19
+    },
+    {
+      "all_rules": 94,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 12,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 35,
+      "full_firings": 23,
+      "index": 20
+    },
+    {
+      "all_rules": 123,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 39,
+      "demand_rules": 30,
+      "demand_slice_body_visits": 51,
+      "full_firings": 85,
+      "index": 24
+    },
+    {
+      "all_rules": 161,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 19,
+      "demand_forward_body_visits": 49,
+      "demand_rules": 40,
+      "demand_slice_body_visits": 72,
+      "full_firings": 122,
+      "index": 25
+    },
+    {
+      "all_rules": 123,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 8,
+      "demand_forward_body_visits": 24,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 46,
+      "full_firings": 76,
+      "index": 26
+    },
+    {
+      "all_rules": 94,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 17,
+      "demand_rules": 16,
+      "demand_slice_body_visits": 27,
+      "full_firings": 60,
+      "index": 27
+    },
+    {
+      "all_rules": 85,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 29,
+      "demand_rules": 36,
+      "demand_slice_body_visits": 60,
+      "full_firings": 40,
+      "index": 30
+    },
+    {
+      "all_rules": 128,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 21,
+      "demand_forward_body_visits": 40,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 51,
+      "full_firings": 108,
+      "index": 31
+    },
+    {
+      "all_rules": 90,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 9,
+      "demand_forward_body_visits": 16,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 42,
+      "full_firings": 56,
+      "index": 33
+    },
+    {
+      "all_rules": 68,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 13,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 35,
+      "full_firings": 32,
+      "index": 34
+    },
+    {
+      "all_rules": 97,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 9,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 22,
+      "full_firings": 61,
+      "index": 35
+    },
+    {
+      "all_rules": 145,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 9,
+      "demand_forward_body_visits": 19,
+      "demand_rules": 19,
+      "demand_slice_body_visits": 32,
+      "full_firings": 106,
+      "index": 36
+    },
+    {
+      "all_rules": 92,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 12,
+      "demand_slice_body_visits": 18,
+      "full_firings": 49,
+      "index": 37
+    },
+    {
+      "all_rules": 88,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 20,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 46,
+      "full_firings": 44,
+      "index": 39
+    },
+    {
+      "all_rules": 75,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 0,
+      "demand_rules": 9,
+      "demand_slice_body_visits": 12,
+      "full_firings": 0,
+      "index": 40
+    },
+    {
+      "all_rules": 97,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 15,
+      "demand_rules": 19,
+      "demand_slice_body_visits": 35,
+      "full_firings": 55,
+      "index": 42
+    },
+    {
+      "all_rules": 147,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 38,
+      "full_firings": 97,
+      "index": 43
+    },
+    {
+      "all_rules": 85,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 10,
+      "demand_rules": 16,
+      "demand_slice_body_visits": 27,
+      "full_firings": 47,
+      "index": 45
+    },
+    {
+      "all_rules": 93,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 6,
+      "demand_rules": 12,
+      "demand_slice_body_visits": 17,
+      "full_firings": 40,
+      "index": 47
+    },
+    {
+      "all_rules": 50,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 1,
+      "demand_forward_body_visits": 8,
+      "demand_rules": 15,
+      "demand_slice_body_visits": 26,
+      "full_firings": 17,
+      "index": 48
+    },
+    {
+      "all_rules": 76,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 2,
+      "demand_rules": 12,
+      "demand_slice_body_visits": 19,
+      "full_firings": 25,
+      "index": 50
+    },
+    {
+      "all_rules": 150,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 30,
+      "demand_rules": 30,
+      "demand_slice_body_visits": 52,
+      "full_firings": 102,
+      "index": 51
+    },
+    {
+      "all_rules": 72,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 12,
+      "demand_rules": 19,
+      "demand_slice_body_visits": 27,
+      "full_firings": 25,
+      "index": 52
+    },
+    {
+      "all_rules": 78,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 17,
+      "demand_slice_body_visits": 28,
+      "full_firings": 32,
+      "index": 53
+    },
+    {
+      "all_rules": 108,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 15,
+      "demand_forward_body_visits": 28,
+      "demand_rules": 25,
+      "demand_slice_body_visits": 39,
+      "full_firings": 86,
+      "index": 56
+    },
+    {
+      "all_rules": 91,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 13,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 30,
+      "demand_slice_body_visits": 49,
+      "full_firings": 49,
+      "index": 57
+    },
+    {
+      "all_rules": 92,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 13,
+      "demand_rules": 16,
+      "demand_slice_body_visits": 29,
+      "full_firings": 42,
+      "index": 58
+    },
+    {
+      "all_rules": 54,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 9,
+      "demand_rules": 14,
+      "demand_slice_body_visits": 24,
+      "full_firings": 28,
+      "index": 60
+    },
+    {
+      "all_rules": 110,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 8,
+      "demand_forward_body_visits": 21,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 36,
+      "full_firings": 80,
+      "index": 61
+    },
+    {
+      "all_rules": 84,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 16,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 32,
+      "full_firings": 41,
+      "index": 63
+    },
+    {
+      "all_rules": 122,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 8,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 28,
+      "demand_slice_body_visits": 51,
+      "full_firings": 86,
+      "index": 64
+    },
+    {
+      "all_rules": 85,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 11,
+      "demand_forward_body_visits": 19,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 30,
+      "full_firings": 64,
+      "index": 67
+    },
+    {
+      "all_rules": 100,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 18,
+      "demand_rules": 17,
+      "demand_slice_body_visits": 24,
+      "full_firings": 73,
+      "index": 68
+    },
+    {
+      "all_rules": 84,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 30,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 41,
+      "full_firings": 66,
+      "index": 70
+    },
+    {
+      "all_rules": 70,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 15,
+      "demand_forward_body_visits": 35,
+      "demand_rules": 29,
+      "demand_slice_body_visits": 51,
+      "full_firings": 40,
+      "index": 72
+    },
+    {
+      "all_rules": 103,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 24,
+      "demand_forward_body_visits": 50,
+      "demand_rules": 42,
+      "demand_slice_body_visits": 70,
+      "full_firings": 75,
+      "index": 74
+    },
+    {
+      "all_rules": 120,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 19,
+      "demand_forward_body_visits": 40,
+      "demand_rules": 34,
+      "demand_slice_body_visits": 58,
+      "full_firings": 87,
+      "index": 75
+    },
+    {
+      "all_rules": 112,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 20,
+      "full_firings": 48,
+      "index": 76
+    },
+    {
+      "all_rules": 80,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 14,
+      "demand_slice_body_visits": 21,
+      "full_firings": 25,
+      "index": 77
+    },
+    {
+      "all_rules": 167,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 39,
+      "demand_rules": 37,
+      "demand_slice_body_visits": 61,
+      "full_firings": 118,
+      "index": 78
+    },
+    {
+      "all_rules": 153,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 24,
+      "demand_forward_body_visits": 44,
+      "demand_rules": 42,
+      "demand_slice_body_visits": 66,
+      "full_firings": 113,
+      "index": 80
+    },
+    {
+      "all_rules": 85,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 19,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 32,
+      "full_firings": 64,
+      "index": 82
+    },
+    {
+      "all_rules": 126,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 19,
+      "demand_rules": 32,
+      "demand_slice_body_visits": 56,
+      "full_firings": 56,
+      "index": 84
+    },
+    {
+      "all_rules": 71,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 1,
+      "demand_forward_body_visits": 8,
+      "demand_rules": 15,
+      "demand_slice_body_visits": 28,
+      "full_firings": 39,
+      "index": 86
+    },
+    {
+      "all_rules": 121,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 20,
+      "demand_forward_body_visits": 41,
+      "demand_rules": 30,
+      "demand_slice_body_visits": 51,
+      "full_firings": 99,
+      "index": 87
+    },
+    {
+      "all_rules": 130,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 21,
+      "demand_rules": 25,
+      "demand_slice_body_visits": 42,
+      "full_firings": 67,
+      "index": 90
+    },
+    {
+      "all_rules": 155,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 21,
+      "demand_forward_body_visits": 42,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 56,
+      "full_firings": 116,
+      "index": 91
+    },
+    {
+      "all_rules": 71,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 35,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 43,
+      "full_firings": 54,
+      "index": 92
+    },
+    {
+      "all_rules": 228,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 45,
+      "demand_rules": 40,
+      "demand_slice_body_visits": 69,
+      "full_firings": 157,
+      "index": 95
+    },
+    {
+      "all_rules": 77,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 12,
+      "demand_rules": 14,
+      "demand_slice_body_visits": 24,
+      "full_firings": 45,
+      "index": 100
+    },
+    {
+      "all_rules": 201,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 43,
+      "demand_rules": 44,
+      "demand_slice_body_visits": 74,
+      "full_firings": 144,
+      "index": 102
+    },
+    {
+      "all_rules": 114,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 16,
+      "demand_forward_body_visits": 28,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 38,
+      "full_firings": 83,
+      "index": 103
+    },
+    {
+      "all_rules": 146,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 8,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 25,
+      "demand_slice_body_visits": 45,
+      "full_firings": 97,
+      "index": 106
+    },
+    {
+      "all_rules": 87,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 31,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 38,
+      "full_firings": 67,
+      "index": 107
+    },
+    {
+      "all_rules": 75,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 12,
+      "demand_rules": 14,
+      "demand_slice_body_visits": 25,
+      "full_firings": 49,
+      "index": 110
+    },
+    {
+      "all_rules": 146,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 37,
+      "demand_slice_body_visits": 60,
+      "full_firings": 86,
+      "index": 111
+    },
+    {
+      "all_rules": 165,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 32,
+      "demand_rules": 34,
+      "demand_slice_body_visits": 54,
+      "full_firings": 99,
+      "index": 112
+    },
+    {
+      "all_rules": 174,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 24,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 39,
+      "full_firings": 98,
+      "index": 114
+    },
+    {
+      "all_rules": 83,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 28,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 36,
+      "full_firings": 59,
+      "index": 117
+    },
+    {
+      "all_rules": 185,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 13,
+      "demand_forward_body_visits": 31,
+      "demand_rules": 29,
+      "demand_slice_body_visits": 49,
+      "full_firings": 123,
+      "index": 118
+    },
+    {
+      "all_rules": 144,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 26,
+      "demand_forward_body_visits": 48,
+      "demand_rules": 38,
+      "demand_slice_body_visits": 61,
+      "full_firings": 107,
+      "index": 119
+    },
+    {
+      "all_rules": 69,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 11,
+      "demand_rules": 10,
+      "demand_slice_body_visits": 17,
+      "full_firings": 39,
+      "index": 121
+    },
+    {
+      "all_rules": 104,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 11,
+      "demand_rules": 17,
+      "demand_slice_body_visits": 28,
+      "full_firings": 71,
+      "index": 123
+    },
+    {
+      "all_rules": 46,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 8,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 24,
+      "full_firings": 13,
+      "index": 125
+    },
+    {
+      "all_rules": 87,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 3,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 39,
+      "full_firings": 1,
+      "index": 127
+    },
+    {
+      "all_rules": 65,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 1,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 11,
+      "demand_slice_body_visits": 18,
+      "full_firings": 31,
+      "index": 128
+    },
+    {
+      "all_rules": 108,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 18,
+      "demand_rules": 19,
+      "demand_slice_body_visits": 33,
+      "full_firings": 72,
+      "index": 130
+    },
+    {
+      "all_rules": 101,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 14,
+      "demand_rules": 16,
+      "demand_slice_body_visits": 25,
+      "full_firings": 64,
+      "index": 131
+    },
+    {
+      "all_rules": 118,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 25,
+      "demand_rules": 29,
+      "demand_slice_body_visits": 42,
+      "full_firings": 52,
+      "index": 132
+    },
+    {
+      "all_rules": 82,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 18,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 43,
+      "full_firings": 28,
+      "index": 134
+    },
+    {
+      "all_rules": 180,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 13,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 60,
+      "full_firings": 143,
+      "index": 135
+    },
+    {
+      "all_rules": 127,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 16,
+      "demand_forward_body_visits": 29,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 41,
+      "full_firings": 93,
+      "index": 137
+    },
+    {
+      "all_rules": 94,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 32,
+      "full_firings": 67,
+      "index": 138
+    },
+    {
+      "all_rules": 109,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 19,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 42,
+      "full_firings": 28,
+      "index": 143
+    },
+    {
+      "all_rules": 90,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 10,
+      "demand_rules": 14,
+      "demand_slice_body_visits": 24,
+      "full_firings": 60,
+      "index": 144
+    },
+    {
+      "all_rules": 61,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 11,
+      "demand_rules": 15,
+      "demand_slice_body_visits": 27,
+      "full_firings": 32,
+      "index": 148
+    },
+    {
+      "all_rules": 133,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 21,
+      "demand_forward_body_visits": 38,
+      "demand_rules": 37,
+      "demand_slice_body_visits": 60,
+      "full_firings": 106,
+      "index": 149
+    },
+    {
+      "all_rules": 159,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 22,
+      "demand_forward_body_visits": 46,
+      "demand_rules": 39,
+      "demand_slice_body_visits": 64,
+      "full_firings": 127,
+      "index": 151
+    },
+    {
+      "all_rules": 104,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 16,
+      "demand_rules": 17,
+      "demand_slice_body_visits": 29,
+      "full_firings": 58,
+      "index": 152
+    },
+    {
+      "all_rules": 46,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 10,
+      "demand_slice_body_visits": 17,
+      "full_firings": 24,
+      "index": 153
+    },
+    {
+      "all_rules": 98,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 13,
+      "demand_rules": 14,
+      "demand_slice_body_visits": 24,
+      "full_firings": 71,
+      "index": 154
+    },
+    {
+      "all_rules": 102,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 11,
+      "demand_rules": 18,
+      "demand_slice_body_visits": 30,
+      "full_firings": 59,
+      "index": 157
+    },
+    {
+      "all_rules": 54,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 8,
+      "demand_rules": 11,
+      "demand_slice_body_visits": 19,
+      "full_firings": 35,
+      "index": 159
+    },
+    {
+      "all_rules": 87,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 16,
+      "demand_forward_body_visits": 31,
+      "demand_rules": 25,
+      "demand_slice_body_visits": 40,
+      "full_firings": 65,
+      "index": 161
+    },
+    {
+      "all_rules": 108,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 15,
+      "demand_rules": 18,
+      "demand_slice_body_visits": 31,
+      "full_firings": 47,
+      "index": 162
+    },
+    {
+      "all_rules": 85,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 0,
+      "demand_rules": 7,
+      "demand_slice_body_visits": 8,
+      "full_firings": 0,
+      "index": 163
+    },
+    {
+      "all_rules": 161,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 36,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 60,
+      "full_firings": 121,
+      "index": 165
+    },
+    {
+      "all_rules": 63,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 16,
+      "demand_rules": 15,
+      "demand_slice_body_visits": 28,
+      "full_firings": 34,
+      "index": 166
+    },
+    {
+      "all_rules": 151,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 33,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 49,
+      "full_firings": 102,
+      "index": 168
+    },
+    {
+      "all_rules": 115,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 21,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 41,
+      "full_firings": 49,
+      "index": 169
+    },
+    {
+      "all_rules": 106,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 17,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 35,
+      "full_firings": 54,
+      "index": 170
+    },
+    {
+      "all_rules": 149,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 34,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 50,
+      "full_firings": 104,
+      "index": 173
+    },
+    {
+      "all_rules": 131,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 9,
+      "demand_forward_body_visits": 22,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 38,
+      "full_firings": 94,
+      "index": 177
+    },
+    {
+      "all_rules": 79,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 12,
+      "demand_rules": 17,
+      "demand_slice_body_visits": 29,
+      "full_firings": 40,
+      "index": 178
+    },
+    {
+      "all_rules": 119,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 36,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 46,
+      "full_firings": 95,
+      "index": 181
+    },
+    {
+      "all_rules": 69,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 8,
+      "demand_rules": 15,
+      "demand_slice_body_visits": 26,
+      "full_firings": 37,
+      "index": 182
+    },
+    {
+      "all_rules": 104,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 16,
+      "demand_forward_body_visits": 29,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 36,
+      "full_firings": 80,
+      "index": 184
+    },
+    {
+      "all_rules": 87,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 12,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 39,
+      "full_firings": 19,
+      "index": 186
+    },
+    {
+      "all_rules": 87,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 14,
+      "demand_rules": 16,
+      "demand_slice_body_visits": 27,
+      "full_firings": 60,
+      "index": 188
+    },
+    {
+      "all_rules": 116,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 34,
+      "demand_rules": 32,
+      "demand_slice_body_visits": 52,
+      "full_firings": 72,
+      "index": 189
+    },
+    {
+      "all_rules": 200,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 52,
+      "full_firings": 31,
+      "index": 190
+    },
+    {
+      "all_rules": 125,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 19,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 37,
+      "full_firings": 93,
+      "index": 192
+    },
+    {
+      "all_rules": 163,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 31,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 54,
+      "full_firings": 102,
+      "index": 195
+    },
+    {
+      "all_rules": 90,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 13,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 36,
+      "full_firings": 35,
+      "index": 198
+    },
+    {
+      "all_rules": 198,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 21,
+      "demand_forward_body_visits": 49,
+      "demand_rules": 39,
+      "demand_slice_body_visits": 68,
+      "full_firings": 145,
+      "index": 199
+    },
+    {
+      "all_rules": 89,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 20,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 34,
+      "full_firings": 64,
+      "index": 203
+    },
+    {
+      "all_rules": 97,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 13,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 20,
+      "full_firings": 51,
+      "index": 208
+    },
+    {
+      "all_rules": 76,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 5,
+      "demand_rules": 19,
+      "demand_slice_body_visits": 31,
+      "full_firings": 8,
+      "index": 210
+    },
+    {
+      "all_rules": 127,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 9,
+      "demand_forward_body_visits": 25,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 38,
+      "full_firings": 102,
+      "index": 213
+    },
+    {
+      "all_rules": 97,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 14,
+      "demand_rules": 15,
+      "demand_slice_body_visits": 25,
+      "full_firings": 61,
+      "index": 215
+    },
+    {
+      "all_rules": 66,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 3,
+      "demand_rules": 10,
+      "demand_slice_body_visits": 16,
+      "full_firings": 28,
+      "index": 218
+    },
+    {
+      "all_rules": 63,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 0,
+      "demand_rules": 9,
+      "demand_slice_body_visits": 12,
+      "full_firings": 0,
+      "index": 220
+    },
+    {
+      "all_rules": 144,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 22,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 35,
+      "demand_slice_body_visits": 51,
+      "full_firings": 81,
+      "index": 223
+    },
+    {
+      "all_rules": 134,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 8,
+      "demand_forward_body_visits": 19,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 34,
+      "full_firings": 94,
+      "index": 224
+    },
+    {
+      "all_rules": 182,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 32,
+      "demand_rules": 32,
+      "demand_slice_body_visits": 57,
+      "full_firings": 149,
+      "index": 225
+    },
+    {
+      "all_rules": 101,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 22,
+      "demand_rules": 25,
+      "demand_slice_body_visits": 40,
+      "full_firings": 58,
+      "index": 226
+    },
+    {
+      "all_rules": 119,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 15,
+      "demand_forward_body_visits": 33,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 53,
+      "full_firings": 61,
+      "index": 231
+    },
+    {
+      "all_rules": 151,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 27,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 37,
+      "full_firings": 120,
+      "index": 235
+    },
+    {
+      "all_rules": 80,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 1,
+      "demand_forward_body_visits": 3,
+      "demand_rules": 8,
+      "demand_slice_body_visits": 11,
+      "full_firings": 29,
+      "index": 238
+    },
+    {
+      "all_rules": 189,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 37,
+      "demand_slice_body_visits": 60,
+      "full_firings": 138,
+      "index": 239
+    },
+    {
+      "all_rules": 260,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 22,
+      "demand_forward_body_visits": 56,
+      "demand_rules": 54,
+      "demand_slice_body_visits": 94,
+      "full_firings": 204,
+      "index": 240
+    },
+    {
+      "all_rules": 226,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 26,
+      "demand_forward_body_visits": 59,
+      "demand_rules": 49,
+      "demand_slice_body_visits": 86,
+      "full_firings": 175,
+      "index": 245
+    },
+    {
+      "all_rules": 103,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 13,
+      "demand_rules": 15,
+      "demand_slice_body_visits": 24,
+      "full_firings": 64,
+      "index": 246
+    },
+    {
+      "all_rules": 161,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 28,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 40,
+      "full_firings": 111,
+      "index": 247
+    },
+    {
+      "all_rules": 141,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 16,
+      "demand_forward_body_visits": 31,
+      "demand_rules": 29,
+      "demand_slice_body_visits": 47,
+      "full_firings": 108,
+      "index": 248
+    },
+    {
+      "all_rules": 95,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 10,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 32,
+      "full_firings": 26,
+      "index": 249
+    },
+    {
+      "all_rules": 87,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 11,
+      "demand_forward_body_visits": 20,
+      "demand_rules": 32,
+      "demand_slice_body_visits": 49,
+      "full_firings": 32,
+      "index": 250
+    },
+    {
+      "all_rules": 208,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 27,
+      "demand_forward_body_visits": 62,
+      "demand_rules": 49,
+      "demand_slice_body_visits": 86,
+      "full_firings": 147,
+      "index": 251
+    },
+    {
+      "all_rules": 62,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 8,
+      "demand_rules": 11,
+      "demand_slice_body_visits": 19,
+      "full_firings": 32,
+      "index": 252
+    },
+    {
+      "all_rules": 106,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 12,
+      "demand_rules": 35,
+      "demand_slice_body_visits": 60,
+      "full_firings": 25,
+      "index": 255
+    },
+    {
+      "all_rules": 116,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 25,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 48,
+      "full_firings": 78,
+      "index": 257
+    },
+    {
+      "all_rules": 175,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 11,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 25,
+      "demand_slice_body_visits": 42,
+      "full_firings": 131,
+      "index": 258
+    },
+    {
+      "all_rules": 122,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 36,
+      "demand_rules": 28,
+      "demand_slice_body_visits": 48,
+      "full_firings": 97,
+      "index": 261
+    },
+    {
+      "all_rules": 68,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 13,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 43,
+      "full_firings": 42,
+      "index": 264
+    },
+    {
+      "all_rules": 113,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 28,
+      "demand_slice_body_visits": 48,
+      "full_firings": 82,
+      "index": 265
+    },
+    {
+      "all_rules": 80,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 9,
+      "demand_rules": 11,
+      "demand_slice_body_visits": 17,
+      "full_firings": 45,
+      "index": 267
+    },
+    {
+      "all_rules": 83,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 11,
+      "demand_forward_body_visits": 23,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 33,
+      "full_firings": 59,
+      "index": 268
+    },
+    {
+      "all_rules": 68,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 8,
+      "demand_forward_body_visits": 16,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 33,
+      "full_firings": 26,
+      "index": 272
+    },
+    {
+      "all_rules": 152,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 29,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 54,
+      "full_firings": 109,
+      "index": 273
+    },
+    {
+      "all_rules": 107,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 17,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 49,
+      "full_firings": 47,
+      "index": 278
+    },
+    {
+      "all_rules": 97,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 6,
+      "demand_rules": 10,
+      "demand_slice_body_visits": 15,
+      "full_firings": 45,
+      "index": 281
+    },
+    {
+      "all_rules": 83,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 6,
+      "demand_rules": 14,
+      "demand_slice_body_visits": 22,
+      "full_firings": 28,
+      "index": 283
+    },
+    {
+      "all_rules": 132,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 9,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 25,
+      "demand_slice_body_visits": 45,
+      "full_firings": 95,
+      "index": 285
+    },
+    {
+      "all_rules": 108,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 13,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 42,
+      "full_firings": 70,
+      "index": 287
+    },
+    {
+      "all_rules": 135,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 5,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 33,
+      "full_firings": 32,
+      "index": 289
+    },
+    {
+      "all_rules": 140,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 42,
+      "demand_rules": 36,
+      "demand_slice_body_visits": 62,
+      "full_firings": 101,
+      "index": 290
+    },
+    {
+      "all_rules": 61,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 23,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 32,
+      "full_firings": 43,
+      "index": 293
+    },
+    {
+      "all_rules": 67,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 1,
+      "demand_forward_body_visits": 3,
+      "demand_rules": 15,
+      "demand_slice_body_visits": 24,
+      "full_firings": 12,
+      "index": 294
+    },
+    {
+      "all_rules": 90,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 11,
+      "demand_rules": 19,
+      "demand_slice_body_visits": 25,
+      "full_firings": 23,
+      "index": 299
+    },
+    {
+      "all_rules": 111,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 15,
+      "demand_forward_body_visits": 35,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 54,
+      "full_firings": 76,
+      "index": 302
+    },
+    {
+      "all_rules": 51,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 9,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 21,
+      "full_firings": 14,
+      "index": 305
+    },
+    {
+      "all_rules": 69,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 0,
+      "demand_rules": 16,
+      "demand_slice_body_visits": 21,
+      "full_firings": 0,
+      "index": 308
+    },
+    {
+      "all_rules": 196,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 21,
+      "demand_forward_body_visits": 40,
+      "demand_rules": 30,
+      "demand_slice_body_visits": 49,
+      "full_firings": 160,
+      "index": 311
+    },
+    {
+      "all_rules": 189,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 28,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 45,
+      "full_firings": 146,
+      "index": 316
+    },
+    {
+      "all_rules": 118,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 15,
+      "demand_forward_body_visits": 31,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 42,
+      "full_firings": 90,
+      "index": 317
+    },
+    {
+      "all_rules": 86,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 5,
+      "demand_rules": 9,
+      "demand_slice_body_visits": 12,
+      "full_firings": 30,
+      "index": 319
+    },
+    {
+      "all_rules": 123,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 15,
+      "demand_forward_body_visits": 31,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 46,
+      "full_firings": 98,
+      "index": 321
+    },
+    {
+      "all_rules": 168,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 29,
+      "demand_forward_body_visits": 59,
+      "demand_rules": 44,
+      "demand_slice_body_visits": 75,
+      "full_firings": 132,
+      "index": 322
+    },
+    {
+      "all_rules": 88,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 14,
+      "demand_rules": 12,
+      "demand_slice_body_visits": 21,
+      "full_firings": 53,
+      "index": 324
+    },
+    {
+      "all_rules": 131,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 43,
+      "demand_rules": 35,
+      "demand_slice_body_visits": 62,
+      "full_firings": 96,
+      "index": 326
+    },
+    {
+      "all_rules": 89,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 19,
+      "demand_forward_body_visits": 35,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 43,
+      "full_firings": 67,
+      "index": 327
+    },
+    {
+      "all_rules": 89,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 24,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 38,
+      "full_firings": 60,
+      "index": 328
+    },
+    {
+      "all_rules": 110,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 14,
+      "demand_rules": 18,
+      "demand_slice_body_visits": 28,
+      "full_firings": 69,
+      "index": 329
+    },
+    {
+      "all_rules": 115,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 39,
+      "demand_rules": 34,
+      "demand_slice_body_visits": 57,
+      "full_firings": 90,
+      "index": 330
+    },
+    {
+      "all_rules": 102,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 28,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 42,
+      "full_firings": 82,
+      "index": 332
+    },
+    {
+      "all_rules": 130,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 19,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 34,
+      "demand_slice_body_visits": 54,
+      "full_firings": 67,
+      "index": 333
+    },
+    {
+      "all_rules": 104,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 10,
+      "demand_rules": 25,
+      "demand_slice_body_visits": 42,
+      "full_firings": 25,
+      "index": 337
+    },
+    {
+      "all_rules": 239,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 20,
+      "demand_forward_body_visits": 46,
+      "demand_rules": 40,
+      "demand_slice_body_visits": 70,
+      "full_firings": 186,
+      "index": 338
+    },
+    {
+      "all_rules": 93,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 16,
+      "demand_rules": 16,
+      "demand_slice_body_visits": 28,
+      "full_firings": 69,
+      "index": 339
+    },
+    {
+      "all_rules": 91,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 9,
+      "demand_forward_body_visits": 27,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 40,
+      "full_firings": 66,
+      "index": 340
+    },
+    {
+      "all_rules": 62,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 5,
+      "demand_rules": 10,
+      "demand_slice_body_visits": 16,
+      "full_firings": 12,
+      "index": 341
+    },
+    {
+      "all_rules": 115,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 1,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 28,
+      "demand_slice_body_visits": 46,
+      "full_firings": 22,
+      "index": 343
+    },
+    {
+      "all_rules": 152,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 19,
+      "demand_forward_body_visits": 40,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 57,
+      "full_firings": 107,
+      "index": 344
+    },
+    {
+      "all_rules": 89,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 4,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 20,
+      "full_firings": 43,
+      "index": 345
+    },
+    {
+      "all_rules": 65,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 1,
+      "demand_forward_body_visits": 6,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 31,
+      "full_firings": 15,
+      "index": 347
+    },
+    {
+      "all_rules": 116,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 12,
+      "demand_slice_body_visits": 19,
+      "full_firings": 91,
+      "index": 348
+    },
+    {
+      "all_rules": 141,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 9,
+      "demand_forward_body_visits": 21,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 38,
+      "full_firings": 101,
+      "index": 350
+    },
+    {
+      "all_rules": 163,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 36,
+      "demand_slice_body_visits": 63,
+      "full_firings": 115,
+      "index": 351
+    },
+    {
+      "all_rules": 109,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 27,
+      "demand_forward_body_visits": 57,
+      "demand_rules": 40,
+      "demand_slice_body_visits": 70,
+      "full_firings": 76,
+      "index": 352
+    },
+    {
+      "all_rules": 100,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 9,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 22,
+      "full_firings": 60,
+      "index": 357
+    },
+    {
+      "all_rules": 138,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 20,
+      "demand_forward_body_visits": 38,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 49,
+      "full_firings": 94,
+      "index": 362
+    },
+    {
+      "all_rules": 144,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 38,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 47,
+      "full_firings": 111,
+      "index": 363
+    },
+    {
+      "all_rules": 165,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 19,
+      "demand_forward_body_visits": 44,
+      "demand_rules": 45,
+      "demand_slice_body_visits": 76,
+      "full_firings": 82,
+      "index": 364
+    },
+    {
+      "all_rules": 172,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 45,
+      "full_firings": 130,
+      "index": 365
+    },
+    {
+      "all_rules": 81,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 16,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 39,
+      "full_firings": 15,
+      "index": 368
+    },
+    {
+      "all_rules": 91,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 40,
+      "full_firings": 67,
+      "index": 369
+    },
+    {
+      "all_rules": 70,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 23,
+      "demand_rules": 18,
+      "demand_slice_body_visits": 27,
+      "full_firings": 52,
+      "index": 371
+    },
+    {
+      "all_rules": 143,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 36,
+      "demand_rules": 32,
+      "demand_slice_body_visits": 53,
+      "full_firings": 109,
+      "index": 372
+    },
+    {
+      "all_rules": 77,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 13,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 25,
+      "demand_slice_body_visits": 40,
+      "full_firings": 48,
+      "index": 373
+    },
+    {
+      "all_rules": 79,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 29,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 41,
+      "full_firings": 57,
+      "index": 375
+    },
+    {
+      "all_rules": 85,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 22,
+      "demand_rules": 22,
+      "demand_slice_body_visits": 33,
+      "full_firings": 65,
+      "index": 377
+    },
+    {
+      "all_rules": 89,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 11,
+      "demand_rules": 14,
+      "demand_slice_body_visits": 22,
+      "full_firings": 55,
+      "index": 379
+    },
+    {
+      "all_rules": 109,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 11,
+      "demand_forward_body_visits": 25,
+      "demand_rules": 34,
+      "demand_slice_body_visits": 56,
+      "full_firings": 25,
+      "index": 380
+    },
+    {
+      "all_rules": 110,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 10,
+      "demand_rules": 18,
+      "demand_slice_body_visits": 28,
+      "full_firings": 43,
+      "index": 381
+    },
+    {
+      "all_rules": 142,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 20,
+      "demand_forward_body_visits": 39,
+      "demand_rules": 34,
+      "demand_slice_body_visits": 56,
+      "full_firings": 110,
+      "index": 383
+    },
+    {
+      "all_rules": 77,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 9,
+      "demand_forward_body_visits": 23,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 45,
+      "full_firings": 37,
+      "index": 386
+    },
+    {
+      "all_rules": 73,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 10,
+      "demand_forward_body_visits": 20,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 31,
+      "full_firings": 50,
+      "index": 392
+    },
+    {
+      "all_rules": 85,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 27,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 34,
+      "full_firings": 63,
+      "index": 393
+    },
+    {
+      "all_rules": 136,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 42,
+      "demand_rules": 38,
+      "demand_slice_body_visits": 67,
+      "full_firings": 101,
+      "index": 397
+    },
+    {
+      "all_rules": 195,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 20,
+      "demand_forward_body_visits": 48,
+      "demand_rules": 48,
+      "demand_slice_body_visits": 82,
+      "full_firings": 138,
+      "index": 398
+    },
+    {
+      "all_rules": 61,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 2,
+      "demand_rules": 12,
+      "demand_slice_body_visits": 19,
+      "full_firings": 11,
+      "index": 399
+    },
+    {
+      "all_rules": 74,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 13,
+      "demand_forward_body_visits": 28,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 39,
+      "full_firings": 52,
+      "index": 402
+    },
+    {
+      "all_rules": 198,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 26,
+      "demand_forward_body_visits": 58,
+      "demand_rules": 49,
+      "demand_slice_body_visits": 83,
+      "full_firings": 154,
+      "index": 404
+    },
+    {
+      "all_rules": 81,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 11,
+      "demand_rules": 14,
+      "demand_slice_body_visits": 24,
+      "full_firings": 53,
+      "index": 406
+    },
+    {
+      "all_rules": 129,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 15,
+      "demand_forward_body_visits": 29,
+      "demand_rules": 29,
+      "demand_slice_body_visits": 46,
+      "full_firings": 80,
+      "index": 407
+    },
+    {
+      "all_rules": 78,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 9,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 22,
+      "full_firings": 35,
+      "index": 409
+    },
+    {
+      "all_rules": 281,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 39,
+      "demand_rules": 35,
+      "demand_slice_body_visits": 58,
+      "full_firings": 225,
+      "index": 410
+    },
+    {
+      "all_rules": 77,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 25,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 42,
+      "full_firings": 47,
+      "index": 412
+    },
+    {
+      "all_rules": 126,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 18,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 29,
+      "demand_slice_body_visits": 48,
+      "full_firings": 89,
+      "index": 413
+    },
+    {
+      "all_rules": 94,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 17,
+      "demand_forward_body_visits": 26,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 36,
+      "full_firings": 38,
+      "index": 414
+    },
+    {
+      "all_rules": 115,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 16,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 54,
+      "full_firings": 87,
+      "index": 416
+    },
+    {
+      "all_rules": 235,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 28,
+      "demand_forward_body_visits": 58,
+      "demand_rules": 45,
+      "demand_slice_body_visits": 77,
+      "full_firings": 171,
+      "index": 417
+    },
+    {
+      "all_rules": 158,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 22,
+      "demand_forward_body_visits": 45,
+      "demand_rules": 36,
+      "demand_slice_body_visits": 59,
+      "full_firings": 124,
+      "index": 420
+    },
+    {
+      "all_rules": 128,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 22,
+      "demand_forward_body_visits": 37,
+      "demand_rules": 29,
+      "demand_slice_body_visits": 44,
+      "full_firings": 91,
+      "index": 422
+    },
+    {
+      "all_rules": 86,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 6,
+      "demand_rules": 7,
+      "demand_slice_body_visits": 11,
+      "full_firings": 52,
+      "index": 423
+    },
+    {
+      "all_rules": 108,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 21,
+      "demand_rules": 23,
+      "demand_slice_body_visits": 40,
+      "full_firings": 75,
+      "index": 424
+    },
+    {
+      "all_rules": 90,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 4,
+      "demand_forward_body_visits": 14,
+      "demand_rules": 19,
+      "demand_slice_body_visits": 31,
+      "full_firings": 54,
+      "index": 425
+    },
+    {
+      "all_rules": 71,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 3,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 11,
+      "demand_slice_body_visits": 17,
+      "full_firings": 36,
+      "index": 426
+    },
+    {
+      "all_rules": 83,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 17,
+      "demand_rules": 28,
+      "demand_slice_body_visits": 45,
+      "full_firings": 23,
+      "index": 427
+    },
+    {
+      "all_rules": 118,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 27,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 40,
+      "full_firings": 97,
+      "index": 428
+    },
+    {
+      "all_rules": 63,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 11,
+      "demand_forward_body_visits": 23,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 38,
+      "full_firings": 36,
+      "index": 431
+    },
+    {
+      "all_rules": 113,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 15,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 35,
+      "full_firings": 67,
+      "index": 437
+    },
+    {
+      "all_rules": 131,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 17,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 58,
+      "full_firings": 54,
+      "index": 438
+    },
+    {
+      "all_rules": 94,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 16,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 42,
+      "full_firings": 54,
+      "index": 439
+    },
+    {
+      "all_rules": 87,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 16,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 50,
+      "full_firings": 19,
+      "index": 440
+    },
+    {
+      "all_rules": 155,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 19,
+      "demand_forward_body_visits": 42,
+      "demand_rules": 33,
+      "demand_slice_body_visits": 56,
+      "full_firings": 119,
+      "index": 441
+    },
+    {
+      "all_rules": 186,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 7,
+      "demand_rules": 34,
+      "demand_slice_body_visits": 54,
+      "full_firings": 25,
+      "index": 444
+    },
+    {
+      "all_rules": 118,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 31,
+      "demand_rules": 27,
+      "demand_slice_body_visits": 45,
+      "full_firings": 85,
+      "index": 445
+    },
+    {
+      "all_rules": 58,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 12,
+      "demand_rules": 18,
+      "demand_slice_body_visits": 34,
+      "full_firings": 23,
+      "index": 446
+    },
+    {
+      "all_rules": 74,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 1,
+      "demand_forward_body_visits": 4,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 21,
+      "full_firings": 26,
+      "index": 449
+    },
+    {
+      "all_rules": 139,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 15,
+      "demand_forward_body_visits": 35,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 52,
+      "full_firings": 86,
+      "index": 458
+    },
+    {
+      "all_rules": 69,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 8,
+      "demand_rules": 13,
+      "demand_slice_body_visits": 21,
+      "full_firings": 40,
+      "index": 460
+    },
+    {
+      "all_rules": 221,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 23,
+      "demand_forward_body_visits": 49,
+      "demand_rules": 44,
+      "demand_slice_body_visits": 72,
+      "full_firings": 176,
+      "index": 461
+    },
+    {
+      "all_rules": 119,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 29,
+      "demand_forward_body_visits": 60,
+      "demand_rules": 42,
+      "demand_slice_body_visits": 73,
+      "full_firings": 94,
+      "index": 463
+    },
+    {
+      "all_rules": 134,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 7,
+      "demand_forward_body_visits": 17,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 36,
+      "full_firings": 91,
+      "index": 464
+    },
+    {
+      "all_rules": 91,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 3,
+      "demand_rules": 21,
+      "demand_slice_body_visits": 30,
+      "full_firings": 8,
+      "index": 468
+    },
+    {
+      "all_rules": 78,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 11,
+      "demand_forward_body_visits": 18,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 28,
+      "full_firings": 48,
+      "index": 470
+    },
+    {
+      "all_rules": 106,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 15,
+      "demand_forward_body_visits": 28,
+      "demand_rules": 20,
+      "demand_slice_body_visits": 33,
+      "full_firings": 87,
+      "index": 471
+    },
+    {
+      "all_rules": 142,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 6,
+      "demand_forward_body_visits": 14,
+      "demand_rules": 15,
+      "demand_slice_body_visits": 24,
+      "full_firings": 103,
+      "index": 474
+    },
+    {
+      "all_rules": 153,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 27,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 41,
+      "full_firings": 106,
+      "index": 476
+    },
+    {
+      "all_rules": 72,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 2,
+      "demand_forward_body_visits": 6,
+      "demand_rules": 12,
+      "demand_slice_body_visits": 20,
+      "full_firings": 42,
+      "index": 477
+    },
+    {
+      "all_rules": 52,
+      "bounded_status": "NONDERIVED",
+      "demand_firings": 0,
+      "demand_forward_body_visits": 1,
+      "demand_rules": 11,
+      "demand_slice_body_visits": 17,
+      "full_firings": 3,
+      "index": 481
+    },
+    {
+      "all_rules": 175,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 24,
+      "demand_forward_body_visits": 54,
+      "demand_rules": 40,
+      "demand_slice_body_visits": 71,
+      "full_firings": 145,
+      "index": 482
+    },
+    {
+      "all_rules": 151,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 12,
+      "demand_forward_body_visits": 31,
+      "demand_rules": 31,
+      "demand_slice_body_visits": 53,
+      "full_firings": 109,
+      "index": 483
+    },
+    {
+      "all_rules": 124,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 25,
+      "demand_rules": 26,
+      "demand_slice_body_visits": 40,
+      "full_firings": 79,
+      "index": 486
+    },
+    {
+      "all_rules": 77,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 11,
+      "demand_forward_body_visits": 19,
+      "demand_rules": 18,
+      "demand_slice_body_visits": 29,
+      "full_firings": 41,
+      "index": 492
+    },
+    {
+      "all_rules": 170,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 5,
+      "demand_forward_body_visits": 13,
+      "demand_rules": 32,
+      "demand_slice_body_visits": 56,
+      "full_firings": 42,
+      "index": 494
+    },
+    {
+      "all_rules": 90,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 14,
+      "demand_forward_body_visits": 29,
+      "demand_rules": 24,
+      "demand_slice_body_visits": 39,
+      "full_firings": 71,
+      "index": 495
+    },
+    {
+      "all_rules": 118,
+      "bounded_status": "UNKNOWN",
+      "demand_firings": 20,
+      "demand_forward_body_visits": 39,
+      "demand_rules": 42,
+      "demand_slice_body_visits": 69,
+      "full_firings": 63,
+      "index": 498
+    }
+  ],
+  "negatives_checked": 259,
+  "source_ref": "e07179c82a71a120e75bffbe689d17acc152eb3d",
+  "status": "EXPLORATORY",
+  "unresolved_summary": {
+    "all_rules": {
+      "max": 281,
+      "median": 108.0,
+      "min": 46
+    },
+    "demand_firings": {
+      "max": 29,
+      "median": 10.0,
+      "min": 0
+    },
+    "demand_forward_body_visits": {
+      "max": 62,
+      "median": 24.0,
+      "min": 2
+    },
+    "demand_rules": {
+      "max": 54,
+      "median": 25.0,
+      "min": 7
+    },
+    "demand_slice_body_visits": {
+      "max": 94,
+      "median": 40.0,
+      "min": 11
+    },
+    "full_firings": {
+      "max": 225,
+      "median": 66.0,
+      "min": 17
+    }
+  }
+}

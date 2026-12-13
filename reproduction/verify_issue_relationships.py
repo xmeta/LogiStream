@@ -1,5 +1,6 @@
 """Validate the explicitly managed issue relationships, not live GitHub state."""
 import json
+import sys
 from pathlib import Path
 
 DEFAULT = Path(__file__).resolve().parents[1] / "research" / "issue_relationships.json"
@@ -33,25 +34,57 @@ def edges(mapping, name):
     return out
 
 
-def acyclic(pairs, name):
+def find_cycle(pairs):
+    """Return one deterministic closed walk, or None for a DAG."""
     graph = {}
     for a, b in pairs:
         graph.setdefault(a, set()).add(b)
-    visiting, done = set(), set()
+    active, stack, done = {}, [], set()
 
     def visit(node):
-        if node in visiting:
-            raise ValueError(f"{name}: cycle")
+        if node in active:
+            return stack[active[node]:] + [node]
         if node in done:
-            return
-        visiting.add(node)
-        for other in graph.get(node, ()):
-            visit(other)
-        visiting.remove(node)
+            return None
+        active[node] = len(stack)
+        stack.append(node)
+        for other in sorted(graph.get(node, ())):
+            cycle = visit(other)
+            if cycle is not None:
+                return cycle
+        stack.pop()
+        del active[node]
         done.add(node)
+        return None
 
-    for node in graph:
-        visit(node)
+    for node in sorted(graph):
+        cycle = visit(node)
+        if cycle is not None:
+            return cycle
+    return None
+
+
+def acyclic(pairs, name):
+    cycle = find_cycle(pairs)
+    if cycle is not None:
+        raise ValueError(f"{name}: cycle: " + " -> ".join(f"#{n}" for n in cycle))
+
+
+def scoped_cycle_warning(data):
+    """Conservative completion-graph check; call only after validate."""
+    parents = edges(data["parents"], "parents")
+    hard = edges(data["hard_dependencies"], "hard_dependencies")
+    scoped = {(row["issue"], row["requires"]) for row in data["scoped_dependencies"]}
+    cycle = find_cycle(parents | hard | scoped)
+    if cycle is None:
+        return None
+    path = " -> ".join(f"#{n}" for n in cycle)
+    # A parent-completion edge may also be registered as a dependency.
+    kinds = (("parent-completion", parents), ("mandatory", hard), ("conditional", scoped))
+    labels = ["+".join(label for label, pairs in kinds if edge in pairs)
+              for edge in zip(cycle, cycle[1:])]
+    return ("potential conditional dependency cycle (all scoped edges assumed active; "
+            "condition compatibility not evaluated): " + path + " [edges: " + ", ".join(labels) + "]")
 
 
 def validate(data):
@@ -102,8 +135,11 @@ def main():
     try:
         data = json.loads(DEFAULT.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
         counts = validate(data)
+        warning = scoped_cycle_warning(data)
     except (OSError, ValueError, RecursionError) as exc:
         raise SystemExit(f"issue relationship validation failed: {exc}")
+    if warning is not None:
+        print(f"WARNING: {warning}", file=sys.stderr)
     print(f"validated {counts[0]} parent links, {counts[1]} mandatory dependencies, {counts[2]} scoped dependencies (offline)")
 
 

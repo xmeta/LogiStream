@@ -6,3 +6,8 @@ rust-version = "1.85"
 publish = false
 
 [dependencies]
+
+# Run only the deterministic assertions; the Linux benchmark remains opt-in.
+[[example]]
+name = "varied_revisions"
+test = true

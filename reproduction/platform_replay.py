@@ -1,4 +1,5 @@
 """Re-fit both frozen role panels. Only use the public synthetic archives."""
+import argparse
 from hashlib import sha256
 import json
 import os
@@ -53,8 +54,9 @@ def run(folder):
                     if s.startswith("model name")), cpu)
     meta = dict(head=git("rev-parse", "HEAD"), tree=git("rev-parse", "HEAD^{tree}"),
                 system=platform.platform(), cpu=cpu, python=platform.python_version(),
-                numpy=np.__version__, blas=blas["name"], version=blas["version"],
-                configuration=blas.get("openblas configuration"), openblas_threads_env=1)
+                machine=platform.machine(), numpy=np.__version__, blas=blas["name"],
+                version=blas.get("version"), configuration=blas.get("openblas configuration"),
+                openblas_threads_env=1, veclib_threads_env=os.environ.get("VECLIB_MAXIMUM_THREADS"))
     try:
         for followup, name in enumerate(("role-controls", "role-minimum")):
             raw = Path(f"results/{name}.json").read_bytes()
@@ -76,5 +78,37 @@ def run(folder):
         print(json.dumps(meta))
 
 
+def verify(folder, root=Path("results")):
+    """Re-check a saved replay folder against the frozen archives; return its manifest."""
+    manifest = json.loads((folder / "manifest.json").read_bytes())
+    if manifest.get("status") != "pass":
+        raise ValueError(f"{folder}: status {manifest.get('status')!r}")
+    for followup, name in enumerate(("role-controls", "role-minimum")):
+        expected = (root / f"{name}.json").read_bytes()
+        actual = (folder / f"{name}.json").read_bytes()
+        metrics = compare(json.loads(expected)["runs"], json.loads(actual), followup)
+        if manifest[name] != dict(metrics, original=sha256(expected).hexdigest(),
+                                  replay=sha256(actual).hexdigest()):
+            raise ValueError(f"{folder}: manifest does not match {name}.json")
+    return manifest
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify", action="store_true", help="check one or more saved replay folders")
+    parser.add_argument("folders", metavar="FOLDER", nargs="+")
+    args = parser.parse_args(argv)
+    if any(not path.strip() for path in args.folders):
+        parser.error("FOLDER must not be blank")
+    if not args.verify:
+        if len(args.folders) != 1:
+            parser.error("replay requires exactly one output folder")
+        run(Path(args.folders[0]))
+        return
+    for path in args.folders:
+        m = verify(Path(path))
+        print(path, m["system"], m.get("machine", ""), m["blas"], "pass")
+
+
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    main()

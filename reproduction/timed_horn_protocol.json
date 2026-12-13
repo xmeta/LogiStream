@@ -1,0 +1,32 @@
+{
+  "commit": "7c0cf329eec02e467501dab6c1fee010934df9c6",
+  "blobs": {
+    "logistream/__init__.py": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "logistream/core/__init__.py": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "logistream/core/demand_core.py": "725f91930c5121b7e335c0e22d8306391e194ed3",
+    "logistream/core/proof_tasks.py": "929dd777e8e220a86ee5d82de6a9a09f839b5a9a",
+    "logistream/core/semantic_core.py": "48374f835b3554c767af78c69c5a308b1169def4",
+    "reproduction/horn_budget_followup.py": "54d747c5743cf31ea6e90353f4403ef3952cd98a",
+    "reproduction/horn_budget_solver.py": "ff15029d2141a317674c7863d62e780f2b0a42ca"
+  },
+  "start": 18800,
+  "n": 96,
+  "repeats": 3,
+  "deadlines_us": [
+    0,
+    500
+  ],
+  "as_mib": 256,
+  "research_work_fuse": 65536,
+  "config": {
+    "depth": 7,
+    "branch": 2,
+    "distractors": 4,
+    "constants": 32
+  },
+  "routes": [
+    "demand",
+    "slice_resume",
+    "goal_cut_or_indexed"
+  ]
+}
