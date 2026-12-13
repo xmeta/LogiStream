@@ -1,0 +1,309 @@
+"""#99 transactional snapshots for memory consolidation (synthetic parent profile).
+
+Raw records stay in the #35 hash-chained ledger (`ledger.Ledger`), in the same
+SQLite file, so raw appends continue independently of consolidation. Derived
+candidates are immutable, content-addressed files plus a manifest. Publishing a
+candidate is a compare-and-swap of one "current" pointer inside one SQLite
+transaction. Only single-store atomicity is provided; see docs/amc-transactions.md.
+"""
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+
+from logistream.core.ledger import Ledger, Record, parse
+
+OPERATOR = "ancestor-closure-v1"
+POLICY_KINDS = ("ACL", "RETENTION", "DELETE")
+CANDIDATE_LIMIT = 1 << 20
+
+
+def _canon(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"))
+
+
+def _digest(data):
+    return sha256(data).hexdigest()
+
+
+def closure(active, budget):
+    """Ancestor closure with one recorded support set per atom; None if over budget."""
+    derived = {}
+    for ref, fact in sorted(active.items()):
+        key = ("ancestor", fact[1], fact[2])
+        derived.setdefault(key, frozenset((ref,)))
+    steps = 0
+    changed = True
+    while changed:
+        changed = False
+        for (_, x, y), s1 in sorted(derived.items()):
+            for (_, y2, z), s2 in sorted(derived.items()):
+                steps += 1
+                if steps > budget:
+                    return None
+                if y2 == y and ("ancestor", x, z) not in derived:
+                    derived[("ancestor", x, z)] = s1 | s2
+                    changed = True
+    return sorted([list(a), sorted(s)] for a, s in derived.items())
+
+
+@dataclass(frozen=True)
+class Outcome:
+    status: str
+    detail: str = ""
+    snapshot: str = ""
+
+
+class SnapshotStore:
+    """Single-writer-safe store. `hooks` maps interruption points to callables (tests only)."""
+
+    def __init__(self, path, hooks=None):
+        self.path = Path(path)
+        self.bodies = self.path.with_name(self.path.name + ".bodies")
+        self.bodies.mkdir(exist_ok=True)
+        self.ledger = Ledger(self.path)
+        self.db = self.ledger.db
+        self.hooks = hooks or {}
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA synchronous=FULL")
+        with self.db:
+            for ddl in (
+                "CREATE TABLE IF NOT EXISTS policy (seq INTEGER PRIMARY KEY, kind TEXT, raw INTEGER, value TEXT)",
+                "CREATE TABLE IF NOT EXISTS verifier (seq INTEGER PRIMARY KEY, version TEXT)",
+                "CREATE TABLE IF NOT EXISTS staged (job TEXT PRIMARY KEY, manifest TEXT, snapshot TEXT)",
+                "CREATE TABLE IF NOT EXISTS snapshots (id TEXT PRIMARY KEY, manifest TEXT, epoch INTEGER)",
+                "CREATE TABLE IF NOT EXISTS pointer (k INTEGER PRIMARY KEY CHECK (k = 1), current TEXT, epoch INTEGER)",
+                "CREATE TABLE IF NOT EXISTS pointer_log (epoch INTEGER PRIMARY KEY, previous TEXT, current TEXT, cause TEXT)",
+            ):
+                self.db.execute(ddl)
+            self.db.execute("INSERT OR IGNORE INTO pointer VALUES (1, '', 0)")
+            self.db.execute("INSERT OR IGNORE INTO verifier VALUES (1, 'replay-v1')")
+
+    def close(self):
+        self.ledger.close()
+
+    def _hook(self, name):
+        if name in self.hooks:
+            self.hooks[name]()
+
+    # raw side: never blocked by consolidation, never undone by rollback
+    def append(self, tip, batch):
+        return self.ledger.append(tip, batch)
+
+    def policy(self, kind, raw, value=""):
+        if kind not in POLICY_KINDS or type(raw) is not int or raw < 1 or type(value) is not str:
+            raise ValueError("bad policy event")
+        with self.db:
+            self.db.execute("INSERT INTO policy (kind, raw, value) VALUES (?,?,?)", (kind, raw, value))
+
+    def set_verifier(self, version):
+        with self.db:
+            self.db.execute("INSERT INTO verifier (version) VALUES (?)", (version,))
+
+    def _verifier(self):
+        return self.db.execute("SELECT version FROM verifier ORDER BY seq DESC LIMIT 1").fetchone()[0]
+
+    def _policy_seq(self):
+        return self.db.execute("SELECT COALESCE(MAX(seq), 0) FROM policy").fetchone()[0]
+
+    def current(self):
+        """Return (snapshot id or '' for none, epoch). Readers pin this id."""
+        return self.db.execute("SELECT current, epoch FROM pointer").fetchone()
+
+    def _replay(self, tip, watermark):
+        events, active, digest = self.ledger._load(tip, watermark)
+        return events, active, digest
+
+    # candidate side
+    def stage(self, job, tip, budget=10_000):
+        """Build and stage an immutable candidate from a pinned base and watermark.
+
+        Idempotent per job id: a re-run returns the already staged candidate.
+        Over budget returns UNKNOWN and stages nothing.
+        """
+        if type(job) is not str or not job or len(job) > 64:
+            raise ValueError("bad job id")
+        row = self.db.execute("SELECT snapshot FROM staged WHERE job=?", (job,)).fetchone()
+        if row:
+            return Outcome("STAGED", "resumed", row[0])
+        base, _ = self.current()
+        events, active, digest = self.ledger._load(tip)
+        payload = closure(active, budget)
+        if payload is None:
+            return Outcome("UNKNOWN", "budget exhausted")
+        body = _canon({"operator": OPERATOR, "facts": payload}).encode()
+        body_digest = _digest(body)
+        raw_ids = sorted({r for _, s in payload for r in s} | set(active))
+        manifest = {
+            "job": job, "base": base, "watermark": len(events), "raw_tip": digest,
+            "policy_watermark": self._policy_seq(), "raw_ids": raw_ids,
+            "body": body_digest, "operator": OPERATOR, "verifier": self._verifier(),
+        }
+        manifest["checks"] = {"replay": self._check(manifest, tip, body)}
+        if not manifest["checks"]["replay"]:
+            return Outcome("REJECTED", "replay check failed")
+        self._write_body(body_digest, body)
+        snapshot = _digest(_canon(manifest).encode())
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            row = self.db.execute("SELECT snapshot FROM staged WHERE job=?", (job,)).fetchone()
+            if row:
+                return Outcome("STAGED", "resumed", row[0])
+            self.db.execute("INSERT INTO staged VALUES (?,?,?)", (job, _canon(manifest), snapshot))
+        return Outcome("STAGED", "", snapshot)
+
+    def _check(self, manifest, tip, body):
+        """Independent replay: rebuild from raw log at the watermark and compare bytes."""
+        _, active, digest = self._replay(tip, manifest["watermark"])
+        payload = closure(active, 1 << 30)
+        expected = _canon({"operator": manifest["operator"], "facts": payload}).encode()
+        return digest == manifest["raw_tip"] and expected == body
+
+    def _write_body(self, body_digest, body):
+        final = self.bodies / body_digest
+        if final.exists() and _digest(final.read_bytes()) == body_digest:
+            return
+        tmp = self.bodies / (body_digest + ".tmp")
+        with open(tmp, "wb") as f:
+            f.write(body)
+            self._hook("after_tmp_write")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, final)
+        if hasattr(os, "O_DIRECTORY"):
+            fd = os.open(self.bodies, os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
+    def _body(self, body_digest):
+        try:
+            data = (self.bodies / body_digest).read_bytes()
+        except OSError:
+            return None
+        if len(data) > CANDIDATE_LIMIT or _digest(data) != body_digest:
+            return None
+        return data
+
+    def publish(self, job, tip):
+        """CAS the current pointer to a staged candidate after all publish checks."""
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            self._hook("after_begin")
+            row = self.db.execute("SELECT manifest, snapshot FROM staged WHERE job=?", (job,)).fetchone()
+            if row is None:
+                return Outcome("REJECTED", "not staged")
+            manifest, snapshot = json.loads(row[0]), row[1]
+            if _digest(_canon(manifest).encode()) != snapshot:
+                return Outcome("REJECTED", "manifest tampered")
+            if self.db.execute("SELECT 1 FROM snapshots WHERE id=?", (snapshot,)).fetchone():
+                return Outcome("COMMITTED", "already published", snapshot)
+            current, epoch = self.db.execute("SELECT current, epoch FROM pointer").fetchone()
+            if current != manifest["base"]:
+                return Outcome("REBASE_REQUIRED", "base version changed")
+            if manifest["verifier"] != self._verifier():
+                return Outcome("REJECTED", "verifier changed; revalidate")
+            body = self._body(manifest["body"])
+            if body is None:
+                return Outcome("REJECTED", "candidate body missing or corrupt")
+            try:
+                events, _, _ = self.ledger._load(tip)
+            except ValueError:
+                return Outcome("REBASE_REQUIRED", "raw tip moved; re-pin and recheck")
+            ids = set(manifest["raw_ids"])
+            later = events[manifest["watermark"]:]
+            if any(e.status in ("RETRACT", "EXPIRE") and e.ref in ids for e in later):
+                return Outcome("REBASE_REQUIRED", "retraction after watermark")
+            changed = self.db.execute(
+                "SELECT raw FROM policy WHERE seq > ?", (manifest["policy_watermark"],)).fetchall()
+            if any(r in ids for (r,) in changed):
+                return Outcome("REBASE_REQUIRED", "policy change after watermark")
+            if not self._check(manifest, tip, body):
+                return Outcome("REJECTED", "replay check failed at publish")
+            self._hook("after_checks")
+            self.db.execute("INSERT INTO snapshots VALUES (?,?,?)", (snapshot, row[0], epoch + 1))
+            self._hook("after_snapshot_insert")
+            self._swap(current, snapshot, epoch, "publish " + job)
+            self._hook("before_commit")
+        self._hook("after_commit")
+        return Outcome("COMMITTED", "", snapshot)
+
+    def _swap(self, expected, target, epoch, cause):
+        cur = self.db.execute("UPDATE pointer SET current=?, epoch=? WHERE k=1 AND current=? AND epoch=?",
+                              (target, epoch + 1, expected, epoch))
+        if cur.rowcount != 1:
+            raise RuntimeError("pointer CAS failed")
+        self.db.execute("INSERT INTO pointer_log VALUES (?,?,?,?)", (epoch + 1, expected, target, cause))
+
+    def rollback(self, expected, target):
+        """Move the pointer back to a retained snapshot. Raw records are untouched."""
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            current, epoch = self.db.execute("SELECT current, epoch FROM pointer").fetchone()
+            if current != expected:
+                return Outcome("REBASE_REQUIRED", "pointer moved")
+            if target and not self.db.execute("SELECT 1 FROM snapshots WHERE id=?", (target,)).fetchone():
+                return Outcome("REJECTED", "unknown rollback target")
+            self._swap(current, target, epoch, "rollback")
+        return Outcome("COMMITTED", "rollback", target)
+
+    def rebuild(self, snapshot, tip):
+        """Recover a corrupt derived body from the canonical raw log (never the reverse)."""
+        row = self.db.execute("SELECT manifest FROM snapshots WHERE id=?", (snapshot,)).fetchone()
+        if row is None:
+            return Outcome("REJECTED", "unknown snapshot")
+        manifest = json.loads(row[0])
+        _, active, digest = self._replay(tip, manifest["watermark"])
+        body = _canon({"operator": manifest["operator"], "facts": closure(active, 1 << 30)}).encode()
+        if digest != manifest["raw_tip"] or _digest(body) != manifest["body"]:
+            return Outcome("REJECTED", "raw history does not reproduce snapshot")
+        self._write_body(manifest["body"], body)
+        return Outcome("COMMITTED", "rebuilt", snapshot)
+
+    def answer(self, snapshot, text, tip, principal="public"):
+        """Answer from a pinned snapshot, filtered by the *current* raw/policy state.
+
+        A derived atom whose recorded support was retracted, expired, deleted or is
+        hidden from the principal is UNKNOWN, never VERIFIED, also after rollback.
+        """
+        query = parse(text, "ancestor")
+        if not snapshot:
+            return Outcome("UNKNOWN", "no published snapshot")
+        row = self.db.execute("SELECT manifest FROM snapshots WHERE id=?", (snapshot,)).fetchone()
+        if row is None:
+            return Outcome("UNKNOWN", "unpublished version")
+        manifest = json.loads(row[0])
+        body = self._body(manifest["body"])
+        if body is None:
+            return Outcome("UNKNOWN", "corrupt derived body; rebuild from raw", snapshot)
+        events, active, _ = self.ledger._load(tip)
+        withdrawn = {e.ref for e in events if e.status in ("RETRACT", "EXPIRE")} - set(active)
+        deleted, acl = set(), {}
+        for kind, raw, value in self.db.execute("SELECT kind, raw, value FROM policy ORDER BY seq"):
+            if kind == "DELETE":
+                deleted.add(raw)
+            elif kind == "ACL":
+                acl[raw] = value.split(",")
+        hidden = deleted | {r for r, allowed in acl.items() if principal not in allowed}
+        for fact, support in json.loads(body)["facts"]:
+            if tuple(fact) == query:
+                if set(support) & (withdrawn | hidden):
+                    return Outcome("UNKNOWN", "support withdrawn or not visible", snapshot)
+                return Outcome("VERIFIED", ",".join(map(str, support)), snapshot)
+        return Outcome("NOT_IN_SNAPSHOT", "absent at watermark %d" % manifest["watermark"], snapshot)
+
+
+def raw(fact, source="sensor", t=1):
+    """Synthetic helper for tests and docs."""
+    return Record("parent(%s,%s)" % fact, source, t)
+
+
+def admit(fact, ref, t=2):
+    return Record("parent(%s,%s)" % fact, "operator", t, "ADMIT", ref)
+
+
+def retract(fact, ref, t=3):
+    return Record("parent(%s,%s)" % fact, "operator", t, "RETRACT", ref)
+
