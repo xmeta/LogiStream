@@ -94,7 +94,7 @@ jobs:
           verify_profile
           curl -qfsS --proto '=https' --max-time 20 --max-filesize 16384 \
             "https://raw.githubusercontent.com/xmeta/LogiStream/$GITHUB_SHA/tools/stage_smoke.py" -o stage.py
-          echo '134570c9e789c82283226ce2e6e9709010d2bf888b5e6c2e1119d56131aaf5da  stage.py' | sha256sum -c -
+          echo '6b22f74fee59a75b636269b02a2e7b84258147b487da30be44699647852e4847  stage.py' | sha256sum -c -
           timeout -k 3s 300s python3 -I -B stage.py
           # Bound payload and allocated context separately; daemon overhead is runner-managed.
           test "$(du -s -B1 image | cut -f1)" -le 2147483648

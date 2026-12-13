@@ -7,6 +7,7 @@ import resource
 import shutil
 import subprocess
 import tarfile
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -40,23 +41,34 @@ class Redirect(urllib.request.HTTPRedirectHandler):
 def fetch():
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}), Redirect())
 
-    def get(path):
-        with client.open(API + path, timeout=20) as r:
+    client.addheaders = [("User-Agent", "LogiStream-lean-smoke/1.0")]
+
+    def request(stage, url, timeout):
+        headers = {} if url == URL else {"Accept": "application/vnd.github+json"}
+        try:
+            return client.open(urllib.request.Request(url, headers=headers), timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            if stage == "asset" and urllib.parse.urlsplit(exc.url).netloc == "release-assets.githubusercontent.com":
+                stage = "asset-delivery"
+            raise SystemExit(f"staging refused: {stage} HTTP {int(exc.code)}") from None
+
+    def get(stage, path):
+        with request(stage, API + path, 20) as r:
             data = r.read(MIB + 1)
             require(r.status == 200 and len(data) <= MIB, "API")
             return json.loads(data)
 
-    ref = get("git/ref/tags/" + TAG)
+    ref = get("tag", "git/ref/tags/" + TAG)
     require(ref["ref"] == "refs/tags/" + TAG and ref["object"]["type"] == "commit"
             and ref["object"]["sha"] == COMMIT, "tag")
-    release = get("releases/tags/" + TAG)
+    release = get("release", "releases/tags/" + TAG)
     require(release["id"] == 410881210 and release["tag_name"] == TAG
             and not release["draft"] and not release["prerelease"], "release")
     asset, = [x for x in release["assets"] if x["name"] == NAME]
     require(asset["id"] == 634574462 and asset["state"] == "uploaded"
             and asset["size"] == SIZE and asset["digest"] == "sha256:" + DIGEST
             and asset["browser_download_url"] == URL, "asset")
-    with client.open(URL, timeout=45) as r, ARCHIVE.open("xb") as f:
+    with request("asset", URL, 45) as r, ARCHIVE.open("xb") as f:
         require(r.status == 200 and int(r.headers["Content-Length"]) == SIZE, "size")
         remaining = SIZE
         while remaining:
