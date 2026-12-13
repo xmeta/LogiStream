@@ -27,6 +27,7 @@ PRIMARY, SHIFT = ('G', 'H', 'I'), tuple('ABCDEF')
 SEEDS, N, START, REPS, TARGET, FLOOR = 20, 500, 500, 10_000, 0.90, -1.0
 STAGES = (1, 2, 4, 8, 16)
 STATUSES = ('VERIFIED', 'NONDERIVED', 'UNKNOWN')
+SHIFT_BUDGETS = dict(zip(SHIFT, (4, 8, 24, 16, 48, 32)))  # = stage_a_model.BUDGET (tested)
 
 
 def load(name):
@@ -83,6 +84,22 @@ def arrays(rows, cells, td, tc):
     return z
 
 
+def status_of(ratio_ci, acc_ci, wrong):
+    """Section 6 rule; any wrong decided outcome invalidates the run."""
+    if wrong:
+        return 'UNRESOLVED (invalid: wrong decided outcome)'
+    if ratio_ci[1] < TARGET and acc_ci[0] > FLOOR:
+        return 'SUPPORTED'
+    if ratio_ci[0] >= TARGET or acc_ci[1] < FLOOR:
+        return 'REFUTED'
+    return 'UNRESOLVED'
+
+
+def control_wrong(x):
+    """slice may be UNKNOWN (budget); the direct checked evaluator must decide every query."""
+    return x['slice'][0] not in ('UNKNOWN', x['expected']) or x['direct'] != x['expected']
+
+
 def bootstrap(z, seed=56):
     rng = np.random.default_rng(seed)
     C = z['fh'].shape[0]
@@ -125,7 +142,7 @@ def decide():
     td, tc = sel['selected']['tau_d'], sel['selected']['tau_c']
     rows, controls = load('test-rows.json.gz'), load('test-controls.json.gz')
     stage_b = json.loads((ROOT / 'results' / 'stage-b' / 'selection.json').read_text())
-    budgets = {**stage_b['budget'], **dict(zip(SHIFT, (4, 8, 24, 16, 48, 32)))}
+    budgets = {**stage_b['budget'], **SHIFT_BUDGETS}
     train = {str(r['seed']): r['weights_sha256']
              for r in json.loads((ROOT / 'results' / 'stage-b' / 'train.json').read_text())['runs']}
     problems = []
@@ -135,6 +152,8 @@ def decide():
         problems.append('weights hash mismatch')
     if sel['dev_sha256'] != {c: stage_b['dev_sha256'][c] for c in PRIMARY}:
         problems.append('dev hash mismatch')
+    if sel != json.loads((OUT / 'selection.json').read_text()):
+        problems.append('test-meta selection differs from committed selection.json')
     try:
         validate([r for r in rows if r['cell'] in PRIMARY], PRIMARY, budgets)
         validate([r for r in rows if r['cell'] in SHIFT], SHIFT, budgets)
@@ -148,16 +167,8 @@ def decide():
     acc = float((z['ah'] - z['fh']).mean((1, 2)).mean() * 100)
     ratio_ci, acc_ci = bootstrap(z)
     wrong = int(z['w'].sum() + zs['w'].sum())
-    wrong += sum(x['slice'][0] not in ('UNKNOWN', x['expected']) or x['direct'] not in ('UNKNOWN', x['expected'])
-                 for x in controls)
-    if wrong:
-        status = 'UNRESOLVED (invalid: wrong decided outcome)'
-    elif ratio_ci[1] < TARGET and acc_ci[0] > FLOOR:
-        status = 'SUPPORTED'
-    elif ratio_ci[0] >= TARGET or acc_ci[1] < FLOOR:
-        status = 'REFUTED'
-    else:
-        status = 'UNRESOLVED'
+    wrong += sum(control_wrong(x) for x in controls)
+    status = status_of(ratio_ci, acc_ci, wrong)
     collisions = {c: {k: len(v) for k, v in d.items()} for c, d in meta['leakage'].items()}
     return {'status': status, 'm': 1, 'replicates': REPS, 'bootstrap_seed': 56,
             'thresholds': {'tau_d': td, 'tau_c': tc},

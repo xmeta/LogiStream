@@ -190,7 +190,7 @@ Harness: `logistream/core/adaptive_depth.py` (stop rule, MAC weights),
 `tests/test_stage_c.py`, `tests/test_stage_c_results.py`. All 20 weight
 hashes matched `results/stage-b/train.json`, and the dev SHA-256 of G/H/I matched
 Stage B. There were no missing processes: dev processes took at most 4 s and test
-processes at most 10 s, against the 900 s ceiling.
+processes at most 10.1 s, against the 900 s ceiling.
 
 Dev calibration (`results/stage-c/selection.json`, committed in 78cd585
 before test generation): selected tau_d = 0.3, tau_c = 0.03, with dev cost ratio
@@ -232,9 +232,10 @@ Interpretation and limits.
   however, so #56's adaptive-depth hypothesis is UNRESOLVED, not supported.
   Most of the risk is in cell I, where premature stops (191) outnumber
   late-better stops (109).
-* Iterative deepening by proof is better than both fixed and adaptive in
-  G, H and I, in accuracy (+5.6/+4.6/+10.9 pt over fixed) and in logical
-  cost. This result is secondary and carries no status. Deepening also does
+* Iterative deepening by proof is more accurate than both fixed and
+  adaptive in G, H and I (+5.6/+4.6/+10.9 pt over fixed). Its logical cost
+  is lower than both in G and I (0.278 and 0.194 of fixed), but in H it is
+  lower than fixed only: 0.696 against adaptive's 0.604. This result is secondary and carries no status. Deepening also does
   not run at the same budget: each stage searches with the full budget B,
   so it may spend up to 5B firings. It is a candidate for a separately
   preregistered test, not a finding of this manifest.
@@ -249,5 +250,17 @@ Interpretation and limits.
   and the cost of fixed R = 1/2/4/8 (their accuracy is reported).
   Collision-stratified metrics are moot because there are 0 collisions.
   Test SHA-256 is recorded from the seed-0 process of each cell.
+* Positive coverage (share of VERIFIED-expected test queries proved),
+  fixed / adaptive: G 58.7 / 58.6%, H 64.9 / 64.8%, I 62.3 / 60.5%. The
+  1.8 pt drop in I agrees with the premature-stop count above.
+* Review follow-up (PR #144, after the results; the decision is unchanged
+  and `tests/test_stage_c_results.py` still recomputes `decision.json`
+  byte-for-byte): `stage_c_decision.py` now treats an UNKNOWN outcome of the
+  direct checked evaluator as invalid, refuses a test-meta selection that
+  differs from the committed `selection.json`, and has branch tests
+  (`tests/test_stage_c_decision.py`). The 900 s ceiling is checked by the
+  parent after each job rather than by killing the process, and a worker
+  that raises `SystemExit` is recorded only as a timeout after the pool's
+  overall wait; neither occurred in this run.
 * Synthetic Horn tasks, one architecture, CPU. The exact direct evaluator
   remains far cheaper than any neural route, and no default changes (#44).

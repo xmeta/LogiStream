@@ -36,6 +36,7 @@ REPORT_EXECUTIONS = {
 REQUIRED_DECISIONS = {
     "E-BINDING": {"hypothesis": "H-BINDING", "artifact_path": "results/binding-v1.json"},
     "E-STAGEB": {"hypothesis": "H-CD", "artifact_path": "results/stage-b/decision.json"},
+    "E-STAGEC": {"hypothesis": "H-DEPTH", "artifact_path": "results/stage-c/decision.json"},
 }
 
 def require(ok, message):

@@ -1,4 +1,4 @@
-"""Stage C harness checks (#56). Route accounting is NumPy-only; model parts need torch."""
+"""Stage C harness checks (#56). Route accounting is NumPy-only but imports stage_c, which needs torch."""
 import importlib.util
 import math
 import unittest
