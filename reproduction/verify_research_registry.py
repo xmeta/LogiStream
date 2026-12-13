@@ -14,6 +14,8 @@ REGISTRY = "research/registry.json"
 # registration; these pairs must not be inferred from arbitrary report text.
 # Adding or changing REPORT evidence requires reviewing this contract.
 REPORT_EXECUTIONS = {
+    ("E-ROWS", "results/checked-rows-v1.json"):
+        ("docs/checked-rows.md", "95f25890c43d18e35b220f0163a37d4caf48b32e"),
     ("E-ENVO", "results/envo-revisions-v1.json"):
         ("docs/envo-revisions.md", "46637d0da037397b5f3cd0c056b9b2b67c558e16"),
     ("E-REVISION", "results/revision-forest-v1.json"):
@@ -91,6 +93,40 @@ def check_report_execution(report_text, version, label):
                         r"(?:[0-9a-f]{33})?(?![0-9a-f])", report_text)
     require(bool(tokens) and all(t in (version[:7], version) for t in tokens),
             f"{label}: execution citation missing or conflicting")
+
+
+HME_ISSUES = {"H-HME": 107, "H-HME-E": 108, "H-HME-ROUTER": 109,
+              "H-HME-R": 110, "H-HME-A": 57, "H-HME-W": 56}
+
+
+def check_hme(plan, hypotheses, claims):
+    fields(plan, "source plans", "HME")
+    source = plan["source"]
+    fields(source, "issue version sha256 status independently_verified author_reports", "MES-MoE")
+    require(source["issue"] == 107 and source["version"] == "2026-12"
+            and source["sha256"] == "1c27fb3d5ca55771f53524099ad556da7b974e70c5a357d3124d0be38a614775"
+            and source["status"] == "ISSUE_TRANSCRIPTION"
+            and source["independently_verified"] is False, "MES-MoE: unverified source changed")
+    reports = source["author_reports"]
+    require(type(reports) is list and reports, "missing author reports")
+    for text in reports:
+        string(text, "MES-MoE")
+    plans = indexed(plan["plans"], "id", "H-", "HME plans")
+    require(set(plans) == set(HME_ISSUES), "HME proposal coverage mismatch")
+    for key, row in plans.items():
+        fields(row, "id issue target counterexample controls data manifest result acceptance", key)
+        for field in ("target", "counterexample", "controls", "data"):
+            string(row[field], key)
+        h = hypotheses.get(key, {})
+        claim = claims.get("LS-" + key[2:], {})
+        require(type(row["issue"]) is int and row["issue"] == HME_ISSUES[key]
+                and row["manifest"] is None and row["result"] is None
+                and row["acceptance"] == "PENDING" and h.get("scope") == row["target"]
+                and claim.get("hypothesis") == key and claim.get("status") == "PROPOSED"
+                and h.get("status") == "UNRESOLVED"
+                and all(x.get("component") == "A-HME" and x.get("issues") == [row["issue"]]
+                        and x.get("evidence") == ["E-HME"] for x in (claim, h)),
+                f"{key}: HME proposal binding mismatch")
 
 
 def validate(root, data):
@@ -185,6 +221,21 @@ def validate(root, data):
             require(type(record) is dict and record.get("status") in ("SUPPORTED", "REFUTED", "UNRESOLVED"), f"{k}: unknown experimental decision")
             require(record["status"] == hypothesis["status"], f"{k}: experimental decision contradicts hypothesis")
     require(seen_report_versions == set(REPORT_EXECUTIONS), "missing required REPORT execution binding")
+    require(e.get("E-HME", {}).get("kind") == "PLAN"
+            and e["E-HME"]["path"] == "docs/hme.md"
+            and a.get("A-HME", {}).get("status") == "PROPOSED"
+            and {49, 56, 57, 69, 70, 94, 103, 104, 107, 108, 109, 110} <= set(a["A-HME"]["issues"]),
+            "missing HME plan or dependencies")
+    blocks = re.findall(r"^~~~json\n(.*?)^~~~$", local_file(root, "docs/hme.md").read_text(encoding="utf8"),
+                        re.MULTILINE | re.DOTALL)
+    require(len(blocks) == 1, "expected one HME plan")
+    check_hme(json.loads(blocks[0], object_pairs_hook=unique_object), h, c)
+    require(c.get("LS-ROWS", {}).get("hypothesis") == "H-ROWS"
+            and c["LS-ROWS"]["evidence"] == ["E-ROWS"]
+            and h.get("H-ROWS", {}).get("evidence") == ["E-ROWS"]
+            and h["H-ROWS"]["component"] == "A-ROWS"
+            and acc.get("A-ROWS", {}).get("status") == "NOT_ADOPTED"
+            and acc["A-ROWS"]["evidence"] == ["E-ROWS"], "shared rows binding mismatch")
     require("LS-CD" in c and c["LS-CD"]["hypothesis"] == "H-CD"
             and "E-STAGEB" in c["LS-CD"]["evidence"],
             "LS-CD: required Stage B claim binding mismatch")

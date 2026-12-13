@@ -33,7 +33,7 @@ is pinned by its exact Git blob SHA. Artifact `execution_commit` and
 * `REPORT`: a commit resolved from an execution identifier cited in the
   pinned report. The reviewed REPORT_EXECUTIONS contract in the validator
   fixes evidence ID, report path, artifact path and resolved full commit for
-  each of the six current REPORT artifacts. Registry-only swaps, omissions,
+  each of the seven current REPORT artifacts. Registry-only swaps, omissions,
   and downgrades to UNRECORDED fail. Full citations require all 40 digits;
   only genuinely short citations permit seven-digit matching. New REPORT
   pairs require checking the original report's artifact association and
@@ -76,7 +76,7 @@ mapping remain follow-up work under #104.
 
 ## Generated paper tables and historical inventory
 
-`python -m reproduction.render_paper_tables` verifies five selected tables against registry-pinned results. `--write` updates only the delimited table blocks of the integrated draft; no raw result is changed. Run the same checks in CI. The source units and denominators are stated in the paper. The TABLE_PLACEMENT contract binds every table to its numbered section and claim heading/anchor range; both check and write reject complete block swaps or relocation to another claim or section. Non-generated prose and old tables still require semantic/numeric review.
+`python -m reproduction.render_paper_tables` verifies six selected table groups against registry-pinned results. `--write` updates only the delimited table blocks of the integrated draft; no raw result is changed. Run the same checks in CI. The source units and denominators are stated in the paper. The TABLE_PLACEMENT contract binds every table to its numbered section and claim heading/anchor range; both check and write reject complete block swaps or relocation to another claim or section. Non-generated prose and old tables still require semantic/numeric review.
 
 `historical_inventory.json` pins v0.1 and inventories its 19 numbered propositions and 17 initial experiment subsections. All are `NOT_REASSESSED`: inventory coverage and verbatim preservation of inherited §4–8.4 and §10.1–10.17 are checked, but this is not a new proof or exhaustive claim-by-claim scientific audit. Changes to those inherited spans require an explicit migration of the preservation contract, not silent rewriting.
 
@@ -90,10 +90,24 @@ gate and recurrence experiments it aggregates the saved seed rows. It also
 checks the inherited sections in the current draft against the historical
 paper. It never rewrites the historical paper, current paper or results.
 The CPU timing table is checked against the archived timing, not remeasured.
-These are additional checks of 16 selected tables, distinct from the five
+These are additional checks of 16 selected tables, distinct from the six
 generated current-result tables. Untested prose values, the separate
 evidence-audit table (§10.14), theoretical cost table (§10.4), and §10.16–10.17
 transition/subspace tables are not covered. This is an audit of archived
 numerical correspondence, not an independent rerun or proof of the claims.
 The archive snapshot pins do not assert that it was the experiment's
 execution commit. No historic evidence is silently revised to pass the gate.
+
+## Shared rows and HME
+
+The checked-rows table group recomputes the PATO half-time and heap criteria
+from the ordered trials and checks the decision against H-ROWS. Its two tables
+separate normal timings from deliberate evidence omissions. No external
+ontology files are fetched by the offline checks.
+
+E-HME pins the [proposal](../docs/hme.md). Its JSON block binds six hypotheses
+to #107–110, #57 and #56. Source metadata is transcribed from #107 and does
+not certify possession or verification of the PDF. Update the plan, its blob
+pin and the gate together when a study is registered. Keep the null manifest
+and result fields until then. The pure eligibility checks in hme_gate.py do
+not establish an experimental decision or an adoption.

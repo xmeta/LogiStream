@@ -79,6 +79,46 @@
         "A-PGEM",
         "A-GKR"
       ]
+    },
+    {
+      "id": "A-ROWS",
+      "scope": "Finite shared certificate experiment, no Phase 5 change",
+      "issues": [
+        74,
+        76,
+        91,
+        96
+      ],
+      "depends_on": [
+        "A-DIRECT"
+      ],
+      "status": "EXECUTED"
+    },
+    {
+      "id": "A-HME",
+      "scope": "Typed heterogeneous candidate routing and lifecycle comparisons",
+      "issues": [
+        107,
+        108,
+        109,
+        110,
+        57,
+        56,
+        69,
+        70,
+        94,
+        103,
+        49,
+        104
+      ],
+      "depends_on": [
+        "A-DIRECT",
+        "A-NEURAL",
+        "A-PGEM",
+        "A-GKR",
+        "A-AMC"
+      ],
+      "status": "PROPOSED"
     }
   ],
   "hypotheses": [
@@ -177,6 +217,93 @@
         103
       ],
       "evidence": []
+    },
+    {
+      "id": "H-ROWS",
+      "status": "REFUTED",
+      "scope": "PATO full replay: halve total time in 5/6 runs vs faster control within twice indexed heap",
+      "component": "A-ROWS",
+      "issues": [
+        74,
+        76,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-ROWS"
+      ]
+    },
+    {
+      "id": "H-HME",
+      "status": "UNRESOLVED",
+      "scope": "同じ混合系列で異種経路が品質と総費用を改善するか",
+      "component": "A-HME",
+      "issues": [
+        107
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-E",
+      "status": "UNRESOLVED",
+      "scope": "NoPE 候補の共有容量が偏りに強いか",
+      "component": "A-HME",
+      "issues": [
+        108
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-ROUTER",
+      "status": "UNRESOLVED",
+      "scope": "版付き型判定と整合した読書きで探索費用を削減できるか",
+      "component": "A-HME",
+      "issues": [
+        109
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-R",
+      "status": "UNRESOLVED",
+      "scope": "因果的な意味束縛とテンソル積で未知組合せに転移できるか",
+      "component": "A-HME",
+      "issues": [
+        110
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-A",
+      "status": "UNRESOLVED",
+      "scope": "直交・アフィン更新が操作順を追跡できるか",
+      "component": "A-HME",
+      "issues": [
+        57
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-W",
+      "status": "UNRESOLVED",
+      "scope": "不変の共有記憶を読む反復作業領域で探索を節約できるか",
+      "component": "A-HME",
+      "issues": [
+        56
+      ],
+      "evidence": [
+        "E-HME"
+      ]
     }
   ],
   "claims": [
@@ -394,6 +521,100 @@
       ],
       "evidence": [
         "E-CUTS"
+      ]
+    },
+    {
+      "id": "LS-ROWS",
+      "hypothesis": "H-ROWS",
+      "status": "REFUTED",
+      "statement": "PATO全問で検査共有が最速対照の総時間を6回中5回以上半減し、ヒープを索引方式の2倍以内に収めるという仮説は、時間基準を満たさなかった。",
+      "component": "A-ROWS",
+      "issues": [
+        74,
+        76,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-ROWS"
+      ]
+    },
+    {
+      "id": "LS-HME",
+      "hypothesis": "H-HME",
+      "status": "PROPOSED",
+      "statement": "同じ混合系列で異種経路が品質と総費用を改善するかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        107
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-E",
+      "hypothesis": "H-HME-E",
+      "status": "PROPOSED",
+      "statement": "NoPE 候補の共有容量が偏りに強いかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        108
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-ROUTER",
+      "hypothesis": "H-HME-ROUTER",
+      "status": "PROPOSED",
+      "statement": "版付き型判定と整合した読書きで探索費用を削減できるかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        109
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-R",
+      "hypothesis": "H-HME-R",
+      "status": "PROPOSED",
+      "statement": "因果的な意味束縛とテンソル積で未知組合せに転移できるかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        110
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-A",
+      "hypothesis": "H-HME-A",
+      "status": "PROPOSED",
+      "statement": "直交・アフィン更新が操作順を追跡できるかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        57
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-W",
+      "hypothesis": "H-HME-W",
+      "status": "PROPOSED",
+      "statement": "不変の共有記憶を読む反復作業領域で探索を節約できるかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        56
+      ],
+      "evidence": [
+        "E-HME"
       ]
     }
   ],
@@ -664,6 +885,33 @@
         }
       ],
       "decision": null
+    },
+    {
+      "id": "E-ROWS",
+      "path": "docs/checked-rows.md",
+      "blob_sha": "71cc6a68221cf097d08244030a48b1771cb41e6a",
+      "snapshot": "005d080662b2598c77e0735bf2127eef686d0c5d",
+      "scope": "Checked rows, PATO transfer and omission tests",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/checked-rows-v1.json",
+          "blob_sha": "04f5a1096b74b1a6a82a0efe4126556f706d920f",
+          "execution_commit": "95f25890c43d18e35b220f0163a37d4caf48b32e",
+          "version_source": "REPORT"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-HME",
+      "path": "docs/hme.md",
+      "blob_sha": "7aa4934a1af4de6422081a72151821e5a787b05b",
+      "snapshot": "005d080662b2598c77e0735bf2127eef686d0c5d",
+      "scope": "MES-MoE source transcription and proposed expert controls, no performance evidence",
+      "kind": "PLAN",
+      "artifacts": [],
+      "decision": null
     }
   ],
   "acceptance": [
@@ -702,6 +950,22 @@
       "status": "PENDING",
       "evidence": [],
       "scope": "adaptive consolidation, reversible raw compression, skills and continual learning"
+    },
+    {
+      "component": "A-ROWS",
+      "scope": "Finite shared certificate experiment, no Phase 5 change",
+      "status": "NOT_ADOPTED",
+      "evidence": [
+        "E-ROWS"
+      ]
+    },
+    {
+      "component": "A-HME",
+      "scope": "Typed heterogeneous candidate routing and lifecycle comparisons",
+      "status": "PENDING",
+      "evidence": [
+        "E-HME"
+      ]
     }
   ],
   "paper_mapping": [
@@ -784,6 +1048,41 @@
       "claim": "LS-CUTS",
       "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-CUTS"
+    },
+    {
+      "claim": "LS-ROWS",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ROWS"
+    },
+    {
+      "claim": "LS-HME",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME"
+    },
+    {
+      "claim": "LS-HME-E",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-E"
+    },
+    {
+      "claim": "LS-HME-ROUTER",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-ROUTER"
+    },
+    {
+      "claim": "LS-HME-R",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-R"
+    },
+    {
+      "claim": "LS-HME-A",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-A"
+    },
+    {
+      "claim": "LS-HME-W",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-W"
     }
   ]
 }
