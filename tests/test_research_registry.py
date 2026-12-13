@@ -150,10 +150,10 @@ class ResearchRegistryTests(unittest.TestCase):
         self.rejected(lambda d: next(h for h in d["hypotheses"] if h["id"] == "H-DEPTH").update(status="SUPPORTED"))
 
     def test_plan_only_cannot_support_observation(self):
-        self.rejected(lambda d: next(c for c in d["claims"] if c["id"] == "LS-DIRECT").update(evidence=["E-STAGEC"]))
+        self.rejected(lambda d: next(c for c in d["claims"] if c["id"] == "LS-DIRECT").update(evidence=["E-HME"]))
 
     def test_plan_only_cannot_support_acceptance(self):
-        self.rejected(lambda d: next(c for c in d["acceptance"] if c["component"] == "A-DIRECT").update(evidence=["E-STAGEC"]))
+        self.rejected(lambda d: next(c for c in d["acceptance"] if c["component"] == "A-DIRECT").update(evidence=["E-HME"]))
 
     def test_decision_mismatch(self):
         self.rejected(lambda d: next(h for h in d["hypotheses"] if h["id"] == "H-CD").update(status="SUPPORTED"))
