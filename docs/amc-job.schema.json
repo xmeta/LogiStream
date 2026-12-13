@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "logistream/amc-job/v1",
-  "title": "AMC consolidation job manifest (#94)",
+  "$id": "logistream/amc-job/v2",
+  "title": "AMC consolidation job manifest and result (#94)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,7 +13,8 @@
     "operation",
     "trigger",
     "seed",
-    "budget"
+    "budget",
+    "schema_version"
   ],
   "properties": {
     "job_id": {
@@ -91,6 +92,206 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 4096
+        }
+      }
+    },
+    "schema_version": {
+      "const": "amc-job/2"
+    }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item_id",
+        "tier",
+        "sources",
+        "guarantee",
+        "rationale",
+        "epistemic"
+      ],
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "enum": [
+            "structured",
+            "working",
+            "skill"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 256
+        },
+        "guarantee": {
+          "enum": [
+            "LOSSLESS",
+            "EQUIVALENCE",
+            "REGENERABLE",
+            "APPROXIMATE"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "epistemic": {
+          "enum": [
+            "Probabilistic",
+            "Unknown"
+          ]
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "job_id",
+        "manifest_digest",
+        "state",
+        "verdict",
+        "candidate_digest",
+        "mapping",
+        "diff",
+        "cost",
+        "failure_log"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "amc-job/2"
+        },
+        "job_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "manifest_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "state": {
+          "enum": [
+            "Proposed",
+            "Running",
+            "Staged",
+            "Validated",
+            "Committed",
+            "Rejected",
+            "Cancelled",
+            "Blocked",
+            "Failed"
+          ]
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "reject",
+            "unknown",
+            null
+          ]
+        },
+        "candidate_digest": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mapping": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "diff": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "added",
+            "retired"
+          ],
+          "properties": {
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "maxItems": 4096
+            },
+            "retired": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "maxItems": 4096
+            }
+          }
+        },
+        "cost": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "steps",
+            "bytes",
+            "items"
+          ],
+          "properties": {
+            "steps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            }
+          }
+        },
+        "failure_log": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "reason"
+            ],
+            "properties": {
+              "state": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
       }
     }
