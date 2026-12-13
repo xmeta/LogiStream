@@ -39,6 +39,17 @@ class TruthTransfer(unittest.TestCase):
         self.assertIn("Every cat is nervous", normalize("Cats are nervous. Tom is a cat.", "Tom"))
         self.assertIn("Every cat is a feline", normalize("Cats are felines. Every feline is big. Tom is a cat.", "Tom"))
 
+    def test_g4_singularises_plural_subjects(self):
+        question = ("Cats are felines. Felines are carnivores. Carnivores are mammals. "
+                    "Mammals are not cold-blooded. Boxes are crates. Tom is a cat.")
+        # G3 turns "felines" into "felin" and cannot link the chain; it abstains rather than errs.
+        self.assertEqual(verdict(question, "True or false: Tom is cold-blooded."), "ABSTAIN")
+        self.assertEqual(verdict(question, "True or false: Tom is cold-blooded.", "g4"), "FALSE")
+        self.assertEqual(verdict(question, "True or false: Tom is a mammal.", "g4"), "TRUE")
+        self.assertIn("Every box is crates", normalize(question, "Tom", "g4"))
+        fiction = "Jompuses are vumpuses. Vumpuses are not dull. Wren is a jompus."
+        self.assertEqual(verdict(fiction, "True or false: Wren is dull.", "g4"), "FALSE")
+
     def test_unsupported_frames(self):
         for query in ("Prove: Wren is shiny.", "True or false: Wren is shiny or dull."):
             with self.subTest(query=query), self.assertRaises(Unsupported):

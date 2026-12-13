@@ -35,6 +35,15 @@ def _entity(who):
     return who if who.isalpha() else "Num" + "".join("abcdefghij"[int(d)] for d in who)
 
 
+def _plural_rule(word):
+    """G4 fallback: -ies -> -y, sibilant or -us + es -> drop es, other -s -> drop s."""
+    if word.endswith("ies"):
+        return word[:-3] + "y"
+    if re.search(r"(?:ch|sh|x|ss|z|us)es$", word):
+        return word[:-2]
+    return word[:-1] if word.endswith("s") else word
+
+
 def _singular(word, vocabulary, subject):
     """Map a plural to a singular seen in the same question; subjects fall back to a rule."""
     if word in vocabulary:
@@ -60,7 +69,7 @@ SINGULAR = re.compile(r"(?:Every|Each) (.+?) is (not )?(an? )?(.+)")
 PLURAL = re.compile(r"(.+?) are (not )?(an? )?(.+)")
 
 
-def normalize(question, who):
+def normalize(question, who, version="g3", goal=None):
     """G3: rewrite the question into G2 surface forms.
 
     Each noun phrase or adjective becomes one token (spaces and hyphens joined),
@@ -68,7 +77,13 @@ def normalize(question, who):
     "Every x is [not] [a] y". A plural predicate is singularised, and then
     treated as a noun, only when that singular occurs as a noun elsewhere in the
     same question. No external lexicon is used.
+
+    G4 (added after the first trial, see docs/external-truth.md) also adds the
+    singularised plural subjects and the queried noun to that vocabulary, and
+    singularises subjects with `_plural_rule` instead of the first candidate.
     """
+    if version not in ("g3", "g4"):
+        raise ValueError("unknown grammar")
     if not question.endswith("."):
         raise Unsupported("frame")
     sentences = question[:-1].split(". ")
@@ -91,6 +106,15 @@ def normalize(question, who):
             parsed.append(("plural", _token(m[1]), m[2], m[3], _token(m[4])))
         else:
             raise Unsupported("sentence")
+    if version == "g4":
+        for i, (kind, subject, negative, article, word) in enumerate(parsed):
+            if kind == "plural" and subject not in vocabulary:
+                known = _singular(subject, vocabulary, False)
+                singular = known if known != subject else _plural_rule(subject)
+                parsed[i] = (kind, singular, negative, article, word)
+                vocabulary.add(singular)
+        if goal is not None:
+            vocabulary.add(goal)
     out = []
     for kind, subject, negative, article, word in parsed:
         if kind == "plural":
@@ -104,12 +128,17 @@ def normalize(question, who):
 
 
 def compile_truth(question, query, expanded):
-    """Return (branches, positive targets, complement targets)."""
+    """Return (branches, positive targets, complement targets).
+
+    expanded is False (G2), True or "g3" (G3), or "g4" (G4).
+    """
     who, negative, prop = _query(query)
     if expanded:
-        question = normalize(question, who)
         article = re.match(r"an? ", prop)
-        prop = (article[0] if article else "") + _token(prop[article.end() if article else 0:])
+        token = _token(prop[article.end() if article else 0:])
+        version = "g4" if expanded == "g4" else "g3"
+        question = normalize(question, who, version, token if article else None)
+        prop = (article[0] if article else "") + token
         who = _entity(who)
     elif not re.fullmatch(r"(?:an? )?[a-z]+", prop) or not who.isalpha():
         raise Unsupported("term")

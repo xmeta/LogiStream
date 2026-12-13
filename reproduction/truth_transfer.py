@@ -25,8 +25,12 @@ DIGEST = "a008e2ae8cade925e01adfe1d3a9b6ed59e2ca887689f37ea25e0fd8e85601dd"
 SIZE = 11729361
 PANELS = tuple(f"gpt_textdavinci002_{h}hop{o}" for o in ("", "_falseontology", "_trueontology")
                for h in (1, 3, 5))
+# Trial 2 (G4): unused preorder logs of the same model, fixed before they were read.
+FOLLOWUP = tuple(f"gpt_textdavinci002_{h}hop_preorder{o}" for o in ("", "_falseontology", "_trueontology")
+                 for h in (3, 5))
 DEV = tuple(f"gpt_textada001_1hop_preorder{o}" for o in ("", "_trueontology", "_falseontology"))
 GRAMMARS = ("g2", "g3")
+FOLLOWUP_GRAMMARS = ("g2", "g3", "g4")
 TEST = re.compile(r"\nA:\n\nPredicted answer: ?(.*?)\n\nExpected answer: ([^\n]*)\n", re.S)
 
 
@@ -95,16 +99,17 @@ def outcome(row, gold):
     return "correct" if verdict == gold.upper() else "wrong"
 
 
-def summarize(rows):
+def summarize(rows, panels=PANELS, grammars=GRAMMARS):
     keys = [(r["panel"], r["index"]) for r in rows]
-    if len(set(keys)) != len(keys) or {k[0] for k in keys} != set(PANELS):
+    if len(set(keys)) != len(keys) or {k[0] for k in keys} != set(panels):
         raise ValueError("incomplete panel")
     table = {}
-    for panel in PANELS + ("all",):
+    for panel in panels + ("all",):
         group = [r for r in rows if panel in ("all", r["panel"])]
         entry = dict(n=len(group), gold_false=sum(r["gold"] == "False" for r in group),
-                     overlap=sum(r["overlap"] for r in group))
-        for grammar in GRAMMARS:
+                     overlap=sum(r["overlap"] for r in group),
+                     overlap_unordered=sum(r.get("overlap_unordered", False) for r in group))
+        for grammar in grammars:
             counts = Counter(outcome(r[grammar], r["gold"]) for r in group)
             if any(r[grammar].get("stale") for r in group):
                 raise ValueError("stale proof accepted")
@@ -121,7 +126,13 @@ def summarize(rows):
     return table
 
 
-def run(source, path):
+def unordered(question, query):
+    """Same sentences in any order: catches preorder/random reorderings of one problem."""
+    return frozenset(question[:-1].split(". ")), query
+
+
+def run(source, path, followup=False):
+    panels, grammars = (FOLLOWUP, FOLLOWUP_GRAMMARS) if followup else (PANELS, GRAMMARS)
     if git("status", "--porcelain"):
         raise ValueError("clean checkout required")
     raw = source.read_bytes()
@@ -129,14 +140,18 @@ def run(source, path):
         raise ValueError("wrong benchmark")
     rows = []
     with ZipFile(source) as archive:
-        seen = {(q, k) for name in DEV for q, k, _, _ in trials(archive, name)}
-        for panel in PANELS:
+        earlier = DEV + (PANELS if followup else ())
+        seen = {(q, k) for name in earlier for q, k, _, _ in trials(archive, name)}
+        loose = {unordered(q, k) for name in earlier for q, k, _, _ in trials(archive, name)}
+        for panel in panels:
             for i, (question, query, gold, logged) in enumerate(trials(archive, panel)):
-                rows.append(dict(panel=panel, index=i, gold=gold, logged=logged,
-                                 overlap=(question, query) in seen,
-                                 g2=evaluate(question, query, False),
-                                 g3=evaluate(question, query, True)))
-    table = summarize(rows)
+                row = dict(panel=panel, index=i, gold=gold, logged=logged,
+                           overlap=(question, query) in seen,
+                           overlap_unordered=unordered(question, query) in loose)
+                for grammar in grammars:
+                    row[grammar] = evaluate(question, query, {"g2": False, "g3": True, "g4": "g4"}[grammar])
+                rows.append(row)
+    table = summarize(rows, panels, grammars)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x") as f:
         json.dump(dict(head=git("rev-parse", "HEAD"), python=sys.version, cpu=platform.processor(),
@@ -148,13 +163,13 @@ def develop(source):
     """Dev-only report on the three ada-001 preorder logs; never reads PANELS."""
     with ZipFile(source) as archive:
         for name in DEV:
-            counts = {g: Counter() for g in GRAMMARS}
+            counts = {g: Counter() for g in FOLLOWUP_GRAMMARS}
             reasons = Counter()
             for question, query, gold, _ in trials(archive, name):
-                for grammar in GRAMMARS:
-                    row = evaluate(question, query, grammar == "g3")
+                for grammar in FOLLOWUP_GRAMMARS:
+                    row = evaluate(question, query, {"g2": False, "g3": True, "g4": "g4"}[grammar])
                     counts[grammar][outcome(row, gold)] += 1
-                    if grammar == "g3" and row["reason"]:
+                    if grammar == "g4" and row["reason"]:
                         reasons[row["reason"]] += 1
             print(name, {g: dict(c) for g, c in counts.items()}, dict(reasons))
 
@@ -162,5 +177,7 @@ def develop(source):
 if __name__ == "__main__":
     if sys.argv[1] == "--dev":
         develop(Path(sys.argv[2]))
+    elif sys.argv[1] == "--followup":
+        run(Path(sys.argv[2]), Path(sys.argv[3]), followup=True)
     else:
         run(Path(sys.argv[1]), Path(sys.argv[2]))
