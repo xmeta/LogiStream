@@ -47,6 +47,12 @@ class HistoricalTableTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "paper="):
             audit(text, self.data)
 
+    def test_nonintegral_archived_rule_mean(self):
+        data = deepcopy(self.data)
+        data["demand_results"]["summary"][0]["total_rules"] += .5
+        with self.assertRaisesRegex(ValueError, "nonintegral archived rule means"):
+            audit(self.paper, data)
+
     def test_duplicate_section(self):
         with self.assertRaisesRegex(ValueError, "ambiguous section"):
             section_tables(self.paper + "\n## 10.2 duplicate\n", "10.2")
