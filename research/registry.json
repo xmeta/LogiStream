@@ -1137,8 +1137,8 @@
     {
       "id": "E-STAGED",
       "path": "docs/phase6-stage-d.md",
-      "blob_sha": "bb13141d88c7708b54a1a6a3c8bb91d17f6d4f26",
-      "snapshot": "6e70b4251aace9c8dc8584b5df1c2039cc3dbe33",
+      "blob_sha": "88d2773e454a373b0d03017fe9e57be71fdd024d",
+      "snapshot": "b8808ffcede7751f1c2e22e1b1019b5d1fd76649",
       "scope": "20-seed same-budget iterative deepening #56; dev gate only (REFUTED (dev only)), no test generated",
       "kind": "RESULT_REPORT",
       "artifacts": [
