@@ -32,11 +32,32 @@ class PlatformReplay(unittest.TestCase):
 
     def test_saved_archives(self):
         root = Path(__file__).resolve().parents[1] / "results"
-        folders = sorted(root.glob("platform-*"))
-        self.assertGreaterEqual(len(folders), 2)
-        trees = {folder.name: verify(folder, root)["tree"] for folder in folders}
+        folders = sorted(p.parent for p in root.glob("platform-*/**/manifest.json"))
+        manifests = {folder.relative_to(root).as_posix(): verify(folder, root) for folder in folders}
         # The original Windows/Linux pair was produced from one source tree.
-        self.assertEqual(trees["platform-win"], trees["platform-linux"])
+        self.assertEqual(manifests["platform-win"]["tree"], manifests["platform-linux"]["tree"])
+        # The archived matrix run keeps all 18 OS x CPU x Python combinations from one tree.
+        matrix = {k: m for k, m in manifests.items() if k.startswith("platform-matrix/")}
+        self.assertEqual(len(matrix), 18)
+        self.assertEqual(len({m["tree"] for m in matrix.values()}), 1)
+        self.assertEqual({(m["machine"].lower() in ("arm64", "aarch64")) for m in matrix.values()}, {True, False})
+
+    def test_matrix_result_classes(self):
+        root = Path(__file__).resolve().parents[1] / "results"
+
+        def signature(folder, archived=False):
+            out = []
+            for name in ("role-controls", "role-minimum"):
+                runs = json.loads((folder / f"{name}.json").read_bytes())
+                runs = runs["runs"] if archived else runs
+                out.append([(run["routes"], [row["weights"] for row in run["rows"]]) for run in runs])
+            return json.dumps(out)
+
+        matrix = {p.name: signature(p) for p in sorted((root / "platform-matrix").iterdir())}
+        self.assertEqual(len(set(matrix.values())), 7)  # docs/platform-replay.md
+        self.assertEqual(matrix["ubuntu-24.04-py3.13.5"], signature(root / "platform-linux"))
+        self.assertEqual(matrix["windows-2025-py3.14"], signature(root / "platform-win"))
+        self.assertEqual(matrix["windows-2025-py3.14"], signature(root, archived=True))
 
     def test_drift_rejected(self):
         path = Path(__file__).resolve().parents[1] / "results/platform-linux/role-minimum.json"

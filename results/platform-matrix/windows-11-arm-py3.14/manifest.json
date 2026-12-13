@@ -1,0 +1,33 @@
+{
+  "head": "e6dcee8e12ae64be55f7a53ce2ad4f79a303248d",
+  "tree": "94a29a8b941060ce19940057a9a1827c458ad4ec",
+  "system": "Windows-11-10.0.26200-SP0",
+  "cpu": "ARMv8 (64-bit) Family 8 Model D49 Revision   0, MICROSOFT CORPORATION",
+  "python": "3.14.10",
+  "machine": "ARM64",
+  "numpy": "2.3.5",
+  "blas": "scipy-openblas",
+  "version": "0.3.30",
+  "configuration": "OpenBLAS 0.3.30 NO_AFFINITY ARMV8 MAX_THREADS=24",
+  "openblas_threads_env": 1,
+  "veclib_threads_env": "1",
+  "role-controls": {
+    "original": "14a7bcee929779e1894744f4c0b3d4694f8c4110bbfeea045c0c57635953acdf",
+    "replay": "a0e8162fc697dd23600f7678ace7a64a62410cb45f5c4b5e03d4a1d9225ff936",
+    "cells": 240,
+    "counts": 720,
+    "max_weight_delta": 6.661338147750939e-16,
+    "key_hash_changes": 0,
+    "route_hash_changes": 2
+  },
+  "role-minimum": {
+    "original": "7574247769ccaf49bc96aa7a8c439c976da165ca349febc6e3d8eb0964765a5e",
+    "replay": "e7353d66702a756e7a723aae7d740ef73c933ab063a873ce4215de55ef54e646",
+    "cells": 200,
+    "counts": 600,
+    "max_weight_delta": 7.771561172376096e-16,
+    "key_hash_changes": 0,
+    "route_hash_changes": 1
+  },
+  "status": "pass"
+}
