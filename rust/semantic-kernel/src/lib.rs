@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 pub mod bounded;
 pub mod compiler;
+pub mod epistemic;
 mod indexed;
 pub mod prepared;
 pub mod stream;
