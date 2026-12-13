@@ -80,7 +80,7 @@ K(q, t_valid, t_known) = Eval(q, B_asof, E_asof, R_v, X_v, C)
 | Issue | 既存実装 | GKR での扱い |
 |---|---|---|
 | #3 / #13 型付き IR と独立証明核 | `rust/semantic-kernel` | 規則による導出を証明書に束縛する部分は #88。本 PR は Python の参照評価器のみで、Rust 核は変更しない |
-| #31 因果的コミットと再生 | `logistream/experiments/integration.py` | 「原記録から再生して同じ答え」という考え方を、`Store.asof` からの毎回の再評価として使う |
+| #31 因果的コミットと再生 | `logistream/experiments/integration.py` | 「原記録から再生して同じ答え」という考え方を、`evaluate` での二時点ごとの毎回の再評価として使う |
 | #35 永続的な認識論的記憶 | `logistream/core/ledger.py` | ハッシュ連鎖・追記のみ・撤回記録という方針を踏襲。GKR の記録型を台帳に載せる永続化はまだ行わず、`Store` はメモリ上の参照実装 |
 | #71 型付き信頼状態 | `rust/semantic-kernel/src/epistemic.rs` | 状態名をそのまま使い、再定義も昇格もしない |
 | #94 / #99 AMC | `logistream/core/amc.py`、`snapshot_txn.py` | 規則発見による整理（`gkr-rule-discovery`）は APPROXIMATE 操作として #94 の契約に従う |
@@ -107,4 +107,28 @@ K(q, t_valid, t_known) = Eval(q, B_asof, E_asof, R_v, X_v, C)
 | 暗黙の時計・誤った昇格・不正な規則・曖昧な時点を拒否する試験 | `RejectionTests`、`AgeTests.test_age_without_periodic_writes`（trust は Inferred 止まり）、`test_hypothesis_input_is_conditional` |
 | 定期更新の削減を派生データに限って説明し、原記録・入力訂正・新観測は必要と明記 | §7 |
 | 未検証の性能を主張しない | 冒頭と §7 |
-| 形式仕様・ADR・機械可読スキーマ・API 例・移行方針 | 仕様と API 例は本書と試験。機械可読スキーマと #35 台帳への永続化・移行方針は未着手（#87・#90 と合わせて行う） |
+| 形式仕様・ADR・機械可読スキーマ・API 例・移行方針 | §9 の Python 構造契約と非移行方針、API 例は本書と試験。永続化形式・実移行・増分更新は未実装 |
+
+## 9. ADR #86：現行の Python 契約を固定し、暗黙移行しない
+
+[機械可読の構造契約](gkr-contract-v1.json) は合成データ用の **Python API の照合表** である。
+`gkr-python/1` はこの表の版であり、規則版や snapshot ID ではない。
+`records` の各型は `header` にその型のフィールドを順に足す。`名前:型` は dataclass の
+宣言上の型であり、任意入力を許可する JSON Schema ではない。例えば Fact の `valid_to` は
+注釈が date でも終了日未定なら None を取る。object と tuple は転送可能性を意味しない。
+検査・意味論は既存のコンストラクタ、`Store.append`、`evaluate` に一本化し、JSON から
+レコードを動的に生成しない。未知の版や追加入力形式の読み込み経路は提供しない。
+
+| 既存の境界 | 再利用するもの・自動変換しない理由 |
+|---|---|
+| [#3/#13 型付き IR](../rust/semantic-kernel/src/typed.rs)・[証明形式](../rust/semantic-kernel/src/wire.rs) | typed-ground-v1 は有限領域の二項述語。二時間軸・暦・撤回・仮定を保存する対応付けは未定義。VALUE は証明書ではなく、それだけで Verified を保証しない。 |
+| [#31 再生](../logistream/experiments/integration.py)・[#35 台帳](../logistream/core/ledger.py) | reconstruct は parent 記録を transition に通し tip を再計算する。対象は a〜h の有限領域。整数 acquired を二つの日付に複製せず、REPORTED を Reported に読み替えず、ref を GKR の文字列 ID とみなさない。旧版は元の手順で再生し、tip も履歴も書き換えない。 |
+| [#94 amc-job/2](amc-job.schema.json) | 整理ジョブの管理情報であり、照会や知識の型ではない。双方の版番号は独立。 |
+
+将来の移行には別の版と明示的な選択が必要。#87 の暦・時点・順序、#90 の失効・版管理、
+ID・証拠・信頼ラベルと元の tip の対応を定義し、過去照会と訂正後の再生が一致するまで
+変換を有効化しない。元データは保持する。未対応形式に既定の時刻・時区や信頼度を補わない。
+
+`python -B -m unittest tests.test_gkr_contract -v` は構造の差分、二時点と閏日、
+仮定付き結果、時区不一致、予算切れ、台帳との双方向の型拒否を確認する。
+合成 Python 試験であり、Rust との同値性・永続化・性能を検証するものではない。
