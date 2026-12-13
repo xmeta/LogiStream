@@ -11,8 +11,8 @@
 読みの記録と判定は [意味忠実性の契約](semantic-faithfulness-contract.md)（PR #143）の
 `SemanticRecord`・`formalize`・`decide`・`outcome` をそのまま使う。検査器が
 生き残らせた読みが1つなら `UNIQUE`、2つ以上なら `AMBIGUOUS`（棄権）、0なら
-`NO_READING`。`rule`・`learned` が2つ目の生き残りで止まった場合、返す読みは許される読みの
-部分集合なので、`decide`・`outcome` には渡さず `ambiguous_partial`（曖昧の検出）として
+`NO_READING`。`rule`・`learned` が読み空間の最後の要素より前で2つ目の生き残りを見つけて
+止まった場合、返す読みは許される読みの部分集合なので（2読みが正解に含まれることは確かめる）、`decide`・`outcome` には渡さず `ambiguous_partial`（曖昧の検出）として
 別に記録する。この結果の共通結論（`common`）は計算せず、使わない。順位付けは候補の順序だけを担い、受理は常に検査器と
 `decide` が決める。
 

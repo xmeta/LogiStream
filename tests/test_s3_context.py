@@ -67,6 +67,18 @@ class S3Protocol(unittest.TestCase):
         self.assertEqual(len(strict), 15)
         self.assertEqual({its[r["item"]]["variant"] for r in strict}, {"two_antecedents"})
 
+    def test_early_stop_is_partial_and_last_element_is_full(self):
+        base = base_snapshot(PERSONS)
+        pair = panel("dev", "pair")
+        two = next(it for it in pair if it["variant"] == "two_antecedents")
+        row = run(two, "rule", None, base, self.ranker)  # 2nd survivor is the last reading
+        self.assertEqual((row["verdict"], row["outcome"]), ("AMBIGUOUS", "faithful_ambiguous"))
+        load = panel("dev", "load")
+        rows = [run(it, "rule", None, base, self.ranker) for it in load[:20]]
+        partial = [r for r in rows if r["outcome"] == "ambiguous_partial"]
+        self.assertTrue(partial)
+        self.assertTrue(all(r["verdict"] == "AMBIGUOUS" and r["calls"] < r["space"] for r in partial))
+
     def test_primary_difference_needs_complete_pairs(self):
         with self.assertRaises(ValueError):
             primary_difference([])

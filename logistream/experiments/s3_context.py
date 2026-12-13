@@ -221,7 +221,9 @@ def run(it, method, budget, base, ranker=None):
         # Early stop: two checked readings prove ambiguity, but they are only a
         # subset of the allowed readings. Not passed to decide/outcome, whose
         # AMBIGUOUS verdict and `common` assume the full set.
-        row["outcome"] = "ambiguous_partial" if len(it["gold"]) >= 2 else "unfaithful_ambiguous_partial"
+        allowed = {prem for prem, _ in it["gold"]}
+        ok = len(it["gold"]) >= 2 and all(prem in allowed for prem in survivors)
+        row["outcome"] = "ambiguous_partial" if ok else "unfaithful_ambiguous_partial"
         row["verdict"] = AMBIGUOUS
     else:
         readings = [Reading(f"r{i}", prem, query) for i, prem in enumerate(survivors)]
