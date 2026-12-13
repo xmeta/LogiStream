@@ -4,9 +4,8 @@
 current-status claims. The six sections (architecture, hypotheses, claims,
 experiments, acceptance, paper_mapping) form one JSON document to keep
 cross-reference changes atomic. JSON avoids adding a YAML parser dependency.
-The historical paper and results are not rewritten. The Japanese
-[v0.2 research-status supplement](../docs/LogiStream_Research_Status.md)
-is a partial bridge, not a complete revised paper.
+The historical paper and results are not rewritten. The Japanese [integrated v0.2 draft](../docs/LogiStream_Paper_v02_ja.md)
+is now the mapped document; the earlier [status supplement](../docs/LogiStream_Research_Status.md) is a historical bridge. Neither is a formally accepted or independently peer-reviewed paper.
 
 Run from the repository root, with Python 3.13 and no third-party dependencies:
 
@@ -74,3 +73,27 @@ registry.
 Retain the exact-head CI / independent reviewer / main regression / Issue
 synchronization contract. The full revised paper and comprehensive claim
 mapping remain follow-up work under #104.
+
+## Generated paper tables and historical inventory
+
+`python -m reproduction.render_paper_tables` verifies five selected tables against registry-pinned results. `--write` updates only the delimited table blocks of the integrated draft; no raw result is changed. Run the same checks in CI. The source units and denominators are stated in the paper. The TABLE_PLACEMENT contract binds every table to its numbered section and claim heading/anchor range; both check and write reject complete block swaps or relocation to another claim or section. Non-generated prose and old tables still require semantic/numeric review.
+
+`historical_inventory.json` pins v0.1 and inventories its 19 numbered propositions and 17 initial experiment subsections. All are `NOT_REASSESSED`: inventory coverage and verbatim preservation of inherited §4–8.4 and §10.1–10.17 are checked, but this is not a new proof or exhaustive claim-by-claim scientific audit. Changes to those inherited spans require an explicit migration of the preservation contract, not silent rewriting.
+
+## Read-only numerical audit of inherited tables
+
+`python -m reproduction.audit_historical_tables` checks selected numerical
+tables from v0.1 §§10.2, 10.4–10.5, 10.7–10.15 against 11 separately pinned
+archived result files (`historical_results.json`). It checks explicit row
+identity, units/formatting, column order, counts and reported precision; for
+gate and recurrence experiments it aggregates the saved seed rows. It also
+checks the inherited sections in the current draft against the historical
+paper. It never rewrites the historical paper, current paper or results.
+The CPU timing table is checked against the archived timing, not remeasured.
+These are additional checks of 16 selected tables, distinct from the five
+generated current-result tables. Untested prose values, the separate
+evidence-audit table (§10.14), theoretical cost table (§10.4), and §10.16–10.17
+transition/subspace tables are not covered. This is an audit of archived
+numerical correspondence, not an independent rerun or proof of the claims.
+The archive snapshot pins do not assert that it was the experiment's
+execution commit. No historic evidence is silently revised to pass the gate.

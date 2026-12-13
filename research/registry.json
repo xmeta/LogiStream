@@ -707,82 +707,82 @@
   "paper_mapping": [
     {
       "claim": "LS-POLICY",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-POLICY"
     },
     {
       "claim": "LS-DIRECT",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-DIRECT"
     },
     {
       "claim": "LS-CENTRAL",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-CENTRAL"
     },
     {
       "claim": "LS-FRONTIER",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-FRONTIER"
     },
     {
       "claim": "LS-ROLE",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-ROLE"
     },
     {
       "claim": "LS-STAGEA",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-STAGEA"
     },
     {
       "claim": "LS-CD",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-CD"
     },
     {
       "claim": "LS-DEPTH",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-DEPTH"
     },
     {
       "claim": "LS-PGEM",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-PGEM"
     },
     {
       "claim": "LS-GKR",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-GKR"
     },
     {
       "claim": "LS-AMC",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-AMC"
     },
     {
       "claim": "LS-TRANSFER",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-TRANSFER"
     },
     {
       "claim": "LS-ENVO",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-ENVO"
     },
     {
       "claim": "LS-REVISION",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-REVISION"
     },
     {
       "claim": "LS-POINT",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-POINT"
     },
     {
       "claim": "LS-CUTS",
-      "path": "docs/LogiStream_Research_Status.md",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-CUTS"
     }
   ]
