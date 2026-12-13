@@ -28,6 +28,42 @@ class Origin:
     status: str
 
 
+@dataclass(frozen=True)
+class Endpoint:
+    tip: str
+    event: int
+    identity: Identity
+
+
+@dataclass(frozen=True)
+class Joint:
+    """Caller-supplied simultaneous constraint, not an independence witness."""
+    left: Endpoint
+    right: Endpoint
+    bounds: tuple
+    source: str
+
+
+def _typed(key):
+    return (type(key) is Identity and type(key.time) is int and type(key.model) is str
+            and type(key.subject) is tuple and all(type(x) is str for x in key.subject))
+
+
+def _support_pairs(joints, origins, supporting):
+    rows = []
+    for j in joints:
+        require(type(j) is Joint and type(j.source) is str and j.source.strip(), "joint_source")
+        for end in (j.left, j.right):
+            require(type(end) is Endpoint and type(end.event) is int
+                    and end.event in supporting and type(end.tip) is str, "joint_binding")
+            bound = origins[end.event].estimate
+            require(end.tip == bound.tip and _typed(end.identity)
+                    and end.identity == bound.identity, "joint_scope")
+        require(j.left.event != j.right.event, "joint_binding")
+        rows.append((str(j.left.event), str(j.right.event), interval(j.bounds)))
+    return tuple(rows)
+
+
 def _leaves(answer):
     """Topological pass on the reachable cone only; do not expand shared paths."""
     nodes = answer.proof
@@ -51,13 +87,13 @@ def _leaves(answer):
     return frozenset(leaves)
 
 
-def _channel(origins, paths, label):
+def _channel(origins, paths, label, pairs=()):
     # IDs have already been bound one-to-one within this channel.
     roots = tuple((str(x.estimate.event), x.estimate.bounds) for x in origins)
     # Absorption: retain all provenance, but no extra support for E OR (E AND F).
     minimal = tuple(p for p in paths if not any(set(q) < set(p) for q in paths))
     gates = tuple((f"path{i}", "and", tuple(map(str, path))) for i, path in enumerate(minimal))
-    model = Model(roots, gates + ((label, "or", tuple(g[0] for g in gates)),))
+    model = Model(roots, gates + ((label, "or", tuple(g[0] for g in gates)),), joints=pairs)
     result = evaluate(model, label)
     if result["status"] != "OK":
         raise Refusal(result["reason"])
@@ -65,7 +101,7 @@ def _channel(origins, paths, label):
                 outer=result["outer"], exact=result["exact"])
 
 
-def project(store, tip, text, answers, estimates, time, model):
+def project(store, tip, text, answers, estimates, time, model, *, joints=()):
     """Trusted caller selects current tip, target, scope and synthetic estimates.
 
     Return bounds on the supplied support routes and separately on recorded
@@ -76,7 +112,8 @@ def project(store, tip, text, answers, estimates, time, model):
         require(type(time) is int and 0 <= time < 2**63)
         require(type(model) is str and model.strip())
         require(type(answers) is tuple and answers and type(estimates) is tuple)
-        require(len(answers) <= 16 and len(estimates) <= 6, "capacity")
+        require(type(joints) is tuple)
+        require(len(answers) <= 16 and len(estimates) <= 6 and len(joints) <= 6, "capacity")
         try:
             snapshot, records, _ = store.read(tip)
         except RecursionError:
@@ -115,15 +152,17 @@ def project(store, tip, text, answers, estimates, time, model):
                     and e.event not in origins and type(e.tip) is str and e.tip == tip, "binding")
             r = records[e.event - 1]
             key = e.identity
-            require(type(key) is Identity and type(key.time) is int and type(key.model) is str
-                    and type(key.subject) is tuple and all(type(x) is str for x in key.subject)
-                    and key == Identity(parse(r.raw, "parent"), r.acquired, model)
+            require(_typed(key) and key == Identity(parse(r.raw, "parent"), r.acquired, model)
                     and key.time == time, "scope")
             interval(e.bounds)
             origins[e.event] = Origin(e, r.source, r.status)
         require(set(origins) == expected, "incomplete")
         paths = tuple(sorted(tuple(sorted(supporting[f] for f in route)) for route in routes))
-        positive = _channel(tuple(origins[i] for i in sorted(supporting.values())), paths, "support")
+        pairs = _support_pairs(joints, origins, set(supporting.values()))
+        positive = _channel(tuple(origins[i] for i in sorted(supporting.values())),
+                            paths, "support", pairs)
+        if joints:
+            positive["joints"] = joints  # all source rows, before pair normalization
         negative = None
         if opposing:
             ids = sorted(opposing.values())
