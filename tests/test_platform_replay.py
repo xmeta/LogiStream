@@ -42,6 +42,23 @@ class PlatformReplay(unittest.TestCase):
         self.assertEqual(len({m["tree"] for m in matrix.values()}), 1)
         self.assertEqual({(m["machine"].lower() in ("arm64", "aarch64")) for m in matrix.values()}, {True, False})
 
+    def test_matrix_result_classes(self):
+        root = Path(__file__).resolve().parents[1] / "results"
+
+        def signature(folder, archived=False):
+            out = []
+            for name in ("role-controls", "role-minimum"):
+                runs = json.loads((folder / f"{name}.json").read_bytes())
+                runs = runs["runs"] if archived else runs
+                out.append([(run["routes"], [row["weights"] for row in run["rows"]]) for run in runs])
+            return json.dumps(out)
+
+        matrix = {p.name: signature(p) for p in sorted((root / "platform-matrix").iterdir())}
+        self.assertEqual(len(set(matrix.values())), 7)  # docs/platform-replay.md
+        self.assertEqual(matrix["ubuntu-24.04-py3.13.5"], signature(root / "platform-linux"))
+        self.assertEqual(matrix["windows-2025-py3.14"], signature(root / "platform-win"))
+        self.assertEqual(matrix["windows-2025-py3.14"], signature(root, archived=True))
+
     def test_drift_rejected(self):
         path = Path(__file__).resolve().parents[1] / "results/platform-linux/role-minimum.json"
         original = json.loads(path.read_bytes())

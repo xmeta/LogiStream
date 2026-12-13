@@ -20,11 +20,14 @@ minute on one CPU core):
 git clone https://github.com/xmeta/LogiStream && cd LogiStream
 python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt      # numpy==2.3.5
-export OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
-# PowerShell: $env:OPENBLAS_NUM_THREADS='1'; $env:VECLIB_MAXIMUM_THREADS='1'
+export OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1   # bash / zsh
 python -m reproduction.platform_replay reproduced/mine
 python -m reproduction.platform_replay --verify reproduced/mine
 ```
+
+On Windows PowerShell, set the variables with
+`$env:OPENBLAS_NUM_THREADS='1'; $env:VECLIB_MAXIMUM_THREADS='1'` instead of
+`export`. Python 3.11 or newer is required (NumPy 2.3.5).
 
 The checkout must be clean. The run fails on purpose if NumPy is not 2.3.5
 or `OPENBLAS_NUM_THREADS` is not `1`; please report that too if you cannot
