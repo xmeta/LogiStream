@@ -152,7 +152,10 @@ def audit(text, d):
     rows = []
     for n in (1, 4, 16):
         a, b = [one(d["demand_results"]["summary"], components=n, mode=m) for m in ("all", "demand")]
-        rows.append([n, count(a["total_rules"]), count(b["selected_rules"]), fixed(a["forward_body_visits"], 2),
+        # These two archived fields are means encoded as floats, not raw counts.
+        totals = [number(a["total_rules"]), number(b["selected_rules"])]
+        require(all(v >= 0 and v == int(v) for v in totals), "nonintegral archived rule means")
+        rows.append([n, *(int(v) for v in totals), fixed(a["forward_body_visits"], 2),
                      fixed(b["slice_body_visits"] + b["forward_body_visits"], 2), fixed(a["bfs_edge_visits"], 2)])
     check("10.10", 0, ["領域数", "全規則数", "選択規則数", "全方式の前提出現訪問", "抽出＋前向きの訪問", "直接探索の辺訪問"], rows)
 
