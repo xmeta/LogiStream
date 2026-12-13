@@ -142,8 +142,11 @@ class Verdict:
     reading_ir: tuple = field(default=(), repr=False)  # (premises, query) per allowed reading
 
     def __post_init__(self):
-        if self.status not in VERDICT or type(self.readings) is not tuple or type(self.reading_ir) is not tuple:
+        if (self.status not in VERDICT or type(self.readings) is not tuple
+                or type(self.reading_ir) is not tuple):
             raise ValueError("verdict")
+        if not all(type(x) is tuple and len(x) == 2 for x in self.reading_ir):
+            raise ValueError("reading_ir")
         if self.status in (ACCEPT, NONDERIVED):
             if (len(self.reading_ir) != 1 or self.reading_ir[0][1] != self.proposition
                     or self.identity is None or self.base_identity is None):
@@ -152,8 +155,10 @@ class Verdict:
             raise ValueError("only ACCEPT/NONDERIVED carry a proposition")
         if self.status == AMBIGUOUS and len(self.reading_ir) < 2:
             raise ValueError("ambiguous verdict needs readings")
-        if self.status != ACCEPT and (self.premise_truth or self.background):
+        if self.status != ACCEPT and (self.premise_truth or self.background or self.assumptions):
             raise ValueError("only ACCEPT carries used facts")
+        if self.status == ACCEPT and frozenset(a for a, _ in self.premise_truth) != self.assumptions:
+            raise ValueError("premise_truth must cover exactly the assumptions")
 
     @property
     def grounded(self):
@@ -301,20 +306,21 @@ def translate(language, raw, persons, query):
     """Adapter over the existing positive-only frontends: one frame, one question.
 
     The frontend compiles only the asserted fact; `query` is chosen by the
-    caller and recorded as query_origin="caller". Anything the frontend cannot compile (negation, quantifiers, unknown names,
-    other forms) becomes UNSUPPORTED with no reading. It is never turned into a
-    negative fact or a NONDERIVED answer.
+    caller and recorded as query_origin="caller". Anything the frontend cannot
+    compile (negation, quantifiers, unknown names, other forms) becomes
+    UNSUPPORTED with no reading. It is never turned into a negative fact or a
+    NONDERIVED answer.
     """
     if type(raw) is not bytes:
         raise ValueError("raw must be bytes")
     name = language if type(language) is str and TOKEN.fullmatch(language) else "unknown"
     prov = Provenance(sha256(raw).hexdigest(), name, FRONTEND, "caller")
+    if not valid(query):
+        raise ValueError("query")
     try:
         atom = propose(language, raw, persons)
     except (ValueError, UnicodeDecodeError):
         return SemanticRecord(prov, UNSUPPORTED, ())
-    if not valid(query):
-        raise ValueError("query")
     return SemanticRecord(prov, UNIQUE, (Reading("r0", frozenset({atom}), query),))
 
 
