@@ -418,7 +418,8 @@
           "execution_commit": "ea90aae542383ae6007f49137ab1497742e85310",
           "version_source": "RESULT_HEAD"
         }
-      ]
+      ],
+      "decision": null
     },
     {
       "id": "E-FRONTIER",
@@ -440,7 +441,8 @@
           "execution_commit": "66e65c7a0a5d71aeb17ef5733139a398cd1874e2",
           "version_source": "RESULT_HEAD"
         }
-      ]
+      ],
+      "decision": null
     },
     {
       "id": "E-ROLE",
@@ -462,7 +464,8 @@
           "execution_commit": "e04057d4325f119d3c720fef26c79775c003a688",
           "version_source": "RESULT_HEAD"
         }
-      ]
+      ],
+      "decision": null
     },
     {
       "id": "E-STAGEA",
@@ -508,7 +511,8 @@
           "execution_commit": null,
           "version_source": "UNRECORDED"
         }
-      ]
+      ],
+      "decision": null
     },
     {
       "id": "E-STAGEB",
@@ -542,7 +546,11 @@
           "execution_commit": null,
           "version_source": "UNRECORDED"
         }
-      ]
+      ],
+      "decision": {
+        "hypothesis": "H-CD",
+        "artifact_path": "results/stage-b/decision.json"
+      }
     },
     {
       "id": "E-ENVO",
@@ -558,7 +566,8 @@
           "execution_commit": "46637d0da037397b5f3cd0c056b9b2b67c558e16",
           "version_source": "REPORT"
         }
-      ]
+      ],
+      "decision": null
     },
     {
       "id": "E-TRANSFER",
@@ -580,7 +589,8 @@
           "execution_commit": "49384558918a8082c87637cecab4259a3a57ed41",
           "version_source": "RESULT_HEAD"
         }
-      ]
+      ],
+      "decision": null
     },
     {
       "id": "E-STAGEC",
@@ -589,7 +599,8 @@
       "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
       "scope": "frozen prospective manifest; no evaluation result",
       "kind": "PLAN",
-      "artifacts": []
+      "artifacts": [],
+      "decision": null
     },
     {
       "id": "E-REVISION",
@@ -605,7 +616,8 @@
           "execution_commit": "53faad83e9117ff36a8ebe038998140d5f458194",
           "version_source": "REPORT"
         }
-      ]
+      ],
+      "decision": null
     },
     {
       "id": "E-POINT",
@@ -627,7 +639,8 @@
           "execution_commit": "30bf6b508ab61cf2c7c40c25ee4d7f9f16851ce0",
           "version_source": "REPORT"
         }
-      ]
+      ],
+      "decision": null
     },
     {
       "id": "E-CUTS",
@@ -649,7 +662,8 @@
           "execution_commit": "51a31423e462bc918934b39aa8606440c3ed6979",
           "version_source": "REPORT"
         }
-      ]
+      ],
+      "decision": null
     }
   ],
   "acceptance": [
