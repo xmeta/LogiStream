@@ -29,9 +29,10 @@ class PaperTableTests(unittest.TestCase):
             self.assertIn(name, paper)
             self.assertIn(name, {row["id"] for row in self.registry["claims"]})
 
-    def test_all_eight_tables(self):
+    def test_all_ten_tables(self):
         self.assertEqual(set(self.blocks), {"frontier", "role", "stage-b", "transfer", "envo",
-                                           "checked-rows", "versioned-rows", "release-delta"})
+                                           "checked-rows", "versioned-rows", "release-delta",
+                                           "binding", "binding-repair"})
 
     def test_release_delta_gate(self):
         data = json.loads((ROOT / "results/release-delta-v1.json").read_bytes())

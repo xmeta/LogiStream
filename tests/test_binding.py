@@ -1,5 +1,10 @@
 from dataclasses import replace
 import unittest
+import json
+from pathlib import Path
+
+from reproduction.binding_analysis import decision
+from reproduction.binding_repair import canonical, orders, swap
 
 from logistream.experiments.binding import Receipt, answer, check, parse
 from reproduction.binding_panel import panel, pairs
@@ -7,6 +12,24 @@ from reproduction.binding_trial import ledger
 
 
 class BindingTests(unittest.TestCase):
+    def test_frozen_interval(self):
+        data = json.loads((Path(__file__).resolve().parents[1] / "results/binding-v1.json").read_bytes())
+        result = decision(data["rows"])
+        self.assertEqual(result["status"], data["status"])
+        self.assertAlmostEqual(result["delta"], data["delta"])
+        for a, b in zip(result["interval"], data["interval"], strict=True):
+            self.assertAlmostEqual(a, b)
+        with self.assertRaises(ValueError):
+            decision(data["rows"][:-1])
+
+    def test_whole_argument_swap(self):
+        order = orders(panel("train"))
+        for _, _, text, label in panel("dev"):
+            fixed = canonical(text, order)
+            self.assertEqual(fixed, canonical(swap(text), order))
+            self.assertEqual(parse(fixed), label)
+        self.assertEqual(canonical("u7 に u9 が 支援された", {}), "u7 に u9 が 支援された")
+
     def test_development_examples(self):
         self.assertFalse(set(pairs("dev")) & set(pairs("train")))
         for _, _, text, gold in panel("dev"):
