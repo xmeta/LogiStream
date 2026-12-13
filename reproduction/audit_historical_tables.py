@@ -197,9 +197,11 @@ def audit(text, d):
         r = d["hourglass_results"]["aggregate"][key]["batch"]
         for m, name in (("direct", "直接"), ("fixed32_raw", "固定32・合成なし"), ("fixed32_merge", "固定32・合成あり"), ("fixed128_merge", "固定128・合成あり"), ("semantic_merge", "意味集約")):
             x = r[m]
-            def fmt(v):
-                return f"{number(v):,.0f}" if v == int(v) else f"{number(v):,.2f}"
-            rows.append([label, name, *(fmt(x[k]) for k in ("batches", "records", "accounted_work"))])
+            if m == "direct":
+                vals = [f"{number(x[k]):,.0f}" for k in ("batches", "records", "accounted_work")]
+            else:
+                vals = [fixed(x["batches"], 2), "512" if x["records"] == 512 else fixed(x["records"], 2), f"{number(x['accounted_work']):,.2f}"]
+            rows.append([label, name, *vals])
     check("10.15", 0, ["負荷", "方策", "上位呼出し数", "上位要約数", "会計費用"], rows)
     rows = []
     for key, label in (("uniform", "均一"), ("bursty", "集中"), ("round_robin", "巡回")):
