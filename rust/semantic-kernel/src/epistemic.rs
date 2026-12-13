@@ -21,6 +21,14 @@ pub struct TrustedKernel {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TheoryId(u64);
 
+impl TheoryId {
+    /// Display value only. Equal numbers from another kernel or process do
+    /// not establish the same theory.
+    pub fn value(self) -> u64 {
+        self.0
+    }
+}
+
 /// N19
 /// ```compile_fail
 /// use logistream_semantic_kernel::epistemic::CalibrationId;
@@ -38,6 +46,15 @@ pub struct Theory {
 impl Theory {
     pub fn id(&self) -> TheoryId {
         self.id
+    }
+    pub(crate) fn axiom_atoms(&self) -> &BTreeSet<Atom> {
+        &self.axioms
+    }
+    /// Approved rules in a fixed order: by head, then by body.
+    pub(crate) fn approved_rules(&self) -> impl Iterator<Item = (&Atom, &Vec<Atom>)> {
+        self.rules
+            .iter()
+            .flat_map(|(head, bodies)| bodies.iter().map(move |body| (head, body)))
     }
     fn approves(&self, rule: &Rule) -> bool {
         self.rules
