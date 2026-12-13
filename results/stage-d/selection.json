@@ -1,0 +1,626 @@
+{
+ "dev_indices": [
+  200,
+  399
+ ],
+ "dev_sha256": {
+  "G": "34373d7dca9dc47040b769c225cb4677be41b197dec9ce5467ee68b4cbd66f0e",
+  "H": "b2d7af48104543439e014df45df42a41ca558b7cb1dede8fc460a1a5b025174b",
+  "I": "e1ef7cfc60f8152eaa29dea018b513cb0a598ca9603aa02c532b8894c52165c6"
+ },
+ "process_seconds": {
+  "G/0": 3.467662991000001,
+  "G/1": 3.541410728999999,
+  "G/10": 2.640083441999998,
+  "G/11": 2.558677011999997,
+  "G/12": 2.491403360999996,
+  "G/13": 2.396891883000002,
+  "G/14": 2.4149954019999953,
+  "G/15": 2.5666836069999945,
+  "G/16": 2.2910380189999984,
+  "G/17": 2.3710768899999977,
+  "G/18": 2.4700655279999992,
+  "G/19": 2.5362621560000065,
+  "G/2": 3.3224388679999954,
+  "G/3": 3.1020408699999997,
+  "G/4": 2.650171992000004,
+  "G/5": 2.489603059000004,
+  "G/6": 2.522570873999996,
+  "G/7": 2.4507365799999974,
+  "G/8": 2.6748195949999953,
+  "G/9": 2.507376291,
+  "H/0": 3.8469413020000047,
+  "H/1": 3.6203648589999986,
+  "H/10": 3.722072216000001,
+  "H/11": 3.7984906100000018,
+  "H/12": 3.9257281080000013,
+  "H/13": 3.640595138000002,
+  "H/14": 3.7793725530000017,
+  "H/15": 3.5821605099999942,
+  "H/16": 3.735110478000003,
+  "H/17": 3.864381931000004,
+  "H/18": 3.9058714109999997,
+  "H/19": 3.8900544660000023,
+  "H/2": 3.9462200060000043,
+  "H/3": 3.8924407130000063,
+  "H/4": 3.954618601,
+  "H/5": 3.7263171150000005,
+  "H/6": 3.989333409000004,
+  "H/7": 3.668503251000004,
+  "H/8": 3.8161064669999973,
+  "H/9": 3.741143884000003,
+  "I/0": 4.925733543,
+  "I/1": 4.6115559059999995,
+  "I/10": 4.408433428999999,
+  "I/11": 4.766580493999996,
+  "I/12": 5.092676732000001,
+  "I/13": 4.806252246,
+  "I/14": 4.667705748000003,
+  "I/15": 5.044741051000003,
+  "I/16": 4.600732727999997,
+  "I/17": 4.5182455710000085,
+  "I/18": 4.749797635999997,
+  "I/19": 4.444507931999993,
+  "I/2": 4.6345621170000015,
+  "I/3": 4.709581071999999,
+  "I/4": 4.683083873000001,
+  "I/5": 4.722617268999997,
+  "I/6": 4.496255895000004,
+  "I/7": 4.697556442999996,
+  "I/8": 4.535309663999996,
+  "I/9": 4.550623572999996
+ },
+ "routes": {
+  "DC": {
+   "candidates": {
+    "1-16": {
+     "accuracy_difference_pt": -10.683333333333334,
+     "cost_ratio": 0.6481170354852384,
+     "schedule": [
+      1,
+      16
+     ]
+    },
+    "1-2": {
+     "accuracy_difference_pt": -11.183333333333334,
+     "cost_ratio": 0.10294764190040648,
+     "schedule": [
+      1,
+      2
+     ]
+    },
+    "1-2-16": {
+     "accuracy_difference_pt": -7.65,
+     "cost_ratio": 0.58074209726494,
+     "schedule": [
+      1,
+      2,
+      16
+     ]
+    },
+    "1-2-4": {
+     "accuracy_difference_pt": -9.0,
+     "cost_ratio": 0.17160189129761463,
+     "schedule": [
+      1,
+      2,
+      4
+     ]
+    },
+    "1-2-4-16": {
+     "accuracy_difference_pt": -8.066666666666666,
+     "cost_ratio": 0.5663593970486525,
+     "schedule": [
+      1,
+      2,
+      4,
+      16
+     ]
+    },
+    "1-2-4-8": {
+     "accuracy_difference_pt": -9.25,
+     "cost_ratio": 0.3095440888275152,
+     "schedule": [
+      1,
+      2,
+      4,
+      8
+     ]
+    },
+    "1-2-4-8-16": {
+     "accuracy_difference_pt": -5.675,
+     "cost_ratio": 0.5938700613061849,
+     "schedule": [
+      1,
+      2,
+      4,
+      8,
+      16
+     ]
+    },
+    "1-2-8": {
+     "accuracy_difference_pt": -9.35,
+     "cost_ratio": 0.3079819601678579,
+     "schedule": [
+      1,
+      2,
+      8
+     ]
+    },
+    "1-2-8-16": {
+     "accuracy_difference_pt": -7.358333333333333,
+     "cost_ratio": 0.5971613525426349,
+     "schedule": [
+      1,
+      2,
+      8,
+      16
+     ]
+    },
+    "1-4": {
+     "accuracy_difference_pt": -12.375,
+     "cost_ratio": 0.1808289851221966,
+     "schedule": [
+      1,
+      4
+     ]
+    },
+    "1-4-16": {
+     "accuracy_difference_pt": -6.375,
+     "cost_ratio": 0.5988965505886262,
+     "schedule": [
+      1,
+      4,
+      16
+     ]
+    },
+    "1-4-8": {
+     "accuracy_difference_pt": -8.225,
+     "cost_ratio": 0.32093321466032704,
+     "schedule": [
+      1,
+      4,
+      8
+     ]
+    },
+    "1-4-8-16": {
+     "accuracy_difference_pt": -5.966666666666667,
+     "cost_ratio": 0.5956176231934445,
+     "schedule": [
+      1,
+      4,
+      8,
+      16
+     ]
+    },
+    "1-8": {
+     "accuracy_difference_pt": -12.541666666666666,
+     "cost_ratio": 0.3365916688722701,
+     "schedule": [
+      1,
+      8
+     ]
+    },
+    "1-8-16": {
+     "accuracy_difference_pt": -5.55,
+     "cost_ratio": 0.6198791303685631,
+     "schedule": [
+      1,
+      8,
+      16
+     ]
+    },
+    "2-16": {
+     "accuracy_difference_pt": -5.608333333333333,
+     "cost_ratio": 0.6679870605901934,
+     "schedule": [
+      2,
+      16
+     ]
+    },
+    "2-4": {
+     "accuracy_difference_pt": -6.533333333333333,
+     "cost_ratio": 0.20378309775809242,
+     "schedule": [
+      2,
+      4
+     ]
+    },
+    "2-4-16": {
+     "accuracy_difference_pt": -3.558333333333333,
+     "cost_ratio": 0.5993135630822201,
+     "schedule": [
+      2,
+      4,
+      16
+     ]
+    },
+    "2-4-8": {
+     "accuracy_difference_pt": -5.858333333333333,
+     "cost_ratio": 0.33649468540612987,
+     "schedule": [
+      2,
+      4,
+      8
+     ]
+    },
+    "2-4-8-16": {
+     "accuracy_difference_pt": -3.375,
+     "cost_ratio": 0.6115983371819227,
+     "schedule": [
+      2,
+      4,
+      8,
+      16
+     ]
+    },
+    "2-8": {
+     "accuracy_difference_pt": -8.175,
+     "cost_ratio": 0.3585177529685956,
+     "schedule": [
+      2,
+      8
+     ]
+    },
+    "2-8-16": {
+     "accuracy_difference_pt": -2.8583333333333334,
+     "cost_ratio": 0.6290891998978796,
+     "schedule": [
+      2,
+      8,
+      16
+     ]
+    },
+    "4-16": {
+     "accuracy_difference_pt": -2.425,
+     "cost_ratio": 0.7142134886838868,
+     "schedule": [
+      4,
+      16
+     ]
+    },
+    "4-8": {
+     "accuracy_difference_pt": -4.758333333333334,
+     "cost_ratio": 0.4055611823996138,
+     "schedule": [
+      4,
+      8
+     ]
+    },
+    "4-8-16": {
+     "accuracy_difference_pt": -1.0166666666666666,
+     "cost_ratio": 0.6699492898761088,
+     "schedule": [
+      4,
+      8,
+      16
+     ]
+    },
+    "8-16": {
+     "accuracy_difference_pt": -0.6416666666666667,
+     "cost_ratio": 0.8082699736178985,
+     "schedule": [
+      8,
+      16
+     ]
+    }
+   },
+   "selected": {
+    "accuracy_difference_pt": -0.6416666666666667,
+    "cost_ratio": 0.8082699736178985,
+    "schedule": [
+     8,
+     16
+    ]
+   },
+   "status": "REFUTED (dev only): selected dev accuracy gain <= +1 pt"
+  },
+  "DR": {
+   "candidates": {
+    "1-16": {
+     "accuracy_difference_pt": -28.275,
+     "cost_ratio": 0.6481170475920316,
+     "schedule": [
+      1,
+      16
+     ]
+    },
+    "1-2": {
+     "accuracy_difference_pt": -29.033333333333335,
+     "cost_ratio": 0.10294765487639511,
+     "schedule": [
+      1,
+      2
+     ]
+    },
+    "1-2-16": {
+     "accuracy_difference_pt": -30.358333333333334,
+     "cost_ratio": 0.653192123605607,
+     "schedule": [
+      1,
+      2,
+      16
+     ]
+    },
+    "1-2-4": {
+     "accuracy_difference_pt": -30.466666666666665,
+     "cost_ratio": 0.1819696562568545,
+     "schedule": [
+      1,
+      2,
+      4
+     ]
+    },
+    "1-2-4-16": {
+     "accuracy_difference_pt": -31.383333333333333,
+     "cost_ratio": 0.6533478859823733,
+     "schedule": [
+      1,
+      2,
+      4,
+      16
+     ]
+    },
+    "1-2-4-8": {
+     "accuracy_difference_pt": -31.383333333333333,
+     "cost_ratio": 0.3391995744165382,
+     "schedule": [
+      1,
+      2,
+      4,
+      8
+     ]
+    },
+    "1-2-4-8-16": {
+     "accuracy_difference_pt": -31.383333333333333,
+     "cost_ratio": 0.6535036483591394,
+     "schedule": [
+      1,
+      2,
+      4,
+      8,
+      16
+     ]
+    },
+    "1-2-8": {
+     "accuracy_difference_pt": -30.325,
+     "cost_ratio": 0.33904381203977196,
+     "schedule": [
+      1,
+      2,
+      8
+     ]
+    },
+    "1-2-8-16": {
+     "accuracy_difference_pt": -31.383333333333333,
+     "cost_ratio": 0.6533478859823733,
+     "schedule": [
+      1,
+      2,
+      8,
+      16
+     ]
+    },
+    "1-4": {
+     "accuracy_difference_pt": -28.658333333333335,
+     "cost_ratio": 0.1808289966015706,
+     "schedule": [
+      1,
+      4
+     ]
+    },
+    "1-4-16": {
+     "accuracy_difference_pt": -30.358333333333334,
+     "cost_ratio": 0.653192123605607,
+     "schedule": [
+      1,
+      4,
+      16
+     ]
+    },
+    "1-4-8": {
+     "accuracy_difference_pt": -30.325,
+     "cost_ratio": 0.33904381203977196,
+     "schedule": [
+      1,
+      4,
+      8
+     ]
+    },
+    "1-4-8-16": {
+     "accuracy_difference_pt": -31.383333333333333,
+     "cost_ratio": 0.6533478859823733,
+     "schedule": [
+      1,
+      4,
+      8,
+      16
+     ]
+    },
+    "1-8": {
+     "accuracy_difference_pt": -28.216666666666665,
+     "cost_ratio": 0.33659168020777724,
+     "schedule": [
+      1,
+      8
+     ]
+    },
+    "1-8-16": {
+     "accuracy_difference_pt": -30.358333333333334,
+     "cost_ratio": 0.653192123605607,
+     "schedule": [
+      1,
+      8,
+      16
+     ]
+    },
+    "2-16": {
+     "accuracy_difference_pt": -28.383333333333333,
+     "cost_ratio": 0.667987076847145,
+     "schedule": [
+      2,
+      16
+     ]
+    },
+    "2-4": {
+     "accuracy_difference_pt": -28.816666666666666,
+     "cost_ratio": 0.20378311325175055,
+     "schedule": [
+      2,
+      4
+     ]
+    },
+    "2-4-16": {
+     "accuracy_difference_pt": -30.358333333333334,
+     "cost_ratio": 0.676333418759854,
+     "schedule": [
+      2,
+      4,
+      16
+     ]
+    },
+    "2-4-8": {
+     "accuracy_difference_pt": -30.325,
+     "cost_ratio": 0.362185107194019,
+     "schedule": [
+      2,
+      4,
+      8
+     ]
+    },
+    "2-4-8-16": {
+     "accuracy_difference_pt": -31.383333333333333,
+     "cost_ratio": 0.6764891811366202,
+     "schedule": [
+      2,
+      4,
+      8,
+      16
+     ]
+    },
+    "2-8": {
+     "accuracy_difference_pt": -28.35,
+     "cost_ratio": 0.35851776772893257,
+     "schedule": [
+      2,
+      8
+     ]
+    },
+    "2-8-16": {
+     "accuracy_difference_pt": -30.358333333333334,
+     "cost_ratio": 0.676333418759854,
+     "schedule": [
+      2,
+      8,
+      16
+     ]
+    },
+    "4-16": {
+     "accuracy_difference_pt": -28.316666666666666,
+     "cost_ratio": 0.71421350576008,
+     "schedule": [
+      4,
+      16
+     ]
+    },
+    "4-8": {
+     "accuracy_difference_pt": -28.341666666666665,
+     "cost_ratio": 0.4055611985966209,
+     "schedule": [
+      4,
+      8
+     ]
+    },
+    "4-8-16": {
+     "accuracy_difference_pt": -30.358333333333334,
+     "cost_ratio": 0.7226160090683479,
+     "schedule": [
+      4,
+      8,
+      16
+     ]
+    },
+    "8-16": {
+     "accuracy_difference_pt": -28.308333333333334,
+     "cost_ratio": 0.8082699924664513,
+     "schedule": [
+      8,
+      16
+     ]
+    }
+   },
+   "selected": {
+    "accuracy_difference_pt": -28.216666666666665,
+    "cost_ratio": 0.33659168020777724,
+    "schedule": [
+     1,
+     8
+    ]
+   },
+   "status": "REFUTED (dev only): selected dev accuracy gain <= +1 pt"
+  }
+ },
+ "status": "REFUTED (dev only)",
+ "weights_sha256": {
+  "G/0": "f2b08a6431acec24e75d7190a80b57338935e85b1178a317c15ab86d7e936684",
+  "G/1": "b888f13bf719b660d7d351278501a60090eb3425e38d277f3b310cadcc68b1b2",
+  "G/10": "224690d4907e1b9ecab20d994303e46bd2687d9f4d831692a5edce705b5c5839",
+  "G/11": "f0c8bf180a66a22dd3871ab29b7c2fa79c90ef0f441c59ab7bba8f896c0b165e",
+  "G/12": "5fc5c95a69841e7b99e9b8532819b82ef5033e5627c8780d61dcf8aca9531967",
+  "G/13": "b0ad2504865b84c20185e5ba59811c4b23562e6662da488b7ee8cce5e4da0e51",
+  "G/14": "6d9cbca1be483e85aa741d4644f2fcbe45e20a620e7b335d84d093af678b7545",
+  "G/15": "710f8de6fc1c64fea0f2e98f1433d485b0fdda96f434ad57179a08212fbd5dbd",
+  "G/16": "752513a8bd65e9cc25e77c5016e2aa44bba26d06a694ec7936f2c60f88358a20",
+  "G/17": "6542edbc595fe38fb9e15ce98b07a1a371497a9b61ce2defc79204813ddfe046",
+  "G/18": "3a62c3eba9019e750cf295ffbd870118380694f0e2e08db608f010189a74b783",
+  "G/19": "5ae5a8bfaeda7f9d9efa421824e77015ead2392fc5dc8fa52098d83f0f9b0f6f",
+  "G/2": "d0cea87a203593edf9dcdb946f80947a0e5597f73daa4b4ed45fcefa890d8524",
+  "G/3": "c02f54904738f32d5906837f5e448e7b0626b0757497cc1826df77bc0179830e",
+  "G/4": "7bbb8a504294166f6c108926734a819dd438eef3032929b7ee7dde5a8a2fa94a",
+  "G/5": "75354e1fafae63fc5e4b2a058b3a4436f9862a9e78b5e5c658b2fbbaf7c8539a",
+  "G/6": "1845ac1a70b0c8d7cdc9b654b4966165c1175f7a382b591ba9b69d25b61abbf7",
+  "G/7": "cbf4faf3d25aa339979728a670f0888c5f41bfb2fc587492d04978ced8e351eb",
+  "G/8": "22ae7687e5245f0f607d9fee3bbe48a04b22a6e6ab25250eaddcc6837482e8e2",
+  "G/9": "5cf68eddaed085c675f7a506f694fda6a0fcfc80fce79ba26771cddd5c122c49",
+  "H/0": "f2b08a6431acec24e75d7190a80b57338935e85b1178a317c15ab86d7e936684",
+  "H/1": "b888f13bf719b660d7d351278501a60090eb3425e38d277f3b310cadcc68b1b2",
+  "H/10": "224690d4907e1b9ecab20d994303e46bd2687d9f4d831692a5edce705b5c5839",
+  "H/11": "f0c8bf180a66a22dd3871ab29b7c2fa79c90ef0f441c59ab7bba8f896c0b165e",
+  "H/12": "5fc5c95a69841e7b99e9b8532819b82ef5033e5627c8780d61dcf8aca9531967",
+  "H/13": "b0ad2504865b84c20185e5ba59811c4b23562e6662da488b7ee8cce5e4da0e51",
+  "H/14": "6d9cbca1be483e85aa741d4644f2fcbe45e20a620e7b335d84d093af678b7545",
+  "H/15": "710f8de6fc1c64fea0f2e98f1433d485b0fdda96f434ad57179a08212fbd5dbd",
+  "H/16": "752513a8bd65e9cc25e77c5016e2aa44bba26d06a694ec7936f2c60f88358a20",
+  "H/17": "6542edbc595fe38fb9e15ce98b07a1a371497a9b61ce2defc79204813ddfe046",
+  "H/18": "3a62c3eba9019e750cf295ffbd870118380694f0e2e08db608f010189a74b783",
+  "H/19": "5ae5a8bfaeda7f9d9efa421824e77015ead2392fc5dc8fa52098d83f0f9b0f6f",
+  "H/2": "d0cea87a203593edf9dcdb946f80947a0e5597f73daa4b4ed45fcefa890d8524",
+  "H/3": "c02f54904738f32d5906837f5e448e7b0626b0757497cc1826df77bc0179830e",
+  "H/4": "7bbb8a504294166f6c108926734a819dd438eef3032929b7ee7dde5a8a2fa94a",
+  "H/5": "75354e1fafae63fc5e4b2a058b3a4436f9862a9e78b5e5c658b2fbbaf7c8539a",
+  "H/6": "1845ac1a70b0c8d7cdc9b654b4966165c1175f7a382b591ba9b69d25b61abbf7",
+  "H/7": "cbf4faf3d25aa339979728a670f0888c5f41bfb2fc587492d04978ced8e351eb",
+  "H/8": "22ae7687e5245f0f607d9fee3bbe48a04b22a6e6ab25250eaddcc6837482e8e2",
+  "H/9": "5cf68eddaed085c675f7a506f694fda6a0fcfc80fce79ba26771cddd5c122c49",
+  "I/0": "f2b08a6431acec24e75d7190a80b57338935e85b1178a317c15ab86d7e936684",
+  "I/1": "b888f13bf719b660d7d351278501a60090eb3425e38d277f3b310cadcc68b1b2",
+  "I/10": "224690d4907e1b9ecab20d994303e46bd2687d9f4d831692a5edce705b5c5839",
+  "I/11": "f0c8bf180a66a22dd3871ab29b7c2fa79c90ef0f441c59ab7bba8f896c0b165e",
+  "I/12": "5fc5c95a69841e7b99e9b8532819b82ef5033e5627c8780d61dcf8aca9531967",
+  "I/13": "b0ad2504865b84c20185e5ba59811c4b23562e6662da488b7ee8cce5e4da0e51",
+  "I/14": "6d9cbca1be483e85aa741d4644f2fcbe45e20a620e7b335d84d093af678b7545",
+  "I/15": "710f8de6fc1c64fea0f2e98f1433d485b0fdda96f434ad57179a08212fbd5dbd",
+  "I/16": "752513a8bd65e9cc25e77c5016e2aa44bba26d06a694ec7936f2c60f88358a20",
+  "I/17": "6542edbc595fe38fb9e15ce98b07a1a371497a9b61ce2defc79204813ddfe046",
+  "I/18": "3a62c3eba9019e750cf295ffbd870118380694f0e2e08db608f010189a74b783",
+  "I/19": "5ae5a8bfaeda7f9d9efa421824e77015ead2392fc5dc8fa52098d83f0f9b0f6f",
+  "I/2": "d0cea87a203593edf9dcdb946f80947a0e5597f73daa4b4ed45fcefa890d8524",
+  "I/3": "c02f54904738f32d5906837f5e448e7b0626b0757497cc1826df77bc0179830e",
+  "I/4": "7bbb8a504294166f6c108926734a819dd438eef3032929b7ee7dde5a8a2fa94a",
+  "I/5": "75354e1fafae63fc5e4b2a058b3a4436f9862a9e78b5e5c658b2fbbaf7c8539a",
+  "I/6": "1845ac1a70b0c8d7cdc9b654b4966165c1175f7a382b591ba9b69d25b61abbf7",
+  "I/7": "cbf4faf3d25aa339979728a670f0888c5f41bfb2fc587492d04978ced8e351eb",
+  "I/8": "22ae7687e5245f0f607d9fee3bbe48a04b22a6e6ab25250eaddcc6837482e8e2",
+  "I/9": "5cf68eddaed085c675f7a506f694fda6a0fcfc80fce79ba26771cddd5c122c49"
+ }
+}
