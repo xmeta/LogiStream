@@ -1055,6 +1055,29 @@
       "decision": null
     },
     {
+      "id": "E-TRUTH",
+      "path": "docs/external-truth.md",
+      "blob_sha": "82d5d318d87dcd16c30bc29b15b207147274eb0e",
+      "snapshot": "9c31a8f3592775aa6b6d0b518c644511530f9a06",
+      "scope": "external true/false generator logs; executions 46523f3 and e2b5263",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/truth-v1.json",
+          "blob_sha": "804dbcd661291cb0963da4a1f89f87b6dd204230",
+          "execution_commit": "46523f332a6a4ff356f2ba9fde0b18867af840d6",
+          "version_source": "RESULT_HEAD"
+        },
+        {
+          "path": "results/truth-v2.json",
+          "blob_sha": "fb1fdc397a4d018b24ebb92726b28a7e98db7910",
+          "execution_commit": "e2b5263293d160d6192ea4a456f46133f86b2baf",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": null
+    },
+    {
       "id": "E-STAGEC",
       "path": "docs/phase6-stage-c.md",
       "blob_sha": "518f3831106b1cde62cd7f1af9c5f1a0924fb6b8",
