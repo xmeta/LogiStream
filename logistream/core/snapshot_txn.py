@@ -87,7 +87,7 @@ class SnapshotStore:
         if name in self.hooks:
             self.hooks[name]()
 
-    # raw side: never blocked by consolidation, never undone by rollback
+    # Raw appends share the SQLite writer lock; rollback never undoes them.
     def append(self, tip, batch):
         return self.ledger.append(tip, batch)
 
@@ -269,6 +269,10 @@ class SnapshotStore:
         hidden from the principal is UNKNOWN, never VERIFIED, also after rollback.
         """
         query = parse(text, "ancestor")
+        # Pin the derived ID, not an old view of current withdrawals and policy.
+        # Never end the caller's transaction on their behalf.
+        if self.db.in_transaction:
+            return Outcome("UNKNOWN", "active transaction; retry on a fresh reader")
         if not snapshot:
             return Outcome("UNKNOWN", "no published snapshot")
         row = self.db.execute("SELECT manifest FROM snapshots WHERE id=?", (snapshot,)).fetchone()
