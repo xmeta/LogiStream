@@ -94,7 +94,7 @@ def validate(root, data):
     result_evidence = set()
     seen_reports = set()
     for k, row in e.items():
-        fields(row, "id path blob_sha snapshot scope kind artifacts", k)
+        fields(row, "id path blob_sha snapshot scope kind artifacts decision", k)
         sha(row["blob_sha"], k)
         sha(row["snapshot"], k)
         string(row["scope"], k)
@@ -132,6 +132,19 @@ def validate(root, data):
                     require(type(recorded) is dict and recorded.get("head") == version, f"{k}: result execution head mismatch")
                 else:
                     require(re.search(r"(?<![0-9a-f])" + version[:7] + r"(?:[0-9a-f]{33})?(?![0-9a-f])", report_text), f"{k}: execution version not cited in report")
+        decision = row["decision"]
+        if decision is not None:
+            fields(decision, "hypothesis artifact_path", k)
+            refs([decision["hypothesis"]], h, k)
+            hypothesis = h[decision["hypothesis"]]
+            require(k in hypothesis["evidence"], f"{k}: decision not cited by hypothesis")
+            require(row["kind"] == "RESULT_REPORT", f"{k}: plan cannot contain an experimental decision")
+            require(any(item["path"] == decision["artifact_path"] for item in artifacts), f"{k}: decision artifact is not pinned")
+            decision_file = local_file(root, decision["artifact_path"])
+            require(decision_file.suffix == ".json", f"{k}: decision must be JSON")
+            record = json.loads(decision_file.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+            require(type(record) is dict and record.get("status") in ("SUPPORTED", "REFUTED", "UNRESOLVED"), f"{k}: unknown experimental decision")
+            require(record["status"] == hypothesis["status"], f"{k}: experimental decision contradicts hypothesis")
     for k, row in h.items():
         fields(row, "id component status scope issues evidence", k)
         refs([row["component"]], a, k)
