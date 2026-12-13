@@ -100,6 +100,14 @@ class ProjectionTests(unittest.TestCase):
         self.refused("invalid")  # old trusted tip no longer current
         self.refused("proof", tip=tip2)
 
+    def test_deep_corrupt_ledger_payload(self):
+        self.setup_case()
+        # Within the ledger's 4096-character limit, but too deep for json.loads.
+        payload = "[" * 2047 + "0" + "]" * 2047
+        with self.store.db:
+            self.store.db.execute("UPDATE events SET payload=? WHERE n=1", (payload,))
+        self.refused("invalid")
+
     def test_self_support_and_false_status(self):
         self.setup_case((A, "parent(a,a)"))
         self.refused("self_support", answers=(self.path("aac"),))

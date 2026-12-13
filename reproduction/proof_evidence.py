@@ -77,7 +77,11 @@ def project(store, tip, text, answers, estimates, time, model):
         require(type(model) is str and model.strip())
         require(type(answers) is tuple and answers and type(estimates) is tuple)
         require(len(answers) <= 16 and len(estimates) <= 6, "capacity")
-        snapshot, records, _ = store.read(tip)
+        try:
+            snapshot, records, _ = store.read(tip)
+        except RecursionError:
+            # A corrupt JSON event can exceed decoder depth before replay.
+            return dict(status="UNKNOWN", reason="invalid")
         query = parse(text, "ancestor")
         routes = set()
         for answer in answers:
