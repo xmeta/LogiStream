@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 from logistream.core.faithfulness import (
-    ACCEPT, NO_READING, REFUTED, UNIQUE, Provenance, Reading, SemanticRecord, decide,
+    ACCEPT, NO_READING, REFUTED, SUPPORTED, UNIQUE, Provenance, Reading, SemanticRecord, decide,
     formalize, outcome, tally, translate)
 from logistream.core.semantic_core import Snapshot
 from reproduction.faithfulness_panel import SPLITS, panel
@@ -148,12 +148,18 @@ def evaluate(split):
                 injections.append({"index": i, "kind": kind, "verdict": v.status, "reason": v.reason,
                                    "status_in": bad.status})
             for p in sorted(verdict.assumptions):
-                v = decide(snap, sem, formals, {p: REFUTED})
+                # Baseline: every used premise SUPPORTED makes the verdict grounded.
+                # Then refuting one premise must flip only `grounded`.
+                ok = decide(snap, sem, formals, {a: SUPPORTED for a in verdict.assumptions})
+                truth = {a: SUPPORTED for a in verdict.assumptions} | {p: REFUTED}
+                v = decide(snap, sem, formals, truth)
                 premises.append({"index": i, "verdict": v.status, "grounded": v.grounded,
+                                 "baseline_grounded": ok.grounded,
+                                 "refuted_recorded": (p, REFUTED) in v.premise_truth,
                                  "same_proof_status": (v.readings, v.proposition, v.assumptions,
-                                                       v.background, v.identity) ==
+                                                       v.background, v.identity, v.base_identity) ==
                                  (verdict.readings, verdict.proposition, verdict.assumptions,
-                                  verdict.background, verdict.identity)})
+                                  verdict.background, verdict.identity, verdict.base_identity)})
     return rows, injections, premises
 
 
@@ -177,7 +183,8 @@ def report(split):
         "C2_injected_proofs_rejected": bool(injections) and all(
             j["verdict"] == "REJECT" and j["reason"] == EXPECTED_REASON[j["kind"]] for j in injections),
         "C3_refuted_premise_not_grounded": bool(premises) and all(
-            p["verdict"] == ACCEPT and not p["grounded"] and p["same_proof_status"] for p in premises),
+            p["verdict"] == ACCEPT and p["baseline_grounded"] and not p["grounded"]
+            and p["refuted_recorded"] and p["same_proof_status"] for p in premises),
     }
     wrong = [r for r in rows if r["system"] == "voice_blind" and r["outcome"] == "unfaithful_accept"]
     control = len(wrong)
