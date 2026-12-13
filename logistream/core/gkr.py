@@ -110,8 +110,17 @@ class Event(Record):
         self._check()
         _name(self.kind_name, "event kind")
         _date(self.at, "event time")
-        if type(self.payload) is not tuple or list(self.payload) != sorted(set(self.payload)):
-            raise ValueError("payload must be sorted unique pairs")
+        if type(self.payload) is not tuple or any(
+                type(pair) is not tuple or len(pair) != 2 or type(pair[0]) is not str
+                for pair in self.payload):
+            raise ValueError("payload must contain (string key, value) pairs")
+        try:
+            hash(self.payload)
+        except TypeError as exc:
+            raise ValueError("event values must be hashable") from exc
+        keys = [key for key, _ in self.payload]
+        if keys != sorted(set(keys)):
+            raise ValueError("payload keys must be sorted and unique")
 
     def get(self, key):
         return dict(self.payload).get(key)
@@ -206,12 +215,23 @@ class Store:
         self._ids[record.rid] = record
         self.log.append(record)
 
-    def asof(self, t_known):
-        """Records known at t_known, minus those retracted by then."""
+    def _snapshot(self, t_known):
+        """Keep withdrawal evidence until evaluation selects relevant inputs."""
         _date(t_known, "t_known")
-        known = [r for r in self.log if r.known_at <= t_known]
-        gone = {r.target for r in known if type(r) is Retraction}
-        return tuple(r for r in known if type(r) is not Retraction and r.rid not in gone)
+        rows, withdrawals = [], {}
+        for r in self.log:
+            if r.known_at > t_known:
+                break
+            if type(r) is not Retraction:
+                rows.append(r)
+            elif r.status != "Refuted":
+                withdrawals.setdefault(r.target, []).append(r)
+        return tuple(rows), withdrawals
+
+    def asof(self, t_known):
+        """Structural view only; use evaluate for trust, time zones and assumptions."""
+        rows, withdrawals = self._snapshot(t_known)
+        return tuple(r for r in rows if r.rid not in withdrawals)
 
 
 @dataclass(frozen=True)
@@ -270,6 +290,7 @@ class _Env:
     view: tuple
     q: Query
     budget: Budget
+    withdrawals: dict
     deps: list = field(default_factory=list)
     statuses: list = field(default_factory=list)
     assumptions: list = field(default_factory=list)
@@ -290,13 +311,25 @@ class _Stop(Exception):
         self.reason = reason
 
 
-def _scan(env, records):
+def _scan(env, records, relevant=None):
     if not env.budget.take(len(records)):
         raise _Stop("budget exhausted")
     for r in records:
+        if r.status == "Refuted":
+            continue
         if not env.tz_ok(r):
             raise _Stop("record %s uses time zone %s; no conversion is defined" % (r.rid, r.tz))
-        if r.status == "Refuted":
+        if relevant is not None and not relevant(r):
+            continue
+        if r.rid in env.withdrawals:
+            for withdrawal in env.withdrawals[r.rid]:
+                if not env.budget.take():
+                    raise _Stop("budget exhausted")
+                if withdrawal.rid not in env.deps:
+                    env.use(withdrawal)
+                if not env.tz_ok(withdrawal):
+                    raise _Stop("retraction %s uses time zone %s; no conversion is defined"
+                                % (withdrawal.rid, withdrawal.tz))
             continue
         yield r
 
@@ -305,22 +338,23 @@ def _fact(env, attribute, at=None):
     """Single base value valid at `at` (default t_valid). Conflict -> UNKNOWN."""
     at = env.q.t_valid if at is None else at
     rows = [r for r in env.view if type(r) is Fact and r.entity == env.q.entity and r.attribute == attribute]
-    rows = [r for r in _scan(env, rows)
-            if r.valid_from <= at and (r.valid_to is None or at < r.valid_to)]
+    rows = list(_scan(env, rows, lambda r: r.valid_from <= at and (r.valid_to is None or at < r.valid_to)))
     if not rows:
         raise _Stop("no %s known for %s" % (attribute, at.isoformat()))
     if len({repr(r.value) for r in rows}) > 1:
         raise _Stop("conflicting %s: %s" % (attribute, ", ".join(sorted(r.rid for r in rows))))
     for r in rows:
         env.use(r)
-    return rows[0].value
+    if len({r.kind for r in rows}) != 1:
+        raise _Stop("ambiguous fact kind for " + attribute)
+    return rows[0]
 
 
 def _events(env, kinds, since=None):
     """Events of `kinds` on (since, t_valid]; flags open-world reading."""
     t = env.q.t_valid
     rows = [r for r in env.view if type(r) is Event and r.entity == env.q.entity and r.kind_name in kinds]
-    rows = [r for r in _scan(env, rows) if r.at <= t and (since is None or r.at > since)]
+    rows = list(_scan(env, rows, lambda r: r.at <= t and (since is None or r.at > since)))
     rows.sort(key=lambda r: r.at)  # stable: same-day events keep registration order
     for r in rows:
         env.use(r)
@@ -356,7 +390,7 @@ def _leap(y):
 
 
 def _age(env):
-    birth = _fact(env, "birth_date")
+    birth = _fact(env, "birth_date").value
     if type(birth) is not date:
         raise _Stop("birth_date is not a date")
     years = completed_years(birth, env.q.t_valid, env.q.context.leap_birthday)
@@ -400,11 +434,14 @@ def _contract(env):
         if e.kind_name == "sign":
             if end is not None and e.at < end:
                 raise _Stop("sign while active: " + e.rid)
-            end, cancelled = e.at + timedelta(days=term), False
+            start, cancelled = e.at, False
         else:
             if end is None or cancelled or e.at > end:
                 raise _Stop("renewal of a lapsed contract: " + e.rid)
-            end = end + timedelta(days=term)
+            start = end
+        if term > (date.max - start).days:
+            raise _Stop("contract end outside date range: " + e.rid)
+        end = start + timedelta(days=term)
     return "active" if end is not None and env.q.t_valid < end else "inactive"
 
 
@@ -412,11 +449,11 @@ def _stock(env):
     """Initial count (a fact) plus all receive/ship events after it."""
     rows = [r for r in env.view if type(r) is Fact and r.entity == env.q.entity
             and r.attribute == "initial_stock"]
-    rows = [r for r in _scan(env, rows) if r.valid_from <= env.q.t_valid]
+    rows = list(_scan(env, rows, lambda r: r.valid_from <= env.q.t_valid))
     if not rows:
         raise _Stop("no initial stock before query time")
     base = max(rows, key=lambda r: (r.valid_from, r.rid))
-    initial = _fact(env, "initial_stock", base.valid_from)
+    initial = _fact(env, "initial_stock", base.valid_from).value
     if type(initial) is not int or initial < 0:
         raise _Stop("invalid initial stock")
     level = initial
@@ -475,21 +512,22 @@ def evaluate(store, q, budget=10_000):
         raise ValueError("store and query required")
     # t_valid after t_known is allowed (e.g. age on a future date); it is a
     # projection from what was known, not a Predictive model of the world.
-    env = _Env(store.asof(q.t_known), q, Budget(budget))
+    rows, withdrawals = store._snapshot(q.t_known)
+    env = _Env(rows, q, Budget(budget), withdrawals)
     rule = None
     try:
         rule, exists = _rule(env)
         if rule is None:
             if exists:
                 raise _Stop("no rule version effective at " + q.t_valid.isoformat())
-            value = _fact(env, q.attribute)
-            kind = "BaseHistorical"
+            fact = _fact(env, q.attribute)
+            value, kind = fact.value, fact.kind
         else:
             env.use(rule)
             kind = "Derived"
-            exc = [x for x in _scan(env, [x for x in env.view if type(x) is RuleException
-                                          and x.entity == q.entity and x.attribute == q.attribute])
-                   if x.valid_from <= q.t_valid < x.valid_to]
+            overrides = [x for x in env.view if type(x) is RuleException
+                         and x.entity == q.entity and x.attribute == q.attribute]
+            exc = list(_scan(env, overrides, lambda x: x.valid_from <= q.t_valid < x.valid_to))
             if len(exc) > 1:
                 raise _Stop("overlapping exceptions: " + ", ".join(sorted(x.rid for x in exc)))
             if exc:

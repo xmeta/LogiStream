@@ -215,6 +215,95 @@ class EventRuleTests(unittest.TestCase):
 class ReviewRegressionTests(unittest.TestCase):
     """Findings of the independent review of PR #165."""
 
+    def test_refuted_retraction_keeps_hire_until_actual_retraction(self):
+        s = stores()
+        first, second, third = (D(2020, 1, i) for i in (1, 2, 3))
+        s.append(ev("h", "w", "hire", first))
+        s.append(Retraction(**hdr("void", "w", second, "Refuted"), target="h"))
+        s.append(Completeness(**hdr("c", "w", second), kinds=("hire", "leave"), through=second))
+        s.append(Retraction(**hdr("withdraw", "w", third), target="h"))
+        before = evaluate(s, q("w", "tenure", second, second))
+        after = evaluate(s, q("w", "tenure", second, third))
+        self.assertEqual((before.status, before.value), (VALUE, 1))
+        self.assertIn("h", before.deps)
+        self.assertEqual((after.status, after.value), (VALUE, 0))
+        self.assertEqual([r.rid for r in s.log[-4:]], ["h", "void", "c", "withdraw"])
+
+    def test_event_payload_requires_unique_keys(self):
+        day = D(2020, 1, 1)
+        for payload in ((("qty", 1), ("qty", 5)), (("qty", 1), ("qty", 1)),
+                        (("qty",),), (("qty", []),), (("qty", 2), ("id", "a"))):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                Event(**hdr("a", "sku", day), kind_name="receive", at=day, payload=payload)
+
+    def test_contract_end_date_range(self):
+        day = D(9999, 12, 30)
+        s = stores()
+        s.append(ev("s", "k", "sign", day, term_days=1))
+        self.assertEqual(evaluate(s, q("k", "contract", day)).value, "active")
+        self.assertEqual(evaluate(s, q("k", "contract", D.max)).value, "inactive")
+        s.append(ev("r", "k", "renew", D.max, term_days=1))
+        self.assertEqual(evaluate(s, q("k", "contract", D.max)).status, UNKNOWN)
+        for term in (1, 10**12):
+            s = stores()
+            s.append(ev("s", "k", "sign", D.max, term_days=term))
+            self.assertEqual(evaluate(s, q("k", "contract", D.max)).status, UNKNOWN)
+
+    def stock_with_withdrawal(self, status, tz=TZ, entity="sku", kind="receive", at=None):
+        s = stores()
+        first, second, third = (D(2020, 1, i) for i in (1, 2, 3))
+        s.append(Fact(**hdr("i", "sku", first), attribute="initial_stock",
+                      value=10, valid_from=first))
+        s.append(ev("e", entity, kind, at or second, known=second, qty=5))
+        s.append(Completeness(**hdr("c", "sku", second), kinds=("receive", "ship"), through=second))
+        s.append(Retraction(**dict(hdr("x", entity, third, status), tz=tz), target="e"))
+        return s, q("sku", "stock", second, third)
+
+    def test_hypothetical_withdrawal_is_not_unconditional(self):
+        s, query = self.stock_with_withdrawal("Hypothesis")
+        before = evaluate(s, q("sku", "stock", query.t_valid))
+        self.assertEqual((before.status, before.value), (VALUE, 15))
+        self.assertNotIn("x", before.deps)
+        result = evaluate(s, query)
+        self.assertEqual((result.status, result.value, result.trust), (CONDITIONAL, 10, "Hypothesis"))
+        self.assertIn("x", result.deps)
+        self.assertIn("hypothetical input x", result.assumptions)
+        self.assertNotIn("e", [r.rid for r in s.asof(query.t_known)])
+        self.assertEqual(evaluate(s, query, budget=5).status, UNKNOWN)
+        self.assertEqual(evaluate(s, query, budget=6), result)
+
+    def test_withdrawal_tz_and_refutation(self):
+        s, query = self.stock_with_withdrawal("Reported", "UTC")
+        result = evaluate(s, query)
+        self.assertEqual(result.status, UNKNOWN)
+        self.assertIn("x", result.deps)
+        self.assertIn("UTC", result.reason)
+        s, query = self.stock_with_withdrawal("Refuted", "UTC")
+        result = evaluate(s, query)
+        self.assertEqual((result.status, result.value), (VALUE, 15))
+        self.assertNotIn("x", result.deps)
+
+    def test_unrelated_withdrawals_do_not_taint_stock(self):
+        for change in (dict(entity="other"), dict(kind="hire"), dict(at=D(2020, 1, 1))):
+            with self.subTest(change=change):
+                s, query = self.stock_with_withdrawal("Hypothesis", "UTC", **change)
+                result = evaluate(s, query)
+                self.assertEqual((result.status, result.value), (VALUE, 10))
+                self.assertNotIn("x", result.deps)
+                self.assertFalse(result.assumptions)
+
+    def test_direct_observation_kind(self):
+        day = D(2020, 1, 1)
+        s = stores()
+        for kind in ("DynamicObservation", "BaseHistorical"):
+            s.append(Fact(**hdr(kind, "sku", day), attribute="price", value=8,
+                          valid_from=day, kind=kind))
+            result = evaluate(s, q("sku", "price", day))
+            if kind == "DynamicObservation":
+                self.assertEqual((result.status, result.value, result.kind), (VALUE, 8, kind))
+            else:
+                self.assertEqual(result.status, UNKNOWN)
+
     def test_refuted_completeness_is_ignored(self):
         s = stores()
         s.append(ev("h", "w", "hire", D(2010, 1, 1)))
@@ -232,6 +321,11 @@ class ReviewRegressionTests(unittest.TestCase):
         s.append(Fact(**hdr("j", "sku", D(2020, 1, 6), "Refuted"), attribute="initial_stock",
                       value=10, valid_from=D(2020, 1, 6)))
         self.assertEqual(evaluate(s, q("sku", "stock", D(2020, 1, 10))).value, 15)
+        day = D(2020, 1, 10)
+        s.append(Completeness(**hdr("c", "sku", day), kinds=("receive", "ship"), through=day))
+        result = evaluate(s, q("sku", "stock", day))
+        self.assertEqual((result.status, result.value), (VALUE, 15))
+        self.assertNotIn("j", result.deps)
 
     def test_completeness_cannot_cover_the_future(self):
         with self.assertRaises(ValueError):
