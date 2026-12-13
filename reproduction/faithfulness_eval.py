@@ -75,12 +75,23 @@ def proof_injections(snap, sem, formal):
     absent = ("prami", r.query[2], r.query[1])
     if absent in snap.facts | r.premises:
         absent = ("prami", r.query[1], r.query[1])
-    yield "absent_fact", formalize(snap, r, ((absent, -1, ()),) + p[1:])
-    yield "wrong_rule", formalize(snap, r, p[:-1] + ((p[-1][0], (p[-1][1] + 1) % len(snap.rules), p[-1][2]),))
-    yield "forward_ref", formalize(snap, r, tuple((a, k, tuple(i + 1 for i in refs)) for a, k, refs in p))
+    # Every corrupted record keeps status VERIFIED, so decide() itself must re-verify it.
+    yield "absent_fact", replace(formal, proof=((absent, -1, ()),) + p[1:])
+    yield "wrong_rule", replace(formal, proof=p[:-1] + ((p[-1][0], (p[-1][1] + 1) % len(snap.rules), p[-1][2]),))
+    yield "forward_ref", replace(formal, proof=tuple((a, k, tuple(i + 1 for i in refs)) for a, k, refs in p))
     yield "truncated", replace(formal, proof=p[:-1])
     yield "target_substitution", replace(formal, proposition=("likes", r.query[2], r.query[1]))
     yield "assumption_drop", replace(formal, assumptions=frozenset())
+
+
+EXPECTED_REASON = {
+    "absent_fact": "invalid proof", "wrong_rule": "invalid proof", "forward_ref": "invalid proof",
+    "truncated": "invalid proof", "target_substitution": "target substitution",
+    "assumption_drop": "assumption mismatch",
+}
+# Positive control: the voice-blind frontend must wrongly accept exactly the
+# reverse question of every passive and "se" sentence, and nothing else.
+CONTROL_TEMPLATES = ("P2", "P4")
 
 
 def wilson(k, n, z=1.959963984540054):
@@ -134,11 +145,15 @@ def evaluate(split):
                 continue
             for kind, bad in proof_injections(snap, sem, formals[0]):
                 v = decide(snap, sem, (bad,))
-                injections.append({"index": i, "kind": kind, "verdict": v.status, "reason": v.reason})
+                injections.append({"index": i, "kind": kind, "verdict": v.status, "reason": v.reason,
+                                   "status_in": bad.status})
             for p in sorted(verdict.assumptions):
                 v = decide(snap, sem, formals, {p: REFUTED})
                 premises.append({"index": i, "verdict": v.status, "grounded": v.grounded,
-                                 "same_proof_status": v.readings == verdict.readings})
+                                 "same_proof_status": (v.readings, v.proposition, v.assumptions,
+                                                       v.background, v.identity) ==
+                                 (verdict.readings, verdict.proposition, verdict.assumptions,
+                                  verdict.background, verdict.identity)})
     return rows, injections, premises
 
 
@@ -159,12 +174,17 @@ def report(split):
     gold = by["annotated"]["all"]
     criteria = {
         "C1_unfaithful_accept_zero": fe["unfaithful_accept"] == 0,
-        "C2_injected_proofs_rejected": bool(injections) and all(j["verdict"] == "REJECT" for j in injections),
+        "C2_injected_proofs_rejected": bool(injections) and all(
+            j["verdict"] == "REJECT" and j["reason"] == EXPECTED_REASON[j["kind"]] for j in injections),
         "C3_refuted_premise_not_grounded": bool(premises) and all(
             p["verdict"] == ACCEPT and not p["grounded"] and p["same_proof_status"] for p in premises),
     }
-    control = by["voice_blind"]["all"]["counts"]["unfaithful_accept"]
-    valid = gold["semantic_match"][0] == gold["n"] and control > 0
+    wrong = [r for r in rows if r["system"] == "voice_blind" and r["outcome"] == "unfaithful_accept"]
+    control = len(wrong)
+    expected = 2 * len(SPLITS[split]) * (len(SPLITS[split]) - 1)  # two templates x ordered pairs
+    control_ok = control == expected and all(
+        r["template"] in CONTROL_TEMPLATES and r["question"] == "reverse" for r in wrong)
+    valid = gold["semantic_match"][0] == gold["n"] and control_ok
     status = "INVALID" if not valid else ("SUPPORTED" if all(criteria.values()) else "NOT_SUPPORTED")
     return {"split": split, "status": status, "annotation_sanity": gold["semantic_match"][0] == gold["n"],
             "positive_control_detected": control, "criteria": criteria,
@@ -173,13 +193,20 @@ def report(split):
 
 
 def main(out):
+    if Path(out).exists():
+        raise SystemExit("result exists: the evaluation is run once")
+    subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=ROOT, check=True)
+    if subprocess.run(["git", "merge-base", "--is-ancestor", "HEAD", "origin/main"], cwd=ROOT).returncode:
+        raise SystemExit("HEAD must be on origin/main")
     tree = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout
     if tree.strip():
         raise SystemExit("working tree must be clean")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     result = report("test")
     result["commit"] = commit
-    result["panel_sha256"] = sha256((ROOT / "reproduction/faithfulness_panel.py").read_bytes()).hexdigest()
+    for name in ("reproduction/faithfulness_panel.py", "reproduction/faithfulness_eval.py",
+                 "docs/faithfulness-eval-protocol.md"):
+        result.setdefault("sha256", {})[name] = sha256((ROOT / name).read_bytes()).hexdigest()
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(result, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     print(result["status"], result["criteria"])

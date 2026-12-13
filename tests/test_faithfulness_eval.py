@@ -37,6 +37,9 @@ class FaithfulnessEvalProtocol(unittest.TestCase):
         self.assertTrue(r["annotation_sanity"])
         self.assertEqual(r["positive_control_detected"], 12)
         self.assertEqual((r["injections"], r["refuted_premise_checks"]), (216, 36))
+        self.assertEqual({j["status_in"] for j in r["injection_rows"]}, {"VERIFIED"})
+        wrong = [x for x in r["rows"] if x["system"] == "voice_blind" and x["outcome"] == "unfaithful_accept"]
+        self.assertEqual({(x["template"], x["question"]) for x in wrong}, {("P2", "reverse"), ("P4", "reverse")})
         fe = r["systems"]["frontend"]["all"]
         self.assertEqual(fe["n"], 240)
         self.assertEqual({k: v for k, v in fe["counts"].items() if v},
