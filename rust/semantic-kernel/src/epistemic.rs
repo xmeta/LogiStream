@@ -1,6 +1,8 @@
 //! In-process trust records for the ground kernel (#71). No persistence, Lean
 //! admission, external authority, or claim about real-world truth.
 //! Bootstrap before untrusted inputs; never give the capability to learners.
+pub mod revalidation;
+
 use crate::{verify, Atom, Limits, Proof, Rule, Snapshot, Step};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, OnceLock};
