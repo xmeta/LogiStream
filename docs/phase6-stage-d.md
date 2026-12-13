@@ -179,7 +179,7 @@ than a test refutation and is labelled as such.
 * All 52 candidates had dev cost ratio < 1.0, so the cost filter excluded
   nothing; the refutation comes from accuracy alone.
 
-Secondary, dev only, no status (all 12,000 seed-task pairs per cell):
+Secondary, dev only, no status (4,000 seed-task pairs per cell):
 
 | cell | B | fixed R=16 at B | fixed R=16 at 5B | Stage C deepening (B per stage) | deepening cost / fixed-5B cost |
 |---|---|---|---|---|---|
@@ -189,14 +189,16 @@ Secondary, dev only, no status (all 12,000 seed-task pairs per cell):
 
 Interpretation and limits.
 
-* The Stage C advantage of iterative deepening (+5.6/+4.6/+10.9 pt) is a
-  budget effect. At the same total budget B no deepening schedule beats
-  fixed R = 16. At the larger cap 5B, the plain fixed route is more accurate
-  than deepening in every cell (by 14.5/45.4/2.9 pt). Deepening's lower
-  logical cost there comes from stopping early, not from better ordering.
+* The dev results are consistent with the Stage C advantage of iterative
+  deepening (+5.6/+4.6/+10.9 pt, measured on test) being a budget effect:
+  at the same total budget B no deepening schedule beats fixed R = 16, and
+  at the larger cap 5B the plain fixed route is more accurate than deepening
+  in every cell (by 14.5/45.4/2.9 pt). Deepening's lower logical cost at 5B
+  is plausibly due to its early stop; early stopping and ordering were not
+  separated in this analysis.
 * Together with Stage C (calibrated stop: UNRESOLVED, cost 0.808 at -0.31 pt)
-  this closes the "adaptive depth saves work at equal quality" question for
-  this model family as not established: depth control changes cost, not the
+  the "adaptive depth saves work at equal quality" claim is not established
+  for this model family: depth control changes cost, not the
   quality the search reaches at a fixed budget. The exact direct evaluator
   remains far cheaper than every neural route (#44); no default changes.
 * Synthetic Horn tasks, one recurrent architecture (Stage B weights),

@@ -1415,7 +1415,7 @@ Stage Cの校正済み停止は論理費用比0.808（95%区間[0.771, 0.843]）
 <a id="LS-DEEPEN"></a>
 ### LS-DEEPEN — REFUTED
 
-Stage Dで反復深化を固定深度と同じ総予算で比べると、事前登録したdev段階で両経路とも基準を満たさず（最良でも-0.64ポイント）、判定はREFUTED (dev only)である。Stage Cでの反復深化の優位は予算の差によるものだった。
+Stage Dで反復深化を固定深度と同じ総予算で比べると、事前登録したdev段階で両経路とも基準を満たさず（最良でも-0.64ポイント）、判定はREFUTED (dev only)である。dev の結果は、Stage Cでの反復深化の優位が予算の差によることと整合する。
 
 関連: [#56](https://github.com/xmeta/LogiStream/issues/56)。資料: [E-STAGED](phase6-stage-d.md)。
 

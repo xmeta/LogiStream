@@ -535,7 +535,7 @@
       "component": "A-NEURAL",
       "hypothesis": "H-DEEPEN",
       "status": "REFUTED",
-      "statement": "Stage Dで反復深化を固定深度と同じ総予算で比べると、事前登録したdev段階で両経路とも基準を満たさず（最良でも-0.64ポイント）、判定はREFUTED (dev only)である。Stage Cでの反復深化の優位は予算の差によるものだった。",
+      "statement": "Stage Dで反復深化を固定深度と同じ総予算で比べると、事前登録したdev段階で両経路とも基準を満たさず（最良でも-0.64ポイント）、判定はREFUTED (dev only)である。dev の結果は、Stage Cでの反復深化の優位が予算の差によることと整合する。",
       "issues": [
         56
       ],
