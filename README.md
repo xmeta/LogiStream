@@ -2,6 +2,10 @@
 
 本資料はLogiStreamの独立して読める研究提案プレプリントと、実行済み機構実験の再現パッケージです。学習済みLLMや本番システムではありません。
 
+## 研究管理と論文の同期（#104）
+
+[研究管理台帳](research/README.md) と [v0.2研究状況追補](docs/LogiStream_Research_Status.md) は現行の主要主張・証拠・採否を対応付ける。初版論文は歴史的記録として保持する。`python -m reproduction.verify_research_registry` でオフラインの構造整合性を検査する。全主張の網羅性・科学的妥当性・正式受入を保証するものではない。
+
 ## Phase 2–5 の追試
 
 [4 形式の意味変換](docs/input-equivalence.md)では、制御ロジバン・制御英語・JSON・Datalog を同じ候補に変換し、登録の承認と分離している。
