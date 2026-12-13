@@ -20,7 +20,8 @@ class FaithfulnessEvalResult(unittest.TestCase):
         self.assertEqual({k: v for k, v in counts.items() if v},
                          {"faithful_accept": 72, "faithful_nonderived": 72,
                           "faithful_abstain": 240, "unfaithful_abstain": 96})
-        for name in ("reproduction/faithfulness_panel.py", "docs/faithfulness-eval-protocol.md"):
+        for name in ("reproduction/faithfulness_panel.py", "reproduction/faithfulness_eval.py",
+                     "docs/faithfulness-eval-protocol.md"):
             self.assertEqual(archive["sha256"][name], sha256((ROOT / name).read_bytes()).hexdigest())
         # Deterministic replay of the archived run.
         live = json.loads(json.dumps(_report("test"), ensure_ascii=False))
