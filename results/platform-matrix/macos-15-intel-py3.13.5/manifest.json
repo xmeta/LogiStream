@@ -1,0 +1,33 @@
+{
+  "head": "e6dcee8e12ae64be55f7a53ce2ad4f79a303248d",
+  "tree": "94a29a8b941060ce19940057a9a1827c458ad4ec",
+  "system": "macOS-15.8.3-x86_64-i386-64bit-Mach-O",
+  "cpu": "i386",
+  "python": "3.13.5",
+  "machine": "x86_64",
+  "numpy": "2.3.5",
+  "blas": "accelerate",
+  "version": "unknown",
+  "configuration": "unknown",
+  "openblas_threads_env": 1,
+  "veclib_threads_env": "1",
+  "role-controls": {
+    "original": "14a7bcee929779e1894744f4c0b3d4694f8c4110bbfeea045c0c57635953acdf",
+    "replay": "8ddf82cbed049e001bfedcc1486c9e5fc06ed539d26f01c8e5947a376d7b2971",
+    "cells": 240,
+    "counts": 720,
+    "max_weight_delta": 6.661338147750939e-16,
+    "key_hash_changes": 0,
+    "route_hash_changes": 20
+  },
+  "role-minimum": {
+    "original": "7574247769ccaf49bc96aa7a8c439c976da165ca349febc6e3d8eb0964765a5e",
+    "replay": "7594cc667b3712c1fc801d01614758ea294e311efd0adb699fb9ffce57312a9f",
+    "cells": 200,
+    "counts": 600,
+    "max_weight_delta": 7.771561172376096e-16,
+    "key_hash_changes": 0,
+    "route_hash_changes": 20
+  },
+  "status": "pass"
+}

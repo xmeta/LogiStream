@@ -32,11 +32,15 @@ class PlatformReplay(unittest.TestCase):
 
     def test_saved_archives(self):
         root = Path(__file__).resolve().parents[1] / "results"
-        folders = sorted(root.glob("platform-*"))
-        self.assertGreaterEqual(len(folders), 2)
-        trees = {folder.name: verify(folder, root)["tree"] for folder in folders}
+        folders = sorted(p.parent for p in root.glob("platform-*/**/manifest.json"))
+        manifests = {folder.relative_to(root).as_posix(): verify(folder, root) for folder in folders}
         # The original Windows/Linux pair was produced from one source tree.
-        self.assertEqual(trees["platform-win"], trees["platform-linux"])
+        self.assertEqual(manifests["platform-win"]["tree"], manifests["platform-linux"]["tree"])
+        # The archived matrix run keeps all 18 OS x CPU x Python combinations from one tree.
+        matrix = {k: m for k, m in manifests.items() if k.startswith("platform-matrix/")}
+        self.assertEqual(len(matrix), 18)
+        self.assertEqual(len({m["tree"] for m in matrix.values()}), 1)
+        self.assertEqual({(m["machine"].lower() in ("arm64", "aarch64")) for m in matrix.values()}, {True, False})
 
     def test_drift_rejected(self):
         path = Path(__file__).resolve().parents[1] / "results/platform-linux/role-minimum.json"
