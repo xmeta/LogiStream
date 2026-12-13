@@ -1063,7 +1063,7 @@
     {
       "id": "E-TRUTH",
       "path": "docs/external-truth.md",
-      "blob_sha": "82d5d318d87dcd16c30bc29b15b207147274eb0e",
+      "blob_sha": "d2b0f10faa2722009b914a7dfa78f6e5fab3a9d4",
       "snapshot": "9c31a8f3592775aa6b6d0b518c644511530f9a06",
       "scope": "external true/false generator logs; executions 46523f3 and e2b5263",
       "kind": "RESULT_REPORT",
