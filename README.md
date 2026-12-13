@@ -2,6 +2,8 @@
 
 本資料はLogiStreamの独立して読める研究提案プレプリントと、実行済み機構実験の再現パッケージです。学習済みLLMや本番システムではありません。
 
+[テーマ別の論文構成と証拠の範囲](docs/papers/README.md)から、[改訂時の検査費用に絞った短報草稿](docs/papers/revision-cost.md)を読めます。包括版と過去の研究記録は引き続き参照できます。
+
 ## 研究管理と論文の同期（#104）
 
 [研究管理台帳](research/README.md) と [v0.2統合改訂草稿](docs/LogiStream_Paper_v02_ja.md) は現行の主要主張・証拠・採否を対応付ける。[研究状況追補](docs/LogiStream_Research_Status.md) は先行する履歴資料であり、現行の台帳対応先ではない。初版論文は歴史的記録として保持する。`python -m reproduction.verify_research_registry` でオフラインの構造整合性を検査する。`python -m reproduction.render_paper_tables` で選択8組の表と初版の継承部分を照合できる。全主張の網羅性・科学的妥当性・正式受入を保証するものではない。

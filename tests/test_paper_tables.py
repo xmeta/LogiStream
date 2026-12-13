@@ -22,6 +22,13 @@ class PaperTableTests(unittest.TestCase):
         self.assertEqual(synchronize(self.paper, self.blocks), self.paper)
         check_historical(ROOT, self.paper)
 
+    def test_focused_revision_paper(self):
+        paper = (ROOT / "docs/papers/revision-cost.md").read_text(encoding="utf-8")
+        self.assertEqual(paper.count(self.blocks["release-delta"]), 1)
+        for name in ("LS-DELTA", "LS-VROWS", "LS-ADMIT"):
+            self.assertIn(name, paper)
+            self.assertIn(name, {row["id"] for row in self.registry["claims"]})
+
     def test_all_eight_tables(self):
         self.assertEqual(set(self.blocks), {"frontier", "role", "stage-b", "transfer", "envo",
                                            "checked-rows", "versioned-rows", "release-delta"})
