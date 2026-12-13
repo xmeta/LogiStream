@@ -1,6 +1,7 @@
 """Matched-work instrumentation for finite propositional, definite Horn queries."""
 import collections, math
 from dataclasses import dataclass
+from itertools import chain
 @dataclass(frozen=True)
 class Query:
     facts: frozenset
@@ -120,7 +121,71 @@ def forward(q,producers,consumers,empty,allowed,m):
                 stack.append((b,False))
     return True, proof
 
-def goal_cut(q,producers,m):
+def alternatives(q, indices, m, short_first):
+    """Stable partition by local check cost. Charge even unused candidates."""
+    if not short_first:
+        return indices
+    cheap, rest = [], []
+    for i in indices:
+        m.tick()
+        (cheap if len(q.rules[i][1]) <= 1 else rest).append(i)
+    return chain(cheap, rest)
+
+
+def suspended(q, producers, m, short_first):
+    """Resume each rule at its first unresolved premise, within one query."""
+    requested = set()
+    proven = set()
+    proof = []
+    waiting = collections.defaultdict(list)
+    # A frame holds a rule and the first premise still to inspect.
+    pending = collections.deque()
+
+    def request(atom):
+        if atom in requested:
+            return
+        requested.add(atom)
+        for i in alternatives(q, producers.get(atom, ()), m, short_first):
+            m.tick()
+            pending.append((i, 0))
+
+    m.tick()
+    if q.goal in q.facts:
+        return True, proof
+    request(q.goal)
+    while pending:
+        m.tick()
+        i, start = pending.popleft()
+        head, body = q.rules[i]
+        if head in proven:
+            continue
+        for pos in range(start, len(body)):
+            m.tick()
+            atom = body[pos]
+            if atom not in q.facts and atom not in proven:
+                waiting[atom].append((i, pos + 1))
+                request(atom)
+                break
+        else:
+            proven.add(head)
+            proof.append(i)
+            if head == q.goal:
+                return True, proof
+            for frame in waiting.pop(head, ()):
+                m.tick()
+                pending.append(frame)
+
+    # At quiescence every producer of an unresolved atom is waiting
+    # on another unresolved atom. Only now is this set a candidate cut.
+    blocked = set()
+    for atom in requested:
+        m.tick()
+        if atom not in proven:
+            blocked.add(atom)
+    return False, blocked
+
+
+def goal_cut(q,producers,m,short_first=False):
     """Tabled goal-directed control. Do not infer a negative from a cyclic call."""
     solved={}; stack=set(); proof=[]
     def visit(h):
@@ -130,7 +195,7 @@ def goal_cut(q,producers,m):
         if h in stack: raise Cycle
         if len(stack) >= MAX_GOAL_DEPTH: raise DepthLimit
         stack.add(h)
-        for i in producers.get(h,()):
+        for i in alternatives(q, producers.get(h, ()), m, short_first):
             m.tick()
             if all(visit(b) for b in q.rules[i][1]):
                 solved[h]=True
@@ -173,9 +238,11 @@ def verify(q,producers,positive,certificate,m):
             else: return False
     return True
 
-def run(q,route,cap,divisor=3):
-    if route not in ("indexed","slice_resume","slice_restart","goal_cut","slice_goal_cut","goal_cut_or_indexed"):
+def run(q,route,cap,divisor=3,*,short_first=False):
+    if route not in ("indexed","slice_resume","slice_restart","goal_cut","slice_goal_cut","goal_cut_or_indexed","suspended"):
         raise ValueError("unknown route")
+    if short_first and route not in ("goal_cut_or_indexed", "suspended"):
+        raise ValueError("short_first requires a supported goal route")
     m=Meter(cap)
     action="none"; reason=""; status="UNKNOWN"; prefix=0
     try:
@@ -185,9 +252,11 @@ def run(q,route,cap,divisor=3):
             m.phase="slice"
             allowed=cone(q,prod,m)
         m.phase="search"
-        if route in ("goal_cut", "goal_cut_or_indexed"):
+        if route == "suspended":
+            yes,cert=suspended(q,prod,m,short_first)
+        elif route in ("goal_cut", "goal_cut_or_indexed"):
             try:
-                yes,cert=goal_cut(q,prod,m)
+                yes,cert=goal_cut(q,prod,m,short_first)
             except Cycle:
                 if route=="goal_cut": raise
                 # Reuse the index, not partial judgments. Previously metered work stays charged.
