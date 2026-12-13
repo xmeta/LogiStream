@@ -179,6 +179,17 @@ class StateMachineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "illegal"):
             Job(manifest()).start(BASE).start(BASE)
 
+    def test_hand_built_jobs_must_have_a_legal_history(self):
+        m = manifest()
+        cand = Candidate(m.digest(), (item(),))
+        for kw in (dict(state=State.COMMITTED, candidate=cand),
+                   dict(state=State.COMMITTED, candidate=cand,
+                        history=(State.PROPOSED, State.COMMITTED)),
+                   dict(state=State.PROPOSED, candidate=cand),
+                   dict(state=State.RUNNING, history=(State.RUNNING,))):
+            with self.assertRaises(ValueError, msg=kw):
+                Job(m, **kw)
+
     def test_moved_base_blocks_commit(self):
         job = staged().validate(BASE).commit("c" * 64, manifest().digest())
         self.assertIs(job.state, State.BLOCKED)

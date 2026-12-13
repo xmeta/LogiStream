@@ -257,6 +257,21 @@ class Job:
     reason: str = ""
     history: tuple = (State.PROPOSED,)
 
+    def __post_init__(self):
+        """Reject hand-built jobs whose history is not a legal path. This is a
+        consistency check, not a capability: Python callers can still forge
+        objects, so trust decisions stay in the #71 kernel.
+        """
+        if type(self.manifest) is not JobManifest:
+            raise ValueError("invalid manifest")
+        h = self.history
+        if (type(h) is not tuple or not h or h[0] is not S.PROPOSED or h[-1] is not self.state or
+                any(b not in TRANSITIONS.get(a, ()) for a, b in zip(h, h[1:]))):
+            raise ValueError("history is not a legal path")
+        holds = self.state in (S.STAGED, S.VALIDATED, S.COMMITTED)
+        if holds != (type(self.candidate) is Candidate) or (not holds and self.candidate is not None):
+            raise ValueError("candidate present only in Staged/Validated/Committed")
+
     def _to(self, state, candidate=None, reason=""):
         if state not in TRANSITIONS.get(self.state, ()):
             raise ValueError("illegal transition %s -> %s" % (self.state.value, state.value))

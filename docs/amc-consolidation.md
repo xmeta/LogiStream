@@ -61,6 +61,7 @@ Proposed ──start──▶ Running ──stage──▶ Staged ──validate
 * 各メソッドは所定の起点状態でしか呼べない（例：Proposed から `commit` は、結果が Blocked になる場合でも拒否）。
 * Validated の時点では項目は不可視。`visible_items()` は Committed のときだけ項目を返す。
 * `commit` は #99 の公開器が観測した現在スナップショットと公開受領 digest を受け取る。ベースが動いていれば Blocked（再基準化には新しい manifest と再検証が必要）。受領 digest が manifest と違えば例外。
+* `Job` を直接構築する場合も、履歴が Proposed から始まる合法な経路であり候補の有無が状態と整合することを検査する。これは整合性検査であって権限ではない（Python では偽造を防げない）。信頼の判断は #71 の核に置く。
 * Blocked は「整理を進めない」状態で、現行版はそのまま使われる。Blocked からの再試行は新しいジョブとして起こす。
 
 ## 6. 操作種別
