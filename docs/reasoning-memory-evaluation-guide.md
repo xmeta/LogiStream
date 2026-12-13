@@ -48,3 +48,51 @@
 - R-G：[Megiddo・Modha, Adaptive Replacement Cache](https://www.usenix.org/legacy/events/fast03/tech/megiddo.html) は非ニューラルの動的キャッシュ対照を検討する出発点。役割別配分やニューラル記憶の有効性の根拠ではない。
 
 着手順の提案：R-A/B を共通ハーネスの独立した二因子にし、R-E は既存の再計算対照から並行。R-C は同容量と同じ証明集合の対照を分けた後、R-D/F/G はそれぞれの完了条件が判別可能になってから進める。
+
+
+## 一次文献の拡充一覧（各Issueにも直接記載）
+
+以下は各研究案の出発点となる一次資料であり、LogiStreamの優位性を既に証明した資料ではない。各Issue本文には、当該文献が支える論点と適用限界を記載した。
+
+### R-A — 循環・タブリング
+- Chen & Warren (1996), “Tabled Evaluation with Delaying for General Logic Programs,” JACM 43(1), 20–74. [DOI](https://doi.org/10.1145/227595.227597)：SLG、tabling、delaying。
+- Bancilhon et al. (1986), “Magic Sets and Other Strange Ways to Implement Logic Programs,” PODS. [DOI](https://doi.org/10.1145/6012.15399)：query-boundなbottom-up評価。
+- Bancilhon & Ramakrishnan (1986), “An Amateur’s Introduction to Recursive Query Processing Strategies.” [DOI](https://doi.org/10.1145/16894.16859)：recursive query処理とsemi-naiveの背景。
+- [SWI-Prolog tabling manual](https://www.swi-prolog.org/pldoc/man?section=tabling)：実装仕様。
+
+### R-B — 証明探索の費用計画
+- Hart, Nilsson & Raphael (1968), “A Formal Basis for the Heuristic Determination of Minimum Cost Paths.” [DOI](https://doi.org/10.1109/TSSC.1968.300136)：heuristic cost searchと最適性条件。
+- Allis, van der Meulen & van den Herik (1994), “Proof-number search.” [DOI](https://doi.org/10.1016/0004-3702(94)90004-3)：AND/OR木のproof/disproof指向探索。
+- これらは独立検査費用を含むLogiStream型の予算最適化を直接実証しない。探索・証明構築・検査・推定費用を一括して測ることが本Issueの研究課題。
+
+### R-C — Provenanceと共有証明グラフ
+- Green, Karvounarakis & Tannen (2007), “Provenance Semirings.” [DOI](https://doi.org/10.1145/1265530.1265535)：why/alternative derivationの代数的表現。
+- Buneman, Khanna & Tan (2001), “Why and Where: A Characterization of Data Provenance.” [DOI](https://doi.org/10.1007/3-540-44503-X_20)：why/where provenance。
+- Fan, Koutris & Roy (2025), “Circuits and Formulas for Datalog over Semirings.” [arXiv](https://arxiv.org/abs/2504.08914)：再帰Datalog provenance回路のサイズ・深さ。
+- Zhao et al. (2025), “Provenance Guided Rollback Suggestions.” [DOI](https://doi.org/10.1017/S147106842500002X)：更新影響下のprovenance利用。
+
+### R-D — 関係IRとworst-case optimal joins
+- Atserias, Grohe & Marx (2013), “Size Bounds and Query Plans for Relational Joins.” [DOI](https://doi.org/10.1137/110859440)：AGM/fractional edge-cover bound。
+- Ngo, Porat, Ré & Rudra (2012), “Worst-case Optimal Join Algorithms.” [arXiv](https://arxiv.org/abs/1203.1952)：worst-case optimal join algorithm。
+- Veldhuizen (2014), “Leapfrog Triejoin.” [arXiv](https://arxiv.org/abs/1210.0481) · [ICDT PDF](https://openproceedings.org/2014/conf/icdt/Veldhuizen14.pdf)：trie-based multiway join。
+- Zhao et al. (2025/2026), “FlowLog: Efficient and Extensible Datalog via Incrementality.” [arXiv](https://arxiv.org/abs/2511.00865) · [active implementation](https://github.com/flowlog-rs/flowlog)：per-rule relational IRとDatalog-aware optimization。
+
+### R-E — 二時間軸と増分維持
+- Jensen, Soo & Snodgrass (1994), “Unifying Temporal Data Models via a Conceptual Model.” [DOI](https://doi.org/10.1016/0306-4379(94)90013-2)：valid-time/transaction-time。
+- “Resolution of Time Concepts in Temporal Databases” (1994). [DOI](https://doi.org/10.1016/0020-0255(94)90059-0)：event-timeを含む時間概念、遡及/遅延更新。
+- Kara et al. (2024), “F-IVM: Analytics over Relational Databases under Updates.” [DOI](https://doi.org/10.1007/s00778-023-00817-w)：higher-order IVMとfactorized computation。
+- Budiu et al. (2025), “DBSP: Automatic Incremental View Maintenance for Rich Query Languages.” [DOI](https://doi.org/10.1007/s00778-025-00922-y) · [arXiv](https://arxiv.org/abs/2203.16684)：rich queryのincrementalization。
+- Hammer et al. (2014), “Adapton: Composable, Demand-Driven Incremental Computation.” [DOI](https://doi.org/10.1145/2594291.2594324) · [project](https://matthewhammer.org/adapton/)：demand-driven dependency recomputation。
+
+### R-F — 診断・原因帰属・修復
+- Reiter (1987), “A Theory of Diagnosis from First Principles.” [DOI](https://doi.org/10.1016/0004-3702(87)90062-2)：model-based diagnosis/conflict/hitting set。
+- Zeller & Hildebrandt (2002), “Simplifying and Isolating Failure-Inducing Input.” [DOI](https://doi.org/10.1109/32.988498) · [author page](https://www.st.cs.uni-saarland.de/papers/tse2002/)：Delta Debugging。
+- Zhao et al. (2025), “Provenance Guided Rollback Suggestions.” [DOI](https://doi.org/10.1017/S147106842500002X) · [arXiv](https://arxiv.org/abs/2501.09225)：incremental Datalog fault localization and rollback suggestions。
+
+### R-G — ニューラル外部記憶と動的配分
+- Graves, Wayne & Danihelka (2014), “Neural Turing Machines.” [arXiv](https://arxiv.org/abs/1410.5401)：neural controller/external memory。
+- Graves et al. (2016), “Hybrid Computing Using a Neural Network with Dynamic External Memory.” [DOI](https://doi.org/10.1038/nature20101)：Differentiable Neural Computer。
+- Shazeer et al. (2017), “Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer.” [arXiv](https://arxiv.org/abs/1701.06538)：conditional computation/expert routing。expert計算容量は記憶容量と同義ではない。
+- Megiddo & Modha (2003), “ARC: A Self-Tuning, Low Overhead Replacement Cache.” [USENIX](https://www.usenix.org/legacy/events/fast03/tech/megiddo.html)：非ニューラルの適応キャッシュ対照。
+
+文献の性能値はそれぞれの論文の実験環境・タスクに限る。LogiStreamの実測値、同一条件での比較、実装採用の根拠として転用しない。
