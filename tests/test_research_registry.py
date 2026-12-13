@@ -1,0 +1,186 @@
+"""Negative controls for the registry gate (no repository mutations)."""
+from copy import deepcopy
+import json
+import unittest
+
+from reproduction.verify_research_registry import ROOT, load, validate, unique_object, check_report_execution, check_hme
+
+class ResearchRegistryTests(unittest.TestCase):
+    def setUp(self):
+        self.data = load(ROOT)
+
+    def test_current_registry(self):
+        validate(ROOT, self.data)
+
+    def test_hme_source_and_plan_boundaries(self):
+        text = (ROOT / "docs/hme.md").read_text(encoding="utf8")
+        plan = json.loads(text.split("~~~json")[1].split("~~~")[0])
+        h = {x["id"]: x for x in self.data["hypotheses"]}
+        c = {x["id"]: x for x in self.data["claims"]}
+        for field, value in (("sha256", "0" * 64), ("independently_verified", True),
+                             ("author_reports", [])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check_hme(dict(plan, source={**plan["source"], field: value}), h, c)
+        for field, value in (("manifest", "run"), ("result", "success"), ("acceptance", "ACCEPTED"),
+                             ("controls", ""), ("issue", 110)):
+            changed = deepcopy(plan)
+            changed["plans"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check_hme(changed, h, c)
+        self.rejected(lambda d: next(x for x in d["claims"] if x["id"] == "LS-HME-E").update(issues=[109]))
+        self.rejected(lambda d: next(x for x in d["architecture"] if x["id"] == "A-HME")["issues"].remove(49))
+
+    def test_rows_adoption_and_pin(self):
+        self.rejected(lambda d: next(x for x in d["acceptance"] if x["component"] == "A-ROWS").update(status="PENDING"))
+        self.rejected(lambda d: self.experiment(d, "E-ROWS")["artifacts"][0].update(execution_commit="0"*40))
+
+    def rejected(self, modify):
+        data = deepcopy(self.data)
+        modify(data)
+        with self.assertRaises(ValueError):
+            validate(ROOT, data)
+
+    def test_duplicate_id(self):
+        self.rejected(lambda d: d["claims"].append(d["claims"][0]))
+
+    def test_duplicate_key(self):
+        with self.assertRaises(ValueError):
+            unique_object([("id", 1), ("id", 2)])
+
+    def test_dangling_evidence(self):
+        self.rejected(lambda d: d["claims"][1]["evidence"].append("E-MISSING"))
+
+    def test_evidence_changed(self):
+        self.rejected(lambda d: d["experiments"][0].update(blob_sha="0"*40))
+
+    def test_evidence_missing(self):
+        self.rejected(lambda d: d["experiments"][0].update(path="research/nonexistent"))
+
+    def test_path_escape(self):
+        self.rejected(lambda d: d["experiments"][0].update(path="../outside"))
+
+    def test_resolved_without_evidence(self):
+        self.rejected(lambda d: d["hypotheses"][1].update(evidence=[]))
+
+    def test_contradiction(self):
+        self.rejected(lambda d: d["claims"][3].update(status="SUPPORTED"))
+
+    def test_proposed_result(self):
+        self.rejected(lambda d: d["claims"][8].update(status="OBSERVED", evidence=["E-PHASE5"]))
+
+    def test_false_adoption(self):
+        self.rejected(lambda d: d["acceptance"][2].update(status="ACCEPTED", evidence=["E-PHASE5"]))
+
+    def test_cycle(self):
+        self.rejected(lambda d: d["architecture"][0]["depends_on"].append("A-AMC"))
+
+    def test_missing_mapping(self):
+        self.rejected(lambda d: d["paper_mapping"].pop())
+
+    def test_stale_statement(self):
+        self.rejected(lambda d: d["claims"][0].update(statement="Different policy"))
+
+    def test_wrong_anchor(self):
+        self.rejected(lambda d: d["paper_mapping"][0].update(anchor="LS-WRONG"))
+
+    def experiment(self, data, ident):
+        return next(x for x in data["experiments"] if x["id"] == ident)
+
+    def test_missing_result_artifact(self):
+        self.rejected(lambda d: self.experiment(d, "E-PHASE5").update(artifacts=[]))
+
+    def test_raw_result_hash_changed(self):
+        self.rejected(lambda d: self.experiment(d, "E-PHASE5")["artifacts"][0].update(blob_sha="0"*40))
+
+    def test_raw_result_missing(self):
+        self.rejected(lambda d: self.experiment(d, "E-PHASE5")["artifacts"][0].update(path="results/nonexistent"))
+
+    def test_artifact_outside_results(self):
+        self.rejected(lambda d: self.experiment(d, "E-PHASE5")["artifacts"][0].update(path="docs/phase5.md"))
+
+    def test_duplicate_artifact(self):
+        self.rejected(lambda d: self.experiment(d, "E-PHASE5")["artifacts"].append(self.experiment(d, "E-PHASE5")["artifacts"][0]))
+
+    def test_recorded_execution_head_mismatch(self):
+        self.rejected(lambda d: self.experiment(d, "E-PHASE5")["artifacts"][0].update(execution_commit="0"*40))
+
+    def test_report_execution_head_not_cited(self):
+        self.rejected(lambda d: self.experiment(d, "E-ENVO")["artifacts"][0].update(execution_commit="0"*40))
+
+    def test_report_execution_swap(self):
+        for ident in ("E-POINT", "E-CUTS"):
+            with self.subTest(ident=ident):
+                data = deepcopy(self.data)
+                first, second = [a for a in self.experiment(data, ident)["artifacts"]
+                                 if a["version_source"] == "REPORT"]
+                first["execution_commit"], second["execution_commit"] = (
+                    second["execution_commit"], first["execution_commit"])
+                with self.assertRaisesRegex(ValueError, "artifact execution contract mismatch"):
+                    validate(ROOT, data)
+
+    def test_report_execution_downgrade(self):
+        data = deepcopy(self.data)
+        self.experiment(data, "E-POINT")["artifacts"][0].update(
+            version_source="UNRECORDED", execution_commit=None)
+        with self.assertRaisesRegex(ValueError, "missing required REPORT"):
+            validate(ROOT, data)
+
+    def test_report_execution_omission(self):
+        data = deepcopy(self.data)
+        self.experiment(data, "E-CUTS")["artifacts"].pop()
+        with self.assertRaisesRegex(ValueError, "missing required REPORT"):
+            validate(ROOT, data)
+
+    def test_full_report_citation(self):
+        version = "1234567" + "a" * 33
+        check_report_execution("execution 1234567", version, "test")
+        check_report_execution("execution " + version, version, "test")
+        wrong = "1234567" + "b" * 33
+        for text in (wrong, "1234567 " + wrong):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "conflicting"):
+                check_report_execution(text, version, "test")
+
+    def test_unrecorded_execution_head_not_null(self):
+        self.rejected(lambda d: self.experiment(d, "E-STAGEA")["artifacts"][0].update(execution_commit="0"*40))
+
+    def test_plan_with_result_artifact(self):
+        self.rejected(lambda d: self.experiment(d, "E-STAGEC").update(artifacts=self.experiment(d, "E-PHASE5")["artifacts"]))
+
+    def test_plan_only_cannot_support_hypothesis(self):
+        self.rejected(lambda d: next(h for h in d["hypotheses"] if h["id"] == "H-DEPTH").update(status="SUPPORTED"))
+
+    def test_plan_only_cannot_support_observation(self):
+        self.rejected(lambda d: next(c for c in d["claims"] if c["id"] == "LS-DIRECT").update(evidence=["E-STAGEC"]))
+
+    def test_plan_only_cannot_support_acceptance(self):
+        self.rejected(lambda d: next(c for c in d["acceptance"] if c["component"] == "A-DIRECT").update(evidence=["E-STAGEC"]))
+
+    def test_decision_mismatch(self):
+        self.rejected(lambda d: next(h for h in d["hypotheses"] if h["id"] == "H-CD").update(status="SUPPORTED"))
+
+    def test_required_decision_removed(self):
+        data = deepcopy(self.data)
+        self.experiment(data, "E-STAGEB")["decision"] = None
+        with self.assertRaisesRegex(ValueError, "required decision binding"):
+            validate(ROOT, data)
+
+    def test_required_decision_reassigned(self):
+        for field, value in (("hypothesis", "H-DEPTH"),
+                             ("artifact_path", "results/transfer-v2.json")):
+            with self.subTest(field=field):
+                data = deepcopy(self.data)
+                self.experiment(data, "E-STAGEB")["decision"][field] = value
+                with self.assertRaisesRegex(ValueError, "required decision binding"):
+                    validate(ROOT, data)
+
+    def test_required_stage_b_claim_reassigned(self):
+        data = deepcopy(self.data)
+        next(c for c in data["claims"] if c["id"] == "LS-CD")["hypothesis"] = "H-DEPTH"
+        with self.assertRaisesRegex(ValueError, "required Stage B claim binding"):
+            validate(ROOT, data)
+
+    def test_decision_artifact_not_pinned(self):
+        self.rejected(lambda d: self.experiment(d, "E-STAGEB")["decision"].update(artifact_path="results/transfer-v2.json"))
+
+if __name__ == "__main__":
+    unittest.main()

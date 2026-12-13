@@ -1,0 +1,1474 @@
+{
+  "schema_version": 2,
+  "baseline_commit": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+  "architecture": [
+    {
+      "id": "A-DIRECT",
+      "status": "ACCEPTED",
+      "scope": "Phase 5 finite logic, exact dictionary and source replay; see acceptance report",
+      "issues": [
+        37
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "A-NEURAL",
+      "status": "EXECUTED",
+      "scope": "isolated neural guidance and memory experiments; no general default adoption",
+      "issues": [
+        44,
+        45,
+        55,
+        56,
+        69
+      ],
+      "depends_on": [
+        "A-DIRECT"
+      ]
+    },
+    {
+      "id": "A-PGEM",
+      "status": "PROPOSED",
+      "scope": "epistemic types, probability bounds, Lean admission, revision and calibration",
+      "issues": [
+        71,
+        72,
+        73,
+        74,
+        75
+      ],
+      "depends_on": [
+        "A-DIRECT"
+      ]
+    },
+    {
+      "id": "A-GKR",
+      "status": "PROPOSED",
+      "scope": "generative facts, temporal derivation and rule discovery",
+      "issues": [
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93
+      ],
+      "depends_on": [
+        "A-PGEM"
+      ]
+    },
+    {
+      "id": "A-AMC",
+      "status": "PROPOSED",
+      "scope": "adaptive consolidation, reversible raw compression, skills and continual learning",
+      "issues": [
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103
+      ],
+      "depends_on": [
+        "A-PGEM",
+        "A-GKR"
+      ]
+    },
+    {
+      "id": "A-ROWS",
+      "scope": "Finite shared certificate experiment, no Phase 5 change",
+      "issues": [
+        74,
+        76,
+        91,
+        96
+      ],
+      "depends_on": [
+        "A-DIRECT"
+      ],
+      "status": "EXECUTED"
+    },
+    {
+      "id": "A-HME",
+      "scope": "Typed heterogeneous candidate routing and lifecycle comparisons",
+      "issues": [
+        107,
+        108,
+        109,
+        110,
+        57,
+        56,
+        69,
+        70,
+        94,
+        103,
+        49,
+        104
+      ],
+      "depends_on": [
+        "A-DIRECT",
+        "A-NEURAL",
+        "A-PGEM",
+        "A-GKR",
+        "A-AMC"
+      ],
+      "status": "PROPOSED"
+    },
+    {
+      "id": "A-VROWS",
+      "scope": "Single-writer checked reachability under per-edit and bulk enquiries",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "depends_on": [
+        "A-ROWS"
+      ],
+      "status": "EXECUTED"
+    },
+    {
+      "id": "A-BINDING",
+      "scope": "Closed Japanese two-argument binding on disjoint entity pairs",
+      "issues": [
+        77,
+        110,
+        115
+      ],
+      "depends_on": [
+        "A-NEURAL"
+      ],
+      "status": "EXECUTED"
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "H-CENTRAL",
+      "component": "A-NEURAL",
+      "status": "UNRESOLVED",
+      "scope": "general architecture-level capability, reliability and lifecycle Pareto benefit",
+      "issues": [
+        44,
+        68,
+        70
+      ],
+      "evidence": [
+        "E-FRONTIER",
+        "E-PHASE5"
+      ]
+    },
+    {
+      "id": "H-FRONTIER",
+      "component": "A-NEURAL",
+      "status": "REFUTED",
+      "scope": "universal dominance within #44 finite CPU workloads only",
+      "issues": [
+        44
+      ],
+      "evidence": [
+        "E-FRONTIER"
+      ]
+    },
+    {
+      "id": "H-ROLE",
+      "component": "A-NEURAL",
+      "status": "REFUTED",
+      "scope": "preregistered equal-capacity role-specific improvement threshold in #45",
+      "issues": [
+        45
+      ],
+      "evidence": [
+        "E-ROLE"
+      ]
+    },
+    {
+      "id": "H-CD",
+      "component": "A-NEURAL",
+      "status": "REFUTED",
+      "scope": "Stage B improvement greater than +3 percentage points at fixed selection",
+      "issues": [
+        55
+      ],
+      "evidence": [
+        "E-STAGEB"
+      ]
+    },
+    {
+      "id": "H-DEPTH",
+      "component": "A-NEURAL",
+      "status": "UNRESOLVED",
+      "scope": "Stage C adaptive depth; manifest only at observation",
+      "issues": [
+        56
+      ],
+      "evidence": [
+        "E-STAGEC"
+      ]
+    },
+    {
+      "id": "H-PGEM",
+      "component": "A-PGEM",
+      "status": "UNRESOLVED",
+      "scope": "typed confidence and proof admission benefits",
+      "issues": [
+        71,
+        73
+      ],
+      "evidence": []
+    },
+    {
+      "id": "H-GKR",
+      "component": "A-GKR",
+      "status": "UNRESOLVED",
+      "scope": "lifecycle benefit of generative knowledge",
+      "issues": [
+        86,
+        92
+      ],
+      "evidence": []
+    },
+    {
+      "id": "H-AMC",
+      "component": "A-AMC",
+      "status": "UNRESOLVED",
+      "scope": "longitudinal capability and cost of consolidation",
+      "issues": [
+        94,
+        103
+      ],
+      "evidence": []
+    },
+    {
+      "id": "H-ROWS",
+      "status": "REFUTED",
+      "scope": "PATO full replay: halve total time in 5/6 runs vs faster control within twice indexed heap",
+      "component": "A-ROWS",
+      "issues": [
+        74,
+        76,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-ROWS"
+      ]
+    },
+    {
+      "id": "H-HME",
+      "status": "UNRESOLVED",
+      "scope": "同じ混合系列で異種経路が品質と総費用を改善するか",
+      "component": "A-HME",
+      "issues": [
+        107
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-E",
+      "status": "UNRESOLVED",
+      "scope": "NoPE 候補の共有容量が偏りに強いか",
+      "component": "A-HME",
+      "issues": [
+        108
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-ROUTER",
+      "status": "UNRESOLVED",
+      "scope": "版付き型判定と整合した読書きで探索費用を削減できるか",
+      "component": "A-HME",
+      "issues": [
+        109
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-R",
+      "status": "UNRESOLVED",
+      "scope": "因果的な意味束縛とテンソル積で未知組合せに転移できるか",
+      "component": "A-HME",
+      "issues": [
+        110
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-A",
+      "status": "UNRESOLVED",
+      "scope": "直交・アフィン更新が操作順を追跡できるか",
+      "component": "A-HME",
+      "issues": [
+        57
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-HME-W",
+      "status": "UNRESOLVED",
+      "scope": "不変の共有記憶を読む反復作業領域で探索を節約できるか",
+      "component": "A-HME",
+      "issues": [
+        56
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "H-LOJBAN-EFFECT",
+      "component": "A-DIRECT",
+      "status": "UNRESOLVED",
+      "scope": "General language-specific semantic fidelity, dialogue and lifecycle benefit beyond the restricted #48 comparison",
+      "issues": [
+        48,
+        77,
+        104
+      ],
+      "evidence": [
+        "E-INPUT"
+      ]
+    },
+    {
+      "id": "H-VROWS",
+      "status": "REFUTED",
+      "scope": "固定32始点で FIFO が索引更新に対し総時間を半減しヒープ2倍以内を保てるか",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "H-ADMIT",
+      "status": "REFUTED",
+      "scope": "交替負荷で選択保持が FIFO より速くヒープも増やさないか",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "H-DELTA",
+      "status": "SUPPORTED",
+      "scope": "実際の版差分で毎変更後32問の軽量版が全再構築の総時間の3分の1以下かつヒープ1.25倍以内か",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "H-BINDING",
+      "status": "REFUTED",
+      "scope": "未見対の既知構文で位置による主体選択の正答率差の区間下限が+5ポイント超か",
+      "component": "A-BINDING",
+      "issues": [
+        77,
+        110,
+        115
+      ],
+      "evidence": [
+        "E-BINDING"
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "LS-POLICY",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "POLICY",
+      "statement": "所有者方針は、新規性や構成要素数の最小化ではなく、総合的に最良のAIアーキテクチャを目指すことである。",
+      "issues": [
+        68,
+        70
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-DIRECT",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "Phase 5の受入済み有限範囲では、検査付き直接推論、厳密辞書、原記録からの再計算を既定として維持する。",
+      "issues": [
+        37
+      ],
+      "evidence": [
+        "E-PHASE5"
+      ]
+    },
+    {
+      "id": "LS-CENTRAL",
+      "component": "A-NEURAL",
+      "hypothesis": "H-CENTRAL",
+      "status": "UNRESOLVED",
+      "statement": "総合的なアーキテクチャの優位性は未解決である。",
+      "issues": [
+        44,
+        68,
+        70
+      ],
+      "evidence": [
+        "E-FRONTIER",
+        "E-PHASE5"
+      ]
+    },
+    {
+      "id": "LS-FRONTIER",
+      "component": "A-NEURAL",
+      "hypothesis": "H-FRONTIER",
+      "status": "REFUTED",
+      "statement": "6経路の限定CPU比較における全負荷での一律優位の仮説は、その実験範囲で反証された。",
+      "issues": [
+        44
+      ],
+      "evidence": [
+        "E-FRONTIER"
+      ]
+    },
+    {
+      "id": "LS-ROLE",
+      "component": "A-NEURAL",
+      "hypothesis": "H-ROLE",
+      "status": "REFUTED",
+      "statement": "等容量条件での役割固有の改善は事前基準に届かなかった。初期の異容量比較では状態容量の効果と役割の効果を分離できない。",
+      "issues": [
+        45
+      ],
+      "evidence": [
+        "E-ROLE",
+        "E-PHASE5"
+      ]
+    },
+    {
+      "id": "LS-STAGEA",
+      "component": "A-NEURAL",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "Stage Aは探索的な進行ゲートを通過したが、確証的な支持・採用判定ではない。",
+      "issues": [
+        55
+      ],
+      "evidence": [
+        "E-STAGEA"
+      ]
+    },
+    {
+      "id": "LS-CD",
+      "component": "A-NEURAL",
+      "hypothesis": "H-CD",
+      "status": "REFUTED",
+      "statement": "Stage Bの対照デコードによる差は+0.97ポイント、95%区間は[+0.04, +1.89]ポイントで、事前基準+3ポイントに届かなかった。",
+      "issues": [
+        55
+      ],
+      "evidence": [
+        "E-STAGEB"
+      ]
+    },
+    {
+      "id": "LS-DEPTH",
+      "component": "A-NEURAL",
+      "hypothesis": "H-DEPTH",
+      "status": "UNRESOLVED",
+      "statement": "観測時点でStage Cの適応深度実験のマニフェストは固定されたが、評価データは未生成である。",
+      "issues": [
+        56
+      ],
+      "evidence": [
+        "E-STAGEC"
+      ]
+    },
+    {
+      "id": "LS-PGEM",
+      "component": "A-PGEM",
+      "hypothesis": "H-PGEM",
+      "status": "PROPOSED",
+      "statement": "PGEM/ECLによる型付き認識論的信頼管理とLean証明受入は研究提案であり、確立済みの機能ではない。",
+      "issues": [
+        71,
+        72,
+        73,
+        74,
+        75
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-GKR",
+      "component": "A-GKR",
+      "hypothesis": "H-GKR",
+      "status": "PROPOSED",
+      "statement": "GKRによる生成的知識表現と時間依存の導出は研究提案であり、確立済みの機能ではない。",
+      "issues": [
+        86,
+        92
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-AMC",
+      "component": "A-AMC",
+      "hypothesis": "H-AMC",
+      "status": "PROPOSED",
+      "statement": "AMCによる周期的・イベント駆動の記憶整理と技能抽出は研究提案であり、確立済みの機能ではない。",
+      "issues": [
+        94,
+        103
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-TRANSFER",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "外部合成生成器の600件に対する検査済み回答数は32件から497件へ増加したが、一般的な自然言語理解を実証していない。",
+      "issues": [
+        46
+      ],
+      "evidence": [
+        "E-TRANSFER"
+      ]
+    },
+    {
+      "id": "LS-ENVO",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "ENVO公開4版の実験では一意辺による分割が発生せず、現役記録索引も時間半減の基準に届かなかった。識別子衝突によって499〜512対の余分な到達関係が生じた。",
+      "issues": [
+        46,
+        74,
+        76
+      ],
+      "evidence": [
+        "E-ENVO"
+      ]
+    },
+    {
+      "id": "LS-REVISION",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "改訂をまたぐ探索木の保持は固定始点の初回試験で有望だったが、独立再実行では事前速度基準を再現できず、速度仮説の支持は保留された。",
+      "issues": [
+        74,
+        76
+      ],
+      "evidence": [
+        "E-REVISION"
+      ]
+    },
+    {
+      "id": "LS-POINT",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "4,096頂点の合成点対点探索で双方向探索は全域・一様条件の基準を満たしたが、領域分割条件では負例があり、成分フィルタの追試を含めて既定経路は変更されていない。",
+      "issues": [
+        74,
+        76
+      ],
+      "evidence": [
+        "E-POINT"
+      ]
+    },
+    {
+      "id": "LS-CUTS",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "再利用境界と一意辺による分割は2領域で有望だったが、8領域を含む主基準は未達であり、一般的な速度優位は確立していない。",
+      "issues": [
+        74,
+        76
+      ],
+      "evidence": [
+        "E-CUTS"
+      ]
+    },
+    {
+      "id": "LS-ROWS",
+      "hypothesis": "H-ROWS",
+      "status": "REFUTED",
+      "statement": "PATO全問で検査共有が最速対照の総時間を6回中5回以上半減し、ヒープを索引方式の2倍以内に収めるという仮説は、時間基準を満たさなかった。",
+      "component": "A-ROWS",
+      "issues": [
+        74,
+        76,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-ROWS"
+      ]
+    },
+    {
+      "id": "LS-HME",
+      "hypothesis": "H-HME",
+      "status": "PROPOSED",
+      "statement": "同じ混合系列で異種経路が品質と総費用を改善するかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        107
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-E",
+      "hypothesis": "H-HME-E",
+      "status": "PROPOSED",
+      "statement": "NoPE 候補の共有容量が偏りに強いかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        108
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-ROUTER",
+      "hypothesis": "H-HME-ROUTER",
+      "status": "PROPOSED",
+      "statement": "版付き型判定と整合した読書きで探索費用を削減できるかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        109
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-R",
+      "hypothesis": "H-HME-R",
+      "status": "PROPOSED",
+      "statement": "因果的な意味束縛とテンソル積で未知組合せに転移できるかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        110
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-A",
+      "hypothesis": "H-HME-A",
+      "status": "PROPOSED",
+      "statement": "直交・アフィン更新が操作順を追跡できるかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        57
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-HME-W",
+      "hypothesis": "H-HME-W",
+      "status": "PROPOSED",
+      "statement": "不変の共有記憶を読む反復作業領域で探索を節約できるかを検証する。",
+      "component": "A-HME",
+      "issues": [
+        56
+      ],
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "id": "LS-LOJBAN-SELECTION",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "POLICY",
+      "statement": "ロジバンを人間と機械の共通言語を研究するための第一候補とするが、必須の内部表現とはせず、形式保証を共通の型付き意味IRと検査器に限定する。",
+      "issues": [
+        48,
+        77,
+        104
+      ],
+      "evidence": []
+    },
+    {
+      "id": "LS-INPUT-EQUIVALENCE",
+      "component": "A-DIRECT",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "限定された一つの二項関係の4形式比較では各76/76入力の判定と各192/192下流照会が一致し、ロジバン固有の精度上の利益は認められなかった。",
+      "issues": [
+        48,
+        77,
+        104
+      ],
+      "evidence": [
+        "E-INPUT"
+      ]
+    },
+    {
+      "id": "LS-LOJBAN-EFFECT",
+      "component": "A-DIRECT",
+      "hypothesis": "H-LOJBAN-EFFECT",
+      "status": "UNRESOLVED",
+      "statement": "ロジバンを経由することによる一般的な意味保持、対話性能、学習・推論効率および継続知識管理の改善は未解決である。",
+      "issues": [
+        48,
+        77,
+        104
+      ],
+      "evidence": [
+        "E-INPUT"
+      ]
+    },
+    {
+      "id": "LS-VROWS",
+      "hypothesis": "H-VROWS",
+      "status": "REFUTED",
+      "statement": "固定32始点で FIFO が毎改訂破棄に比べ総時間を半減し、ヒープを2倍以内に保つという基準は両体系で未達だった。",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "LS-ADMIT",
+      "hypothesis": "H-ADMIT",
+      "status": "REFUTED",
+      "statement": "交替条件で選択保持が FIFO より総時間を短縮し、ヒープも増やさないという基準は未達だった。",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "LS-DELTA",
+      "hypothesis": "H-DELTA",
+      "status": "SUPPORTED",
+      "statement": "既知の2体系の版差分を1辺ずつ適用して毎回32問を照会すると、軽量版が全再構築の総時間の3分の1以下、ヒープの1.25倍以内という追試基準を満たした。",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "LS-BINDING",
+      "hypothesis": "H-BINDING",
+      "status": "REFUTED",
+      "statement": "既知構文の未見人物対で、位置方式の人物ID方式に対する検査後正答率差は+0.983ポイントで、区間下限が+5ポイントを超える基準は未達だった。",
+      "component": "A-BINDING",
+      "issues": [
+        77,
+        110,
+        115
+      ],
+      "evidence": [
+        "E-BINDING"
+      ]
+    },
+    {
+      "id": "LS-ORDER",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "逆順受動で全件棄権した位置方式は、助詞ごと項を並べ直す事後診断で同じ問題に全件正答した。",
+      "component": "A-BINDING",
+      "issues": [
+        77,
+        110,
+        115
+      ],
+      "evidence": [
+        "E-BINDING"
+      ]
+    },
+    {
+      "id": "LS-ORDER-REP",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "別の対分割と別の除外構文（項順反転の能動、受動の正順）でも、語順補正後の位置方式は除外構文で全件正答し、事前登録した区間下限0.95の再現基準を満たした。",
+      "component": "A-BINDING",
+      "issues": [
+        115
+      ],
+      "evidence": [
+        "E-BINDREP"
+      ]
+    }
+  ],
+  "experiments": [
+    {
+      "id": "E-PHASE5",
+      "path": "docs/phase5.md",
+      "blob_sha": "d6130014022c300d86fe15aa3f78345691ff4742",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "Phase 5 acceptance report; exact runs and limits are in report",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/pilot-v1/integration-first.json",
+          "blob_sha": "9c9436c4870cf7ba4baac438bd8495bed19b6186",
+          "execution_commit": "e41a66ab183716cf35a72dce6461496fd3d80ae2",
+          "version_source": "RESULT_HEAD"
+        },
+        {
+          "path": "results/pilot-v1/integration-reviewed.json",
+          "blob_sha": "f62b35d99ce5a3c5c8efbd878073d10b385a1db5",
+          "execution_commit": "ea90aae542383ae6007f49137ab1497742e85310",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-FRONTIER",
+      "path": "docs/system-frontier.md",
+      "blob_sha": "89e1d7a37f3d77d9f6a07787bac07b9f148ee89d",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "finite six-route CPU comparison #44",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/system-frontier/manifest.json",
+          "blob_sha": "8b42b01b49305c95477025dc325c4a3a19cdf8a0",
+          "execution_commit": "97e0159de0b4f89c76f78eef0f8e9aa811943887",
+          "version_source": "RESULT_HEAD"
+        },
+        {
+          "path": "results/frontier-fast/manifest.json",
+          "blob_sha": "45b6ffc18d485685bf07b9ac8f1937a599a49775",
+          "execution_commit": "66e65c7a0a5d71aeb17ef5733139a398cd1874e2",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-ROLE",
+      "path": "docs/role-controls.md",
+      "blob_sha": "eeb041b20621f4f68b97478a6cae7eda5c96e9fd",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "equal-capacity comparison #45",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/role-controls.json",
+          "blob_sha": "c52a2859e13441c8659c3bc70ade8abd933bcc6b",
+          "execution_commit": "9f4861cec7774291dc526422c26b1344bd292da8",
+          "version_source": "RESULT_HEAD"
+        },
+        {
+          "path": "results/role-minimum.json",
+          "blob_sha": "3855e8bf440e70a9c2bb204ca32fa0dc83935ab8",
+          "execution_commit": "e04057d4325f119d3c720fef26c79775c003a688",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-STAGEA",
+      "path": "docs/phase6-stage-a.md",
+      "blob_sha": "87346b73d3474e3890dd60a1a9bcf2c7cda25930",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "exploratory gate; not confirmatory",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/stage_a_baselines.json",
+          "blob_sha": "a34f8a8507836996f9527c715eed3b6d866a90ae",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-a/train.json",
+          "blob_sha": "da631b1d703d34a00b8c04706aac9dcd79fa5765",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-a/dev.json",
+          "blob_sha": "a4c332eade498248aee583c19dd403b00774a308",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-a/test.json",
+          "blob_sha": "b138979eae2233bd59826df5fb20d6e7eb156bf1",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-a/leakage.json",
+          "blob_sha": "5a5a9372adddd5358bda7637d2df9ff93d44cca2",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-a/diagnostics.json",
+          "blob_sha": "83011d8df15e30c776c4fcdf6b9a0e8fb3d85f19",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-STAGEB",
+      "path": "docs/phase6-stage-b.md",
+      "blob_sha": "0ecc0fc2920f117ae533afe422fa808f180fdd71",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "20-seed confirmatory #55",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/stage-b/train.json",
+          "blob_sha": "2e1072a26976a77b69b490fd650845c627d82fa5",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-b/selection.json",
+          "blob_sha": "9510ddafeae3b5e19e16469c6c9339121ea01b4b",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-b/decision.json",
+          "blob_sha": "e3bb8476ed4ecb5a3a23af902d289fec1712ed94",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-b/test-rows.jsonl.gz",
+          "blob_sha": "7498ea7644269d2f92f0e478e071b0a558cbdf2d",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        }
+      ],
+      "decision": {
+        "hypothesis": "H-CD",
+        "artifact_path": "results/stage-b/decision.json"
+      }
+    },
+    {
+      "id": "E-ENVO",
+      "path": "docs/envo-revisions.md",
+      "blob_sha": "9645ddd4675c07267f12d8bfbed7da5e12cee8af",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "public versions; generated queries; execution 46637d0",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/envo-revisions-v1.json",
+          "blob_sha": "83c4e7b92e24dd89df6d556dbd4625d196367b45",
+          "execution_commit": "46637d0da037397b5f3cd0c056b9b2b67c558e16",
+          "version_source": "REPORT"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-TRANSFER",
+      "path": "docs/external-transfer.md",
+      "blob_sha": "26689e462778ee55f82bc565fd25fe91fdb5fe3a",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "external synthetic generator; executions 8109d5d and 4938455",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/transfer-v1.json",
+          "blob_sha": "97a5676035cf546d79511a5750f9966c9f347f4f",
+          "execution_commit": "8109d5d46b4a7c215be8a57ab05c9cadabed2bd9",
+          "version_source": "RESULT_HEAD"
+        },
+        {
+          "path": "results/transfer-v2.json",
+          "blob_sha": "4123138896dd23032f758bd7adb22b589f46b231",
+          "execution_commit": "49384558918a8082c87637cecab4259a3a57ed41",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-STAGEC",
+      "path": "docs/phase6-stage-c.md",
+      "blob_sha": "518f3831106b1cde62cd7f1af9c5f1a0924fb6b8",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "frozen prospective manifest; no evaluation result",
+      "kind": "PLAN",
+      "artifacts": [],
+      "decision": null
+    },
+    {
+      "id": "E-REVISION",
+      "path": "docs/revision-forest.md",
+      "blob_sha": "efa27498b6e634243b6a422fa611f501e18e636f",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "fixed versus changing origins, synthetic dynamic positive-length reachability; independent timing criterion not reproduced",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/revision-forest-v1.json",
+          "blob_sha": "d04414a08cdb92b372b87928993dba1b7e04ecd5",
+          "execution_commit": "53faad83e9117ff36a8ebe038998140d5f458194",
+          "version_source": "REPORT"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-POINT",
+      "path": "docs/point-reachability.md",
+      "blob_sha": "c41774713ab2c135594cf787a6c28b856439577e",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "synthetic 4096-vertex bidirectional and component-filtered traversal; no default change",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/point-reachability-v1.json",
+          "blob_sha": "97630ee63fdd82e3096cb7936c8847fa4a56cdbc",
+          "execution_commit": "1ab250bc3cd49610a09a68c3780c3b803e0b27f7",
+          "version_source": "REPORT"
+        },
+        {
+          "path": "results/point-filter-v1.json",
+          "blob_sha": "d661869faee2d488f36e91913652b2d007631be6",
+          "execution_commit": "30bf6b508ab61cf2c7c40c25ee4d7f9f16851ce0",
+          "version_source": "REPORT"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-CUTS",
+      "path": "docs/reusable-cuts.md",
+      "blob_sha": "a70ee322f547937798105ba7643d2bec61899ca0",
+      "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+      "scope": "synthetic reusable cuts and unique-edge splitting; joint criterion unmet",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/reusable-cuts-v1.json",
+          "blob_sha": "3c3194f4cf05e4bfeaf806c7b75fdfb9f914b2c4",
+          "execution_commit": "9fab239bb27e403b8a7aad24ed51aec7be652e84",
+          "version_source": "REPORT"
+        },
+        {
+          "path": "results/reusable-portal-v1.json",
+          "blob_sha": "344b4350a36d06940f3fc15312a4c50c915e1f12",
+          "execution_commit": "51a31423e462bc918934b39aa8606440c3ed6979",
+          "version_source": "REPORT"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-ROWS",
+      "path": "docs/checked-rows.md",
+      "blob_sha": "71cc6a68221cf097d08244030a48b1771cb41e6a",
+      "snapshot": "005d080662b2598c77e0735bf2127eef686d0c5d",
+      "scope": "Checked rows, PATO transfer and omission tests",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/checked-rows-v1.json",
+          "blob_sha": "04f5a1096b74b1a6a82a0efe4126556f706d920f",
+          "execution_commit": "95f25890c43d18e35b220f0163a37d4caf48b32e",
+          "version_source": "REPORT"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-HME",
+      "path": "docs/hme.md",
+      "blob_sha": "7aa4934a1af4de6422081a72151821e5a787b05b",
+      "snapshot": "005d080662b2598c77e0735bf2127eef686d0c5d",
+      "scope": "MES-MoE source transcription and proposed expert controls, no performance evidence",
+      "kind": "PLAN",
+      "artifacts": [],
+      "decision": null
+    },
+    {
+      "id": "E-INPUT",
+      "path": "docs/input-equivalence.md",
+      "blob_sha": "48a177e7a8d6f3f84f28f1ca38ded49c7611f924",
+      "snapshot": "9576e856c8dbd95a3b8ab88cbc1a3ebaafed3f1d",
+      "scope": "Restricted four-format single-relation experiment #48; independent supplement reported in text; no general language advantage",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/input-formats.json",
+          "blob_sha": "f73fd852a3478570af21098c53e49ee0c1cdc97f",
+          "execution_commit": "b75d022758b0f5a85ea316444afb2d0322bc5895",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-VROWS",
+      "path": "docs/versioned-rows.md",
+      "blob_sha": "c42423a20cadcf24800a8a6c41b841367fff939f",
+      "snapshot": "e4ab3131c96cd6700be6aadfac829dc2ab6ac628",
+      "scope": "Single-writer checked reachability under per-edit and bulk enquiries",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/versioned-rows-v1.json",
+          "blob_sha": "f0f821858b97ec30184f577cc93b7709f7a076da",
+          "execution_commit": "09a7839ac77b829c6935fd0b4787e62e18702a0d",
+          "version_source": "REPORT"
+        },
+        {
+          "path": "results/release-delta-v1.json",
+          "blob_sha": "dfd540c33eafe35fa79e5845bf42f0dda54a0826",
+          "execution_commit": "dd3c5f7d107946163f09b5bd4495df17cdaaff07",
+          "version_source": "REPORT"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "id": "E-BINDING",
+      "path": "docs/binding.md",
+      "blob_sha": "f65dbea14efe7fac09031e3c40c2b2608f962432",
+      "snapshot": "9ba2f7d1c445af37bbc919b3b1964c64c866b67e",
+      "scope": "Closed Japanese two-argument binding on disjoint entity pairs",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/binding-v1.json",
+          "blob_sha": "70ec55dc2f1146968925b39371dfd147a542f5a1",
+          "execution_commit": "681ad0008ce782595f05447e5e7a45f4925031d5",
+          "version_source": "RESULT_HEAD"
+        },
+        {
+          "path": "results/binding-repair-v1.json",
+          "blob_sha": "9baa1932f0b254f6175f4550778d4d5af1012b24",
+          "execution_commit": "f7436dfbba7a33ce9b7ee7896187885762158f72",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": {
+        "hypothesis": "H-BINDING",
+        "artifact_path": "results/binding-v1.json"
+      }
+    },
+    {
+      "id": "E-BINDREP",
+      "path": "docs/binding-replication.md",
+      "blob_sha": "63377180eff8d5b57e659586adbfa684142b5692",
+      "snapshot": "a9abe70775afd292b742c0d72ba65ede1e886ca9",
+      "scope": "Closed Japanese two-argument binding on a new pair split with different withheld forms",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/binding-replication-v1.json",
+          "blob_sha": "09ec9a74d513503b2b2a8adfbd13990374c3efe1",
+          "execution_commit": "61da1e2e0fa5c0e061efaf6a3f1f06c9d1511e4e",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": null
+    }
+  ],
+  "acceptance": [
+    {
+      "component": "A-DIRECT",
+      "status": "ACCEPTED",
+      "evidence": [
+        "E-PHASE5"
+      ],
+      "scope": "Phase 5 finite logic, exact dictionary and source replay; see acceptance report"
+    },
+    {
+      "component": "A-NEURAL",
+      "status": "NOT_ADOPTED",
+      "evidence": [
+        "E-FRONTIER",
+        "E-ROLE",
+        "E-STAGEB"
+      ],
+      "scope": "isolated neural guidance and memory experiments; no general default adoption"
+    },
+    {
+      "component": "A-PGEM",
+      "status": "PENDING",
+      "evidence": [],
+      "scope": "epistemic types, probability bounds, Lean admission, revision and calibration"
+    },
+    {
+      "component": "A-GKR",
+      "status": "PENDING",
+      "evidence": [],
+      "scope": "generative facts, temporal derivation and rule discovery"
+    },
+    {
+      "component": "A-AMC",
+      "status": "PENDING",
+      "evidence": [],
+      "scope": "adaptive consolidation, reversible raw compression, skills and continual learning"
+    },
+    {
+      "component": "A-ROWS",
+      "scope": "Finite shared certificate experiment, no Phase 5 change",
+      "status": "NOT_ADOPTED",
+      "evidence": [
+        "E-ROWS"
+      ]
+    },
+    {
+      "component": "A-HME",
+      "scope": "Typed heterogeneous candidate routing and lifecycle comparisons",
+      "status": "PENDING",
+      "evidence": [
+        "E-HME"
+      ]
+    },
+    {
+      "component": "A-VROWS",
+      "scope": "Single-writer checked reachability under per-edit and bulk enquiries",
+      "status": "NOT_ADOPTED",
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "component": "A-BINDING",
+      "scope": "Closed Japanese two-argument binding on disjoint entity pairs",
+      "status": "NOT_ADOPTED",
+      "evidence": [
+        "E-BINDING",
+        "E-BINDREP"
+      ]
+    }
+  ],
+  "paper_mapping": [
+    {
+      "claim": "LS-POLICY",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-POLICY"
+    },
+    {
+      "claim": "LS-DIRECT",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-DIRECT"
+    },
+    {
+      "claim": "LS-CENTRAL",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-CENTRAL"
+    },
+    {
+      "claim": "LS-FRONTIER",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-FRONTIER"
+    },
+    {
+      "claim": "LS-ROLE",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ROLE"
+    },
+    {
+      "claim": "LS-STAGEA",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-STAGEA"
+    },
+    {
+      "claim": "LS-CD",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-CD"
+    },
+    {
+      "claim": "LS-DEPTH",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-DEPTH"
+    },
+    {
+      "claim": "LS-PGEM",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-PGEM"
+    },
+    {
+      "claim": "LS-GKR",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-GKR"
+    },
+    {
+      "claim": "LS-AMC",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-AMC"
+    },
+    {
+      "claim": "LS-TRANSFER",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-TRANSFER"
+    },
+    {
+      "claim": "LS-ENVO",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ENVO"
+    },
+    {
+      "claim": "LS-REVISION",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-REVISION"
+    },
+    {
+      "claim": "LS-POINT",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-POINT"
+    },
+    {
+      "claim": "LS-CUTS",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-CUTS"
+    },
+    {
+      "claim": "LS-ROWS",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ROWS"
+    },
+    {
+      "claim": "LS-HME",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME"
+    },
+    {
+      "claim": "LS-HME-E",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-E"
+    },
+    {
+      "claim": "LS-HME-ROUTER",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-ROUTER"
+    },
+    {
+      "claim": "LS-HME-R",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-R"
+    },
+    {
+      "claim": "LS-HME-A",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-A"
+    },
+    {
+      "claim": "LS-HME-W",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-HME-W"
+    },
+    {
+      "claim": "LS-LOJBAN-SELECTION",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-LOJBAN-SELECTION"
+    },
+    {
+      "claim": "LS-INPUT-EQUIVALENCE",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-INPUT-EQUIVALENCE"
+    },
+    {
+      "claim": "LS-LOJBAN-EFFECT",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-LOJBAN-EFFECT"
+    },
+    {
+      "claim": "LS-VROWS",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-VROWS"
+    },
+    {
+      "claim": "LS-ADMIT",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ADMIT"
+    },
+    {
+      "claim": "LS-DELTA",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-DELTA"
+    },
+    {
+      "claim": "LS-BINDING",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-BINDING"
+    },
+    {
+      "claim": "LS-ORDER",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ORDER"
+    },
+    {
+      "claim": "LS-ORDER-REP",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ORDER-REP"
+    }
+  ]
+}

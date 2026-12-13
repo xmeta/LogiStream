@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "snapshot": "03d96c035812c942ed95bb1895a62d5f20b19a09",
+  "pins": {
+    "results/results.json": "0319ef1682ccbc2949d20c7b07836a1273005702",
+    "results/structured_results.json": "464dcf621da12bb31f589e52b13e7e72b1738c4a",
+    "results/reasoning_results.json": "acc440b8a4a067ac2df162877c8481b653c6b819",
+    "results/compositional_results.json": "71687688b1c5531a71c0f0314c1e95a0b50f03f8",
+    "results/block_results.json": "20a97dc02306aa976a7988b12745ce77f554e467",
+    "results/demand_results.json": "8e12e31af9680f7868b96e9f9f763c50907f0419",
+    "results/routing_results.json": "df4d6a66b4dc0382b6ef3de1e568b66a0f7d298d",
+    "results/budget_results.json": "94bfaec188bc225e0f47b776a2f064a8fe3e78df",
+    "results/evidence_results.json": "c0b10e11f63e3cee31ac8ae2d0963cacf233e038",
+    "results/hourglass_results.json": "8736be81f5e5c777b1fb24cf8f43c3a3f5647f95",
+    "results/cpu_benchmark_results.json": "976a73e80d1066b2c20bf8c9696af55109b57a64"
+  }
+}
