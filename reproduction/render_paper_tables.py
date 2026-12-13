@@ -16,6 +16,8 @@ from reproduction.verify_research_registry import ROOT, load, validate, local_fi
 
 PAPER = "docs/LogiStream_Paper_v02_ja.md"
 TABLES = {
+    "binding": ("E-BINDING", "results/binding-v1.json"),
+    "binding-repair": ("E-BINDING", "results/binding-repair-v1.json"),
     "release-delta": ("E-VROWS", "results/release-delta-v1.json"),
     "frontier": ("E-FRONTIER", "results/system-frontier/manifest.json"),
     "role": ("E-ROLE", "results/role-minimum.json"),
@@ -30,6 +32,8 @@ TABLES = {
 # Generated results belong to specific claim ranges and numbered sections.
 # A complete marker block must not be movable to another claim or section.
 TABLE_PLACEMENT = {
+    "binding": ("10.21", "LS-BINDING"),
+    "binding-repair": ("10.21", "LS-ORDER"),
     "release-delta": ("10.21", "LS-DELTA"),
     "frontier": ("10.19", "LS-FRONTIER"),
     "role": ("10.19", "LS-ROLE"),
@@ -402,7 +406,41 @@ def release_delta(data, expected_status=None):
             + f"\n\n逐次照会での時間とヒープの追試基準は **{status}**。")
 
 
+def binding(data, repair=False):
+    methods = ["rule", "direct", "position"] + ([] if repair else ["scramble"])
+    rows = data["rows"]
+    require(len(rows) == 10 * len(methods), "binding panel")
+    output = []
+    for novel in (False, True):
+        size = 4 if novel else 12
+        for method in methods:
+            panel = [r for r in rows if r["novel"] is novel and r["method"] == method]
+            require([r["seed"] for r in panel] == list(range(11511, 11516)), "binding seeds")
+            for r in panel:
+                require(count(r["n"]) == 368 * size
+                        and sum(count(r[k]) for k in ("correct", "wrong", "abstain")) == r["n"]
+                        and sum(count(r[k]) for k in ("wrong", "stale", "withdrawn")) == 0,
+                        "binding answers")
+                require(0 < number(r["median_ns"]) <= count(r["p95_ns"]), "binding time")
+                if repair:
+                    require(count(r["before"]) <= r["n"] and count(r["inconsistent"]) == 0,
+                            "binding invariance")
+                else:
+                    require(len(r["per_pair"]) == 368 and all(count(v) <= size for v in r["per_pair"])
+                            and sum(r["per_pair"]) == count(r["exact"]) == r["correct"]
+                            and count(r["actor_errors"]) == r["abstain"]
+                            and count(r["polarity_errors"]) == 0, "binding errors")
+            metric = "before" if repair else "actor_errors"
+            values = [sum(r[k] for r in panel) for k in ("correct", "n", "abstain", metric)]
+            times = [f"{median(r[k] for r in panel) / 1000:.2f}" for k in ("median_ns", "p95_ns")]
+            output.append(["逆順受動" if novel else "既知", method,
+                           f"{values[0]}/{values[1]}", *values[2:], *times])
+    return table(["構文", "方式", "正答/全件", "棄権", "補正前交換不一致" if repair else "役割誤り",
+                  "中央値 µs", "p95 µs"], output)
+
+
 RENDERERS = {
+    "binding": binding, "binding-repair": lambda data: binding(data, True),
     "release-delta": release_delta,
     "frontier": frontier, "role": role, "stage-b": stage_b, "transfer": transfer, "envo": envo,
     "checked-rows": checked_rows,

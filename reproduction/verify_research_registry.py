@@ -34,6 +34,7 @@ REPORT_EXECUTIONS = {
         ("docs/reusable-cuts.md", "51a31423e462bc918934b39aa8606440c3ed6979"),
 }
 REQUIRED_DECISIONS = {
+    "E-BINDING": {"hypothesis": "H-BINDING", "artifact_path": "results/binding-v1.json"},
     "E-STAGEB": {"hypothesis": "H-CD", "artifact_path": "results/stage-b/decision.json"},
 }
 

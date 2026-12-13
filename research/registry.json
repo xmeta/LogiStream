@@ -134,6 +134,19 @@
         "A-ROWS"
       ],
       "status": "EXECUTED"
+    },
+    {
+      "id": "A-BINDING",
+      "scope": "Closed Japanese two-argument binding on disjoint entity pairs",
+      "issues": [
+        77,
+        110,
+        115
+      ],
+      "depends_on": [
+        "A-NEURAL"
+      ],
+      "status": "EXECUTED"
     }
   ],
   "hypotheses": [
@@ -380,6 +393,20 @@
       ],
       "evidence": [
         "E-VROWS"
+      ]
+    },
+    {
+      "id": "H-BINDING",
+      "status": "REFUTED",
+      "scope": "未見対の既知構文で位置による主体選択の正答率差の区間下限が+5ポイント超か",
+      "component": "A-BINDING",
+      "issues": [
+        77,
+        110,
+        115
+      ],
+      "evidence": [
+        "E-BINDING"
       ]
     }
   ],
@@ -787,6 +814,36 @@
       "evidence": [
         "E-VROWS"
       ]
+    },
+    {
+      "id": "LS-BINDING",
+      "hypothesis": "H-BINDING",
+      "status": "REFUTED",
+      "statement": "既知構文の未見人物対で、位置方式の人物ID方式に対する検査後正答率差は+0.983ポイントで、区間下限が+5ポイントを超える基準は未達だった。",
+      "component": "A-BINDING",
+      "issues": [
+        77,
+        110,
+        115
+      ],
+      "evidence": [
+        "E-BINDING"
+      ]
+    },
+    {
+      "id": "LS-ORDER",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "逆順受動で全件棄権した位置方式は、助詞ごと項を並べ直す事後診断で同じ問題に全件正答した。",
+      "component": "A-BINDING",
+      "issues": [
+        77,
+        110,
+        115
+      ],
+      "evidence": [
+        "E-BINDING"
+      ]
     }
   ],
   "experiments": [
@@ -1123,6 +1180,32 @@
         }
       ],
       "decision": null
+    },
+    {
+      "id": "E-BINDING",
+      "path": "docs/binding.md",
+      "blob_sha": "f65dbea14efe7fac09031e3c40c2b2608f962432",
+      "snapshot": "9ba2f7d1c445af37bbc919b3b1964c64c866b67e",
+      "scope": "Closed Japanese two-argument binding on disjoint entity pairs",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/binding-v1.json",
+          "blob_sha": "70ec55dc2f1146968925b39371dfd147a542f5a1",
+          "execution_commit": "681ad0008ce782595f05447e5e7a45f4925031d5",
+          "version_source": "RESULT_HEAD"
+        },
+        {
+          "path": "results/binding-repair-v1.json",
+          "blob_sha": "9baa1932f0b254f6175f4550778d4d5af1012b24",
+          "execution_commit": "f7436dfbba7a33ce9b7ee7896187885762158f72",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": {
+        "hypothesis": "H-BINDING",
+        "artifact_path": "results/binding-v1.json"
+      }
     }
   ],
   "acceptance": [
@@ -1184,6 +1267,14 @@
       "status": "NOT_ADOPTED",
       "evidence": [
         "E-VROWS"
+      ]
+    },
+    {
+      "component": "A-BINDING",
+      "scope": "Closed Japanese two-argument binding on disjoint entity pairs",
+      "status": "NOT_ADOPTED",
+      "evidence": [
+        "E-BINDING"
       ]
     }
   ],
@@ -1332,6 +1423,16 @@
       "claim": "LS-DELTA",
       "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-DELTA"
+    },
+    {
+      "claim": "LS-BINDING",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-BINDING"
+    },
+    {
+      "claim": "LS-ORDER",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ORDER"
     }
   ]
 }
