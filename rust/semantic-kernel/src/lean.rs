@@ -11,6 +11,7 @@
 use crate::epistemic::{Theory, TheoryId, TrustedKernel};
 use crate::{Atom, Predicate};
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 
 /// Standard axioms a profile may opt into. Everything else outside the
 /// prelude is rejected.
@@ -31,10 +32,16 @@ fn predicate(p: Predicate) -> &'static str {
     }
 }
 
-/// Module name of the prelude generated for one theory.
-pub fn prelude_module(theory: TheoryId) -> String {
-    format!("LogiStream.T{}", theory.value())
+/// Module name of the prelude: theory ID plus a digest of the constant
+/// universe, so a different query universe never reuses the same name.
+fn prelude_module(theory: TheoryId, universe: &BTreeSet<&str>) -> String {
+    let joined: Vec<&str> = universe.iter().copied().collect();
+    let digest = sha256_hex(joined.join(",").as_bytes());
+    format!("LogiStream.T{}.U{}", theory.value(), &digest[..16])
 }
+
+/// Namespace shared by every generated prelude; artifacts may not declare in it.
+pub const PRELUDE_ROOT: &str = "LogiStream";
 
 fn term(module: &str, atom: &Atom) -> String {
     format!(
@@ -68,11 +75,26 @@ fn universe<'a>(theory: &'a Theory, query: &'a Atom, hypotheses: &'a [Atom]) -> 
 /// theory: `ax_k` over sorted axioms, `rule_k` over rules sorted by head, body.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Generated {
-    pub module: String,
-    pub prelude: String,
-    pub statement: String,
+    module: String,
+    prelude: String,
+    statement: String,
     /// Fully qualified prelude axiom name -> what it stands for in #71 terms.
-    pub axioms: BTreeMap<String, Origin>,
+    axioms: BTreeMap<String, Origin>,
+}
+
+impl Generated {
+    pub fn module(&self) -> &str {
+        &self.module
+    }
+    pub fn prelude(&self) -> &str {
+        &self.prelude
+    }
+    pub fn statement(&self) -> &str {
+        &self.statement
+    }
+    pub fn axioms(&self) -> &BTreeMap<String, Origin> {
+        &self.axioms
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -82,9 +104,10 @@ pub enum Origin {
 }
 
 pub fn generate(theory: &Theory, query: &Atom, hypotheses: &[Atom]) -> Generated {
-    let module = prelude_module(theory.id());
+    let constants = universe(theory, query, hypotheses);
+    let module = prelude_module(theory.id(), &constants);
     let mut prelude = format!("namespace {module}\n\ninductive C : Type where\n");
-    for c in universe(theory, query, hypotheses) {
+    for c in constants {
         prelude.push_str(&format!("  | {}\n", constant(c)));
     }
     prelude.push('\n');
@@ -131,13 +154,76 @@ pub fn generate(theory: &Theory, query: &Atom, hypotheses: &[Atom]) -> Generated
     }
 }
 
+const KEYWORDS: [&str; 52] = [
+    "_",
+    "at",
+    "attribute",
+    "axiom",
+    "by",
+    "calc",
+    "class",
+    "def",
+    "deriving",
+    "do",
+    "else",
+    "end",
+    "example",
+    "exists",
+    "forall",
+    "from",
+    "fun",
+    "have",
+    "if",
+    "import",
+    "in",
+    "instance",
+    "let",
+    "local",
+    "macro",
+    "match",
+    "mutual",
+    "namespace",
+    "noncomputable",
+    "open",
+    "opaque",
+    "partial",
+    "private",
+    "Prop",
+    "protected",
+    "public",
+    "scoped",
+    "section",
+    "set_option",
+    "show",
+    "Sort",
+    "sorry",
+    "structure",
+    "syntax",
+    "then",
+    "theorem",
+    "Type",
+    "universe",
+    "unsafe",
+    "variable",
+    "where",
+    "with",
+];
+
 fn qualified(name: &str) -> bool {
     !name.is_empty()
         && name.split('.').all(|part| {
             let mut b = part.bytes();
             matches!(b.next(), Some(b'A'..=b'Z' | b'a'..=b'z' | b'_'))
                 && b.all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                && !KEYWORDS.contains(&part)
         })
+}
+
+/// A declaration name the artifact controls: qualified, outside the prelude
+/// namespace and outside every allowed dependency.
+fn own_name(name: &str, deps: &BTreeMap<String, String>) -> bool {
+    let inside = |root: &str| name == root || name.starts_with(&format!("{root}."));
+    qualified(name) && !inside(PRELUDE_ROOT) && !deps.keys().any(|d| inside(d))
 }
 
 /// The check file is generated here, never taken from the artifact.
@@ -266,7 +352,11 @@ pub fn parse_envelope(text: &str) -> Option<LeanEnvelope> {
     if seen.len() != KEYS.len() {
         return None;
     }
-    env.theory = seen["theory"].parse().ok()?;
+    let theory = seen["theory"];
+    if theory.is_empty() || !theory.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    env.theory = theory.parse().ok()?;
     env.toolchain = seen["toolchain"].into();
     env.toolchain_sha256 = seen["toolchain_sha256"].into();
     env.prelude_sha256 = seen["prelude_sha256"].into();
@@ -279,20 +369,79 @@ pub fn parse_envelope(text: &str) -> Option<LeanEnvelope> {
     Some(env)
 }
 
+/// Strict header: leading lines that are exactly `import <Name>` (one space,
+/// one module) or empty. After the header the word `import` may not appear at
+/// all, so tabs, comments, line breaks or modifiers cannot hide an import.
 fn imports(source: &str) -> Option<Vec<&str>> {
     let mut out = Vec::new();
-    for line in source.lines() {
-        let line = line.trim();
-        if let Some(rest) = line.strip_prefix("import ") {
-            for m in rest.split_whitespace() {
-                if !qualified(m) {
-                    return None;
-                }
-                out.push(m);
+    let mut lines = source.lines().peekable();
+    while let Some(line) = lines.peek() {
+        if line.is_empty() {
+            lines.next();
+        } else if let Some(m) = line.strip_prefix("import ") {
+            if !qualified(m) {
+                return None;
             }
+            out.push(m);
+            lines.next();
+        } else {
+            break;
         }
     }
+    let word = |l: &str| {
+        l.match_indices("import").any(|(i, _)| {
+            let before = l[..i].chars().next_back();
+            let after = l[i + 6..].chars().next();
+            let ident = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+            !ident(before) && !ident(after)
+        })
+    };
+    if lines.any(word) {
+        return None;
+    }
     Some(out)
+}
+
+/// Textual stage-1 guard: no namespace beginning with the prelude root and no
+/// declaration named into it. References to prelude names stay allowed.
+fn declares_in_prelude(source: &str) -> bool {
+    const DECL: [&str; 9] = [
+        "namespace",
+        "theorem",
+        "lemma",
+        "def",
+        "axiom",
+        "opaque",
+        "inductive",
+        "structure",
+        "abbrev",
+    ];
+    source.lines().any(|line| {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        words
+            .iter()
+            .any(|w| w.starts_with("_root_.") && w.contains(PRELUDE_ROOT))
+            || words.windows(2).any(|w| {
+                DECL.contains(&w[0])
+                    && (w[1] == PRELUDE_ROOT || w[1].starts_with(&format!("{PRELUDE_ROOT}.")))
+            })
+    })
+}
+
+/// Result of a passed envelope check. Only [`check_envelope`] builds it, so
+/// [`judge`] always sees the trusted side's own generation and hypotheses.
+#[derive(Clone, Debug)]
+pub struct Checked {
+    theory: TheoryId,
+    generated: Generated,
+    hypotheses: Vec<Atom>,
+    check: String,
+}
+
+impl Checked {
+    pub fn generated(&self) -> &Generated {
+        &self.generated
+    }
 }
 
 /// Audit step 1: compare the envelope with what the trusted side generates and
@@ -304,7 +453,7 @@ pub fn check_envelope(
     hypotheses: &[Atom],
     env: &LeanEnvelope,
     artifact: &[u8],
-) -> Result<Generated, LeanReject> {
+) -> Result<Checked, LeanReject> {
     if profile.theory != theory.id() || env.theory != theory.id().value() {
         return Err(LeanReject::WrongTheory);
     }
@@ -323,16 +472,22 @@ pub fn check_envelope(
         && env.statement == g.statement
         && env.statement_sha256 == sha256_hex(g.statement.as_bytes())
         && env.artifact_sha256 == sha256_hex(artifact)
-        && qualified(&env.artifact_module)
-        && qualified(&env.theorem)
-        && qualified(&env.check)
+        && own_name(&env.artifact_module, &profile.dependencies)
+        && own_name(&env.theorem, &profile.dependencies)
+        && own_name(&env.check, &profile.dependencies)
         && env.theorem != env.check
         && imports(source).is_some_and(|i| i.iter().all(|m| allowed.contains(m)))
         // L16, stage 1 only: a textual guard. Stage 2 replays declarations.
-        && !source
-            .lines()
-            .any(|l| !l.trim_start().starts_with("import ") && l.contains(&g.module));
-    ok.then_some(g).ok_or(LeanReject::Mismatch)
+        && !declares_in_prelude(source);
+    if !ok {
+        return Err(LeanReject::Mismatch);
+    }
+    Ok(Checked {
+        theory: theory.id(),
+        generated: g,
+        hypotheses: hypotheses.to_vec(),
+        check: env.check.clone(),
+    })
 }
 
 /// Stage-1 verdict over recorded output. `Consistent` means only that the
@@ -352,14 +507,16 @@ pub enum AuditVerdict {
 /// these keys): `check` (string), `status` ("ok" | "error" | "timeout" |
 /// "limit"), `sorry` (bool), `axioms` (array of strings), `heartbeats` (int).
 pub fn judge(
-    g: &Generated,
+    checked: &Checked,
     theory: &Theory,
     profile: &LeanProfile,
-    env: &LeanEnvelope,
-    hypotheses: &[Atom],
     report: &str,
 ) -> AuditVerdict {
     use AuditVerdict::Rejected;
+    if checked.theory != theory.id() || profile.theory != theory.id() {
+        return Rejected(LeanReject::WrongTheory);
+    }
+    let g = &checked.generated;
     let Some(Json::Object(r)) = Json::parse(report) else {
         return Rejected(LeanReject::Invalid);
     };
@@ -383,15 +540,11 @@ pub fn judge(
     else {
         return Rejected(LeanReject::Invalid);
     };
-    match status.as_str() {
-        "timeout" | "limit" => return Rejected(LeanReject::Exhausted),
-        "ok" => {}
-        _ => return Rejected(LeanReject::Invalid),
-    }
-    if *beats > profile.limits.heartbeats {
+    // Limits come before every other failure (Exhausted before Invalid).
+    if matches!(status.as_str(), "timeout" | "limit") || *beats > profile.limits.heartbeats {
         return Rejected(LeanReject::Exhausted);
     }
-    if *sorry || check != &env.check {
+    if status != "ok" || *sorry || check != &checked.check {
         return Rejected(LeanReject::Invalid);
     }
     let mut out_axioms = BTreeSet::new();
@@ -416,7 +569,8 @@ pub fn judge(
             None => return Rejected(LeanReject::Invalid),
         }
     }
-    let empirical = hypotheses
+    let empirical = checked
+        .hypotheses
         .iter()
         .filter(|h| !theory.axiom_atoms().contains(*h))
         .cloned()
@@ -461,7 +615,11 @@ struct Parser<'a> {
 
 impl Parser<'_> {
     fn ws(&mut self) {
-        while self.s.get(self.i).is_some_and(|b| b.is_ascii_whitespace()) {
+        while self
+            .s
+            .get(self.i)
+            .is_some_and(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r'))
+        {
             self.i += 1;
         }
     }
@@ -636,5 +794,8 @@ pub fn sha256_hex(data: &[u8]) -> String {
             *a = a.wrapping_add(b);
         }
     }
-    h.iter().map(|x| format!("{x:08x}")).collect()
+    h.iter().fold(String::with_capacity(64), |mut out, x| {
+        let _ = write!(out, "{x:08x}");
+        out
+    })
 }

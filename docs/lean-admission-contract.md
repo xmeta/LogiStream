@@ -155,9 +155,23 @@ lojban-proof からの入力は、同じ封筒と成果物の形で受け取る�
 ## 段階1の実装状況
 
 `rust/semantic-kernel/src/lean.rs` と `tests/lean.rs`。Lean は実行しない。
-生成器（前置・命題・検査用ファイル、定数名 `c_<token>`）、`LeanProfile`
-（`TrustedKernel` を要求）、封筒の構文解析と照合（`WrongTheory` → `Mismatch`）、
-記録済み監査報告の厳密な解析と判定（`AuditVerdict` のみ）、依存なしの SHA-256。
-試験済み: L1・L2（`Consistent` は受理ではなく、経験的前提を残す）、L3〜L7、L9〜L13、
-L15（`compile_fail`）、L16（段階1は文字列での防御のみ）、L19、L20。
-段階2に残す: L8、L14、L17、L18、L21〜L24（カーネルでの再生と `ProvenCert` の発行が必要）。
+
+- 生成器: 前置・命題・検査用ファイル。定数名は `c_<token>`。前置の定数集合は理論と
+  照会・仮定の定数の和で、モジュール名 `LogiStream.T<id>.U<定数集合の SHA-256 先頭16桁>`
+  に含めるので、定数集合が違えば同じ名前を再利用しない。
+- `LeanProfile`（`TrustedKernel` を要求）、封筒の厳密な構文解析と照合
+  （`WrongTheory` → `Mismatch`）。成果物の import は先頭の `import <名前>` 行だけを
+  認め、それ以降に語 `import` があれば拒否する。定理・検査・成果物の名前は予約語、
+  前置の名前空間、許可依存の名前空間を拒否する。
+- 照合に通った結果は非公開欄の `Checked` で、記録済み監査報告の判定 `judge` は
+  これだけを受け取る（仮定と生成物を呼出し側が差し替えられない）。結果は
+  `AuditVerdict` のみで `ProvenCert` を発行しない。依存なしの SHA-256。
+
+試験済み: L1・L2（`Consistent` は受理ではなく、経験的前提を残す）、L3〜L7、L9〜L11、
+L12（記録報告の `timeout`・`limit` と heartbeats のみ。壁時計・メモリ・出力は段階2の
+実行器で強制）、L13、L15（`From` 実装がないことの `compile_fail`。発行経路がないことは
+`lean.rs` が `ProvenCert` を参照しないことによる）、L16（段階1は文字列での防御のみ）、
+L19、L20。L10 の import 検査も段階1は文字列での防御で、段階2で import 閉包を再生する。
+段階2に残す: L8、L14、L17、L18、L21〜L24（カーネルでの再生と `ProvenCert` の発行）、
+封筒の方針ID・依存の rev・照会と仮定のIR・検査器版・資源上限・`.olean` ハッシュの欄、
+再起動をまたぐ理論の同一性（カーネルの nonce）。

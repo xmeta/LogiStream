@@ -48,10 +48,18 @@ fn profile(t: &Theory, standard: &[&str]) -> LeanProfile {
 }
 const ARTIFACT_MODULE: &str = "Proofs.Q";
 
+fn module(t: &Theory, h: &[Atom]) -> String {
+    generate(t, &ancestor("a", "b"), h).module().to_string()
+}
+
 fn artifact(t: &Theory) -> String {
+    artifact_with(t, &[])
+}
+
+fn artifact_with(t: &Theory, h: &[Atom]) -> String {
     format!(
         "import {}\n\ntheorem Proofs.q : True := trivial\n",
-        prelude_module(t.id())
+        module(t, h)
     )
 }
 
@@ -62,9 +70,9 @@ fn envelope(t: &Theory, q: &Atom, h: &[Atom], art: &str) -> LeanEnvelope {
         toolchain: "leanprover/lean4:v4.0.0".into(),
         toolchain_sha256: SHA.into(),
         dependencies: BTreeMap::new(),
-        prelude_sha256: sha256_hex(g.prelude.as_bytes()),
-        statement: g.statement.clone(),
-        statement_sha256: sha256_hex(g.statement.as_bytes()),
+        prelude_sha256: sha256_hex(g.prelude().as_bytes()),
+        statement: g.statement().to_string(),
+        statement_sha256: sha256_hex(g.statement().as_bytes()),
         artifact_module: ARTIFACT_MODULE.into(),
         artifact_sha256: sha256_hex(art.as_bytes()),
         theorem: "Proofs.q".into(),
@@ -82,10 +90,10 @@ fn report(axioms: &[&str]) -> String {
 
 fn judged(t: &Theory, p: &LeanProfile, h: &[Atom], rep: &str) -> AuditVerdict {
     let q = ancestor("a", "b");
-    let art = artifact(t);
+    let art = artifact_with(t, h);
     let env = envelope(t, &q, h, &art);
-    let g = check_envelope(t, p, &q, h, &env, art.as_bytes()).unwrap();
-    judge(&g, t, p, &env, h, rep)
+    let checked = check_envelope(t, p, &q, h, &env, art.as_bytes()).unwrap();
+    judge(&checked, t, p, rep)
 }
 
 #[test]
@@ -107,34 +115,44 @@ fn sha256_vectors() {
 #[test]
 fn generated_prelude_and_statement_are_deterministic() {
     let t = theory();
-    let m = prelude_module(t.id());
     let g = generate(&t, &ancestor("a", "b"), &[parent("b", "c")]);
+    let m = g.module().to_string();
+    assert!(m.starts_with(&format!("LogiStream.T{}.U", t.id().value())));
+    // Another constant universe never reuses the module name.
+    assert_ne!(m, module(&t, &[]));
     assert_eq!(g, generate(&t, &ancestor("a", "b"), &[parent("b", "c")]));
-    assert!(g.prelude.contains("  | c_a\n  | c_b\n  | c_c\n"));
+    assert!(g.prelude().contains("  | c_a\n  | c_b\n  | c_c\n"));
     assert!(g
-        .prelude
+        .prelude()
         .contains(&format!("axiom ax_0 : {m}.parent {m}.C.c_a {m}.C.c_b\n")));
-    assert!(g.prelude.contains(&format!(
+    assert!(g.prelude().contains(&format!(
         "axiom rule_0 : {m}.parent {m}.C.c_a {m}.C.c_b → {m}.ancestor {m}.C.c_a {m}.C.c_b\n"
     )));
     assert_eq!(
-        g.statement,
+        g.statement(),
         format!("{m}.parent {m}.C.c_b {m}.C.c_c → {m}.ancestor {m}.C.c_a {m}.C.c_b")
     );
     let file = check_file(&g, ARTIFACT_MODULE, "Proofs.q", "LogiStreamCheck.check").unwrap();
     assert!(file.ends_with(&format!(
         "theorem LogiStreamCheck.check : {} := Proofs.q\n",
-        g.statement
+        g.statement()
     )));
     // Names are structured identifiers; no source fragment can be spliced in.
     assert!(check_file(&g, ARTIFACT_MODULE, "Proofs.q := sorry --", "c").is_none());
+    // Keywords are not names: `theorem=sorry` must not produce `:= sorry`.
+    for bad in ["sorry", "by", "fun", "_", "Proofs.sorry"] {
+        assert!(
+            check_file(&g, ARTIFACT_MODULE, bad, "C.check").is_none(),
+            "{bad}"
+        );
+    }
 }
 
 #[test]
 fn l1_l2_consistent_reports_are_not_admissions() {
     let t = theory();
     let p = profile(&t, &[]);
-    let m = prelude_module(t.id());
+    let m = module(&t, &[]);
     let ax = format!("{m}.ax_0");
     let rule = format!("{m}.rule_0");
     let AuditVerdict::Consistent {
@@ -151,6 +169,7 @@ fn l1_l2_consistent_reports_are_not_admissions() {
     assert!(empirical.is_empty());
     // L2: a hypothesis that is not a theory axiom stays an empirical premise.
     let h = [parent("b", "c")];
+    let rule = format!("{}.rule_0", module(&t, &h));
     let AuditVerdict::Consistent { empirical, .. } = judged(&t, &p, &h, &report(&[&rule])) else {
         panic!("L2")
     };
@@ -180,7 +199,7 @@ fn l3_l4_l6_forbidden_or_foreign_axioms() {
     );
     // Same prelude axiom name from another theory is foreign here.
     let other = theory();
-    let foreign = format!("{}.ax_0", prelude_module(other.id()));
+    let foreign = format!("{}.ax_0", module(&other, &[]));
     assert_eq!(
         judged(&t, &p, &[], &report(&[&foreign])),
         AuditVerdict::Rejected(LeanReject::Invalid)
@@ -214,7 +233,8 @@ fn l5_standard_axioms_need_the_profile() {
 }
 
 fn mismatch(t: &Theory, p: &LeanProfile, env: &LeanEnvelope, art: &str) -> bool {
-    check_envelope(t, p, &ancestor("a", "b"), &[], env, art.as_bytes()) == Err(LeanReject::Mismatch)
+    check_envelope(t, p, &ancestor("a", "b"), &[], env, art.as_bytes()).err()
+        == Some(LeanReject::Mismatch)
 }
 
 #[test]
@@ -226,7 +246,9 @@ fn l7_l9_l10_l11_envelope_mismatches() {
     let good = envelope(&t, &q, &[], &art);
     assert!(check_envelope(&t, &p, &q, &[], &good, art.as_bytes()).is_ok());
     // L7: another statement, with or without a matching hash.
-    let other = generate(&t, &ancestor("a", "c"), &[]).statement;
+    let other = generate(&t, &ancestor("a", "c"), &[])
+        .statement()
+        .to_string();
     let mut e = good.clone();
     e.statement = other.clone();
     assert!(mismatch(&t, &p, &e, &art));
@@ -243,10 +265,32 @@ fn l7_l9_l10_l11_envelope_mismatches() {
     let mut e = good.clone();
     e.dependencies.insert("Mathlib".into(), SHA.into());
     assert!(mismatch(&t, &p, &e, &art));
-    let extra = format!("import Mathlib\n{art}");
-    let mut e = good.clone();
-    e.artifact_sha256 = sha256_hex(extra.as_bytes());
-    assert!(mismatch(&t, &p, &e, &extra));
+    let m = module(&t, &[]);
+    for extra in [
+        format!("import Mathlib\n{art}"),
+        format!("{art}import Mathlib\n"),
+        format!("import\tMathlib\n{art}"),
+        format!("import {m}\nimport\nMathlib\n"),
+        format!("/- -/ import Mathlib\n{art}"),
+        format!("public import Mathlib\n{art}"),
+        format!("import {m} Mathlib\n"),
+    ] {
+        let mut e = good.clone();
+        e.artifact_sha256 = sha256_hex(extra.as_bytes());
+        assert!(mismatch(&t, &p, &e, &extra), "{extra}");
+    }
+    // Names inside the prelude namespace or an allowed dependency are refused.
+    for (field, name) in [
+        ("theorem", "LogiStream.q"),
+        ("check", "LogiStream.T1.check"),
+    ] {
+        let mut e = good.clone();
+        match field {
+            "theorem" => e.theorem = name.into(),
+            _ => e.check = name.into(),
+        }
+        assert!(mismatch(&t, &p, &e, &art), "{name}");
+    }
     // L11: tampered artifact bytes.
     assert!(mismatch(&t, &p, &good, &format!("{art}-- x\n")));
 }
@@ -259,6 +303,10 @@ fn l12_limits_reject_without_partial_acceptance() {
         report(&[]).replace("\"status\":\"ok\"", "\"status\":\"timeout\""),
         report(&[]).replace("\"status\":\"ok\"", "\"status\":\"limit\""),
         report(&[]).replace("\"heartbeats\":10", "\"heartbeats\":200001"),
+        // Exhausted wins over a simultaneous error.
+        report(&[])
+            .replace("\"heartbeats\":10", "\"heartbeats\":200001")
+            .replace("\"status\":\"ok\"", "\"status\":\"error\""),
     ] {
         assert_eq!(
             judged(&t, &p, &[], &rep),
@@ -291,17 +339,28 @@ fn l16_prelude_redeclaration_is_refused_in_stage1() {
     let t = theory();
     let p = profile(&t, &[]);
     let q = ancestor("a", "b");
+    let m = module(&t, &[]);
+    for body in [
+        format!("namespace {m}\naxiom extra : False\nend {m}\n"),
+        "namespace LogiStream\nnamespace T1\naxiom extra : False\nend T1\nend LogiStream\n".into(),
+        format!("axiom {m}.extra : False\n"),
+        "theorem _root_.LogiStream.x : True := trivial\n".into(),
+    ] {
+        let art = format!("{}{body}", artifact(&t));
+        let env = envelope(&t, &q, &[], &art);
+        assert_eq!(
+            check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).err(),
+            Some(LeanReject::Mismatch),
+            "{body}"
+        );
+    }
+    // Referring to prelude names is allowed.
     let art = format!(
-        "{}namespace {}\naxiom extra : False\nend {}\n",
-        artifact(&t),
-        prelude_module(t.id()),
-        prelude_module(t.id())
+        "{}theorem Proofs.r : True := by exact trivial -- {m}.ax_0\n",
+        artifact(&t)
     );
     let env = envelope(&t, &q, &[], &art);
-    assert_eq!(
-        check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).err(),
-        Some(LeanReject::Mismatch)
-    );
+    assert!(check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).is_ok());
 }
 
 #[test]
@@ -314,9 +373,9 @@ fn l19_names_are_injective_and_keyword_free() {
     let t = kernel().theory(BTreeSet::new(), vec![rule]).unwrap();
     let g = generate(&t, &at(Predicate::Likes, "fun", "x"), &[]);
     for c in ["c_fun", "c_c_x", "c_x"] {
-        assert_eq!(g.prelude.matches(&format!("  | {c}\n")).count(), 1, "{c}");
+        assert_eq!(g.prelude().matches(&format!("  | {c}\n")).count(), 1, "{c}");
     }
-    assert!(!g.prelude.contains("  | fun\n"));
+    assert!(!g.prelude().contains("  | fun\n"));
 }
 
 #[test]
@@ -332,7 +391,7 @@ fn l20_malformed_reports() {
             "\"check\":\"Other.check\"",
         ),
         report(&[]).replace("\"status\":\"ok\"", "\"status\":\"error\""),
-        report(&["sorryAx", "sorryAx"]),
+        report(&["Proofs.dup", "Proofs.dup"]),
         format!("{} trailing", report(&[])),
         "{\"check\":\"a\",\"check\":\"a\"}".into(),
         report(&[]).replace("10", "1.5"),
@@ -344,6 +403,11 @@ fn l20_malformed_reports() {
         );
     }
     assert!(parse_envelope("theory=1\ntheory=1").is_none());
+    let form_feed = report(&[]).replacen('{', "{\u{c}", 1);
+    assert_eq!(
+        judged(&t, &p, &[], &form_feed),
+        AuditVerdict::Rejected(LeanReject::Invalid)
+    );
     assert!(parse_envelope("unknown=1").is_none());
 }
 
@@ -365,4 +429,10 @@ fn envelope_text_roundtrip() {
     );
     assert_eq!(parsed.statement, env.statement);
     assert!(parse_envelope(&text.replace("check=", "chk=")).is_none());
+    let plus = text.replacen(
+        &format!("theory={}", env.theory),
+        &format!("theory=+{}", env.theory),
+        1,
+    );
+    assert!(parse_envelope(&plus).is_none());
 }
