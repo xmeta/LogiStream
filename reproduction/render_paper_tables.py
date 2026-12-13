@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-from reproduction.verify_research_registry import ROOT, load, validate, local_file, require, unique_object
+from reproduction.verify_research_registry import ROOT, load, validate, local_file, require, unique_object, blob_sha
 
 PAPER = "docs/LogiStream_Paper_v02_ja.md"
 TABLES = {
@@ -158,6 +158,49 @@ def synchronize(text, blocks, write=False):
     return text
 
 
+HISTORICAL_INVENTORY = "research/historical_inventory.json"
+HISTORICAL_PAPER = "docs/LogiStream_Paper_ja.md"
+
+
+def historical_items(text):
+    propositions = []
+    sections = []
+    for i, line in enumerate(text.splitlines(), 1):
+        match = re.match(r"^(?:\*\*命題([0-9]+)（([^）]+)）|#{1,6} [0-9.]+ 命題([0-9]+)：(.+)$)", line)
+        if match:
+            ident, title = (match.group(1), match.group(2)) if match.group(1) else (match.group(3), match.group(4))
+            propositions.append({"id": "P-" + ident, "title": title, "source_line": i, "review_status": "NOT_REASSESSED"})
+        match = re.match(r"^## (10\.[0-9]+) (.+)$", line)
+        if match:
+            sections.append({"section": match.group(1), "title": match.group(2), "source_line": i, "review_status": "NOT_REASSESSED"})
+    propositions.sort(key=lambda p: int(p["id"][2:]))
+    return propositions, sections
+
+
+def span(text, start, end):
+    require(text.count(start) == 1 and text.count(end) == 1, "ambiguous preserved section boundaries")
+    i, j = text.index(start), text.index(end)
+    require(i < j, "reversed preserved section")
+    return text[i:j]
+
+
+def check_historical(root, paper):
+    inventory = json.loads(local_file(root, HISTORICAL_INVENTORY).read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    require(set(inventory) == {"schema_version", "source", "blob_sha", "propositions", "experimental_sections"}, "invalid historical inventory")
+    require(type(inventory["schema_version"]) is int and inventory["schema_version"] == 1 and inventory["source"] == HISTORICAL_PAPER, "invalid historical inventory version/source")
+    source = local_file(root, HISTORICAL_PAPER)
+    require(blob_sha(source) == inventory["blob_sha"], "historical paper blob mismatch")
+    old = source.read_text(encoding="utf-8")
+    props, sections = historical_items(old)
+    require([p["id"] for p in props] == [f"P-{n}" for n in range(1, 20)], "historical proposition coverage mismatch")
+    require([s["section"] for s in sections] == [f"10.{n}" for n in range(1, 18)], "historical experiment section coverage mismatch")
+    require(props == inventory["propositions"] and sections == inventory["experimental_sections"], "historical inventory mismatch")
+    require(span(old, "# 4. Semantic Compiler", "# 9. 計算量・メモリ・実装設計") ==
+            span(paper, "# 4. Semantic Compiler", "## 8.5 認識論的信頼"), "inherited mathematical sections changed")
+    require(span(old, "# 10. 予備数値実験", "# 11. 本格評価計画") ==
+            span(paper, "# 10. 予備数値実験", "## 10.18 Phase 2–5"), "inherited experimental sections changed")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -169,6 +212,7 @@ def main():
         blocks = render(args.root, registry)
         path = local_file(args.root, PAPER)
         text = path.read_text(encoding="utf-8")
+        check_historical(args.root, text)
         result = synchronize(text, blocks, args.write)
         if args.write and result != text:
             path.write_text(result, encoding="utf-8", newline="\n")
