@@ -1,0 +1,39 @@
+{
+  "cases": {
+    "grid": 144,
+    "joint": 8,
+    "sample": 10,
+    "shared": 12
+  },
+  "feasible": 162,
+  "feasible_cost": {
+    "candidate_bases": 6694,
+    "max_bases": 330,
+    "max_gates": 3,
+    "max_matrix_cells": 20,
+    "max_worlds": 8
+  },
+  "inconsistent": {
+    "grid": 10,
+    "joint": 2
+  },
+  "methods": {
+    "interval": {
+      "covers_exact": 162,
+      "mean_width": "631/1620"
+    },
+    "occurrence_product": {
+      "covers_exact": 52,
+      "mean_width": "0"
+    },
+    "oracle": {
+      "covers_exact": 162,
+      "mean_width": "503/1620"
+    },
+    "scalar": {
+      "covers_exact": 64,
+      "mean_width": "0"
+    }
+  },
+  "seed": 7201
+}
