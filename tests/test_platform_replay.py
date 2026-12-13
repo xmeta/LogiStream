@@ -1,28 +1,19 @@
 from copy import deepcopy
-from hashlib import sha256
 import json
 from pathlib import Path
 import unittest
 
-from reproduction.platform_replay import compare
+from reproduction.platform_replay import compare, verify
 
 
 class PlatformReplay(unittest.TestCase):
-    def test_both_archives(self):
+    def test_saved_archives(self):
         root = Path(__file__).resolve().parents[1] / "results"
-        trees = set()
-        for system in ("win", "linux"):
-            folder = root / ("platform-" + system)
-            manifest = json.loads((folder / "manifest.json").read_bytes())
-            self.assertEqual(manifest["status"], "pass")
-            trees.add(manifest["tree"])
-            for followup, name in enumerate(("role-controls", "role-minimum")):
-                expected = (root / (name + ".json")).read_bytes()
-                actual = (folder / (name + ".json")).read_bytes()
-                metrics = compare(json.loads(expected)["runs"], json.loads(actual), followup)
-                self.assertEqual(manifest[name], dict(metrics, original=sha256(expected).hexdigest(),
-                                                       replay=sha256(actual).hexdigest()))
-        self.assertEqual(len(trees), 1)
+        folders = sorted(root.glob("platform-*"))
+        self.assertGreaterEqual(len(folders), 2)
+        trees = {folder.name: verify(folder, root)["tree"] for folder in folders}
+        # The original Windows/Linux pair was produced from one source tree.
+        self.assertEqual(trees["platform-win"], trees["platform-linux"])
 
     def test_drift_rejected(self):
         path = Path(__file__).resolve().parents[1] / "results/platform-linux/role-minimum.json"

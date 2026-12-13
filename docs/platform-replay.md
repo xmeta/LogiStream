@@ -44,3 +44,18 @@ Windows 記録と異なり、最大差は初回 1.23e-15 未満、追試 1.12e-1
 保存済み比較の検証は `python -m unittest tests.test_platform_replay`。
 CI では実行ごとの role-replay 成果物を 7 日間保持する。上記 2 環境の記録は
 manifest と同じフォルダに残した。公開用合成データだけを対象とする。
+
+## 追加環境（実行前の契約、2026-12-13）
+
+上記 2 環境では CPU アーキテクチャと BLAS がともに x86-64 の OpenBLAS
+だった。そこで GitHub Actions の
+[マトリクス](../.github/workflows/platform-matrix.yml)で、OS
+（Ubuntu 24.04、macOS 15、Windows 2025/11）、CPU（x86-64、arm64）、
+Python（3.11、3.13.5、3.14）の 18 組を同じソースで再学習する。NumPy は
+2.3.5 に固定し、macOS arm64 の wheel が Accelerate を使う場合も含め、
+BLAS は wheel の既定に従う。スレッド数は `OPENBLAS_NUM_THREADS=1` と
+`VECLIB_MAXIMUM_THREADS=1` で指定する。合否基準は上記と同じで、
+データハッシュ、1,320 件の正答数、40 件の割当の完全一致と、係数の最大絶対差
+1e-10 以下を要求する。キー表と経路表のハッシュ差は合否に使わず記録する。
+不合格の組や、ランナーを確保できず実行できなかった組も負の結果として残し、
+成功扱いしない。これらはいずれも開発側の CI であり、第三者による追試ではない。

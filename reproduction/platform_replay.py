@@ -53,8 +53,9 @@ def run(folder):
                     if s.startswith("model name")), cpu)
     meta = dict(head=git("rev-parse", "HEAD"), tree=git("rev-parse", "HEAD^{tree}"),
                 system=platform.platform(), cpu=cpu, python=platform.python_version(),
-                numpy=np.__version__, blas=blas["name"], version=blas["version"],
-                configuration=blas.get("openblas configuration"), openblas_threads_env=1)
+                machine=platform.machine(), numpy=np.__version__, blas=blas["name"],
+                version=blas.get("version"), configuration=blas.get("openblas configuration"),
+                openblas_threads_env=1, veclib_threads_env=os.environ.get("VECLIB_MAXIMUM_THREADS"))
     try:
         for followup, name in enumerate(("role-controls", "role-minimum")):
             raw = Path(f"results/{name}.json").read_bytes()
@@ -76,5 +77,25 @@ def run(folder):
         print(json.dumps(meta))
 
 
+def verify(folder, root=Path("results")):
+    """Re-check a saved replay folder against the frozen archives; return its manifest."""
+    manifest = json.loads((folder / "manifest.json").read_bytes())
+    if manifest.get("status") != "pass":
+        raise ValueError(f"{folder}: status {manifest.get('status')!r}")
+    for followup, name in enumerate(("role-controls", "role-minimum")):
+        expected = (root / f"{name}.json").read_bytes()
+        actual = (folder / f"{name}.json").read_bytes()
+        metrics = compare(json.loads(expected)["runs"], json.loads(actual), followup)
+        if manifest[name] != dict(metrics, original=sha256(expected).hexdigest(),
+                                  replay=sha256(actual).hexdigest()):
+            raise ValueError(f"{folder}: manifest does not match {name}.json")
+    return manifest
+
+
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    if sys.argv[1] == "--verify":
+        for path in sys.argv[2:]:
+            m = verify(Path(path))
+            print(path, m["system"], m["machine"] if "machine" in m else "", m["blas"], "pass")
+    else:
+        run(Path(sys.argv[1]))
