@@ -277,6 +277,43 @@ class StateMachineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             staged().validate(BASE)
 
+    def test_validation_at_schema_limit_checks_before_saturation(self):
+        m = manifest(budget=Budget(INT_MAX, INT_MAX, 2))
+        for field in ("steps", "bytes"):
+            for delta in (-1, 0, 1):
+                with self.subTest(field=field, delta=delta):
+                    job = staged(m)
+                    charge = INT_MAX + delta - getattr(job.spent, field)
+                    cost = replace(Usage(0, 0, 0), **{field: charge})
+                    result = job.validate(cost)
+                    if delta <= 0:
+                        self.assertIs(result.state, State.VALIDATED)
+                        self.assertEqual(getattr(result.spent, field), INT_MAX + delta)
+                    else:
+                        self.assertIs(result.state, State.BLOCKED)
+                        self.assertIs(result.verdict, Verdict.UNKNOWN)
+                        self.assertIsNone(result.candidate)
+                        self.assertEqual(result.result()["cost"][field], INT_MAX)
+                        with self.assertRaises(ValueError):
+                            result.commit(SNAP, job.candidate.digest())
+
+    def test_cancelled_work_counts_towards_outer_retry_budget(self):
+        # Logical clock only. Each attempt fits by itself; cancellation
+        # does not return ticks or other charges to the caller's budget.
+        outer = Budget(INT_MAX, 20, 2)
+        start, cancel, finish = 0, 10, INT_MAX
+        first = staged().cancel()
+        self.assertEqual(first.spent, Usage(cancel - start, 10, 1))
+        self.assertEqual(first.visible_items(), ())
+        with self.assertRaises(ValueError):
+            first.validate(COST)
+        retry = Usage(finish - cancel, 10, 1)
+        self.assertTrue(outer.admits(first.spent, retry))
+        for field in ("steps", "bytes", "items"):
+            late = replace(retry, **{field: getattr(retry, field) + 1})
+            self.assertTrue(outer.admits(late))
+            self.assertFalse(outer.admits(first.spent, late))
+
     def test_manifest_tampering_detected(self):
         m = manifest()
         cand = Candidate(replace(m, seed=1).digest(), (item(),))

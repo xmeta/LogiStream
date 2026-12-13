@@ -160,9 +160,12 @@ class Budget:
         if self.max_items > MAX_ITEMS:
             raise ValueError("invalid max_items")
 
-    def admits(self, usage):
-        return (type(usage) is Usage and usage.steps <= self.max_steps and
-                usage.bytes <= self.max_bytes and usage.items <= self.max_items)
+    def admits(self, usage, extra=ZERO):
+        """Compare two unsummed charges exactly. Usage.__add__ saturates for reporting."""
+        return (type(usage) is Usage and type(extra) is Usage and
+                usage.steps + extra.steps <= self.max_steps and
+                usage.bytes + extra.bytes <= self.max_bytes and
+                usage.items + extra.items <= self.max_items)
 
 
 @dataclass(frozen=True)
@@ -417,7 +420,8 @@ class Job:
         if type(candidate) is not Candidate or type(usage) is not Usage:
             raise ValueError("invalid candidate or usage")
         spent = self.spent + usage
-        if not self.manifest.budget.admits(spent) or len(candidate.items) > self.manifest.budget.max_items:
+        budget = self.manifest.budget
+        if not budget.admits(self.spent, usage) or len(candidate.items) > budget.max_items:
             return self._to(S.BLOCKED, reason="budget exhausted before staging",
                             spent=spent, verdict=Verdict.UNKNOWN)
         return self._to(S.STAGED, candidate, spent=spent)
@@ -428,7 +432,7 @@ class Job:
         if type(cost) is not Usage:
             raise ValueError("invalid validation cost")
         spent = self.spent + cost
-        if not self.manifest.budget.admits(spent):
+        if not self.manifest.budget.admits(self.spent, cost):
             return self._to(S.BLOCKED, reason="budget exhausted during validation",
                             spent=spent, verdict=Verdict.UNKNOWN)
         reason = check_candidate(self.manifest, self.base, self.candidate)
