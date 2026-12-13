@@ -844,6 +844,19 @@
       "evidence": [
         "E-BINDING"
       ]
+    },
+    {
+      "id": "LS-ORDER-REP",
+      "hypothesis": null,
+      "status": "OBSERVED",
+      "statement": "別の対分割と別の除外構文（項順反転の能動、受動の正順）でも、語順補正後の位置方式は除外構文で全件正答し、事前登録した区間下限0.95の再現基準を満たした。",
+      "component": "A-BINDING",
+      "issues": [
+        115
+      ],
+      "evidence": [
+        "E-BINDREP"
+      ]
     }
   ],
   "experiments": [
@@ -1206,6 +1219,23 @@
         "hypothesis": "H-BINDING",
         "artifact_path": "results/binding-v1.json"
       }
+    },
+    {
+      "id": "E-BINDREP",
+      "path": "docs/binding-replication.md",
+      "blob_sha": "63377180eff8d5b57e659586adbfa684142b5692",
+      "snapshot": "a9abe70775afd292b742c0d72ba65ede1e886ca9",
+      "scope": "Closed Japanese two-argument binding on a new pair split with different withheld forms",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/binding-replication-v1.json",
+          "blob_sha": "09ec9a74d513503b2b2a8adfbd13990374c3efe1",
+          "execution_commit": "61da1e2e0fa5c0e061efaf6a3f1f06c9d1511e4e",
+          "version_source": "RESULT_HEAD"
+        }
+      ],
+      "decision": null
     }
   ],
   "acceptance": [
@@ -1274,7 +1304,8 @@
       "scope": "Closed Japanese two-argument binding on disjoint entity pairs",
       "status": "NOT_ADOPTED",
       "evidence": [
-        "E-BINDING"
+        "E-BINDING",
+        "E-BINDREP"
       ]
     }
   ],
@@ -1433,6 +1464,11 @@
       "claim": "LS-ORDER",
       "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-ORDER"
+    },
+    {
+      "claim": "LS-ORDER-REP",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ORDER-REP"
     }
   ]
 }
