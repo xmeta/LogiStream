@@ -115,3 +115,27 @@ not certify possession or verification of the PDF. Update the plan, its blob
 pin and the gate together when a study is registered. Keep the null manifest
 and result fields until then. The pure eligibility checks in hme_gate.py do
 not establish an experimental decision or an adoption.
+
+## Roadmap aliases (#104, #123)
+
+[roadmap.json](roadmap.json) indexes the twelve existing [#123](https://github.com/xmeta/LogiStream/issues/123)
+questions by their original aliases and Issue numbers. They are not twelve
+new hypotheses or twelve children of #123. Join on Issue number to
+[issue_relationships.json](issue_relationships.json): seven mandatory edges,
+nine restricted to the named research scope and three integration-only edges.
+Use both offline gates: the registry checks these required links and exact
+conditions; the relationship gate checks graph structure and cycles.
+
+For every alias, `context` lists only the architecture, hypothesis and claim
+IDs whose own `issues` array explicitly includes its Issue. No inherited or
+inferred links. Empty means no direct match, not absence of work. Follow
+claim IDs into `paper_mapping` for the actual claims. For example, R02
+references LS-BINDING, whose limited refutation does not decide R02.
+
+The common PROPOSED / UNRESOLVED / PENDING fields refer only to the full
+questions. They assert neither implementation nor non-implementation,
+experiment execution, independent evaluation, or adoption. A synthetic dev
+result is not a roadmap decision. Review alias or graph changes alongside
+this gate. Before recording a decision, separately review the frozen protocol,
+independent evidence, costs, negative results and mapped paper claim, then
+version the status contract. CI does not check live Issues or scientific truth.

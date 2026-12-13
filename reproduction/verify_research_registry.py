@@ -6,6 +6,11 @@ from pathlib import Path
 import re
 import sys
 
+if __package__:
+    from .verify_issue_relationships import validate as validate_graph
+else:  # Direct script invocation.
+    from verify_issue_relationships import validate as validate_graph
+
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "research/registry.json"
 
@@ -146,6 +151,49 @@ def check_decision_claims(claims):
         require(claim.get("hypothesis") == REQUIRED_DECISIONS[evidence]["hypothesis"]
                 and type(citations) is list and evidence in citations,
                 f"{claim_id}: required {label} claim binding mismatch")
+
+
+# Reviewed aliases from #123, in R01..R12 order. Existing Issue IDs remain
+# canonical. No new claim or hypothesis is implied by a shared Issue number.
+ROADMAP_ISSUES = (77, 115, 97, 101, 118, 75, 119, 122, 102, 120, 121, 99)
+
+
+def check_roadmap(roadmap, registry, graph):
+    fields(roadmap, "schema_version source_issue scope proposal decision adoption items", "roadmap")
+    require(type(roadmap["schema_version"]) is int and roadmap["schema_version"] == 1
+            and type(roadmap["source_issue"]) is int and roadmap["source_issue"] == 123,
+            "roadmap: wrong version or source")
+    require(roadmap["scope"] == "Full R01-R12 research questions only; context is not decision evidence"
+            and roadmap["proposal"] == "PROPOSED" and roadmap["decision"] == "UNRESOLVED"
+            and roadmap["adoption"] == "PENDING", "roadmap: scope or decision changed")
+    rows = indexed(roadmap["items"], "id", "R", "roadmap")
+    expected = {f"R{i:02d}": issue for i, issue in enumerate(ROADMAP_ISSUES, 1)}
+    require(rows.keys() == expected.keys(), "roadmap: incomplete or extra aliases")
+    for name, issue in expected.items():
+        row = rows[name]
+        fields(row, "id issue context", name)
+        require(type(row["issue"]) is int and row["issue"] == issue, f"{name}: wrong Issue")
+        ids = {r["id"] for section in ("architecture", "hypotheses", "claims")
+               for r in registry[section] if issue in r["issues"]}
+        refs(row["context"], ids, name)
+        require(set(row["context"]) == ids, f"{name}: missing context")
+
+    # The graph owns the edges. Check the reviewed #123 subset, not all
+    # possible future dependencies or the live GitHub parent hierarchy.
+    validate_graph(graph)
+    hard = graph["hard_dependencies"]
+    for issue, deps in ((115, [77]), (118, [77]), (119, [77]), (121, [77]), (122, [77, 118, 75])):
+        require(set(deps) <= set(hard.get(str(issue), [])), f"roadmap: missing dependency #{issue}")
+    scoped = {(r["issue"], r["requires"], r["condition"]) for r in graph["scoped_dependencies"]}
+    for alias, deps in (("R03", [77, 115, 99]), ("R04", [77, 99]), ("R06", [77]),
+                        ("R09", [118, 99]), ("R12", [77])):
+        for dep in deps:
+            require((expected[alias], dep, alias + " の研究範囲") in scoped,
+                    f"{alias}: missing scoped dependency")
+    for edge in ((75, 119, "R06: 仮説分岐との統合時のみ"),
+                 (120, 115, "R10: 潜在表現との統合時のみ"),
+                 (121, 101, "R11: 技能統合時のみ")):
+        require(edge in scoped, "roadmap: missing integration condition")
 
 
 def validate(root, data):
@@ -314,6 +362,13 @@ def validate(root, data):
         actual = re.findall(r'<a id="(LS-[A-Z0-9-]+)"></a>', p.read_text(encoding="utf-8"))
         expected = [k for k, row in maps.items() if local_file(root, row["path"]) == p]
         require(sorted(actual) == sorted(expected), f"{p}: unmapped or duplicate claim anchor")
+
+    def metadata(name):
+        return json.loads(local_file(root, "research/" + name).read_text(encoding="utf-8"),
+                          object_pairs_hook=unique_object)
+
+    check_roadmap(metadata("roadmap.json"), data, metadata("issue_relationships.json"))
+
 
 def load(root):
     return json.loads((root / REGISTRY).read_text(encoding="utf-8"), object_pairs_hook=unique_object)

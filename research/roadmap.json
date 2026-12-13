@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "source_issue": 123,
+  "scope": "Full R01-R12 research questions only; context is not decision evidence",
+  "proposal": "PROPOSED",
+  "decision": "UNRESOLVED",
+  "adoption": "PENDING",
+  "items": [
+    {
+      "id": "R01",
+      "issue": 77,
+      "context": [
+        "A-BINDING",
+        "H-LOJBAN-EFFECT",
+        "H-BINDING",
+        "LS-LOJBAN-SELECTION",
+        "LS-INPUT-EQUIVALENCE",
+        "LS-LOJBAN-EFFECT",
+        "LS-BINDING",
+        "LS-ORDER"
+      ]
+    },
+    {
+      "id": "R02",
+      "issue": 115,
+      "context": [
+        "A-BINDING",
+        "H-BINDING",
+        "LS-BINDING",
+        "LS-ORDER",
+        "LS-ORDER-REP"
+      ]
+    },
+    {
+      "id": "R03",
+      "issue": 97,
+      "context": [
+        "A-AMC"
+      ]
+    },
+    {
+      "id": "R04",
+      "issue": 101,
+      "context": [
+        "A-AMC"
+      ]
+    },
+    {
+      "id": "R05",
+      "issue": 118,
+      "context": []
+    },
+    {
+      "id": "R06",
+      "issue": 75,
+      "context": [
+        "A-PGEM",
+        "LS-PGEM"
+      ]
+    },
+    {
+      "id": "R07",
+      "issue": 119,
+      "context": []
+    },
+    {
+      "id": "R08",
+      "issue": 122,
+      "context": []
+    },
+    {
+      "id": "R09",
+      "issue": 102,
+      "context": [
+        "A-AMC"
+      ]
+    },
+    {
+      "id": "R10",
+      "issue": 120,
+      "context": []
+    },
+    {
+      "id": "R11",
+      "issue": 121,
+      "context": []
+    },
+    {
+      "id": "R12",
+      "issue": 99,
+      "context": [
+        "A-AMC"
+      ]
+    }
+  ]
+}
