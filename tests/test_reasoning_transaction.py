@@ -114,6 +114,7 @@ class TestStale(Base):
         before = self.authoritative()
         out = tx.publish(policy='restart')
         self.assertEqual(out.status, 'UNKNOWN')
+        self.assertEqual((out.tip, out.epoch), (self.co.tip, self.co.epoch))
         self.assertEqual(self.authoritative(), before)
 
     def test_aba_restored_pin_is_stale(self):
@@ -155,6 +156,12 @@ class TestFailures(Base):
                 self.assertIn(k, str(cm.exception).split('|'))
                 self.assertEqual(tx.publish().status, 'UNKNOWN')
                 self.assertEqual(self.authoritative(), before)
+
+    def test_all_binding_limits_named(self):
+        tx = self.co.begin('ancestor(a,c)', 'b-both', Budget(rule_visits=2, proof_checks=0))
+        with self.assertRaises(BudgetExhausted) as cm:
+            tx.run()
+        self.assertTrue({'rule_visits', 'proof_checks'} <= set(str(cm.exception).split('|')))
 
     def test_depth_truncation_named(self):
         tx = self.co.begin('ancestor(a,c)', 'b-depth', Budget(proof_checks=2, depth=1))

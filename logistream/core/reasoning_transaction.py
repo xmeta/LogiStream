@@ -193,11 +193,10 @@ class Transaction:
             self.meter.charge('workspace_bytes', len(repr(ans.proof).encode()))
             if ans.status == 'UNKNOWN':
                 # solve stopped at a limit. Its result does not say which one, so name
-                # every counter that may have bound (depth truncation is always possible
-                # unless the rule-visit fuel ran out first).
-                if ans.attempts >= fuel:
-                    raise BudgetExhausted('rule_visits')
-                raise BudgetExhausted('|'.join((['proof_checks'] if ans.checks >= checks else []) + ['depth']))
+                # every counter that may have bound (depth truncation is always possible).
+                names = (['rule_visits'] if ans.attempts >= fuel else []) + (
+                    ['proof_checks'] if ans.checks >= checks else []) + ['depth']
+                raise BudgetExhausted('|'.join(names))
         except BudgetExhausted:
             self.state = 'EXHAUSTED'
             raise
@@ -224,12 +223,14 @@ class Transaction:
         self._check_open()
         co = self._co
         co._enter()
+        ver = {}
         try:
             while True:
                 ans = self._workspace.get('answer')
                 if ans is None:
                     raise RuntimeError('run before publish')
                 snap, tip, epoch = co.current()
+                ver = dict(tip=tip, epoch=epoch)
                 if _hook:
                     _hook('checked-version')
                 fresh = tip == self.tip and epoch == self.epoch and snap.identity == self.snapshot.identity
@@ -241,7 +242,6 @@ class Transaction:
                                    tip=tip, epoch=epoch)
                 self._capture()                       # restart under the remaining budget
                 self.run(rank=rank, loops=loops)      # BudgetExhausted -> UNKNOWN below
-            ver = dict(tip=tip, epoch=epoch)
             if ans.status == 'VERIFIED':
                 self.meter.charge('proof_checks', 1)
                 if not ans.recheck(snap, tip, self.text) or ans.query != self.query:
@@ -258,6 +258,6 @@ class Transaction:
             return Outcome('UNKNOWN', self.request_id, reason='no proof', used=self._used(), **ver)
         except BudgetExhausted as e:
             self.state, self._workspace = 'DONE', {}
-            return Outcome('UNKNOWN', self.request_id, reason=f'budget {e}', used=self._used())
+            return Outcome('UNKNOWN', self.request_id, reason=f'budget {e}', used=self._used(), **ver)
         finally:
             co._lock.release()
