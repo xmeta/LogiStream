@@ -119,6 +119,21 @@
         "A-AMC"
       ],
       "status": "PROPOSED"
+    },
+    {
+      "id": "A-VROWS",
+      "scope": "Single-writer checked reachability under per-edit and bulk enquiries",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "depends_on": [
+        "A-ROWS"
+      ],
+      "status": "EXECUTED"
     }
   ],
   "hypotheses": [
@@ -303,6 +318,54 @@
       ],
       "evidence": [
         "E-HME"
+      ]
+    },
+    {
+      "id": "H-VROWS",
+      "status": "REFUTED",
+      "scope": "固定32始点で FIFO が索引更新に対し総時間を半減しヒープ2倍以内を保てるか",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "H-ADMIT",
+      "status": "REFUTED",
+      "scope": "交替負荷で選択保持が FIFO より速くヒープも増やさないか",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "H-DELTA",
+      "status": "SUPPORTED",
+      "scope": "実際の版差分で毎変更後32問の軽量版が全再構築の総時間の3分の1以下かつヒープ1.25倍以内か",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
       ]
     }
   ],
@@ -616,6 +679,57 @@
       "evidence": [
         "E-HME"
       ]
+    },
+    {
+      "id": "LS-VROWS",
+      "hypothesis": "H-VROWS",
+      "status": "REFUTED",
+      "statement": "固定32始点で FIFO が毎改訂破棄に比べ総時間を半減し、ヒープを2倍以内に保つという基準は両体系で未達だった。",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "LS-ADMIT",
+      "hypothesis": "H-ADMIT",
+      "status": "REFUTED",
+      "statement": "交替条件で選択保持が FIFO より総時間を短縮し、ヒープも増やさないという基準は未達だった。",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
+    },
+    {
+      "id": "LS-DELTA",
+      "hypothesis": "H-DELTA",
+      "status": "SUPPORTED",
+      "statement": "既知の2体系の版差分を1辺ずつ適用して毎回32問を照会すると、軽量版が全再構築の総時間の3分の1以下、ヒープの1.25倍以内という追試基準を満たした。",
+      "component": "A-VROWS",
+      "issues": [
+        74,
+        76,
+        90,
+        91,
+        96
+      ],
+      "evidence": [
+        "E-VROWS"
+      ]
     }
   ],
   "experiments": [
@@ -912,6 +1026,29 @@
       "kind": "PLAN",
       "artifacts": [],
       "decision": null
+    },
+    {
+      "id": "E-VROWS",
+      "path": "docs/versioned-rows.md",
+      "blob_sha": "c42423a20cadcf24800a8a6c41b841367fff939f",
+      "snapshot": "e4ab3131c96cd6700be6aadfac829dc2ab6ac628",
+      "scope": "Single-writer checked reachability under per-edit and bulk enquiries",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/versioned-rows-v1.json",
+          "blob_sha": "f0f821858b97ec30184f577cc93b7709f7a076da",
+          "execution_commit": "09a7839ac77b829c6935fd0b4787e62e18702a0d",
+          "version_source": "REPORT"
+        },
+        {
+          "path": "results/release-delta-v1.json",
+          "blob_sha": "dfd540c33eafe35fa79e5845bf42f0dda54a0826",
+          "execution_commit": "dd3c5f7d107946163f09b5bd4495df17cdaaff07",
+          "version_source": "REPORT"
+        }
+      ],
+      "decision": null
     }
   ],
   "acceptance": [
@@ -965,6 +1102,14 @@
       "status": "PENDING",
       "evidence": [
         "E-HME"
+      ]
+    },
+    {
+      "component": "A-VROWS",
+      "scope": "Single-writer checked reachability under per-edit and bulk enquiries",
+      "status": "NOT_ADOPTED",
+      "evidence": [
+        "E-VROWS"
       ]
     }
   ],
@@ -1083,6 +1228,21 @@
       "claim": "LS-HME-W",
       "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-HME-W"
+    },
+    {
+      "claim": "LS-VROWS",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-VROWS"
+    },
+    {
+      "claim": "LS-ADMIT",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-ADMIT"
+    },
+    {
+      "claim": "LS-DELTA",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-DELTA"
     }
   ]
 }

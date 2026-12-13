@@ -3,6 +3,8 @@ from itertools import product
 from random import Random
 import unittest
 
+from reproduction.release_delta import stream
+from reproduction.versioned_rows import oracle
 from logistream.experiments.checked_rows import SharedMemory
 from logistream.experiments.versioned_rows import SparseSupports, VersionedMemory
 
@@ -11,6 +13,29 @@ ROUTES = ("flush", "fifo", "select", "sparse")
 
 
 class VersionedRowsTests(unittest.TestCase):
+    def test_new_release_slots_do_not_shift_record_numbers(self):
+        nodes = [1, 2, 3]
+        initial, batches = stream((nodes, {(1, 2), (2, 3)}), (nodes, {(1, 3)}), 7)
+        answers = list(oracle(initial, batches))
+        self.assertEqual(answers[-1][0], {5: (False, 1, 3)})
+        self.assertEqual([labels[0] for _, labels in answers],
+                         [(False, False), (False, False), (True, False)])
+
+    def test_sparse_multiple_withdrawals(self):
+        memory = SparseSupports()
+        for slot in range(6):
+            memory.update(slot, (slot >= 3, 1, 2))
+        for slot in (1, 3, 0, 5):
+            memory.update(slot, None)
+        self.assertEqual(memory._records, {})
+        answer = memory.ask(1, 2)
+        self.assertEqual((answer.path, answer.objection), ((3,), 5))
+        for slot in (2, 4):
+            memory.update(slot, None)
+        self.assertFalse(memory.check_evidence(answer, (1, 2)))
+        answer = memory.ask(1, 2)
+        self.assertEqual((answer.path, answer.objection), ((), None))
+
     def test_source_outside_previous_lineage_then_new_connection(self):
         m = VersionedMemory("fifo")
         m.update(0, (False, 0, 1))
@@ -123,7 +148,7 @@ class VersionedRowsTests(unittest.TestCase):
     def test_retained_row_count_is_bounded(self):
         for route in ("fifo", "select"):
             with self.subTest(route=route):
-                memory = SparseSupports() if route == "sparse" else VersionedMemory(route)
+                memory = VersionedMemory(route)
                 for root in range(300):
                     memory.update(root, (False, root, 300))
                 for root in range(300):

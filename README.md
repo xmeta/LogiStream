@@ -4,7 +4,9 @@
 
 ## 研究管理と論文の同期（#104）
 
-[研究管理台帳](research/README.md) と [v0.2統合改訂草稿](docs/LogiStream_Paper_v02_ja.md) は現行の主要主張・証拠・採否を対応付ける。[研究状況追補](docs/LogiStream_Research_Status.md) は先行する履歴資料であり、現行の台帳対応先ではない。初版論文は歴史的記録として保持する。`python -m reproduction.verify_research_registry` でオフラインの構造整合性を検査する。`python -m reproduction.render_paper_tables` で選択6組の表と初版の継承部分を照合できる。全主張の網羅性・科学的妥当性・正式受入を保証するものではない。
+[研究管理台帳](research/README.md) と [v0.2統合改訂草稿](docs/LogiStream_Paper_v02_ja.md) は現行の主要主張・証拠・採否を対応付ける。[研究状況追補](docs/LogiStream_Research_Status.md) は先行する履歴資料であり、現行の台帳対応先ではない。初版論文は歴史的記録として保持する。`python -m reproduction.verify_research_registry` でオフラインの構造整合性を検査する。`python -m reproduction.render_paper_tables` で選択8組の表と初版の継承部分を照合できる。全主張の網羅性・科学的妥当性・正式受入を保証するものではない。
+
+[検査用索引の差分更新](docs/versioned-rows.md)の軽量版は、ENVO・PATO の版差分を1件ずつ適用して毎回32問を照会すると、全再構築比で総時間が約8〜18%になった。全変更後の一括照会では約1.7〜2倍に増えたため、既定採用は見送る。
 
 [始点別の検査共有](docs/checked-rows.md)では、PATO の肯定回答から経路を取り除いた19,794件を全て拒否した。全件照会で総時間は短縮したが半減基準に届かず、短い照会では負担が増えた。既定採用は見送る。
 

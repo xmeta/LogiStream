@@ -5,7 +5,7 @@ import unittest
 
 from reproduction.render_paper_tables import (
     ROOT, PAPER, HISTORICAL_PAPER, check_historical, checked_rows, historical_items,
-    render, synchronize, stage_b, transfer, number,
+    render, synchronize, stage_b, transfer, number, versioned_rows, release_delta,
 )
 from reproduction.verify_research_registry import load, validate
 
@@ -22,8 +22,57 @@ class PaperTableTests(unittest.TestCase):
         self.assertEqual(synchronize(self.paper, self.blocks), self.paper)
         check_historical(ROOT, self.paper)
 
-    def test_all_six_tables(self):
-        self.assertEqual(set(self.blocks), {"frontier", "role", "stage-b", "transfer", "envo", "checked-rows"})
+    def test_all_eight_tables(self):
+        self.assertEqual(set(self.blocks), {"frontier", "role", "stage-b", "transfer", "envo",
+                                           "checked-rows", "versioned-rows", "release-delta"})
+
+    def test_release_delta_gate(self):
+        data = json.loads((ROOT / "results/release-delta-v1.json").read_bytes())
+        for change in (lambda r: r.update(changes=0), lambda r: r["rejected"].update(shared=-1),
+                       lambda r: r["runs"]["sparse"].pop(), lambda r: r.update(bulk=True)):
+            broken = deepcopy(data)
+            change(broken["rows"][0])
+            with self.assertRaises(ValueError):
+                release_delta(broken)
+        for row in data["rows"]:
+            if row["peaks"]:
+                row["peaks"].update(shared=100, sparse=125)
+            for route, time in (("shared", 300), ("sparse", 100)):
+                for run in row["runs"][route]:
+                    run[:2] = [time, 1]
+        release_delta(data, "SUPPORTED")
+        data["rows"][0]["peaks"]["sparse"] += 1
+        with self.assertRaisesRegex(ValueError, "delta decision mismatch"):
+            release_delta(data, "SUPPORTED")
+
+    def test_versioned_panel_integrity(self):
+        data = json.loads((ROOT / "results/versioned-rows-v1.json").read_bytes())
+        for change in (lambda r: r["runs"]["fifo"].pop(),
+                       lambda r: r["runs"]["shared"][0].__setitem__(3, "f" * 64),
+                       lambda r: r["runs"]["select"][0].__setitem__(4, 257),
+                       lambda r: r["counts"].update({"00": 4097}),
+                       lambda r: r["peaks"].update(fifo=True)):
+            broken = deepcopy(data)
+            change(broken["rows"][0])
+            with self.assertRaises(ValueError):
+                versioned_rows(broken)
+        with self.assertRaisesRegex(ValueError, "versioned decision mismatch"):
+            versioned_rows(data, {})
+
+    def test_versioned_thresholds(self):
+        data = json.loads((ROOT / "results/versioned-rows-v1.json").read_bytes())
+        for row in data["rows"]:
+            if row["peaks"]:
+                row["peaks"].update(flush=100, fifo=200, select=200)
+            for route, time in (("flush", 200), ("fifo", 100), ("select", 99)):
+                for trial in row["runs"][route]:
+                    trial[:3] = [time, 10, 1]
+        versioned_rows(data, {"H-VROWS": "SUPPORTED", "H-ADMIT": "SUPPORTED"})
+        for row in data["rows"]:
+            if row["graph"] == "pato" and row["seed"] <= 712:
+                for trial in row["runs"]["fifo"]:
+                    trial[0] = 101 if row["mode"] == "hot" else 99
+        versioned_rows(data, {"H-VROWS": "REFUTED", "H-ADMIT": "REFUTED"})
 
     def test_shared_speed_claim_must_match_recomputed_gate(self):
         registry = deepcopy(self.registry)

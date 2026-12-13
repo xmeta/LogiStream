@@ -14,6 +14,10 @@ REGISTRY = "research/registry.json"
 # registration; these pairs must not be inferred from arbitrary report text.
 # Adding or changing REPORT evidence requires reviewing this contract.
 REPORT_EXECUTIONS = {
+    ("E-VROWS", "results/release-delta-v1.json"):
+        ("docs/versioned-rows.md", "dd3c5f7d107946163f09b5bd4495df17cdaaff07"),
+    ("E-VROWS", "results/versioned-rows-v1.json"):
+        ("docs/versioned-rows.md", "09a7839ac77b829c6935fd0b4787e62e18702a0d"),
     ("E-ROWS", "results/checked-rows-v1.json"):
         ("docs/checked-rows.md", "95f25890c43d18e35b220f0163a37d4caf48b32e"),
     ("E-ENVO", "results/envo-revisions-v1.json"):
@@ -221,6 +225,14 @@ def validate(root, data):
             require(type(record) is dict and record.get("status") in ("SUPPORTED", "REFUTED", "UNRESOLVED"), f"{k}: unknown experimental decision")
             require(record["status"] == hypothesis["status"], f"{k}: experimental decision contradicts hypothesis")
     require(seen_report_versions == set(REPORT_EXECUTIONS), "missing required REPORT execution binding")
+    for name in ("VROWS", "ADMIT", "DELTA"):
+        claim = c.get("LS-" + name, {})
+        hypothesis = h.get("H-" + name, {})
+        require(claim.get("hypothesis") == "H-" + name
+                and claim.get("evidence") == hypothesis.get("evidence") == ["E-VROWS"]
+                and hypothesis.get("component") == "A-VROWS"
+                and acc.get("A-VROWS", {}).get("status") == "NOT_ADOPTED"
+                and acc["A-VROWS"]["evidence"] == ["E-VROWS"], "versioned rows binding mismatch")
     require(e.get("E-HME", {}).get("kind") == "PLAN"
             and e["E-HME"]["path"] == "docs/hme.md"
             and a.get("A-HME", {}).get("status") == "PROPOSED"

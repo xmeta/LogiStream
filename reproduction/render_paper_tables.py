@@ -16,24 +16,28 @@ from reproduction.verify_research_registry import ROOT, load, validate, local_fi
 
 PAPER = "docs/LogiStream_Paper_v02_ja.md"
 TABLES = {
+    "release-delta": ("E-VROWS", "results/release-delta-v1.json"),
     "frontier": ("E-FRONTIER", "results/system-frontier/manifest.json"),
     "role": ("E-ROLE", "results/role-minimum.json"),
     "stage-b": ("E-STAGEB", "results/stage-b/decision.json"),
     "transfer": ("E-TRANSFER", "results/transfer-v2.json"),
     "envo": ("E-ENVO", "results/envo-revisions-v1.json"),
     "checked-rows": ("E-ROWS", "results/checked-rows-v1.json"),
+    "versioned-rows": ("E-VROWS", "results/versioned-rows-v1.json"),
 }
 
 
 # Generated results belong to specific claim ranges and numbered sections.
 # A complete marker block must not be movable to another claim or section.
 TABLE_PLACEMENT = {
+    "release-delta": ("10.21", "LS-DELTA"),
     "frontier": ("10.19", "LS-FRONTIER"),
     "role": ("10.19", "LS-ROLE"),
     "stage-b": ("10.20", "LS-CD"),
     "transfer": ("10.21", "LS-TRANSFER"),
     "envo": ("10.21", "LS-ENVO"),
     "checked-rows": ("10.21", "LS-ROWS"),
+    "versioned-rows": ("10.21", "LS-VROWS"),
 }
 
 
@@ -288,9 +292,121 @@ def checked_rows(data, expected_status=None):
     )
 
 
+def versioned_rows(data, decisions=None):
+    routes = ("shared", "flush", "fifo", "select")
+    require(data["sources"] == [list(ENVO_SOURCES[-1]), list(PATO[-1])], "versioned sources")
+    rows = data["rows"]
+    require(len(rows) == 36, "versioned panel size")
+    tips = {}
+    output = []
+    accepted = {"H-VROWS": True, "H-ADMIT": True}
+    for graph in ("envo", "pato"):
+        for mode in ("uniform", "hot", "mixed"):
+            panel = [r for r in rows if r["graph"] == graph and r["mode"] == mode]
+            require([r["seed"] for r in panel] == list(range(711, 717)), "versioned seeds")
+            samples = []
+            half = faster = 0
+            for row in panel:
+                counts, runs = row["counts"], row["runs"]
+                require(set(counts) <= {"00", "10", "01", "11"}
+                        and sum(map(count, counts.values())) == 4096, "versioned counts")
+                require(set(runs) == set(routes), "versioned routes")
+                expected_peaks = set(routes) if row["seed"] == 711 else set()
+                require(set(row["peaks"]) == expected_peaks, "versioned peaks")
+                values = []
+                for route in routes:
+                    trials = runs[route]
+                    require(len(trials) == 4, "versioned repetitions")
+                    for trial in trials:
+                        total, setup, p95, tip, retained, reused = trial
+                        require(count(total) > count(setup) > 0 and 0 < count(p95) <= total - setup,
+                                "versioned time")
+                        require(type(tip) is str and re.fullmatch("[0-9a-f]{64}", tip)
+                                and tips.setdefault((graph, row["seed"]), tip) == tip,
+                                "versioned history")
+                        require(count(retained) <= (32 if route in ("shared", "flush") else 256)
+                                and count(reused) <= (0 if route in ("shared", "flush") else 4096)
+                                and trial[4:] == trials[0][4:], "versioned counters")
+                    values.append([median(t[i] for t in trials) for i in (0, 2)])
+                samples.append(values)
+                half += 2 * values[2][0] <= values[1][0]
+                faster += values[3][0] < values[2][0]
+            peaks = [count(panel[0]["peaks"][r]) for r in routes]
+            require(min(peaks) > 0, "versioned peak")
+            if mode == "hot":
+                accepted["H-VROWS"] &= half >= 5 and peaks[2] <= 2 * peaks[1]
+            if mode == "mixed":
+                accepted["H-ADMIT"] &= faster >= 5 and peaks[3] <= peaks[2]
+            cells = []
+            for j, peak in enumerate(peaks):
+                total, tail = (median(v[j][i] for v in samples) / 1e6 for i in (0, 1))
+                cells.append(f"{total:.2f} / {tail:.3f} / {peak / 2**20:.2f}")
+            output.append([graph.upper(), mode, *cells, f"{half}/6", f"{faster}/6"])
+    states = {k: "SUPPORTED" if passed else "REFUTED" for k, passed in accepted.items()}
+    if decisions is not None:
+        require(states == decisions, "versioned decision mismatch")
+    return (table(["投影", "負荷", "全再構築", "索引更新", "FIFO", "選択保持", "半減", "選択短縮"], output)
+            + f"\n\n固定始点群での半減とヒープの主基準は **{states['H-VROWS']}**、"
+            + f"交替時の選択保持の副基準は **{states['H-ADMIT']}**。")
+
+
+def release_delta(data, expected_status=None):
+    routes = ("shared", "flush", "sparse")
+    require(data["sources"] == [[list(s) for s in series[-2:]]
+                                for series in (ENVO_SOURCES, PATO)], "delta sources")
+    rows = data["rows"]
+    require(len(rows) == 24, "delta panel size")
+    passed, output = True, []
+    for graph, changes in (("envo", 387), ("pato", 229)):
+        tip = None
+        for bulk in (False, True):
+            panel = [r for r in rows if r["graph"] == graph and r["bulk"] is bulk]
+            require([r["seed"] for r in panel] == list(range(811, 817)), "delta seeds")
+            samples = []
+            wins = regressions = positives = 0
+            for row in panel:
+                require(count(row["changes"]) == changes and count(row["positive"]) <= changes * 32,
+                        "delta denominator")
+                positives += row["positive"]
+                require(set(row["runs"]) == set(row["rejected"]) == set(routes)
+                        and all(count(v) == row["positive"] for v in row["rejected"].values()),
+                        "delta omissions")
+                require(set(row["peaks"]) == (set(routes) if row["seed"] == 811 else set()),
+                        "delta peaks")
+                times = []
+                for route in routes:
+                    runs = row["runs"][route]
+                    require(len(runs) == 3, "delta repetitions")
+                    for total, setup, digest in runs:
+                        require(count(total) > count(setup) > 0, "delta timing")
+                        require(type(digest) is str and re.fullmatch("[0-9a-f]{64}", digest)
+                                and tip in (None, digest), "delta history")
+                        tip = digest
+                    times.append(median(t[0] for t in runs))
+                samples.append(times)
+                wins += times[2] * 3 <= times[0]
+                regressions += times[2] * 4 > times[0] * 5
+            peaks = [count(panel[0]["peaks"][r]) for r in routes]
+            require(min(peaks) > 0, "delta peak")
+            if not bulk:
+                passed &= wins >= 5 and peaks[2] * 4 <= peaks[0] * 5
+            cells = [f"{median(v[j] for v in samples) / 1e6:.2f} / {peak / 2**20:.2f}"
+                     for j, peak in enumerate(peaks)]
+            output.append([graph.upper(), "一括" if bulk else "逐次", str(changes),
+                           f"{positives}/{changes * 32 * 6}", *cells, f"{wins}/6", f"{regressions}/6"])
+    status = "SUPPORTED" if passed else "REFUTED"
+    if expected_status is not None:
+        require(status == expected_status, "delta decision mismatch")
+    return (table(["投影", "照会", "変更", "肯定/全問", "全再構築", "索引更新", "軽量版",
+                   "1/3以下", "1.25倍超"], output)
+            + f"\n\n逐次照会での時間とヒープの追試基準は **{status}**。")
+
+
 RENDERERS = {
+    "release-delta": release_delta,
     "frontier": frontier, "role": role, "stage-b": stage_b, "transfer": transfer, "envo": envo,
     "checked-rows": checked_rows,
+    "versioned-rows": versioned_rows,
 }
 
 
@@ -306,6 +422,14 @@ def render(root, registry):
             decisions = [h["status"] for h in registry["hypotheses"] if h["id"] == "H-ROWS"]
             require(len(decisions) == 1, "checked rows: missing hypothesis")
             output[name] = checked_rows(data, decisions[0])
+        elif name == "release-delta":
+            decisions = [h["status"] for h in registry["hypotheses"] if h["id"] == "H-DELTA"]
+            require(len(decisions) == 1, "delta: missing hypothesis")
+            output[name] = release_delta(data, decisions[0])
+        elif name == "versioned-rows":
+            states = {h["id"]: h["status"] for h in registry["hypotheses"]
+                      if h["id"] in ("H-VROWS", "H-ADMIT")}
+            output[name] = versioned_rows(data, states)
         else:
             output[name] = RENDERERS[name](data)
     return output
