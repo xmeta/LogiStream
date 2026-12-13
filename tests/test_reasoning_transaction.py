@@ -54,7 +54,9 @@ class TestPositive(Base):
     def test_nonderived_needs_saturation(self):
         tx = self.co.begin('ancestor(c,a)', 'req-2')
         tx.run()
-        self.assertEqual(tx.publish().status, 'NONDERIVED')
+        out = tx.publish()
+        self.assertEqual(out.status, 'NONDERIVED')
+        self.assertEqual((out.tip, out.epoch), (self.co.tip, self.co.epoch))
 
     def test_admission_is_separate_and_advances_epoch(self):
         tip0, e0 = self.co.tip, self.co.epoch
@@ -92,7 +94,7 @@ class TestStale(Base):
         self.co.admit([Record('parent(b,c)', 'operator', 200, 'RETRACT', 2)])
         out = tx.publish(policy='restart')
         self.assertEqual(out.status, 'NONDERIVED')        # rerun on the current snapshot
-        self.assertEqual(tx.tip, self.co.tip)
+        self.assertEqual((out.tip, out.epoch), (self.co.tip, self.co.epoch))
 
     def test_restart_charges_the_same_budget(self):
         tx = self.co.begin('ancestor(a,c)', 'req-b', Budget(rule_visits=200))
@@ -104,10 +106,10 @@ class TestStale(Base):
         self.assertGreater(dict(out.used)['rule_visits'], first)
 
     def test_restart_exhausts_budget(self):
-        tx = self.co.begin('ancestor(a,c)', 'req-x')
-        tx.run()
-        tx.meter = RT.Meter(Budget(rule_visits=tx.meter.used['rule_visits']))
-        tx.meter.used = dict(tx.meter.used, rule_visits=tx.meter.budget.rule_visits)
+        probe = self.co.begin('ancestor(a,c)', 'probe')
+        probe.run()
+        tx = self.co.begin('ancestor(a,c)', 'req-x', Budget(rule_visits=probe.meter.used['rule_visits']))
+        tx.run()                                   # first run fits exactly; nothing left for a restart
         self.co.admit([Record('parent(c,d)', 'sensor', 9)])
         before = self.authoritative()
         out = tx.publish(policy='restart')
@@ -117,9 +119,19 @@ class TestStale(Base):
     def test_aba_restored_pin_is_stale(self):
         tx = self.co.begin('ancestor(a,c)', 'req-aba')
         tx.run()
-        self.co.restored(self.co.tip)          # same tip value, new epoch
-        self.assertEqual(tx.tip, self.co.tip)
-        self.assertEqual(tx.publish().status, 'STALE')
+        old_tip, saved = self.co.tip, self.rows()
+        self.co.admit([Record('parent(c,d)', 'sensor', 9)])            # A -> B
+        con = sqlite3.connect(self.file)                                # external restore B -> A
+        with con:
+            con.execute('DELETE FROM events WHERE n > ?', (len(saved),))
+        con.close()
+        with self.assertRaises(ValueError):
+            self.co.current()                                           # the pin B no longer matches
+        self.co.restored(old_tip)
+        self.assertEqual((tx.tip, self.rows()), (self.co.tip, saved))   # tip and rows equal again
+        out = tx.publish()
+        self.assertEqual(out.status, 'STALE')                           # the epoch is not
+        self.assertEqual(out.epoch, self.co.epoch)
 
     def test_interleaved_transactions(self):
         """Deterministic interleaving: T1 begins, T2 admits, T1 publishes stale, T3 publishes."""
@@ -136,12 +148,27 @@ class TestFailures(Base):
     def test_budget_counters(self):
         for k in RT.COUNTERS:
             with self.subTest(k):
-                b = Budget(**{k: 0}) if k != 'loop_steps' else Budget(loop_steps=0)
-                tx = self.co.begin('ancestor(a,c)', f'b-{k}', b)
+                tx = self.co.begin('ancestor(a,c)', f'b-{k}', Budget(**{k: 0}))
                 before = self.authoritative()
-                with self.assertRaises(BudgetExhausted):
-                    tx.run(loops=1) if k == 'loop_steps' else tx.run()
+                with self.assertRaises(BudgetExhausted) as cm:
+                    tx.run(loops=int(k == 'loop_steps'))
+                self.assertIn(k, str(cm.exception).split('|'))
+                self.assertEqual(tx.publish().status, 'UNKNOWN')
                 self.assertEqual(self.authoritative(), before)
+
+    def test_depth_truncation_named(self):
+        tx = self.co.begin('ancestor(a,c)', 'b-depth', Budget(proof_checks=2, depth=1))
+        with self.assertRaises(BudgetExhausted) as cm:
+            tx.run()
+        self.assertIn('depth', str(cm.exception).split('|'))
+
+    def test_exhausted_rerun_drops_previous_answer(self):
+        tx = self.co.begin('ancestor(a,c)', 'b-rerun', Budget(loop_steps=1))
+        self.assertEqual(tx.run(loops=1), 'VERIFIED')
+        with self.assertRaises(BudgetExhausted):
+            tx.run(loops=1)
+        self.assertEqual(tx.workspace(), {})
+        self.assertEqual(tx.publish().status, 'UNKNOWN')          # never the earlier answer
 
     def test_depth_is_a_maximum(self):
         m = RT.Meter(Budget(depth=3))
@@ -192,6 +219,8 @@ class TestFailures(Base):
                     tx.publish(_hook=boom)
                 self.assertEqual(self.authoritative(), before)
                 self.assertFalse(self.co._lock.locked())
+                self.assertEqual(tx.state, 'OPEN')                    # not marked done
+                self.assertEqual(tx.publish().status, 'PUBLISHED')    # a later call can still publish
 
     def test_partial_admission_rolls_back(self):
         before = self.authoritative()

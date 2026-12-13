@@ -95,6 +95,8 @@ class Outcome:
     published: Published = None
     reason: str = ''
     used: tuple = ()       # ((counter, amount), ...)
+    tip: str = ''          # the version the status refers to ('' when none was checked)
+    epoch: int = -1
 
 
 class Coordinator:
@@ -178,20 +180,28 @@ class Transaction:
         ``loops`` is the number of neural loop steps spent producing it.
         """
         self._check_open()
-        self.meter.charge('loop_steps', loops)
-        fuel = self.meter.remaining('rule_visits')
-        checks = self.meter.remaining('proof_checks')
-        ans = solve(self.snapshot, self.tip, self.text, rank=rank, fuel=fuel,
-                    max_depth=self.meter.budget.depth, max_checks=checks)
-        self.meter.charge('rule_visits', ans.attempts)
-        self.meter.charge('proof_checks', ans.checks)
-        self.meter.charge('depth', ans.depth)
-        self.meter.charge('workspace_bytes', len(repr(ans.proof).encode()))
+        self._workspace = {}          # a failed run never leaves an older answer behind
+        try:
+            self.meter.charge('loop_steps', loops)
+            fuel = self.meter.remaining('rule_visits')
+            checks = self.meter.remaining('proof_checks')
+            ans = solve(self.snapshot, self.tip, self.text, rank=rank, fuel=fuel,
+                        max_depth=self.meter.budget.depth, max_checks=checks)
+            self.meter.charge('rule_visits', ans.attempts)
+            self.meter.charge('proof_checks', ans.checks)
+            self.meter.charge('depth', ans.depth)
+            self.meter.charge('workspace_bytes', len(repr(ans.proof).encode()))
+            if ans.status == 'UNKNOWN':
+                # solve stopped at a limit. Its result does not say which one, so name
+                # every counter that may have bound (depth truncation is always possible
+                # unless the rule-visit fuel ran out first).
+                if ans.attempts >= fuel:
+                    raise BudgetExhausted('rule_visits')
+                raise BudgetExhausted('|'.join((['proof_checks'] if ans.checks >= checks else []) + ['depth']))
+        except BudgetExhausted:
+            self.state = 'EXHAUSTED'
+            raise
         self._workspace = {'answer': ans, 'scores': [] if rank is None else ['ranked'], 'loops': loops}
-        if ans.status == 'UNKNOWN':   # solve stops at a limit: name it instead of a silent UNKNOWN
-            self._workspace = {}
-            raise BudgetExhausted('rule_visits' if ans.attempts >= fuel else
-                                  'proof_checks' if ans.checks >= checks else 'depth')
         return ans.status
 
     def cancel(self):
@@ -208,6 +218,9 @@ class Transaction:
             raise ValueError('policy')
         if self.state == 'CANCELLED':
             return Outcome('CANCELLED', self.request_id, used=self._used())
+        if self.state == 'EXHAUSTED':
+            self.state = 'DONE'
+            return Outcome('UNKNOWN', self.request_id, reason='budget exhausted', used=self._used())
         self._check_open()
         co = self._co
         co._enter()
@@ -224,21 +237,25 @@ class Transaction:
                     break
                 if policy == 'discard':
                     self.state, self._workspace = 'DONE', {}
-                    return Outcome('STALE', self.request_id, reason='version changed', used=self._used())
+                    return Outcome('STALE', self.request_id, reason='version changed', used=self._used(),
+                                   tip=tip, epoch=epoch)
                 self._capture()                       # restart under the remaining budget
                 self.run(rank=rank, loops=loops)      # BudgetExhausted -> UNKNOWN below
-            self.state = 'DONE'
+            ver = dict(tip=tip, epoch=epoch)
             if ans.status == 'VERIFIED':
                 self.meter.charge('proof_checks', 1)
                 if not ans.recheck(snap, tip, self.text) or ans.query != self.query:
-                    return Outcome('UNKNOWN', self.request_id, reason='recheck failed', used=self._used())
+                    self.state = 'DONE'
+                    return Outcome('UNKNOWN', self.request_id, reason='recheck failed', used=self._used(), **ver)
                 if _hook:
                     _hook('rechecked')
+                self.state = 'DONE'
                 return Outcome('PUBLISHED', self.request_id, Published(self.request_id, tip, epoch, ans),
-                               used=self._used())
-            if ans.status == 'NONDERIVED':
-                return Outcome('NONDERIVED', self.request_id, reason='saturated', used=self._used())
-            return Outcome('UNKNOWN', self.request_id, reason='no proof', used=self._used())
+                               used=self._used(), **ver)
+            self.state = 'DONE'
+            if ans.status == 'NONDERIVED':   # from the checked solver's saturation, not re-verified here
+                return Outcome('NONDERIVED', self.request_id, reason='saturated', used=self._used(), **ver)
+            return Outcome('UNKNOWN', self.request_id, reason='no proof', used=self._used(), **ver)
         except BudgetExhausted as e:
             self.state, self._workspace = 'DONE', {}
             return Outcome('UNKNOWN', self.request_id, reason=f'budget {e}', used=self._used())

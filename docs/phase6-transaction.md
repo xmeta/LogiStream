@@ -20,8 +20,12 @@ Profile: the finite parent/ancestor ledger (`logistream/core/ledger.py`).
   workspace_bytes)` is one meter for the whole transaction. `run` passes the
   remaining rule visits, proof checks and the depth cap into the checked
   solver, then charges what it used; a run that stops at a limit raises
-  `BudgetExhausted(counter)` rather than returning a silent UNKNOWN. Depth is
-  a maximum; the other counters accumulate. A restart and the publication
+  `BudgetExhausted` rather than returning a silent UNKNOWN. The solver does
+  not report which limit stopped it, so the exception names every counter
+  that may have bound (for example `proof_checks|depth`). An exhausted
+  transaction keeps no earlier answer and can only end as UNKNOWN. Depth is
+  a maximum; the other counters accumulate, including `workspace_bytes`
+  across restarts (a conservative charge). A restart and the publication
   recheck are charged to the same meter.
 * **Publish** (`Transaction.publish(policy)`): under the coordinator's
   non-blocking lock, re-read the current trusted state (`Ledger.read` checks
@@ -29,9 +33,12 @@ Profile: the finite parent/ancestor ledger (`logistream/core/ledger.py`).
   epoch and the same snapshot identity. If fresh, recheck the proof with the
   independent checker (`Answer.recheck`) against the current snapshot, tip
   and the original request text, and return `PUBLISHED` with the (tip,
-  epoch) it is valid for. If stale, `discard` returns `STALE`; `restart`
+  epoch) it is valid for. Every outcome that checked a version carries that
+  (tip, epoch). If stale, `discard` returns `STALE`; `restart`
   recaptures and reruns within the remaining budget (exhaustion gives
-  `UNKNOWN`). `NONDERIVED` needs a saturated, untruncated run.
+  `UNKNOWN`). `NONDERIVED` needs a saturated, untruncated run of the checked
+  solver on the current snapshot; unlike VERIFIED it is not re-verified by an
+  independent checker at publication.
 * **Publication is not admission.** `publish` never writes. Facts change
   only through `Coordinator.admit(records)` (one `Ledger.append` SQLite
   transaction), which then advances the pin and the epoch. There is no
@@ -41,8 +48,10 @@ Profile: the finite parent/ancestor ledger (`logistream/core/ledger.py`).
   restore and always advances the epoch, so a transaction that began before
   it is stale even if the tip value is equal.
 * **Serialized use**: overlapping `publish`/`admit` calls on one coordinator
-  raise `ConcurrentUse`; callers must serialize. No concurrent publication is
-  offered.
+  raise `ConcurrentUse`; callers must serialize. `begin`, `run` and
+  `current` take no lock. The guard detects reentrancy within one thread; a
+  call from another thread fails earlier in SQLite (`check_same_thread`). No
+  concurrent publication is offered.
 
 ## Not claimed
 
@@ -62,12 +71,15 @@ Stale and revision: revision after begin (STALE, state unchanged); a
 checked old-version answer rechecks for its own version but not the
 current one; retraction then `restart` gives NONDERIVED on the current
 snapshot; restart charges the same budget; restart that exhausts the
-budget gives UNKNOWN; ABA restore with an equal tip is STALE; deterministic
-interleaving of three transactions. Failures: exhaustion of each of the five
+budget gives UNKNOWN; ABA: admit, then an external database restore to the
+old rows and pin, is STALE by epoch; deterministic interleaving of two
+transactions and one admission; every outcome reports its (tip, epoch). Failures: exhaustion of each of the five
 counters (ledger rows, tip and epoch compared before and after); depth as
 a maximum; invalid query, request ID, budget and pin capture nothing;
-cancellation; double publish refused; an injected exception at each
-publish step leaves state unchanged and releases the lock; a partially
+cancellation; double publish refused; an exception injected at the two
+publish hook points leaves the ledger unchanged, releases the lock and
+leaves the transaction open; an exhausted rerun drops the earlier answer;
+the depth limit is named; a partially
 invalid admission batch rolls back; overlapping publish/admit refused; a
 forged proof is not published; mutation of the workspace view, snapshot
 or published answer has no effect.
