@@ -1,3 +1,4 @@
+use logistream_semantic_kernel::bounded::{verify_blocker, Exhaustion};
 use logistream_semantic_kernel::wire::{
     decode_verified, encode, snapshot_bytes, WireError, WireLimits,
 };
@@ -53,6 +54,78 @@ fn revision_atomicity_and_staleness() {
         max.revise(&[Edit::Add(a)], 1).unwrap_err(),
         RevisionError::VersionOverflow
     );
+}
+
+#[test]
+fn revision_blocker_checks_full_candidate_and_keeps_source_unchanged() {
+    let atom = |name| Atom::new(Predicate::Parent, name, "target").unwrap();
+    let (a, x, y, p, q) = (atom("a"), atom("x"), atom("y"), atom("p"), atom("q"));
+    let rules = vec![
+        Rule::new(q.clone(), vec![x.clone()]).unwrap(),
+        Rule::new(q.clone(), vec![y.clone()]).unwrap(),
+        Rule::new(p.clone(), vec![a.clone()]).unwrap(),
+    ];
+    let source = Snapshot::new(7, [a.clone(), x.clone(), y.clone()].into(), rules.clone());
+    let before = snapshot_bytes(&source, W.bytes).unwrap();
+    let Outcome::Candidate(source_proof) = derive(&source, &p, L) else {
+        panic!("missing source proof of P");
+    };
+    let source_wire = encode(&source, &p, &source_proof, W).unwrap();
+
+    // Both siblings are at version 8. Removing the first support is not
+    // sufficient while the alternate support Y still exists.
+    let sibling = source.revise(&[Edit::Delete(x.clone())], 1).unwrap();
+    let Outcome::Candidate(alternate) = derive(&sibling, &q, L) else {
+        panic!("alternate support was lost");
+    };
+    assert!(verify(&sibling, &q, &alternate, L));
+    let candidate = source
+        .revise(&[Edit::Delete(x.clone()), Edit::Delete(y.clone())], 2)
+        .unwrap();
+    let Outcome::Candidate(retained) = derive(&candidate, &p, L) else {
+        panic!("required positive P was lost");
+    };
+    let retained_wire = encode(&candidate, &p, &retained, W).unwrap();
+    assert!(decode_verified(&candidate, &p, &retained_wire, W).is_ok());
+    assert_eq!(
+        decode_verified(&sibling, &p, &retained_wire, W).unwrap_err(),
+        WireError::WrongSnapshot
+    );
+    assert_eq!(
+        decode_verified(&candidate, &p, &source_wire, W).unwrap_err(),
+        WireError::WrongSnapshot
+    );
+
+    let valid = [q.clone(), x.clone(), y.clone()].into();
+    // One query, three set members, all three rules, two inspected premises.
+    let exact = Limits { fuel: 9, nodes: 3 };
+    assert_eq!(verify_blocker(&candidate, &q, &valid, exact), Ok(true));
+    assert_eq!(
+        verify_blocker(&candidate, &q, &valid, Limits { fuel: 8, ..exact }),
+        Err(Exhaustion::Fuel)
+    );
+    assert_eq!(
+        verify_blocker(&candidate, &q, &valid, Limits { nodes: 2, ..exact }),
+        Err(Exhaustion::Nodes)
+    );
+    assert_eq!(verify_blocker(&sibling, &q, &valid, L), Ok(false));
+    assert_eq!(
+        verify_blocker(&candidate, &q, &[x.clone(), y].into(), L),
+        Ok(false)
+    );
+    assert_eq!(
+        verify_blocker(&candidate, &q, &[q.clone(), x].into(), L),
+        Ok(false)
+    );
+
+    // Same facts/version but a different rule set: the new producer must
+    // be inspected too. This witness cannot authorize a supplied snapshot.
+    let mut new_rules = rules;
+    new_rules.push(Rule::new(q.clone(), vec![a.clone()]).unwrap());
+    let different_rules = Snapshot::new(8, [a].into(), new_rules);
+    assert_eq!(verify_blocker(&different_rules, &q, &valid, L), Ok(false));
+    assert_eq!(snapshot_bytes(&source, W.bytes).unwrap(), before);
+    assert!(decode_verified(&source, &p, &source_wire, W).is_ok());
 }
 
 #[test]
