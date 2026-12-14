@@ -232,7 +232,17 @@ fn own_name(name: &str, deps: &BTreeMap<String, String>) -> bool {
 /// Roots of the toolchain's own modules and namespaces. An artifact module,
 /// theorem or check name under one of them could be confused with the
 /// trusted base, so it is refused before anything runs.
-pub const RESERVED_ROOTS: [&str; 5] = ["Init", "Lean", "Std", "Lake", "LeanExport"];
+pub const RESERVED_ROOTS: [&str; 9] = [
+    "Init",
+    "Lean",
+    "Std",
+    "Lake",
+    "LakeMain",
+    "LeanChecker",
+    "LeanExport",
+    "LeanIR",
+    "Leanc",
+];
 
 /// The check file is generated here, never taken from the artifact.
 pub fn check_file(

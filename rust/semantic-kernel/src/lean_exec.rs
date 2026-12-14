@@ -429,8 +429,9 @@ fn frozen_only(dir: &Path, frozen: &[(PathBuf, String)]) -> io::Result<Result<()
 }
 
 /// Every module the recheck reported came from the expected file: the frozen
-/// copy for the prelude and the artifact, the pinned toolchain file for an
-/// `Init` module of the manifest. Both audited modules must be among them.
+/// copy for the prelude and the artifact. The recheck does not report `Init`
+/// modules (see [`frozen_only`]); a reported one must still be a manifest
+/// module at its toolchain path. Both audited modules must be reported.
 fn provenance(
     loaded: &[String],
     audited: &[&str; 2],
