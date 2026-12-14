@@ -34,17 +34,22 @@ class Meter:
         self.costs[self.phase]+=1
         self.used+=1
 
-def make_index(q,m):
-    producers, consumers=collections.defaultdict(list),collections.defaultdict(list)
-    empty=[]
+def _prepare_index(q,m,*,build_forward):
+    producers=collections.defaultdict(list)
+    consumers=collections.defaultdict(list) if build_forward else None
+    empty=[] if build_forward else None
     for i,(h,bs) in enumerate(q.rules):
         m.tick()
         producers[h].append(i)
+        if not build_forward: continue
         if not bs: empty.append(i)
         for b in bs:
             m.tick()
             consumers[b].append(i)
     return producers,consumers,empty
+
+def make_index(q,m):
+    return _prepare_index(q,m,build_forward=True)
 
 def cone(q,producers,m):
     todo=[q.goal]; seen={q.goal}
@@ -238,15 +243,22 @@ def verify(q,producers,positive,certificate,m):
             else: return False
     return True
 
-def run(q,route,cap,divisor=3,*,short_first=False):
+def run(q,route,cap,divisor=3,*,short_first=False,producer_only=False):
+    """Opt-in producer-only preparation is a work-count control for suspended."""
     if route not in ("indexed","slice_resume","slice_restart","goal_cut","slice_goal_cut","goal_cut_or_indexed","suspended"):
         raise ValueError("unknown route")
     if short_first and route not in ("goal_cut_or_indexed", "suspended"):
         raise ValueError("short_first requires a supported goal route")
+    if type(producer_only) is not bool or (producer_only and route != "suspended"):
+        raise ValueError("producer_only requires the suspended route and a boolean option")
     m=Meter(cap)
     action="none"; reason=""; status="UNKNOWN"; prefix=0
     try:
-        prod,cons,empty=make_index(q,m)
+        if producer_only:
+            # All original heads/rule IDs remain searchable and checkable.
+            prod,cons,empty=_prepare_index(q,m,build_forward=False)
+        else:
+            prod,cons,empty=make_index(q,m)
         allowed=None
         if route.startswith("slice"):
             m.phase="slice"
