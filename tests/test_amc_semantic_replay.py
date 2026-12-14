@@ -70,3 +70,39 @@ class SemanticReplay(unittest.TestCase):
                 self.assertEqual(store.answer(old, query, tip).status, "UNKNOWN")
             unaffected = store.answer(old, "ancestor(b,c)", tip)
             self.assertEqual((unaffected.status, unaffected.detail), ("VERIFIED", "5"))
+
+
+class SameSourceRawFallback(unittest.TestCase):
+    def test_unknown_or_refuted_sibling_is_not_interchangeable_with_omission(self):
+        # This positive projection does not answer the sibling's status. Only
+        # the independently pinned raw tip binds its presence and exact status.
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        main = ("a", "b")
+        prefix = (raw(main, "same-report"), admit(main, 1))
+
+        def publish(label, records):
+            store = SnapshotStore(Path(folder.name) / (label + ".sqlite"))
+            self.addCleanup(store.close)
+            tip = store.append(GENESIS, records)
+            self.assertEqual(store.stage("project", tip).status, "STAGED")
+            published = store.publish("project", tip)
+            self.assertEqual(published.status, "COMMITTED")
+            primary = store.answer(published.snapshot, "ancestor(a,b)", tip)
+            self.assertEqual((primary.status, primary.detail), ("VERIFIED", "1"))
+            self.assertEqual(
+                store.answer(published.snapshot, "ancestor(a,c)", tip).status,
+                "NOT_IN_SNAPSHOT",
+            )
+            _, events, _ = store.ledger.read(tip)
+            self.assertEqual(events, records)
+            return store, tip
+
+        for status in ("UNKNOWN", "REFUTED"):
+            with self.subTest(status=status):
+                sibling = Record("parent(a,c)", "same-report", 2, status)
+                _, full_tip = publish(status + "-full", prefix + (sibling,))
+                omitted, omitted_tip = publish(status + "-omitted", prefix)
+                self.assertNotEqual(omitted_tip, full_tip)
+                with self.assertRaisesRegex(ValueError, "unexpected tip"):
+                    omitted.ledger.read(full_tip)
