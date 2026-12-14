@@ -18,12 +18,12 @@ use std::fmt::Write as _;
 pub const STANDARD_AXIOMS: [&str; 3] = ["propext", "Quot.sound", "Classical.choice"];
 const FORBIDDEN: [&str; 3] = ["sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler"];
 
-fn constant(token: &str) -> String {
+pub(crate) fn constant(token: &str) -> String {
     // Tokens are [a-z][a-z0-9_]*; the prefix keeps keywords out and the map injective.
     format!("c_{token}")
 }
 
-fn predicate(p: Predicate) -> &'static str {
+pub(crate) fn predicate(p: Predicate) -> &'static str {
     match p {
         Predicate::Ancestor => "ancestor",
         Predicate::Likes => "likes",
@@ -254,11 +254,11 @@ pub struct Limits {
 #[derive(Clone, Debug)]
 pub struct LeanProfile {
     theory: TheoryId,
-    toolchain: String,
-    toolchain_sha256: String,
-    dependencies: BTreeMap<String, String>,
+    pub(crate) toolchain: String,
+    pub(crate) toolchain_sha256: String,
+    pub(crate) dependencies: BTreeMap<String, String>,
     standard_axioms: BTreeSet<&'static str>,
-    limits: Limits,
+    pub(crate) limits: Limits,
 }
 
 impl LeanProfile {
@@ -402,6 +402,58 @@ fn imports(source: &str) -> Option<Vec<&str>> {
     Some(out)
 }
 
+/// Commands, attributes and options that run or install code while the
+/// artifact is compiled, change how later text parses, or change limits
+/// (`set_option`). Defense in depth only: an enumeration can miss a route
+/// (`decide +native` was found in review), so the executor still has to
+/// contain what slips through. Matched as whole words anywhere, comments
+/// and strings included, so it over-rejects.
+const RUNS_CODE: [&str; 33] = [
+    "#eval",
+    "#exit",
+    "run_cmd",
+    "run_elab",
+    "run_meta",
+    "run_tac",
+    "initialize",
+    "builtin_initialize",
+    "native_decide",
+    "native",
+    "reduceBool",
+    "ofReduceBool",
+    "#reduce",
+    "#guard",
+    "set_option",
+    "app_unexpander",
+    "delab",
+    "command_elab",
+    "implemented_by",
+    "extern",
+    "unsafe",
+    "macro",
+    "macro_rules",
+    "syntax",
+    "elab",
+    "elab_rules",
+    "notation",
+    "infix",
+    "infixl",
+    "infixr",
+    "prefix",
+    "postfix",
+    "declare_syntax_cat",
+];
+
+fn runs_code(source: &str) -> bool {
+    let ident = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '#');
+    RUNS_CODE.iter().any(|word| {
+        source.match_indices(word).any(|(i, _)| {
+            !ident(source[..i].chars().next_back())
+                && !ident(source[i + word.len()..].chars().next())
+        })
+    })
+}
+
 /// Textual stage-1 guard: no namespace beginning with the prelude root and no
 /// declaration named into it. References to prelude names stay allowed.
 fn declares_in_prelude(source: &str) -> bool {
@@ -471,11 +523,16 @@ fn audit_digest(env: &LeanEnvelope, profile: &LeanProfile) -> String {
 /// can be substituted at judgment time.
 #[derive(Clone, Debug)]
 pub struct Checked<'a> {
-    profile: &'a LeanProfile,
+    pub(crate) profile: &'a LeanProfile,
     envelope_sha256: String,
-    generated: Generated,
+    pub(crate) generated: Generated,
     empirical: BTreeSet<Atom>,
-    check: String,
+    pub(crate) check: String,
+    pub(crate) artifact_module: String,
+    pub(crate) theorem: String,
+    pub(crate) artifact_sha256: String,
+    /// Hypotheses in order, then the query: the statement as atoms.
+    pub(crate) atoms: Vec<Atom>,
 }
 
 impl Checked<'_> {
@@ -521,7 +578,8 @@ pub fn check_envelope<'a>(
         && env.theorem != env.check
         && imports(source).is_some_and(|i| i.iter().all(|m| allowed.contains(m)))
         // L16, stage 1 only: a textual guard. Stage 2 replays declarations.
-        && !declares_in_prelude(source);
+        && !declares_in_prelude(source)
+        && !runs_code(source);
     if !ok {
         return Err(LeanReject::Mismatch);
     }
@@ -535,6 +593,10 @@ pub fn check_envelope<'a>(
             .cloned()
             .collect(),
         check: env.check.clone(),
+        artifact_module: env.artifact_module.clone(),
+        theorem: env.theorem.clone(),
+        artifact_sha256: env.artifact_sha256.clone(),
+        atoms: hypotheses.iter().chain([query]).cloned().collect(),
     })
 }
 
