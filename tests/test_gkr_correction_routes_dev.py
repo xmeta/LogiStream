@@ -6,6 +6,9 @@ from reproduction import gkr_correction_routes_dev as routes
 from reproduction.gkr_correction_dev import BATCHES, observe, run
 
 
+_HISTORY_FIRST = ((2, ()), (3, (2,)), (4, (3, 2)))
+
+
 class CorrectionRoutes(unittest.TestCase):
     def test_fixed_stream(self):
         expected = [r["expected"] for r in run()["ledger"]]
@@ -72,7 +75,7 @@ class CorrectionRoutes(unittest.TestCase):
         for route in routes.ROUTES:
             replay = routes._Replay(route)
             replay.publish(BATCHES[0])
-            for now, history in ((2, ()), (3, (2,)), (4, (3, 2))):
+            for now, history in _HISTORY_FIRST:
                 replay.publish(BATCHES[now - 1])
                 # First challenge an unfilled lazy cell; then a populated one.
                 for repeat in (False, True):
@@ -92,6 +95,64 @@ class CorrectionRoutes(unittest.TestCase):
                         self.assertEqual(was_cached, path == "hit")
                         self.assertEqual(replay.trace[-1]["reads"][-1], ("B", path))
                         self.assertEqual(spy.call_count, 0 if path == "hit" else 1)
+
+    def test_snapshot_row_visits_exclude_other_log_scans(self):
+        # Unit: one row yielded to _snapshot, including the first invisible
+        # row. Staging and source resolution also iterate log, but aren't
+        # snapshot visits. These fixed-probe counts aren't total work.
+        phases = ("publish", "current", "history")
+        expected = {
+            # (calls, visited rows) per phase.
+            "direct": ((0, 0), (6, 36), (6, 38)),
+            "full": ((12, 63), (0, 0), (6, 38)),
+            "limited": ((6, 27), (0, 0), (6, 38)),
+            "lazy": ((0, 0), (3, 18), (6, 38)),
+        }
+        visits = Counter()
+        init, snapshot = routes.Store.__init__, routes.Store._snapshot
+
+        class ObservedLog(list):
+            cut = None
+
+            def __iter__(self):
+                for row in super().__iter__():
+                    if self.cut is not None:
+                        visits[phase, "rows"] += 1
+                        if row.known_at > self.cut:
+                            visits[phase, "future"] += 1
+                    yield row
+
+        def create(store):
+            init(store)
+            store.log = ObservedLog(store.log)
+
+        def observed_snapshot(store, known):
+            self.assertIsNone(store.log.cut)
+            visits[phase, "calls"] += 1
+            store.log.cut = known
+            try:
+                return snapshot(store, known)
+            finally:
+                store.log.cut = None
+
+        for route in routes.ROUTES:
+            with self.subTest(route=route), patch.object(
+                routes.Store, "__init__", create,
+            ), patch.object(routes.Store, "_snapshot", observed_snapshot):
+                visits.clear()
+                phase = "publish"
+                replay = routes._Replay(route)
+                replay.publish(BATCHES[0])
+                for now, older in _HISTORY_FIRST:
+                    phase = "publish"
+                    replay.publish(BATCHES[now - 1])
+                    for known in (older + (now,)) * 2:
+                        phase = "current" if now == known else "history"
+                        replay.read("B", 2, known)
+                self.assertEqual(tuple((visits[p, "calls"], visits[p, "rows"]) for p in phases),
+                                 expected[route])
+                # Every historical lookup is against a retained newer prefix.
+                self.assertEqual(tuple(visits[p, "future"] for p in phases), (0, 0, 6))
 
     def test_sparse_calibration(self):
         reference = routes.run_calibration("direct")
