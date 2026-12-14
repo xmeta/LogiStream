@@ -37,6 +37,53 @@ use std::time::{Duration, Instant};
 
 const VERIFY: &str = include_str!("../lean/verify.lean");
 
+/// Pinned manifest of the toolchain (`sha256sum` format). CI checks every
+/// listed file; the executor uses it for the exact set of `Init` modules.
+const MANIFEST: &str = include_str!("../lean/toolchain-v4.36.0-x86_64-linux.sha256");
+
+/// `Init` module names from [`MANIFEST`] (`lib/lean/Init/Data.olean` is
+/// `Init.Data`).
+fn init_modules() -> Vec<String> {
+    MANIFEST
+        .lines()
+        .filter_map(|l| l.split_once("  ").map(|(_, path)| path))
+        .filter_map(|p| p.strip_prefix("lib/lean/")?.strip_suffix(".olean"))
+        .map(|m| m.replace('/', "."))
+        .collect()
+}
+
+/// `.olean` files under the toolchain's `Init` tree that the manifest does
+/// not list (a module added there would otherwise be trusted as `Init`).
+fn extra_init_oleans(libdir: &Path, known: &[String]) -> io::Result<Vec<String>> {
+    let mut extra = Vec::new();
+    let mut todo = vec![libdir.join("Init")];
+    if libdir.join("Init.olean").exists() && !known.iter().any(|m| m == "Init") {
+        extra.push("Init".to_string());
+    }
+    while let Some(dir) = todo.pop() {
+        for entry in fs::read_dir(&dir)? {
+            let path = entry?.path();
+            if path.is_dir() {
+                todo.push(path);
+            } else if path.extension().is_some_and(|e| e == "olean") {
+                let rel = path
+                    .strip_prefix(libdir)
+                    .unwrap_or(&path)
+                    .with_extension("");
+                let module = rel
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy())
+                    .collect::<Vec<_>>()
+                    .join(".");
+                if !known.contains(&module) {
+                    extra.push(module);
+                }
+            }
+        }
+    }
+    Ok(extra)
+}
+
 /// Files whose bytes make up the toolchain fingerprint. The `Init` `.olean`
 /// libraries are neither hashed nor replayed (see step 2).
 const FINGERPRINT: [&str; 6] = [
@@ -359,11 +406,15 @@ pub fn execute(
             fs::write(&to, &bytes)?;
             frozen.push((to, sha256_hex(&bytes)));
         }
-        let outcome = if frozen[0].1 == prelude_olean {
-            Outcome::Ok
-        } else {
+        let extra = extra_init_oleans(&tools.libdir, &init_modules())?;
+        let outcome = if frozen[0].1 != prelude_olean {
             out.push_str("prelude .olean changed after the artifact ran");
             Outcome::Failed
+        } else if !extra.is_empty() {
+            out.push_str(&format!("Init modules not in the manifest: {extra:?}"));
+            Outcome::Failed
+        } else {
+            Outcome::Ok
         };
         steps.push(Step {
             name: "freeze",
@@ -395,9 +446,12 @@ pub fn execute(
     if steps.len() == 4 && steps[3].outcome == Outcome::Ok && unchanged(&frozen)? {
         let script = work.0.join("tool/verify.lean");
         fs::write(&script, VERIFY)?;
+        let init_list = work.0.join("tool/init-modules.txt");
+        fs::write(&init_list, init_modules().join("\n"))?;
         let mut args = vec![
             "--run".to_string(),
             script.display().to_string(),
+            init_list.display().to_string(),
             limits.heartbeats.to_string(),
             g.module().to_string(),
             checked.artifact_module.clone(),
@@ -465,4 +519,28 @@ pub fn execute(
         report,
         verdict,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manifest_lists_init_modules_and_extra_ones_are_found() {
+        let known = init_modules();
+        assert!(known.iter().any(|m| m == "Init"));
+        assert!(known.iter().any(|m| m == "Init.Prelude"));
+        assert!(known.iter().all(|m| m == "Init" || m.starts_with("Init.")));
+        let work = work_dir().unwrap();
+        let lib = work.0.join("lib");
+        fs::create_dir_all(lib.join("Init/Data")).unwrap();
+        fs::write(lib.join("Init.olean"), b"").unwrap();
+        fs::write(lib.join("Init/Prelude.olean"), b"").unwrap();
+        assert!(extra_init_oleans(&lib, &known).unwrap().is_empty());
+        fs::write(lib.join("Init/Data/Evil.olean"), b"").unwrap();
+        assert_eq!(
+            extra_init_oleans(&lib, &known).unwrap(),
+            vec!["Init.Data.Evil".to_string()]
+        );
+    }
 }

@@ -6,7 +6,7 @@ step 4). Run with `lean --run verify.lean <args>`. This file imports only
 artifact runs here, and nothing the artifact declares can change how this
 file is parsed.
 
-Arguments: <maxHeartbeats> <prelude> <artifact> <theorem> <check>
+Arguments: <init-modules file> <maxHeartbeats> <prelude> <artifact> <theorem> <check>
            (<pred> <arg> <arg>)+   -- hypotheses in order, query last.
 Output, one item per line: `AXIOM <name>`, then `STATUS <ok|error|limit>`
 and an optional `ERROR <text>`.
@@ -55,14 +55,14 @@ partial def axiomsOf (env : Environment) (todo : List Name) (seen : NameSet)
         | _ => more
       axiomsOf env (more ++ rest) (seen.insert n) out
 
-/-- `Init` and its submodules: the pinned toolchain's trusted base. -/
-def isInit (n : Name) : Bool := n == `Init || (`Init).isPrefixOf n
 
-/-- Audit step 4, import closure: every loaded module is `Init`, the prelude
+/-- Audit step 4, import closure: every loaded module is an `Init` module of the pinned manifest (exact
+names, passed as a file), the prelude
 or the artifact; the prelude imports only `Init`; the artifact imports only
 `Init` and the prelude. The `.olean` headers are read as data, so a module
 smuggled in by the artifact's elaboration-time code shows up here. -/
-def closure (env : Environment) (prelude artifact : Name) : Except String Unit := do
+def closure (env : Environment) (isInit : Name → Bool) (prelude artifact : Name) :
+    Except String Unit := do
   let h := env.header
   for i in [0:h.moduleNames.size] do
     let m := h.moduleNames[i]!
@@ -93,14 +93,16 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"STATUS {status}"
     IO.println s!"ERROR {msg.replace "\n" " "}"
     return 0
-  let beats :: prelude :: artifact :: thm :: check :: spec := args
+  let initFile :: beats :: prelude :: artifact :: thm :: check :: spec := args
     | fail "error" "usage"
+  let inits := (← IO.FS.lines initFile).foldl (fun s l => s.insert l.toName) ({} : NameSet)
+  let isInit : Name → Bool := inits.contains
   let some beats := beats.toNat? | fail "error" "heartbeats"
   let pm := prelude.toName
   let some ty := expected pm spec | fail "error" "statement"
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := pm }, { module := artifact.toName }] {}
-  if let .error e := closure env pm artifact.toName then return ← fail "error" e
+  if let .error e := closure env isInit pm artifact.toName then return ← fail "error" e
   let thmName := thm.toName
   let some ci := env.find? thmName | fail "error" s!"unknown theorem {thm}"
   unless declaredIn env thmName artifact.toName do

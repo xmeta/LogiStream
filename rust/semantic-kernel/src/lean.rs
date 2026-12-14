@@ -402,11 +402,13 @@ fn imports(source: &str) -> Option<Vec<&str>> {
     Some(out)
 }
 
-/// Commands and attributes that run or install code while the artifact is
-/// compiled, or change how later text parses. Defense in depth only (the
-/// executor still has to contain what slips through); matched as whole
-/// words anywhere, comments and strings included, so it over-rejects.
-const RUNS_CODE: [&str; 24] = [
+/// Commands, attributes and options that run or install code while the
+/// artifact is compiled, change how later text parses, or change limits
+/// (`set_option`). Defense in depth only: an enumeration can miss a route
+/// (`decide +native` was found in review), so the executor still has to
+/// contain what slips through. Matched as whole words anywhere, comments
+/// and strings included, so it over-rejects.
+const RUNS_CODE: [&str; 30] = [
     "#eval",
     "#exit",
     "run_cmd",
@@ -416,6 +418,12 @@ const RUNS_CODE: [&str; 24] = [
     "initialize",
     "builtin_initialize",
     "native_decide",
+    "native",
+    "reduceBool",
+    "ofReduceBool",
+    "#reduce",
+    "#guard",
+    "set_option",
     "implemented_by",
     "extern",
     "unsafe",

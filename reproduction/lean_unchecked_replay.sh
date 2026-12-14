@@ -17,6 +17,10 @@ T="${LOGISTREAM_LEAN_TOOLCHAIN:?set LOGISTREAM_LEAN_TOOLCHAIN}"
 VERIFY="$(cd "$(dirname "$0")/.." && pwd)/rust/semantic-kernel/lean/verify.lean"
 W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
+# Exact Init module names from the pinned manifest, as the executor passes them.
+INITS="$W/init-modules.txt"
+sed -n 's#^[0-9a-f]*  lib/lean/\(Init.*\)\.olean$#\1#p' \
+  "$(dirname "$VERIFY")/toolchain-v4.36.0-x86_64-linux.sha256" | tr / . > "$INITS"
 M=LogiStream.T1.Ul17
 mkdir -p "$W/LogiStream/T1" "$W/Proofs"
 cat > "$W/LogiStream/T1/Ul17.lean" <<LEAN
@@ -45,7 +49,7 @@ run() { (cd "$W" && env -i PATH="$T/bin" LEAN_PATH="$W:$T/lib/lean" "$@"); }
 run lean -o LogiStream/T1/Ul17.olean LogiStream/T1/Ul17.lean
 run lean -o Proofs/Forged.olean Proofs/Forged.lean
 echo "compile: ok (forged Proofs.q : ancestor a b := ax_0)"
-out="$(run lean --run "$VERIFY" 200 $M Proofs.Forged Proofs.q Chk.check ancestor c_a c_b)"
+out="$(run lean --run "$VERIFY" "$INITS" 200 $M Proofs.Forged Proofs.q Chk.check ancestor c_a c_b)"
 echo "recheck: $(echo "$out" | tr '\n' ' ')"
 grep -q '^ERROR import closure' <<<"$out" || { echo "FAIL: import Lean not refused"; exit 1; }
 if run leanchecker $M Proofs.Forged; then
@@ -63,7 +67,7 @@ run lean -o Evil/M.olean Evil/M.lean
 run lean -o Proofs/Extra.olean Proofs/Extra.lean
 run leanchecker $M Proofs.Extra
 echo "replay of prelude and artifact only: ok (Evil.M is not replayed)"
-out="$(run lean --run "$VERIFY" 200 $M Proofs.Extra Proofs.q Chk.check ancestor c_a c_b)"
+out="$(run lean --run "$VERIFY" "$INITS" 200 $M Proofs.Extra Proofs.q Chk.check ancestor c_a c_b)"
 echo "recheck: $(echo "$out" | tr '\n' ' ')"
 grep -q '^ERROR import closure: unexpected module Evil.M' <<<"$out" || { echo "FAIL: import closure not refused"; exit 1; }
 echo "recheck: import closure refused (as required)"
