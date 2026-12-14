@@ -107,9 +107,12 @@ SHA-256）、許可する依存（名前、git rev、内容ハッシュ。既定
   なので、この段階は判定 `AuditVerdict` だけを返し、`ProvenCert` を発行しない
   （発行経路を型で持たない）。反例の多くを記録出力で試験にする。
 - **段階2**: `TrustedKernel` が固定ツールチェーンを自分で隔離実行し、手順1〜5をすべて
-  完了し、全検査に合格した場合だけ `ProvenCert` を発行する。この作業環境では github.com の elan
-  リリース取得がリポジトリ単位のアクセス制御で 403 だったため、Lean は導入していない。
-  段階2は CI でのツールチェーン導入か、取得の承認を得てから行う。
+  完了し、全検査に合格した場合だけ `ProvenCert` を発行する。CI への Lean 導入は所有者が
+  承認した（2026-12-13）。段階2は2つに分ける。
+  - **段階2a（実装済み、下記）**: 実 Lean で手順2〜4を実行し、自前の報告を `judge` に渡す。
+    結果は引き続き `AuditVerdict` だけで、`ProvenCert` は発行しない。
+  - **段階2b（未着手）**: 段階2aの実行器の独立再確認と隔離の強化の後、`admit_lean` と
+    `ProvenCert` の発行。
 
 ## 交換（保留）
 
@@ -181,3 +184,52 @@ L19、L20。L10 の import 検査も段階1は文字列での防御で、段階2
 段階2に残す: L8、L14、L17、L18、L21〜L24（カーネルでの再生と `ProvenCert` の発行）、
 封筒の方針ID・依存の rev・照会と仮定のIR・検査器版・資源上限・`.olean` ハッシュの欄、
 再起動をまたぐ理論の同一性（カーネルの nonce）。
+
+## 段階2aの実装状況
+
+`rust/semantic-kernel/src/lean_exec.rs`、`rust/semantic-kernel/lean/verify.lean`、
+`tests/lean_exec.rs`、`reproduction/lean_unchecked_replay.sh`。固定ツールチェーンは
+`leanprover/lean4:v4.36.0`（commit `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`）。
+CI の `lean-stage2` ジョブが elan で導入し、試験を必須で実行する。
+
+- **前提の照合（実行前）**: `check_envelope` を通った `Checked` と成果物のバイト列を受け取り、
+  成果物のハッシュ、`lean --version` の版、ツールチェーンの指紋（`bin/lean`・`bin/leanchecker`・
+  `lib/lean/lib*shared*.so` の SHA-256 の SHA-256）を方針と照合する。不一致や依存付きの方針は
+  `Mismatch` で、何も実行しない。指紋は特定時に一度だけ計算する。`Init` の `.olean` は
+  ハッシュも再生もしない（固定ツールチェーンの信頼基盤として扱う）。
+- **手順2**: 使い捨ての作業領域で、前置（自前の生成物）と成果物を `lean -o` でコンパイルする。
+  環境変数は `LEAN_PATH` と `PATH`（ツールチェーンの `bin`）だけ。各工程に壁時計・出力上限、
+  `-M`（メモリ、MB）、成果物には方針の `maxHeartbeats` をかける。
+- **手順4の再生**: `leanchecker <前置> <成果物>` で両モジュールの全宣言をカーネルで再生する。
+  `--fresh`（`Init` まで再生）は1回約65秒かかるので使わない。
+- **手順3・4の再検査**: `verify.lean` を `lean --run` で実行する。このファイルは `Lean` だけを
+  import し、前置と成果物は実行時に `importModules` でデータとして読む（成果物のマクロ・構文・
+  初期化コードは動かない）。指定の定理が定理であり宇宙変数を持たず、型が照会IRと仮定IRから
+  前置の名前だけで組み立てた期待式と `Expr.eqv`（束縛変数名と注釈を除く構造一致）で一致すること、
+  `check := 定理` をカーネルに追加できること、その後の `check` の型と値が期待どおりであることを
+  確かめ、型と本体（定義・定理・opaque）をたどって公理を求め直す（拡張データのキャッシュは
+  使わない）。
+- **判定**: 自前の報告 JSON を `judge` に渡す。`heartbeats` 欄は計測せず 0 とし、上限は Lean 側で
+  強制する。上限超過の文言、時間切れ、出力上限超過は `Exhausted`。シグナルで落ちた工程は
+  最大3回まで再実行し（ローカルで `leanchecker` のまれな SIGSEGV を1回観測）、なお落ちれば
+  `Invalid`。
+
+実 Lean で対にした結果（`tests/lean_exec.rs`、各拒否は拒否した工程と理由まで照合する）:
+
+| ID | 正例 | 拒否例と理由 |
+| --- | --- | --- |
+| L1・L8 | `rule_0 ax_0` で `ancestor a b`、`Consistent`（公理 `parent a b`、規則1件） | 同じ前置で `parent a b` の定理、`ancestor b a` の照会: 再検査で型不一致、`Invalid` |
+| L2 | 仮定 `likes a b` 付きの条件付き定理、経験的前提が残る | 仮定のない照会に同じ定理: 型不一致、`Invalid` |
+| L3 | （L1） | `sorry`: 公理 `sorryAx`、`Invalid` |
+| L4・L23 | （L1） | 成果物の `axiom Proofs.cheat`、標準公理と末尾が同名の `Proofs.propext`: 未承認公理、`Invalid` |
+| L5 | 方針が標準公理3つを許可: `Consistent`、3つを記録 | 許可なし: `Classical.choice` で `Invalid` |
+| L6 | （L1） | `native_decide`: この版では補助公理 `Proofs.q._native.native_decide.ax_1_1` が付き、未承認公理で `Invalid` |
+| L9・L11 | （L1） | 指紋・版の違い、照合後に変えた成果物: 実行前に `Mismatch` |
+| L12 | （L1） | 壁時計 1 ms: 時間切れ、`maxHeartbeats=1` の成果物: 上限、どちらも `Exhausted` |
+| L17 | （L1） | 検査なしで偽の定理を追加する elaboration 時コード: コンパイルと再検査だけでは通るが、`leanchecker` の再生が型不一致で拒否（`reproduction/lean_unchecked_replay.sh`。`import Lean` は封筒照合で拒否されるので道具を直接使う） |
+| L21・L24 | （L1） | 成果物が `check` の名前を先に宣言: カーネルが追加を拒否。`def` で与えた証明、存在しない定理名: `Invalid` |
+
+段階2aで残す制限（段階2bの前提）: 成果物のコンパイルは elaboration 時コード（`#eval` の
+入出力など）をこのプロセスの権限で実行し、ネットワークやファイルシステムの隔離はない。
+CI のような使い捨て環境でだけ使う。`Init` は再生しない。依存付きの方針は扱わない。指紋は
+特定後の差し替えを検出しない。`heartbeats` の使用量は記録しない。

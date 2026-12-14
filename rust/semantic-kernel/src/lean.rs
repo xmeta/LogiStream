@@ -18,12 +18,12 @@ use std::fmt::Write as _;
 pub const STANDARD_AXIOMS: [&str; 3] = ["propext", "Quot.sound", "Classical.choice"];
 const FORBIDDEN: [&str; 3] = ["sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler"];
 
-fn constant(token: &str) -> String {
+pub(crate) fn constant(token: &str) -> String {
     // Tokens are [a-z][a-z0-9_]*; the prefix keeps keywords out and the map injective.
     format!("c_{token}")
 }
 
-fn predicate(p: Predicate) -> &'static str {
+pub(crate) fn predicate(p: Predicate) -> &'static str {
     match p {
         Predicate::Ancestor => "ancestor",
         Predicate::Likes => "likes",
@@ -254,11 +254,11 @@ pub struct Limits {
 #[derive(Clone, Debug)]
 pub struct LeanProfile {
     theory: TheoryId,
-    toolchain: String,
-    toolchain_sha256: String,
-    dependencies: BTreeMap<String, String>,
+    pub(crate) toolchain: String,
+    pub(crate) toolchain_sha256: String,
+    pub(crate) dependencies: BTreeMap<String, String>,
     standard_axioms: BTreeSet<&'static str>,
-    limits: Limits,
+    pub(crate) limits: Limits,
 }
 
 impl LeanProfile {
@@ -471,11 +471,16 @@ fn audit_digest(env: &LeanEnvelope, profile: &LeanProfile) -> String {
 /// can be substituted at judgment time.
 #[derive(Clone, Debug)]
 pub struct Checked<'a> {
-    profile: &'a LeanProfile,
+    pub(crate) profile: &'a LeanProfile,
     envelope_sha256: String,
-    generated: Generated,
+    pub(crate) generated: Generated,
     empirical: BTreeSet<Atom>,
-    check: String,
+    pub(crate) check: String,
+    pub(crate) artifact_module: String,
+    pub(crate) theorem: String,
+    pub(crate) artifact_sha256: String,
+    /// Hypotheses in order, then the query: the statement as atoms.
+    pub(crate) atoms: Vec<Atom>,
 }
 
 impl Checked<'_> {
@@ -535,6 +540,10 @@ pub fn check_envelope<'a>(
             .cloned()
             .collect(),
         check: env.check.clone(),
+        artifact_module: env.artifact_module.clone(),
+        theorem: env.theorem.clone(),
+        artifact_sha256: env.artifact_sha256.clone(),
+        atoms: hypotheses.iter().chain([query]).cloned().collect(),
     })
 }
 

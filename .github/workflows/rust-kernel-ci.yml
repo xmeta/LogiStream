@@ -30,3 +30,25 @@ jobs:
       - run: python3 -m reproduction.rust_wire_interop
       - run: python3 -m reproduction.rust_revision_benchmark
       - run: python3 -m reproduction.compiler_eval
+  lean-stage2:
+    # #73 stage 2a: run the Lean executor on a pinned toolchain.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.1 --profile minimal
+      - name: Install Lean v4.36.0 with elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          T="$HOME/.elan/toolchains/leanprover--lean4---v4.36.0"
+          "$T/bin/lean" --version
+          "$T/bin/lean" --githash | grep -qx 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+          (cd "$T" && sha256sum bin/lean bin/leanchecker lib/lean/libleanshared.so \
+            lib/lean/libleanshared_1.so lib/lean/libleanshared_2.so lib/lean/libInit_shared.so)
+          echo "LOGISTREAM_LEAN_TOOLCHAIN=$T" >> "$GITHUB_ENV"
+      - working-directory: rust/semantic-kernel
+        env:
+          LOGISTREAM_LEAN_REQUIRED: '1'
+        run: cargo +1.85.1 test --locked --offline --test lean_exec -- --nocapture
+      - run: bash reproduction/lean_unchecked_replay.sh
