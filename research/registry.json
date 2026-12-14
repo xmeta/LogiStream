@@ -408,6 +408,18 @@
       "evidence": [
         "E-BINDING"
       ]
+    },
+    {
+      "id": "H-DEEPEN",
+      "component": "A-NEURAL",
+      "status": "REFUTED",
+      "scope": "Stage D: iterative deepening beats fixed R=16 by >1 pt at the same firing budget B without higher logical cost (refuted at the preregistered dev gate; no test generated)",
+      "issues": [
+        56
+      ],
+      "evidence": [
+        "E-STAGED"
+      ]
     }
   ],
   "claims": [
@@ -516,6 +528,19 @@
       ],
       "evidence": [
         "E-STAGEC"
+      ]
+    },
+    {
+      "id": "LS-DEEPEN",
+      "component": "A-NEURAL",
+      "hypothesis": "H-DEEPEN",
+      "status": "REFUTED",
+      "statement": "Stage Dで反復深化を固定深度と同じ総予算で比べると、事前登録したdev段階で両経路とも基準を満たさず（最良でも-0.64ポイント）、判定はREFUTED (dev only)である。dev の結果は、Stage Cでの反復深化の優位が予算の差によることと整合する。",
+      "issues": [
+        56
+      ],
+      "evidence": [
+        "E-STAGED"
       ]
     },
     {
@@ -1110,6 +1135,29 @@
       }
     },
     {
+      "id": "E-STAGED",
+      "path": "docs/phase6-stage-d.md",
+      "blob_sha": "88d2773e454a373b0d03017fe9e57be71fdd024d",
+      "snapshot": "b8808ffcede7751f1c2e22e1b1019b5d1fd76649",
+      "scope": "20-seed same-budget iterative deepening #56; dev gate only (REFUTED (dev only)), no test generated",
+      "kind": "RESULT_REPORT",
+      "artifacts": [
+        {
+          "path": "results/stage-d/selection.json",
+          "blob_sha": "cdb85d49995853b5b5a8ff7773eb985bcd615874",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        },
+        {
+          "path": "results/stage-d/decision.json",
+          "blob_sha": "94c52784aa3e123e2ed59027d2e63f94e3b6110d",
+          "execution_commit": null,
+          "version_source": "UNRECORDED"
+        }
+      ],
+      "decision": null
+    },
+    {
       "id": "E-REVISION",
       "path": "docs/revision-forest.md",
       "blob_sha": "efa27498b6e634243b6a422fa611f501e18e636f",
@@ -1394,6 +1442,11 @@
       "claim": "LS-DEPTH",
       "path": "docs/LogiStream_Paper_v02_ja.md",
       "anchor": "LS-DEPTH"
+    },
+    {
+      "claim": "LS-DEEPEN",
+      "path": "docs/LogiStream_Paper_v02_ja.md",
+      "anchor": "LS-DEEPEN"
     },
     {
       "claim": "LS-PGEM",
