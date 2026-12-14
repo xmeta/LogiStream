@@ -4,6 +4,7 @@ import argparse
 import json
 
 EXPECTED_IDS = ("public-fixture-1", "public-fixture-2", "public-fixture-3")
+SYNTHETIC_SLOTS = ("synthetic-annotation-a", "synthetic-annotation-b")
 
 
 def shape_error(expected_ids, rows):
@@ -37,6 +38,28 @@ def shape_error(expected_ids, rows):
         seen.add(key)
     if seen != expected:
         return "missing-id"
+    return None
+
+
+def pair_shape_error(submissions):
+    """Check two fixed synthetic slots; slot labels do not identify people."""
+    if type(submissions) is not list:
+        return "invalid-submissions"
+    seen = set()
+    for entry in submissions:
+        if type(entry) is not dict or set(entry) != {"slot", "rows"}:
+            return "invalid-submission"
+        slot = entry["slot"]
+        if type(slot) is not str or slot not in SYNTHETIC_SLOTS:
+            return "unexpected-slot"
+        if slot in seen:
+            return "duplicate-slot"
+        error = shape_error(EXPECTED_IDS, entry["rows"])
+        if error is not None:
+            return error
+        seen.add(slot)
+    if seen != set(SYNTHETIC_SLOTS):
+        return "missing-slot"
     return None
 
 
