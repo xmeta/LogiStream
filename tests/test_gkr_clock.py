@@ -54,6 +54,36 @@ class ClockBoundaryTests(unittest.TestCase):
         self.assertEqual(evaluate(store, query(MIDNIGHT, Context("UTC"))).status, UNKNOWN)
         self.assertEqual(tuple(store.log), before)
 
+    def test_leap_birthday_policy_survives_clock_bridge_in_2100(self):
+        # 2100 is a non-leap Gregorian year. With UTC-03:30, 03:30Z
+        # is local midnight on both Feb 28 and Mar 1.
+        birth = date(2096, 2, 29)
+        feb28 = datetime(2100, 2, 28, 3, 30, tzinfo=UTC)
+        mar1 = datetime(2100, 3, 1, 3, 30, tzinfo=UTC)
+        zone = "UTC-03:30"
+        store = Store()
+        store.append(Rule("r", "*", birth, zone, "toy:rule", "Verified",
+                          "age", "completed_years", 1, birth))
+        store.append(Fact("b", "p", birth, zone, "toy:birth", "Observed",
+                          "birth_date", birth, birth))
+        before = tuple(store.log)
+
+        for at, local, feb28_years, mar1_years in (
+            (feb28 - TICK, date(2100, 2, 27), 3, 3),
+            (feb28, date(2100, 2, 28), 4, 3),
+            (mar1 - TICK, date(2100, 2, 28), 4, 3),
+            (mar1, date(2100, 3, 1), 4, 4),
+        ):
+            for policy, years in (("feb28", feb28_years), ("mar1", mar1_years)):
+                with self.subTest(at=at, policy=policy):
+                    ctx = Context(zone, leap_birthday=policy)
+                    q = query(at, ctx, birth)
+                    self.assertEqual(q, Query("p", "age", local, birth, ctx))
+                    result = evaluate(store, q)
+                    self.assertEqual((result.status, result.value, result.deps, result.rule),
+                                     (VALUE, years, ("r", "b"), ("r", 1)))
+        self.assertEqual(tuple(store.log), before)
+
     def test_clock_cutover_and_late_renewal_do_not_rewrite_history(self):
         ctx = Context("UTC+05:45")
         start = date(2024, 12, 30)
