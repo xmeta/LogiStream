@@ -41,7 +41,10 @@ jobs:
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
-          T="$HOME/.elan/toolchains/leanprover--lean4---v4.36.0"
+          # Recent elan only records the default toolchain; install it explicitly
+          # and take its directory from elan instead of guessing the folder name.
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+          T="$(dirname "$(dirname "$("$HOME/.elan/bin/elan" which --toolchain leanprover/lean4:v4.36.0 lean)")")"
           "$T/bin/lean" --version
           "$T/bin/lean" --githash | grep -qx 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
           (cd "$T" && sha256sum bin/lean bin/leanchecker lib/lean/libleanshared.so \
