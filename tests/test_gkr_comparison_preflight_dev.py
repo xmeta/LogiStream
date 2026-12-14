@@ -46,3 +46,73 @@ class ComparisonPreflight(unittest.TestCase):
         with patch.object(pre.attempts, "run", side_effect=corrupt_attempt):
             with self.assertRaisesRegex(ValueError, "attempt accounting"):
                 pre.inspect()
+
+    def test_all_lanes_cannot_agree_on_stale_ids_or_wrong_schedule(self):
+        run = pre.attempts.run
+
+        def stale(route):
+            return dict(run(route), input_sha256="0" * 64)
+
+        def unexpected_control(route):
+            return dict(run(route), fault_sha256="f" * 64)
+
+        def wrong_generation(route):
+            data = run(route)
+            data["committed"][0]["generation"] = 2
+            return data
+
+        def wrong_committed_attempt(route):
+            data = run(route)
+            data["committed"][0]["attempt"] = 9
+            return data
+
+        for mutant, message in (
+            (stale, "fixed input or no-fault identity"),
+            (unexpected_control, "fixed input or no-fault identity"),
+            (wrong_generation, "fixed committed schedule or attempt"),
+            (wrong_committed_attempt, "fixed committed schedule or attempt"),
+        ):
+            with self.subTest(mutant=mutant), patch.object(pre.attempts, "run", side_effect=mutant):
+                with self.assertRaisesRegex(ValueError, message):
+                    pre.inspect()
+
+    def test_reordered_equal_unknowns_do_not_pass_fixed_preflight(self):
+        original = pre.attempts.run("direct")
+        commands = list(pre.attempts._plan())
+        i = commands.index(("read", ("A", 2, 5)))
+        j = commands.index(("read", ("B", 2, 5)))
+        first, second = (original["committed"][k]["detail"]["answer"] for k in (i, j))
+        self.assertEqual(first, second)
+        self.assertEqual(first["status"], "UNKNOWN")
+        commands[i], commands[j] = commands[j], commands[i]
+        with patch.object(pre.attempts, "_plan", side_effect=lambda: iter(commands)):
+            reordered = pre.attempts.run("direct")
+            self.assertEqual(reordered["committed"], original["committed"])
+            with self.assertRaisesRegex(ValueError, "fixed input or no-fault identity"):
+                pre.inspect()
+
+    def test_absent_fault_opportunity_still_has_wrong_control(self):
+        run = pre.attempts.run
+        clean = run("direct")
+        armed = run("direct", fault=(0, "A"))
+        self.assertEqual(clean["attempts"], armed["attempts"])
+        self.assertEqual(clean["committed"], armed["committed"])
+        with patch.object(pre.attempts, "run", side_effect=lambda route: run(route, fault=(0, "A"))):
+            with self.assertRaisesRegex(ValueError, "fixed input or no-fault identity"):
+                pre.inspect()
+
+    def test_no_fault_counts_match_committed_evaluation_path(self):
+        run = pre.attempts.run
+
+        def corrupt(route, started, returned):
+            data = run(route)
+            data["attempts"][0].update(observe_started=started, observe_returned=returned)
+            return data
+
+        # Direct publish evaluates no subjects, so equality alone is insufficient.
+        for started, returned in ((0, 2), (1, 1), (False, 0)):
+            with self.subTest(counts=(started, returned)), patch.object(
+                pre.attempts, "run", side_effect=lambda route: corrupt(route, started, returned),
+            ):
+                with self.assertRaisesRegex(ValueError, "no-fault observe counts"):
+                    pre.inspect()
