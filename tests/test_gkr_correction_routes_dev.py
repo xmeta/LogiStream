@@ -55,3 +55,32 @@ class CorrectionRoutes(unittest.TestCase):
                 first = replay.read("B", 2, i)
                 self.assertEqual(replay.read("B", 2, i), first)
                 self.assertEqual(spy.call_count, max(1, i - 1))
+
+    def test_sparse_calibration(self):
+        reference = routes.run_calibration("direct")
+        for route in routes.ROUTES:
+            with self.subTest(route=route):
+                report = routes.run_calibration(route)
+                self.assertEqual(report["answers"], reference["answers"])
+                trace = report["trace"]
+                self.assertEqual([t["copied"] for t in trace], [0, 3, 5, 6, 7, 8])
+                self.assertEqual([t["appended"] for t in trace], [3, 2, 1, 1, 1, 1])
+                self.assertEqual(report["lazy_unfilled"], ["C"] if route == "lazy" else [])
+                if route == "lazy":
+                    self.assertEqual([t["invalidated"] for t in trace],
+                                     [[], ["A"], [], ["B"], ["B"], ["B"]])
+                    self.assertTrue(all(not t["refreshed"] for t in trace))
+                    self.assertEqual([t["reads"][0][1] for t in trace], ["miss"] * 6)
+
+    def test_history_does_not_replace_current(self):
+        options = dict(length=8, density=8, scope="global", mode="matched")
+        ref = routes.run_calibration("direct", **options)
+        for route in ("full", "limited", "lazy"):
+            with self.subTest(route=route):
+                report = routes.run_calibration(route, **options)
+                self.assertEqual(report["answers"], ref["answers"])
+                # Second batch: prior A (31), immediately followed by current A (32).
+                self.assertEqual([a["value"] for a in report["answers"][11:13]], [31, 32])
+                self.assertEqual(report["trace"][1]["reads"][3:5],
+                                 [("A", "history"), ("A", "hit")])
+                self.assertEqual(report["lazy_unfilled"], [])
