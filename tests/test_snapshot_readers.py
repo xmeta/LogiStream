@@ -6,6 +6,7 @@ import sqlite3
 import tempfile
 from threading import Event
 import unittest
+from unittest.mock import patch
 
 from logistream.core.ledger import GENESIS, Ledger, solve
 from logistream.core.snapshot_txn import SnapshotStore, admit, raw, retract
@@ -27,6 +28,43 @@ class SnapshotReaderTests(unittest.TestCase):
         self.assertEqual(writer.publish("seed", tip).status, "COMMITTED")
         self.assertEqual(writer.current(), (old, 1))
         return tip, old
+
+    def test_answer_owns_one_read_view_and_releases_it(self):
+        with closing(SnapshotStore(self.path)) as writer, closing(SnapshotStore(self.path)) as reader:
+            tip, old = self.initial(writer)
+            query = "ancestor(a,b)"
+            seen = []
+            reader.db.set_trace_callback(
+                lambda sql: seen.append((sql.lower(), reader.db.in_transaction))
+            )
+            try:
+                self.assertEqual(reader.answer(old, query, tip).status, "VERIFIED")
+            finally:
+                reader.db.set_trace_callback(None)
+            controls = {"begin", "commit", "rollback", "savepoint", "release", "end"}
+            self.assertEqual(
+                [sql.split()[0] for sql, _ in seen if sql.split()[0] in controls],
+                ["begin", "rollback"],
+            )
+            for table in ("snapshots", "events", "policy"):
+                reads = [inside for sql, inside in seen if f" from {table} " in sql]
+                self.assertTrue(reads, table)
+                self.assertTrue(all(reads), table)
+            self.assertFalse(reader.db.in_transaction)
+
+            later_tip = writer.append(tip, MORE)
+            self.assertEqual(reader.answer(old, query, tip).status, "UNKNOWN")
+            self.assertFalse(reader.db.in_transaction)
+            self.assertEqual(reader.answer(old, query, later_tip).status, "VERIFIED")
+
+    def test_answer_releases_owned_view_on_unexpected_error(self):
+        with closing(SnapshotStore(self.path)) as writer, closing(SnapshotStore(self.path)) as reader:
+            tip, old = self.initial(writer)
+            with patch.object(reader.ledger, "_load", side_effect=RuntimeError("synthetic failure")):
+                with self.assertRaisesRegex(RuntimeError, "synthetic failure"):
+                    reader.answer(old, "ancestor(a,b)", tip)
+            self.assertFalse(reader.db.in_transaction)
+            self.assertEqual(reader.answer(old, "ancestor(a,b)", tip).status, "VERIFIED")
 
     def test_current_filter_cannot_use_an_old_transaction(self):
         for change in ("DELETE", "RETRACT"):
