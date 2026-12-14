@@ -72,6 +72,10 @@ Lean（#73）、失効（#74）、校正（#72・#75）は扱わない。#71 の
 注釈が複数の読みを許すのに一つの読みで受理したものも `unfaithful_accept`。
 `tally` は全入力を分母にし、棄権と拒否を除かない。
 
+### 注釈の受領形状を確認する開発例
+
+`python -m reproduction.faithfulness_annotation_intake_dev` は架空の3 IDだけを使い、予定IDとの一対一対応と、`readings: []` の明示と欄の欠落の区別を確認する。行IDを受け取らない `tally` とは別の受領側の検査であり、公式評価器への組み込み、実データの読込、読みの意味・独立性・保管の確認は行わない。
+
 ## 反例（`tests/test_faithfulness.py` で全件を試験、F1〜F17）
 
 | ID | 入力 | 期待 |
