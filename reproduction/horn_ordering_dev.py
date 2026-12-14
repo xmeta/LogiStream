@@ -143,3 +143,38 @@ def _run(q, cap, plan, score_mode):
     if score_mode is not None:
         result.update(score_mode=score_mode, score_status=score_status)
     return result
+
+
+def run_zero_rule_route_receipt(q, cap):
+    """Development-only receipt contrasting zero-rule routing and scored abstention.
+
+    This is a synthetic policy probe, not a model-domain predicate or production
+    route. The zero-rule controls use the existing checked exact path; the
+    nonempty-rules control always offers the existing synthetic abstention.
+    """
+    if type(q) is not solver.Query or type(cap) is not int or cap < 0:
+        raise ValueError("validated query and nonnegative integer cap required")
+    meter = solver.Meter(cap)
+    meter.phase = "route_ticks"
+    meter.costs.update(route_ticks=0)
+    try:
+        meter.tick()
+        has_rules = bool(q.rules)
+        meter.tick()
+        initial_fact = q.goal in q.facts
+    except solver.Stop:
+        return dict(status="UNKNOWN", stop="route", evidence=None, used=meter.used,
+                    route="unclassified", score=0, score_mode=None, score_status="not_started",
+                    order=0, original_check=0, export=0, **meter.costs)
+
+    if has_rules:
+        route, mode = "synthetic_score_probe", "abstain"
+    elif initial_fact:
+        route, mode = "direct_initial_fact", "no_score"
+    else:
+        route, mode = "pre_score_domain_rejected", "no_score"
+    # Declining the score does not settle the Horn query. The unchanged
+    # symbolic control still uses only the unspent part of the total cap.
+    outcome = run_score_receipt(q, cap - meter.used, mode=mode)
+    outcome["used"] += meter.used
+    return dict(outcome, route=route, route_ticks=meter.used)
