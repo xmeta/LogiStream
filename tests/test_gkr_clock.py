@@ -1,8 +1,12 @@
 """Synthetic boundary oracles for #87; do not read the host clock or zone."""
+from dataclasses import astuple
 from datetime import date, datetime, timedelta, timezone
 import unittest
+from unittest.mock import patch
 
-from logistream.core.gkr import Context, Fact, Query, Rule, Store, UNKNOWN, VALUE, evaluate
+from logistream.core.gkr import (
+    CONDITIONAL, UNKNOWN, VALUE, Context, Event, Fact, Query, Rule, Store, evaluate,
+)
 from logistream.core.gkr_clock import query_at_utc_v1
 
 
@@ -49,6 +53,63 @@ class ClockBoundaryTests(unittest.TestCase):
             self.assertEqual(evaluate(store, query(at, known=date(2020, 12, 31))).status, UNKNOWN)
         self.assertEqual(evaluate(store, query(MIDNIGHT, Context("UTC"))).status, UNKNOWN)
         self.assertEqual(tuple(store.log), before)
+
+    def test_clock_cutover_and_late_renewal_do_not_rewrite_history(self):
+        ctx = Context("UTC+05:45")
+        start = date(2024, 12, 30)
+        before_day = date(2024, 12, 31)
+        expiry_and_old_cut = date(2025, 1, 1)
+        new_cut = date(2025, 1, 2)
+        # Handwritten midnight oracle: Dec 31 18:15Z == Jan 1 00:00 at +05:45.
+        cutover = datetime(2024, 12, 31, 18, 15, tzinfo=UTC)
+        just_before = cutover - TICK
+
+        contract = Store()
+        rule = Rule("r", "*", start, ctx.tz, "toy:rule", "Verified",
+                    "contract", "contract_status", 1, start)
+        sign = Event("s", "toy", start, ctx.tz, "toy:signed", "Observed",
+                     "sign", start, (("term_days", 2),))
+        renewal = Event("u", "toy", new_cut, ctx.tz, "toy:late-renewal", "Observed",
+                        "renew", expiry_and_old_cut, (("term_days", 2),))
+        contract.append(rule)
+        contract.append(sign)
+
+        def raw_rows():
+            return tuple((type(row), astuple(row)) for row in contract.log)
+
+        def check(at, valid, known, wanted, deps):
+            before = raw_rows()
+            with patch.object(contract, "append", side_effect=AssertionError("query appended")):
+                q = query_at_utc_v1("toy", "contract", valid_utc=at,
+                                    known_through=known, context=ctx)
+                self.assertEqual((q.t_valid, q.t_known), (valid, known))
+                result = evaluate(contract, q)
+            self.assertEqual(raw_rows(), before)
+            self.assertEqual(result.rule, ("r", 1))
+            self.assertEqual(result.trust, "Inferred")
+            self.assertEqual((result.status, result.value, result.deps),
+                             (CONDITIONAL, wanted, deps))
+            self.assertEqual(result.assumptions,
+                             ("no unrecorded cancel/renew/sign events up to " + valid.isoformat(),))
+            return result
+
+        old_rows = raw_rows()
+        recorded_then = (
+            check(just_before, before_day, expiry_and_old_cut, "active", ("r", "s")),
+            check(cutover, expiry_and_old_cut, expiry_and_old_cut, "inactive", ("r", "s")),
+        )
+        self.assertEqual(raw_rows(), old_rows)
+        contract.append(renewal)
+        new_rows = old_rows + ((type(renewal), astuple(renewal)),)
+        self.assertEqual(raw_rows(), new_rows)
+        replay_then = (
+            check(just_before, before_day, expiry_and_old_cut, "active", ("r", "s")),
+            check(cutover, expiry_and_old_cut, expiry_and_old_cut, "inactive", ("r", "s")),
+        )
+        self.assertEqual(replay_then, recorded_then)
+        check(just_before, before_day, new_cut, "active", ("r", "s"))
+        check(cutover, expiry_and_old_cut, new_cut, "active", ("r", "s", "u"))
+        self.assertEqual(raw_rows(), new_rows)
 
     def test_no_implicit_clocks_or_dst(self):
         for at in (None, KNOWN, "2026-12-19T15:00:00Z", MIDNIGHT.replace(tzinfo=None),
