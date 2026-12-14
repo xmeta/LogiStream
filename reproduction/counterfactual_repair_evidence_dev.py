@@ -71,7 +71,8 @@ def assess(world, candidate, cap):
     if type(world) is not World or type(candidate) is not Withdrawal:
         raise ValueError("declared World and Withdrawal required")
     identity = world.identity()
-    if (candidate.world_sha256 != identity or type(candidate.facts) is not frozenset
+    if (type(candidate.world_sha256) is not str or candidate.world_sha256 != identity
+            or type(candidate.facts) is not frozenset
             or not candidate.facts or not all(map(_atom, candidate.facts))
             or not candidate.facts <= world.facts):
         return Assessment(identity, (), "INVALID", (), 0)

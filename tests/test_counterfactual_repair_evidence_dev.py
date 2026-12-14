@@ -93,3 +93,23 @@ class RepairEvidence(unittest.TestCase):
         self.assertEqual(result.status, "INVALID")
         self.assertEqual(result.checks[-1][:3], ("original", 99, "NONDERIVED"))
         self.assertTrue(all(row[0] == "original" for row in result.checks))
+
+    def test_non_string_binding_never_calls_custom_equality(self):
+        class Impersonator:
+            def __eq__(self, rhs):
+                raise AssertionError("malformed candidate equality ran")
+
+            def __ne__(self, rhs):
+                raise AssertionError("malformed candidate inequality ran")
+
+        class StringSubclass(str):
+            def __ne__(self, rhs):
+                raise AssertionError("str subclass equality ran")
+
+        for digest in (Impersonator(), StringSubclass(WORLD.identity())):
+            with self.subTest(binding_type=type(digest).__name__), patch.object(
+                dev, "run_suspended_original",
+            ) as run:
+                result = dev.assess(WORLD, dev.Withdrawal(digest, frozenset((X,))), 1000)
+                self.assertEqual((result.status, result.checks, result.ticks), ("INVALID", (), 0))
+                run.assert_not_called()
