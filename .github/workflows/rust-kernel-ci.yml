@@ -50,14 +50,14 @@ jobs:
           "$T/bin/lean" --version
           "$T/bin/lean" --githash | grep -qx 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
           echo "LOGISTREAM_LEAN_TOOLCHAIN=$T" >> "$GITHUB_ENV"
-      - name: Check the toolchain against the pinned manifest (binaries, Init .olean)
+      - name: Check the toolchain against the pinned manifest (binaries, lib/lean/*.so, Init/Lean/Std module files)
         run: |
           M="$GITHUB_WORKSPACE/rust/semantic-kernel/lean/toolchain-v4.36.0-x86_64-linux.sha256"
           cd "$LOGISTREAM_LEAN_TOOLCHAIN" && sha256sum -c --quiet "$M"
       - working-directory: rust/semantic-kernel
         env:
           LOGISTREAM_LEAN_REQUIRED: '1'
-        run: cargo +1.85.1 test --locked --offline --test lean_exec -- --nocapture
+        run: cargo +1.85.1 test --release --locked --offline --test lean_exec -- --nocapture
       - run: bash reproduction/lean_unchecked_replay.sh
       - name: The toolchain is unchanged after running artifacts
         run: |

@@ -220,11 +220,29 @@ fn qualified(name: &str) -> bool {
 }
 
 /// A declaration name the artifact controls: qualified, outside the prelude
-/// namespace and outside every allowed dependency.
+/// namespace, the [`RESERVED_ROOTS`] and every allowed dependency.
 fn own_name(name: &str, deps: &BTreeMap<String, String>) -> bool {
     let inside = |root: &str| name == root || name.starts_with(&format!("{root}."));
-    qualified(name) && !inside(PRELUDE_ROOT) && !deps.keys().any(|d| inside(d))
+    qualified(name)
+        && !inside(PRELUDE_ROOT)
+        && !RESERVED_ROOTS.iter().any(|r| inside(r))
+        && !deps.keys().any(|d| inside(d))
 }
+
+/// Roots of the toolchain's own modules and namespaces. An artifact module,
+/// theorem or check name under one of them could be confused with the
+/// trusted base, so it is refused before anything runs.
+pub const RESERVED_ROOTS: [&str; 9] = [
+    "Init",
+    "Lean",
+    "Std",
+    "Lake",
+    "LakeMain",
+    "LeanChecker",
+    "LeanExport",
+    "LeanIR",
+    "Leanc",
+];
 
 /// The check file is generated here, never taken from the artifact.
 pub fn check_file(
@@ -276,7 +294,14 @@ impl LeanProfile {
         for a in standard_axioms {
             allowed.insert(*STANDARD_AXIOMS.iter().find(|s| *s == a)?);
         }
+        // Every limit must be enforceable: Lean reads `maxHeartbeats=0` as
+        // unlimited, and `-M` takes whole MiB.
+        let enforceable = limits.wall_ms > 0
+            && limits.heartbeats > 0
+            && limits.memory_bytes >= 1 << 20
+            && limits.output_bytes > 0;
         (hex64(toolchain_sha256)
+            && enforceable
             && !toolchain.is_empty()
             && dependencies.iter().all(|(n, h)| qualified(n) && hex64(h)))
         .then(|| Self {

@@ -4,6 +4,17 @@
 //! [`AuditVerdict`]; issuing a `ProvenCert` is stage 2b and needs an
 //! independent review of this executor first.
 //!
+//! The toolchain is located once with every file of the pinned manifest
+//! checked by SHA-256 (binaries, every `lib/lean/*.so`, and for `Init`,
+//! `Lean` and `Std` every `.olean`, `.olean.server`, `.olean.private`,
+//! `.ir` and `.ir.sig`); before and after each run their size, times, device
+//! and inode are checked again. The recheck reports, for the prelude and the
+//! artifact only, the path that the same module search resolves, which must
+//! be the frozen copy; the frozen directory must hold nothing else after the
+//! run. Which files `Init` and the recheck's own `import Lean` actually
+//! loaded is not checked (stage 2b); they are pinned only through the
+//! manifest checks above.
+//!
 //! Steps, each in a fresh process with a wall-clock limit, an output cap,
 //! `-M` (memory, MB) and `maxHeartbeats`, an empty environment except
 //! `LEAN_PATH`, and a throwaway work directory:
@@ -41,14 +52,28 @@ const VERIFY: &str = include_str!("../lean/verify.lean");
 /// listed file; the executor uses it for the exact set of `Init` modules.
 const MANIFEST: &str = include_str!("../lean/toolchain-v4.36.0-x86_64-linux.sha256");
 
+/// SHA-256 of the pinned manifest: the toolchain fingerprint a profile
+/// names. A profile pinned to it accepts only a toolchain that matched the
+/// manifest when located.
+pub fn manifest_sha256() -> String {
+    sha256_hex(MANIFEST.as_bytes())
+}
+
+/// Module name of a manifest `.olean` path under `lib/lean/`.
+fn olean_module(rel: &str) -> Option<String> {
+    Some(
+        rel.strip_prefix("lib/lean/")?
+            .strip_suffix(".olean")?
+            .replace('/', "."),
+    )
+}
+
 /// `Init` module names from [`MANIFEST`] (`lib/lean/Init/Data.olean` is
 /// `Init.Data`).
 fn init_modules() -> Vec<String> {
-    MANIFEST
-        .lines()
-        .filter_map(|l| l.split_once("  ").map(|(_, path)| path))
-        .filter_map(|p| p.strip_prefix("lib/lean/")?.strip_suffix(".olean"))
-        .map(|m| m.replace('/', "."))
+    manifest_entries()
+        .filter_map(|(_, rel)| olean_module(rel))
+        .filter(|m| m == "Init" || m.starts_with("Init."))
         .collect()
 }
 
@@ -90,59 +115,108 @@ fn extra_init_oleans(libdir: &Path, known: &[String]) -> io::Result<Vec<String>>
     Ok(extra)
 }
 
-/// Files whose bytes make up the toolchain fingerprint. The `Init` `.olean`
-/// libraries are neither hashed nor replayed (see step 2).
-const FINGERPRINT: [&str; 6] = [
-    "bin/lean",
-    "bin/leanchecker",
-    "lib/lean/libleanshared.so",
-    "lib/lean/libleanshared_1.so",
-    "lib/lean/libleanshared_2.so",
-    "lib/lean/libInit_shared.so",
-];
+/// One manifest entry: its path relative to the toolchain directory, its
+/// SHA-256, and the size and modification time seen when it was verified.
+#[derive(Clone, Debug)]
+struct Pinned {
+    rel: String,
+    stamp: Stamp,
+}
 
-/// A located toolchain. The fingerprint is computed once here, so files
-/// replaced afterwards are not noticed (stage 2a).
+/// What `unchanged` compares: size and modification time, and on Unix also
+/// device, inode and change time (`ctime`, which a user cannot set back).
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct Stamp {
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+    #[cfg(unix)]
+    unix: (u64, u64, i64, i64),
+}
+
+fn stamp(meta: &fs::Metadata) -> Stamp {
+    #[cfg(unix)]
+    use std::os::unix::fs::MetadataExt;
+    Stamp {
+        len: meta.len(),
+        modified: meta.modified().ok(),
+        #[cfg(unix)]
+        unix: (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec()),
+    }
+}
+
+fn manifest_entries() -> impl Iterator<Item = (&'static str, &'static str)> {
+    MANIFEST.lines().filter_map(|l| {
+        let (hash, rel) = l.split_once("  ")?;
+        Some((hash, rel))
+    })
+}
+
+/// A located toolchain whose every [`MANIFEST`] file matched its pinned
+/// SHA-256 when located. Afterwards only each file's [`Stamp`] is rechecked
+/// (cheap), around every run.
 #[derive(Clone, Debug)]
 pub struct LeanTools {
     bin: PathBuf,
     lean: PathBuf,
     leanchecker: PathBuf,
     libdir: PathBuf,
+    root: PathBuf,
     version: String,
     fingerprint: String,
+    pinned: Vec<Pinned>,
 }
 
 impl LeanTools {
-    /// `root` is the toolchain directory (the one holding `bin/lean`).
+    /// `root` is the toolchain directory (the one holding `bin/lean`). Fails
+    /// with `InvalidData` if any manifest file is missing or differs.
     pub fn locate(root: &Path) -> io::Result<Self> {
+        let root = &fs::canonicalize(root)?;
         let lean = root.join("bin/lean");
         let leanchecker = root.join("bin/leanchecker");
         let libdir = root.join("lib/lean");
+        let mut pinned = Vec::new();
+        for (hash, rel) in manifest_entries() {
+            let path = root.join(rel);
+            let meta = fs::symlink_metadata(&path)?;
+            if !meta.is_file() || sha256_hex(&fs::read(&path)?) != hash {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("toolchain file differs from the manifest: {rel}"),
+                ));
+            }
+            pinned.push(Pinned {
+                rel: rel.to_string(),
+                stamp: stamp(&meta),
+            });
+        }
         let out = Command::new(&lean).arg("--version").env_clear().output()?;
         let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        let mut digest = Vec::new();
-        for rel in FINGERPRINT {
-            let bytes = fs::read(root.join(rel))?;
-            digest.extend_from_slice(rel.as_bytes());
-            digest.push(0);
-            digest.extend_from_slice(sha256_hex(&bytes).as_bytes());
-            digest.push(b'\n');
-        }
         Ok(Self {
             bin: root.join("bin"),
             lean,
             leanchecker,
             libdir,
+            root: root.to_path_buf(),
             version,
-            fingerprint: sha256_hex(&digest),
+            fingerprint: manifest_sha256(),
+            pinned,
         })
+    }
+    /// Every pinned file still has the [`Stamp`] it had when verified.
+    fn unchanged(&self) -> io::Result<bool> {
+        for p in &self.pinned {
+            let meta = fs::symlink_metadata(self.root.join(&p.rel))?;
+            if !meta.is_file() || stamp(&meta) != p.stamp {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
     /// First line of `lean --version`.
     pub fn version(&self) -> &str {
         &self.version
     }
-    /// SHA-256 over the names and SHA-256 of the [`FINGERPRINT`] files.
+    /// [`manifest_sha256`]: the toolchain matched that manifest.
     pub fn fingerprint(&self) -> &str {
         &self.fingerprint
     }
@@ -168,7 +242,7 @@ pub struct Step {
     pub name: &'static str,
     pub outcome: Outcome,
     pub millis: u128,
-    /// Captured stdout and stderr, cut at the output cap.
+    /// Raw stdout/stderr is capped before decoding; supervisor diagnostics may follow.
     pub output: String,
     /// Runs of this step; above 1 only after a crash (see [`ATTEMPTS`]).
     pub attempts: u32,
@@ -226,10 +300,48 @@ fn source_path(root: &Path, module: &str) -> PathBuf {
     p
 }
 
-/// A step whose process was killed by a signal (a crash, not a verdict; seen
-/// rarely from `leanchecker`) is run again, at most [`ATTEMPTS`] times in
-/// all. A step that still crashes stays `Failed`, so the result is `Invalid`.
+/// A step whose process was killed by a signal without any resource limit
+/// being reached (a crash, not a verdict; seen rarely from `leanchecker`) is
+/// run again, at most [`ATTEMPTS`] times in all. A step that still crashes
+/// stays `Failed`, so the result is `Invalid`. `Timeout` and `Limit` are
+/// final and never retried (see [`classify`]).
 const ATTEMPTS: u32 = 3;
+
+/// How a process ended, when it ended by itself.
+#[derive(Clone, Copy, Debug)]
+struct Exit {
+    success: bool,
+    /// Terminated by a signal (no exit code).
+    signaled: bool,
+}
+
+/// What the parent saw about resources. `exhausted` is Lean's own
+/// exhaustion diagnostic, counted only for steps other than the recheck.
+#[derive(Clone, Copy, Debug, Default)]
+struct Observed {
+    late: bool,
+    over: bool,
+    exhausted: bool,
+}
+
+/// Outcome of one attempt, and whether it may be retried. Precedence:
+/// wall clock (also when the process exited, or was killed: `None`), then
+/// output cap, then success, then Lean's exhaustion diagnostic, then
+/// failure. Only a `Failed` attempt that ended by a signal is retryable, so
+/// a resource outcome is terminal.
+fn classify(exit: Option<Exit>, seen: Observed) -> (Outcome, bool) {
+    let outcome = match exit {
+        _ if seen.late => Outcome::Timeout,
+        None if seen.over => Outcome::Limit,
+        None => Outcome::Timeout,
+        Some(_) if seen.over => Outcome::Limit,
+        Some(e) if e.success => Outcome::Ok,
+        Some(_) if seen.exhausted => Outcome::Limit,
+        Some(_) => Outcome::Failed,
+    };
+    let retry = outcome == Outcome::Failed && exit.is_some_and(|e| e.signaled);
+    (outcome, retry)
+}
 
 fn run(name: &'static str, mut cmd: Command, work: &Path, limits: &Limits) -> io::Result<Step> {
     let mut attempts = 1;
@@ -287,7 +399,14 @@ fn run_once(
     };
     kill_group(child.id());
     let millis = start.elapsed().as_millis();
-    let bytes = fs::read(&log)?;
+    // A step that ran past the wall clock is a timeout even if it exited.
+    let late = start.elapsed() > limits.wall;
+    // Read at most one byte past the cap, whatever the file grew to.
+    let mut bytes = Vec::new();
+    io::Read::read_to_end(
+        &mut io::Read::take(fs::File::open(&log)?, limits.output.saturating_add(1)),
+        &mut bytes,
+    )?;
     let over = bytes.len() as u64 > limits.output;
     let cut = &bytes[..bytes.len().min(limits.output as usize)];
     let mut output = String::from_utf8_lossy(cut).into_owned();
@@ -298,17 +417,18 @@ fn run_once(
     ]
     .iter()
     .any(|m| output.contains(m));
-    // Lean's exhaustion diagnostics count only for a step that failed; the
-    // recheck reports exhaustion through its own `STATUS` line instead.
-    let outcome = match status {
-        None if over => Outcome::Limit,
-        None => Outcome::Timeout,
-        Some(_) if over => Outcome::Limit,
-        Some(s) if s.success() => Outcome::Ok,
-        Some(_) if exhausted && name != "verify" => Outcome::Limit,
-        Some(_) => Outcome::Failed,
-    };
-    let crashed = status.is_some_and(|s| s.code().is_none());
+    let exit = status.map(|s| Exit {
+        success: s.success(),
+        signaled: s.code().is_none(),
+    });
+    let (outcome, crashed) = classify(
+        exit,
+        Observed {
+            late,
+            over,
+            exhausted: exhausted && name != "verify",
+        },
+    );
     if let Some(s) = status.filter(|s| !s.success()) {
         output.push_str(&format!("\n[{s}]"));
     }
@@ -322,6 +442,65 @@ fn run_once(
     Ok((step, crashed))
 }
 
+/// The frozen directory holds exactly the two copies written there, so no
+/// module (in particular no `Init` module) can resolve to it otherwise.
+fn frozen_only(dir: &Path, frozen: &[(PathBuf, String)]) -> io::Result<Result<(), String>> {
+    let mut found = Vec::new();
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        for entry in fs::read_dir(&d)? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            if kind.is_dir() {
+                todo.push(entry.path());
+            } else {
+                found.push(entry.path());
+            }
+        }
+    }
+    found.sort();
+    let mut expected: Vec<PathBuf> = frozen.iter().map(|(p, _)| p.clone()).collect();
+    expected.sort();
+    Ok(if found == expected {
+        Ok(())
+    } else {
+        Err(format!("frozen directory holds {found:?}"))
+    })
+}
+
+/// Every module the recheck reported came from the expected file: the frozen
+/// copy for the prelude and the artifact. The recheck does not report `Init`
+/// modules (see [`frozen_only`]); a reported one must still be a manifest
+/// module at its toolchain path. Both audited modules must be reported.
+fn provenance(
+    loaded: &[String],
+    audited: &[&str; 2],
+    frozen: &Path,
+    libdir: &Path,
+) -> Result<(), String> {
+    let inits = init_modules();
+    let mut seen = [false; 2];
+    for line in loaded {
+        let (module, path) = line.split_once(' ').ok_or("malformed MODULE line")?;
+        let root = match audited.iter().position(|m| *m == module) {
+            Some(i) => {
+                seen[i] = true;
+                frozen
+            }
+            None if inits.iter().any(|m| m == module) => libdir,
+            None => return Err(format!("unexpected module {module}")),
+        };
+        let expected = source_path(root, module).with_extension("olean");
+        if Path::new(path) != expected {
+            return Err(format!("{module} loaded from {path}"));
+        }
+    }
+    if seen != [true, true] {
+        return Err("audited modules not loaded".into());
+    }
+    Ok(())
+}
+
 fn report_name(name: &str) -> bool {
     !name.is_empty()
         && name
@@ -329,10 +508,90 @@ fn report_name(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
 }
 
+/// Record an independent mismatch without losing a resource outcome that
+/// the supervisor already observed. A child's report does not set an
+/// outcome before the independent integrity checks.
+fn fail_integrity(step: &mut Step, detail: &str) {
+    if !matches!(step.outcome, Outcome::Timeout | Outcome::Limit) {
+        step.outcome = Outcome::Failed;
+    }
+    step.output.push('\n');
+    step.output.push_str(detail);
+}
+
+#[derive(Debug, Default, Eq, PartialEq)]
+struct RecheckReport {
+    loaded: Vec<String>,
+    axioms: Vec<String>,
+}
+
+/// Both independent postchecks contribute diagnostics, even when one cannot
+/// be completed. Only a complete report can reach the provenance check.
+fn finish_recheck(
+    step: &mut Step,
+    frozen: io::Result<bool>,
+    toolchain: io::Result<bool>,
+) -> Option<RecheckReport> {
+    for (result, changed, unavailable) in [
+        (
+            frozen,
+            ".olean changed during the recheck",
+            ".olean postcheck could not be completed",
+        ),
+        (
+            toolchain,
+            "toolchain changed during the run",
+            "toolchain postcheck could not be completed",
+        ),
+    ] {
+        match result {
+            Ok(true) => {}
+            Ok(false) => fail_integrity(step, changed),
+            Err(e) => fail_integrity(step, &format!("{unavailable} ({:?})", e.kind())),
+        }
+    }
+    if step.outcome != Outcome::Ok {
+        return None;
+    }
+
+    let mut report = RecheckReport::default();
+    let mut status = None;
+    for line in step.output.lines() {
+        let record = match line.split_ascii_whitespace().next() {
+            Some(record @ ("STATUS" | "AXIOM" | "MODULE")) => record,
+            _ => continue, // Ordinary diagnostics, including ERROR after STATUS.
+        };
+        let value = line
+            .strip_prefix(record)
+            .and_then(|tail| tail.strip_prefix(' '));
+        match (record, value) {
+            ("STATUS", Some(status_word)) if status.is_none() => status = Some(status_word),
+            ("AXIOM", Some(a)) if status.is_none() && report_name(a) => {
+                report.axioms.push(a.into())
+            }
+            ("MODULE", Some(m)) if status.is_none() && !m.is_empty() => {
+                report.loaded.push(m.into())
+            }
+            _ => {
+                // Missing payload, duplicate STATUS, or evidence after STATUS.
+                step.outcome = Outcome::Failed;
+                return None;
+            }
+        }
+    }
+    step.outcome = match status {
+        Some("ok") => return Some(report),
+        Some("limit") => Outcome::Limit,
+        _ => Outcome::Failed,
+    };
+    None
+}
+
 /// Runs steps 1-4 for an envelope that already passed [`check_envelope`].
 /// `Err(Mismatch)` before anything runs if the artifact bytes, the toolchain
 /// version or the toolchain fingerprint differ from the checked envelope and
-/// profile, or if the profile allows dependencies (not supported in 2a).
+/// profile, a pinned toolchain file changed since it was located, or the
+/// profile allows dependencies (not supported in 2a).
 ///
 /// [`check_envelope`]: crate::lean::check_envelope
 pub fn execute(
@@ -345,6 +604,7 @@ pub fn execute(
         || !tools.matches(&profile.toolchain)
         || tools.fingerprint != profile.toolchain_sha256
         || !profile.dependencies.is_empty()
+        || !tools.unchanged()?
     {
         return Ok(Err(LeanReject::Mismatch));
     }
@@ -352,7 +612,8 @@ pub fn execute(
     let limits = Limits {
         wall: Duration::from_millis(l.wall_ms),
         output: l.output_bytes,
-        memory_mb: (l.memory_bytes >> 20).max(1),
+        // `LeanProfile::new` refuses less than 1 MiB; whole MiB, rounded down.
+        memory_mb: l.memory_bytes >> 20,
         heartbeats: l.heartbeats,
     };
     let work = work_dir()?;
@@ -472,23 +733,16 @@ pub fn execute(
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
         let cmd = lean(&refs, false, &check_path, &checked_dir);
         let mut step = run("verify", cmd, &work.0, &limits)?;
-        if !unchanged(&frozen)? {
-            step.outcome = Outcome::Failed;
-            step.output.push_str("\n.olean changed during the recheck");
-        }
-        let mut status = None;
-        for line in step.output.lines() {
-            if let Some(a) = line.strip_prefix("AXIOM ") {
-                axioms.push(a.to_string());
-            } else if let Some(s) = line.strip_prefix("STATUS ") {
-                status = Some(s.to_string());
+        if let Some(report) = finish_recheck(&mut step, unchanged(&frozen), tools.unchanged()) {
+            let only_copies = frozen_only(&checked_dir, &frozen)?;
+            if let Err(e) = provenance(&report.loaded, &module_names, &checked_dir, &tools.libdir)
+                .and(only_copies)
+            {
+                fail_integrity(&mut step, &format!("provenance: {e}"));
+            } else {
+                verified = true;
+                axioms = report.axioms;
             }
-        }
-        match (step.outcome, status.as_deref()) {
-            (Outcome::Ok, Some("ok")) => verified = true,
-            (Outcome::Ok, Some("limit")) => step.outcome = Outcome::Limit,
-            (Outcome::Ok, _) => step.outcome = Outcome::Failed,
-            _ => {}
         }
         steps.push(step);
     }
@@ -548,5 +802,203 @@ mod tests {
             extra_init_oleans(&lib, &known).unwrap(),
             vec!["Init.Data.Evil".to_string()]
         );
+    }
+
+    #[test]
+    fn provenance_accepts_only_frozen_copies_and_pinned_init() {
+        let frozen = Path::new("/w/check");
+        let lib = Path::new("/t/lib/lean");
+        let audited = ["LogiStream.T1.Uabc", "Proofs.Q"];
+        let good = vec![
+            "Init.Prelude /t/lib/lean/Init/Prelude.olean".to_string(),
+            "LogiStream.T1.Uabc /w/check/LogiStream/T1/Uabc.olean".to_string(),
+            "Proofs.Q /w/check/Proofs/Q.olean".to_string(),
+        ];
+        assert_eq!(provenance(&good, &audited, frozen, lib), Ok(()));
+        for (i, bad) in [
+            "Init.Prelude /w/check/Init/Prelude.olean",
+            "LogiStream.T1.Uabc /w/src/LogiStream/T1/Uabc.olean",
+            "Proofs.Q /t/lib/lean/Proofs/Q.olean",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut lines = good.clone();
+            lines[i] = bad.to_string();
+            assert!(provenance(&lines, &audited, frozen, lib).is_err(), "{bad}");
+        }
+        let mut extra = good.clone();
+        extra.push("Init.Evil /t/lib/lean/Init/Evil.olean".into());
+        assert!(provenance(&extra, &audited, frozen, lib).is_err());
+        assert!(provenance(&good[..2], &audited, frozen, lib).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn wall_clock_wins_and_log_reads_are_capped() {
+        let work = work_dir().unwrap();
+        let limits = |wall_ms, output| Limits {
+            wall: Duration::from_millis(wall_ms),
+            output,
+            memory_mb: 1,
+            heartbeats: 1,
+        };
+        let sh = |script: &str| {
+            let mut c = Command::new("sh");
+            c.args(["-c", script]);
+            c
+        };
+        // Killed at the limit.
+        let s = run("slow", sh("sleep 5"), &work.0, &limits(50, 1 << 20)).unwrap();
+        assert_eq!(s.outcome, Outcome::Timeout);
+        // Exits 0, but only after the limit: still a timeout. (Zero wall
+        // clock makes any run late without racing the poll loop.)
+        let s = run("late", sh("true"), &work.0, &limits(0, 1 << 20)).unwrap();
+        assert_eq!(s.outcome, Outcome::Timeout);
+        // Output past the cap is a limit, and at most the cap is kept.
+        let s = run(
+            "loud",
+            sh("head -c 100000 /dev/zero | tr '\\0' x"),
+            &work.0,
+            &limits(10_000, 100),
+        )
+        .unwrap();
+        assert_eq!(s.outcome, Outcome::Limit);
+        assert!(s.output.len() <= 100, "{}", s.output.len());
+        let s = run("ok", sh("echo hi"), &work.0, &limits(10_000, 100)).unwrap();
+        assert_eq!((s.outcome, s.output.trim()), (Outcome::Ok, "hi"));
+    }
+
+    #[test]
+    fn resource_outcomes_take_precedence_and_are_terminal() {
+        let ok = Some(Exit {
+            success: true,
+            signaled: false,
+        });
+        let failed = Some(Exit {
+            success: false,
+            signaled: false,
+        });
+        let crashed = Some(Exit {
+            success: false,
+            signaled: true,
+        });
+        let none = Observed::default();
+        let late = Observed { late: true, ..none };
+        let over = Observed { over: true, ..none };
+        let exhausted = Observed {
+            exhausted: true,
+            ..none
+        };
+        let all = Observed {
+            late: true,
+            over: true,
+            exhausted: true,
+        };
+        // Wall clock first, whatever else happened.
+        for exit in [ok, failed, crashed, None] {
+            for seen in [late, all] {
+                assert_eq!(classify(exit, seen), (Outcome::Timeout, false));
+            }
+        }
+        // Then the output cap, also over success and over a crash.
+        for exit in [ok, failed, crashed, None] {
+            let seen = Observed {
+                exhausted: true,
+                ..over
+            };
+            assert_eq!(classify(exit, seen), (Outcome::Limit, false));
+            assert_eq!(classify(exit, over), (Outcome::Limit, false));
+        }
+        // Killed at the limit without output overflow: timeout, not retried.
+        assert_eq!(classify(None, none), (Outcome::Timeout, false));
+        // Lean's exhaustion message on a failed or crashed step: a limit,
+        // never retried; it does not override success.
+        assert_eq!(classify(failed, exhausted), (Outcome::Limit, false));
+        assert_eq!(classify(crashed, exhausted), (Outcome::Limit, false));
+        assert_eq!(classify(ok, exhausted), (Outcome::Ok, false));
+        // Only an unclassified crash is retryable.
+        assert_eq!(classify(crashed, none), (Outcome::Failed, true));
+        assert_eq!(classify(failed, none), (Outcome::Failed, false));
+        assert_eq!(classify(ok, none), (Outcome::Ok, false));
+    }
+
+    fn recheck_step(outcome: Outcome, output: &str) -> Step {
+        Step {
+            name: "verify",
+            outcome,
+            millis: 7,
+            output: output.into(),
+            attempts: 1,
+        }
+    }
+
+    #[test]
+    fn recheck_keeps_resource_outcome_and_both_postcheck_diagnostics() {
+        let error = || io::Error::new(io::ErrorKind::NotFound, "private detail");
+        let log = "AXIOM ax_0\nSTATUS limit";
+        for (outcome, expected) in [
+            (Outcome::Timeout, Outcome::Timeout),
+            (Outcome::Limit, Outcome::Limit),
+            (Outcome::Ok, Outcome::Failed),
+            (Outcome::Failed, Outcome::Failed),
+        ] {
+            for (frozen, tools, notes) in [
+                (
+                    Err(error()),
+                    Ok(false),
+                    "\n.olean postcheck could not be completed (NotFound)\ntoolchain changed during the run",
+                ),
+                (
+                    Ok(false),
+                    Err(error()),
+                    "\n.olean changed during the recheck\ntoolchain postcheck could not be completed (NotFound)",
+                ),
+            ] {
+                let mut step = recheck_step(outcome, log);
+                assert_eq!(finish_recheck(&mut step, frozen, tools), None);
+                assert_eq!(step.outcome, expected);
+                assert_eq!((step.millis, step.attempts), (7, 1));
+                assert_eq!(step.output, format!("{log}{notes}"));
+            }
+        }
+    }
+
+    #[test]
+    fn recheck_accepts_only_one_terminal_status_and_complete_evidence() {
+        let log = "MODULE Prelude /w/Prelude.olean\nMODULE Proofs.Q /w/Proofs/Q.olean\nAXIOM ax_0\nSTATUS ok\n";
+        let mut step = recheck_step(Outcome::Ok, log);
+        assert_eq!(
+            finish_recheck(&mut step, Ok(true), Ok(true)),
+            Some(RecheckReport {
+                loaded: vec![
+                    "Prelude /w/Prelude.olean".into(),
+                    "Proofs.Q /w/Proofs/Q.olean".into(),
+                ],
+                axioms: vec!["ax_0".into()],
+            })
+        );
+        assert_eq!(step.outcome, Outcome::Ok);
+        assert_eq!(step.output, log);
+
+        for log in [
+            "AXIOM ax_0",
+            "STATUS\nSTATUS ok",
+            "STATUS unknown",
+            "STATUS ok\nSTATUS ok",
+            "STATUS limit\nSTATUS ok",
+            "STATUS ok\nAXIOM ax_0",
+        ] {
+            let mut step = recheck_step(Outcome::Ok, log);
+            assert_eq!(finish_recheck(&mut step, Ok(true), Ok(true)), None);
+            assert_eq!(step.outcome, Outcome::Failed, "{log}");
+        }
+        let mut limit = recheck_step(Outcome::Ok, "STATUS limit\nERROR kernel rejected check");
+        assert_eq!(finish_recheck(&mut limit, Ok(true), Ok(true)), None);
+        assert_eq!(limit.outcome, Outcome::Limit);
+
+        let mut partial = recheck_step(Outcome::Timeout, log);
+        assert_eq!(finish_recheck(&mut partial, Ok(true), Ok(true)), None);
+        assert_eq!(partial.outcome, Outcome::Timeout);
     }
 }

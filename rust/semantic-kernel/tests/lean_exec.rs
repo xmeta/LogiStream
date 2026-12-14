@@ -4,7 +4,9 @@
 //! `LOGISTREAM_LEAN_REQUIRED=1` (CI), where a missing toolchain fails.
 use logistream_semantic_kernel::epistemic::{Theory, TrustedKernel};
 use logistream_semantic_kernel::lean::*;
-use logistream_semantic_kernel::lean_exec::{execute, Execution, LeanTools, Outcome, Step};
+use logistream_semantic_kernel::lean_exec::{
+    execute, manifest_sha256, Execution, LeanTools, Outcome, Step,
+};
 use logistream_semantic_kernel::{Atom, Predicate, Rule};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -23,7 +25,12 @@ fn tools() -> Option<&'static LeanTools> {
             eprintln!("skipped: LOGISTREAM_LEAN_TOOLCHAIN is not set");
             return None;
         };
-        Some(LeanTools::locate(&PathBuf::from(root)).expect("toolchain"))
+        let tools =
+            LeanTools::locate(&PathBuf::from(root)).expect("toolchain matches the manifest");
+        // The fingerprint is the pinned manifest's, not something read back
+        // from the toolchain itself.
+        assert_eq!(tools.fingerprint(), manifest_sha256());
+        Some(tools)
     })
     .as_ref()
 }
