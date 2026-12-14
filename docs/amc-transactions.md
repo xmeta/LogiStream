@@ -35,8 +35,8 @@
    （`COMMITTED / already published` と版 ID）を返す。再試行の tip が古くても
    再公開・再検証はせず、ロールバックも取り消さない。受領票は現在版や
    現時点の回答を保証しない。現在版は `current()` で確認し、照会には最新の tip を使う。
-3. **rollback(expected, target)**：保持された公開済み版へポインタだけを戻す。原記録・撤回・
-   方針イベントは変えない。
+3. **rollback(expected, target)**：保持された公開済み版の manifest が版 ID と一致することを
+   確認してからポインタだけを戻す。不一致なら `REJECTED`。原記録・撤回・方針イベントは変えない。
 4. **answer(snapshot, query, tip, principal)**：読み手は版 ID を明示して固定する。回答は
    その版の本体から引くが、導出の支持集合に、**現在の**原記録で撤回・失効された記録、
    削除された記録、principal から見えない記録が含まれれば `UNKNOWN` を返す。これにより
@@ -44,6 +44,11 @@
    （watermark 時点で導出されなかったという意味で、否定の証明ではない）。
 5. **rebuild(snapshot, tip)**：派生本体が壊れた場合、原記録から再生して manifest の本体ハッシュと
    一致するときだけ書き戻す。逆方向（派生から原記録を直す）は行わない。
+
+公開済み版の manifest は、正準 JSON の SHA-256 が指定された版 ID と一致してから利用する。
+一致しない manifest（別の正常な版のものを含む）は、照会なら `UNKNOWN`、再構築なら
+`REJECTED` とし、不一致の本体を読取り・再作成しない。この照合は版の一貫性の検査であり、
+署名・外部の真正性検証や manifest 自体の復旧ではない。公開済みジョブの履歴受領票は変更しない。
 
 ## 3. 耐久性の前提
 
@@ -65,7 +70,8 @@
 | publish: BEGIN 直後 / 検査後 / snapshots 挿入後 / コミット直前 | 旧版のみ（例外とプロセス強制終了の両方） | `test_crash_at_each_publish_point_shows_old_or_new_only`、`test_process_kill_mid_publish` |
 | publish: コミット後 | 新版のみ。再実行は `already published` | 同上 |
 | 本体の破損・切詰め | 公開拒否、公開後は `UNKNOWN`、rebuild で復旧 | `test_torn_or_corrupt_candidate_rejected_and_rebuilt` |
-| manifest 改竄 | 公開拒否 | `test_manifest_tamper_rejected` |
+| staging manifest 改変 | 公開拒否 | `test_manifest_tamper_rejected` |
+| 公開済み manifest の破損・別版への取り違え | 固定版の照会は `UNKNOWN`、ロールバック・再構築は拒否。ポインタ、履歴及び他版の本体は不変 | `tests.test_snapshot_committed_manifest_dev` |
 | 重複ジョブ・base 競合 | 冪等再開、後発は `REBASE_REQUIRED` | `test_duplicate_jobs_and_base_conflict` |
 | 長時間読者 | 固定した旧版を読み続ける | `test_long_reader_keeps_pinned_version` |
 | watermark 後の撤回、ロールバック | 公開は `REBASE_REQUIRED`、撤回は旧版でも復活しない、原記録数不変 | `test_retraction_after_watermark_and_no_resurrection_on_rollback` |
