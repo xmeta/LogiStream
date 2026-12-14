@@ -26,7 +26,7 @@ from dataclasses import dataclass
 import re
 import threading
 
-from logistream.core.ledger import Answer, Ledger, parse, solve
+from logistream.core.ledger import Answer, DOMAIN, Ledger, RULES, parse, solve
 
 COUNTERS = ('loop_steps', 'rule_visits', 'proof_checks', 'depth', 'workspace_bytes')
 POLICIES = ('discard', 'restart')
@@ -39,6 +39,10 @@ class BudgetExhausted(Exception):
 
 
 class ConcurrentUse(RuntimeError):
+    pass
+
+
+class _NegativeCheckerUnavailable(RuntimeError):
     pass
 
 
@@ -77,6 +81,58 @@ class Meter:
             self.used[k] = getattr(self.budget, k)
             raise BudgetExhausted(k)
         self.used[k] = new
+
+
+def _recheck_nonderived(snap, goal, meter, validate_nonderivation):
+    """Internal finite-profile audit, called after binding under the coordinator lock."""
+    if snap.rules is not RULES:
+        return False
+    if not meter.remaining('proof_checks'):
+        raise BudgetExhausted('proof_checks')
+
+    # Prepay a conservative logical preparation bound: entry and goal, domain
+    # tables, reverse edges and at most two queue visits per fact, converted
+    # facts, bounded-arity original rules, and every exclusion-set probe.
+    # Eight logical bytes per unit represents transient slots, not Python RSS.
+    n, f, r = len(DOMAIN), len(snap.facts), len(snap.rules)
+    prep = 2 + 4 * n + 4 * f + 4 * r + n * n
+    meter.charge('rule_visits', prep)
+    meter.charge('workspace_bytes', 8 * prep)
+
+    # A finite-graph proposal only; the independent checker below reads every
+    # original rule, not an index or just the support used by this producer.
+    _, source, target = goal
+    incoming = {name: [] for name in DOMAIN}
+    for _, a, b in snap.facts:
+        incoming[b].append(a)
+    todo = list(incoming[target])
+    ancestors = set()
+    while todo:
+        a = todo.pop()
+        if a not in ancestors:
+            ancestors.add(a)
+            todo.extend(incoming[a])
+    if source in ancestors:
+        return False
+
+    ids = {name: i for i, name in enumerate(DOMAIN)}
+    offsets = {'parent': 0, 'ancestor': n * n}
+
+    def encode(atom):
+        pred, a, b = atom
+        return offsets[pred] + n * ids[a] + ids[b]
+
+    cut = {encode(('parent', a, b)) for a in DOMAIN for b in DOMAIN
+           if ('parent', a, b) not in snap.facts}
+    cut.update(encode(('ancestor', a, target)) for a in DOMAIN if a not in ancestors)
+    facts = frozenset(map(encode, snap.facts))
+    rules = tuple((encode(h), tuple(map(encode, b))) for h, b in snap.rules)
+    meter.charge('proof_checks', 1)
+
+    def tick():
+        meter.charge('rule_visits', 1)
+
+    return validate_nonderivation(facts, rules, encode(goal), cut, tick)
 
 
 @dataclass(frozen=True)
@@ -147,6 +203,10 @@ class Coordinator:
     def begin(self, text, request_id, budget=Budget()):
         return Transaction(self, text, request_id, budget)
 
+    def _begin_checked_nonderived(self, text, request_id, budget=Budget()):
+        """Development-only: NONDERIVED additionally requires an independent check."""
+        return _CheckedNonderivedTransaction(self, text, request_id, budget)
+
 
 @dataclass(frozen=True)
 class _Request:
@@ -159,6 +219,8 @@ class _Request:
 
 class Transaction:
     """One request. States: OPEN -> DONE | CANCELLED. Never writes the ledger."""
+
+    _require_negative_recheck = False
 
     def __init__(self, coordinator, text, request_id, budget):
         if type(request_id) is not str or not _REQUEST.fullmatch(request_id):
@@ -283,6 +345,8 @@ class Transaction:
                 bound = ans.recheck(snap, tip, self.text)
                 if bound and _hook:
                     _hook('rechecked')
+            elif bound and ans.status == 'NONDERIVED' and self._require_negative_recheck:
+                bound = _recheck_nonderived(snap, self.query, self.meter, self._negative_validator)
             if self.state == 'CANCELLED':
                 return self._cancelled(**ver)
             self._check_open()
@@ -292,8 +356,9 @@ class Transaction:
             if ans.status == 'VERIFIED':
                 return Outcome('PUBLISHED', self.request_id, Published(self.request_id, tip, epoch, ans),
                                used=self._used(), **ver)
-            if ans.status == 'NONDERIVED':   # checked solver saturation, not a negative certificate
-                return Outcome('NONDERIVED', self.request_id, reason='saturated', used=self._used(), **ver)
+            if ans.status == 'NONDERIVED':
+                reason = 'checked negative cut' if self._require_negative_recheck else 'saturated'
+                return Outcome('NONDERIVED', self.request_id, reason=reason, used=self._used(), **ver)
             return Outcome('UNKNOWN', self.request_id, reason='no proof', used=self._used(), **ver)
         except BudgetExhausted as e:
             if self.state == 'CANCELLED':
@@ -302,3 +367,19 @@ class Transaction:
             return Outcome('UNKNOWN', self.request_id, reason=f'budget {e}', used=self._used(), **ver)
         finally:
             co._lock.release()
+
+
+class _CheckedNonderivedTransaction(Transaction):
+    _require_negative_recheck = True
+
+    def __init__(self, coordinator, text, request_id, budget):
+        # Resolve the fixed package dependency before capturing a snapshot or
+        # constructing a meter. Publication takes no import or caller callback.
+        try:
+            from logistream.core._horn_original_evidence import _validate_nonderivation
+        except ImportError as exc:
+            raise _NegativeCheckerUnavailable('package negative checker unavailable') from exc
+        if not callable(_validate_nonderivation):
+            raise _NegativeCheckerUnavailable('package negative checker unavailable')
+        self._negative_validator = _validate_nonderivation
+        super().__init__(coordinator, text, request_id, budget)

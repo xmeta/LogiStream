@@ -3,6 +3,7 @@
 The caller supplies the complete original integer-atom input, not a slice.
 This is neither a grounding validator nor a wall-clock/memory limit.
 """
+from logistream.core._horn_original_evidence import _validate_original
 from reproduction.horn_budget_solver import Meter, Stop
 
 
@@ -26,39 +27,4 @@ def check_original(query, positive, certificate, cap):
 
 
 def _validate(q, positive, cert, tick):
-    tick()
-    if positive is True:
-        if type(cert) not in (list, tuple):
-            return False
-        reached = set()
-        for i in cert:
-            tick()
-            if type(i) is not int or not 0 <= i < len(q.rules):
-                return False
-            head, body = q.rules[i]
-            for atom in body:
-                tick()
-                if atom not in q.facts and atom not in reached:
-                    return False
-            reached.add(head)
-        return q.goal in q.facts or q.goal in reached
-
-    if positive is not False or type(cert) not in (set, frozenset):
-        return False
-    for atom in cert:
-        tick()
-        if type(atom) is not int or atom in q.facts:
-            return False
-    if q.goal not in cert:
-        return False
-    for head, body in q.rules:
-        tick()
-        if head not in cert:
-            continue
-        for atom in body:
-            tick()
-            if atom in cert:
-                break
-        else:
-            return False  # Includes an empty body: no premise blocks it.
-    return True
+    return _validate_original(q, positive, cert, tick)
