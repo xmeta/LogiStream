@@ -1,13 +1,13 @@
-"""Dev-only indexed Horn controls with shared budget and original-rule evidence.
+"""Dev-only Horn controls with shared budget and original-rule evidence.
 
-The search is the existing whole/cone-restricted indexed forward core,
-not the historical timed pilot's demand_core.Index.checked. This module
-does not measure time, process memory, or rank the controls.
+The search is the existing whole/cone-restricted indexed forward core or
+FIFO suspension, not the historical timed pilot's demand_core.Index.checked.
+This module does not measure time, process memory, or rank the controls.
 """
 from dataclasses import dataclass
 from typing import Literal
 
-from reproduction.horn_budget_solver import Meter, Stop, cone, forward, make_index
+from reproduction.horn_budget_solver import Meter, Stop, cone, forward, make_index, suspended
 from reproduction.horn_original_check import check_original
 
 
@@ -28,7 +28,18 @@ class IndexedResult:
 
 
 def run_indexed_original(query, cap, *, mode: Literal["whole", "cone"]):
-    """Run on one validated complete ordered integer-atom Query.
+    """Compatibility entry point for the existing two indexed arms."""
+    if mode not in ("whole", "cone"):
+        raise ValueError("unknown indexed mode")
+    return run_horn_original_arm(query, cap, mode=mode)
+
+
+def run_horn_original_arm(query, cap, *, mode: Literal["whole", "cone", "suspended"]):
+    """Run one arm on the same validated complete ordered integer-atom Query.
+
+    Input conversion is outside this kernel boundary, for every arm.
+    "suspended" uses unchanged FIFO search; it applies the immutable-export
+    charge that the historical raw-candidate bridge did not include.
 
     Only export original rule IDs or a cut after the independent checker
     accepts it. Search ticks include generating the raw evidence; copying
@@ -36,8 +47,8 @@ def run_indexed_original(query, cap, *, mode: Literal["whole", "cone"]):
     """
     if type(cap) is not int or cap < 0:
         raise ValueError("nonnegative integer work budget required")
-    if mode not in ("whole", "cone"):
-        raise ValueError("unknown indexed mode")
+    if mode not in ("whole", "cone", "suspended"):
+        raise ValueError("unknown original-evidence arm")
     m = Meter(cap)
     m.costs["materialize"] = 0
 
@@ -51,13 +62,16 @@ def run_indexed_original(query, cap, *, mode: Literal["whole", "cone"]):
             m.phase = "slice"
             allowed = cone(query, producers, m)
         m.phase = "search"
-        search = forward(query, producers, consumers, empty, allowed, m)
-        while True:
-            try:
-                next(search)
-            except StopIteration as done:
-                positive, raw = done.value
-                break
+        if mode == "suspended":
+            positive, raw = suspended(query, producers, m, short_first=False)
+        else:
+            search = forward(query, producers, consumers, empty, allowed, m)
+            while True:
+                try:
+                    next(search)
+                except StopIteration as done:
+                    positive, raw = done.value
+                    break
         m.phase = "materialize"
 
         def charge_items():
