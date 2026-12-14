@@ -237,6 +237,29 @@ class SnapshotStore:
             raise RuntimeError("pointer CAS failed")
         self.db.execute("INSERT INTO pointer_log VALUES (?,?,?,?)", (epoch + 1, expected, target, cause))
 
+    def _committed_manifest(self, snapshot):
+        """Check that a retained manifest actually belongs to the requested ID."""
+        # Fetch raw bytes so SQLite's automatic TEXT decoding cannot raise
+        # before we can classify malformed committed metadata.
+        row = self.db.execute(
+            "SELECT typeof(manifest), CAST(manifest AS BLOB) FROM snapshots WHERE id=?",
+            (snapshot,)).fetchone()
+        if row is None:
+            return None, None  # absent, distinct from inconsistent committed metadata
+        mismatch = "committed manifest does not match snapshot"
+        kind, payload = row
+        if kind != "text" or type(payload) is not bytes:
+            return None, mismatch
+        encoding = self.db.execute("PRAGMA encoding").fetchone()[0]
+        codec = {"UTF-8": "utf-8", "UTF-16le": "utf-16-le", "UTF-16be": "utf-16-be"}[encoding]
+        try:
+            manifest = json.loads(payload.decode(codec, "strict"))
+            if type(manifest) is not dict or _digest(_canon(manifest).encode()) != snapshot:
+                return None, mismatch
+        except (ValueError, RecursionError):
+            return None, mismatch
+        return manifest, None
+
     def rollback(self, expected, target):
         """Move the pointer back to a retained snapshot. Raw records are untouched."""
         with self.db:
@@ -244,17 +267,18 @@ class SnapshotStore:
             current, epoch = self.db.execute("SELECT current, epoch FROM pointer").fetchone()
             if current != expected:
                 return Outcome("REBASE_REQUIRED", "pointer moved")
-            if target and not self.db.execute("SELECT 1 FROM snapshots WHERE id=?", (target,)).fetchone():
-                return Outcome("REJECTED", "unknown rollback target")
+            if target:
+                manifest, reason = self._committed_manifest(target)
+                if manifest is None:
+                    return Outcome("REJECTED", reason or "unknown rollback target")
             self._swap(current, target, epoch, "rollback")
         return Outcome("COMMITTED", "rollback", target)
 
     def rebuild(self, snapshot, tip):
         """Recover a corrupt derived body from the canonical raw log (never the reverse)."""
-        row = self.db.execute("SELECT manifest FROM snapshots WHERE id=?", (snapshot,)).fetchone()
-        if row is None:
-            return Outcome("REJECTED", "unknown snapshot")
-        manifest = json.loads(row[0])
+        manifest, reason = self._committed_manifest(snapshot)
+        if manifest is None:
+            return Outcome("REJECTED", reason or "unknown snapshot")
         _, active, digest = self._replay(tip, manifest["watermark"])
         body = _canon({"operator": manifest["operator"], "facts": closure(active, 1 << 30)}).encode()
         if digest != manifest["raw_tip"] or _digest(body) != manifest["body"]:
@@ -284,10 +308,9 @@ class SnapshotStore:
             self.db.rollback()
 
     def _answer_in_view(self, snapshot, query, tip, principal):
-        row = self.db.execute("SELECT manifest FROM snapshots WHERE id=?", (snapshot,)).fetchone()
-        if row is None:
-            return Outcome("UNKNOWN", "unpublished version")
-        manifest = json.loads(row[0])
+        manifest, reason = self._committed_manifest(snapshot)
+        if manifest is None:
+            return Outcome("UNKNOWN", reason or "unpublished version", snapshot if reason else "")
         body = self._body(manifest["body"])
         if body is None:
             return Outcome("UNKNOWN", "corrupt derived body; rebuild from raw", snapshot)
