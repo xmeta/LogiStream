@@ -2,7 +2,9 @@ import unittest
 from dataclasses import replace
 from datetime import date, datetime, timezone
 
-from logistream.core.gkr import Context, Fact, Retraction, Rule, Store, evaluate
+from logistream.core.gkr import (
+    UNKNOWN, VALUE, Completeness, Context, Event, Fact, Retraction, Rule, Store, evaluate,
+)
 from logistream.core.gkr_clock import query_at_utc_v1
 from logistream.core.gkr_replay import bind, pin, replay
 
@@ -60,6 +62,41 @@ class ReplayTests(unittest.TestCase):
         self.assertIsNone(replay(self.s, snap, q, 50, b))
         new = bind(self.s, pin(self.s), q, 50)
         self.assertEqual((new.result.status, new.result.deps), ("UNKNOWN", ("v2", "r")))
+
+    def test_calendar_overflow_remains_unknown_on_replay(self):
+        end = date.max
+        start = date(9999, 12, 30)
+        store = Store()
+        store.append(Rule("contract-v1", "*", start, "UTC", "rule-spec", "Verified",
+                          "contract", "contract_status", 1, start))
+        store.append(Event("sign", "k", start, "UTC", "signed", "Observed",
+                           "sign", start, (("term_days", 1),)))
+        store.append(Completeness("complete", "k", end, "UTC", "log", "Observed",
+                                  ("sign", "renew", "cancel"), end))
+        query = query_at_utc_v1("k", "contract",
+                                valid_utc=datetime(9999, 12, 31, tzinfo=timezone.utc),
+                                known_through=end, context=Context("UTC"))
+        budget = 50
+        before_snap = pin(store)
+        before = bind(store, before_snap, query, budget)
+        self.assertIsNotNone(before)
+        self.assertEqual((before.result.status, before.result.value), (VALUE, "inactive"))
+        self.assertEqual(replay(store, before_snap, query, budget, before), before.result)
+
+        # The sign ends on the last representable date. Renewal would go one day past it.
+        store.append(Event("renew", "k", end, "UTC", "renewed", "Observed",
+                           "renew", end, (("term_days", 1),)))
+        self.assertIsNone(replay(store, before_snap, query, budget, before))
+        snap = pin(store)
+        bound = bind(store, snap, query, budget)
+        self.assertIsNotNone(bound)
+        self.assertEqual((bound.result.status, bound.result.value), (UNKNOWN, None))
+        self.assertIn("outside date range", bound.result.reason)
+        self.assertEqual(bound.result.rule, ("contract-v1", 1))
+        self.assertIn(("renew", "renewed", "Observed"), bound.inputs)
+        self.assertEqual(replay(store, snap, query, budget, bound), bound.result)
+        promoted = replace(bound, result=replace(bound.result, status=VALUE, value="active"))
+        self.assertIsNone(replay(store, snap, query, budget, promoted))
 
     def test_deferral_and_unsupported(self):
         b = bind(self.s, self.snap, self.q, 0)
