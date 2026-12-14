@@ -203,3 +203,9 @@ Interpretation and limits.
   remains far cheaper than every neural route (#44); no default changes.
 * Synthetic Horn tasks, one recurrent architecture (Stage B weights),
   CPU, dev split only.
+
+The regression tests recompute selection and decision from saved dev results,
+check the 60 weight keys and SHA-256 syntax, and require the designated
+`test-rows.json.gz` to be absent. They do not independently verify model
+execution, match digests against weight bytes, or prove that no test data
+was accessed.
