@@ -20,6 +20,25 @@ class OriginalCheckTests(unittest.TestCase):
             # Even without C as fact, a cut omitting C misses one producer.
             self.assertEqual(check_original(q, False, {0, 1}, 50)[0], "INVALID")
 
+    def test_declared_premises_do_not_borrow_ambient_facts(self):
+        # A checked proof of q in the ambient world is not evidence for q <- b.
+        b, u, middle, q = range(4)
+        original = ((middle, (u,)), (q, (middle,)))
+        expansion = (0, 1)
+        right_guard = Query(frozenset({u}), original, q)
+        wrong_guard = Query(frozenset({b}), original, q)
+        ambient = Query(frozenset({b, u}), original, q)
+        self.assertEqual(check_original(right_guard, True, expansion, 4), ("UNKNOWN", 4))
+        self.assertEqual(check_original(right_guard, True, expansion, 5), ("VERIFIED", 5))
+        self.assertEqual(check_original(ambient, True, expansion, 5), ("VERIFIED", 5))
+        self.assertEqual(check_original(wrong_guard, True, expansion, 5), ("INVALID", 3))
+
+        # With only b, adding the unsound shortcut would defeat the original cut.
+        cut = frozenset({u, middle, q})
+        self.assertEqual(check_original(wrong_guard, False, cut, 8), ("NONDERIVED", 8))
+        changed = Query(wrong_guard.facts, original + ((q, (b,)),), q)
+        self.assertEqual(check_original(changed, False, cut, 10), ("INVALID", 10))
+
     def test_late_empty_producer(self):
         q = Query(frozenset(), self.rules + ((1, ()),), 0)
         self.assertEqual(check_original(q, False, {0, 1, 2}, 50), ("INVALID", 12))
