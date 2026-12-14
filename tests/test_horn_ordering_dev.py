@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from reproduction import horn_budget_solver as solver
-from reproduction.horn_ordering_dev import OrderPlan, run
+from reproduction.horn_ordering_dev import OrderPlan, run, run_score_receipt
 from reproduction.horn_original_check import check_original
 
 
@@ -100,3 +100,90 @@ class OrderOnlyTests(unittest.TestCase):
             out = run(q, 128)
         self.assertEqual((out["status"], out["stop"], out["evidence"]),
                          ("UNKNOWN", "original_check_rejected", None))
+
+
+class ScoreReceiptTests(unittest.TestCase):
+    SCORE_COST = 2 + len(IDENTITY) + 2 * len(RULES)
+
+    def without_score(self, result):
+        out = result.copy()
+        out["used"] -= out.pop("score")
+        out.pop("score_mode")
+        out.pop("score_status")
+        return out
+
+    def check_accounting(self, result, cap):
+        self.assertEqual(result["used"], sum(result[key] for key in (
+            "index", "slice", "score", "order", "search", "check", "original_check", "export",
+        )))
+        self.assertLessEqual(result["used"], cap)
+
+    def test_no_score_is_the_existing_control_including_zero_cap(self):
+        for q in (query(2), query()):
+            for cap in (0, len(RULES), 128):
+                with self.subTest(facts=q.facts, cap=cap):
+                    result = run_score_receipt(q, cap, mode="no_score")
+                    self.assertEqual(result["score_status"], "not_requested")
+                    self.assertEqual(result["score"], 0)
+                    self.assertEqual(self.without_score(result), run(q, cap))
+                    self.check_accounting(result, cap)
+
+    def test_ignore_and_apply_pay_equal_tariffs_but_only_apply_reorders(self):
+        q = query(1, 2)
+        ignored = run_score_receipt(q, 128, mode="ignore")
+        applied = run_score_receipt(q, 128, mode="apply")
+        for row in (ignored, applied):
+            self.assertEqual((row["score_status"], row["score"], row["order"]),
+                             ("scored", self.SCORE_COST, ORDER_COST))
+            self.assertEqual(row["status"], "VERIFIED")
+            self.assertGreater(row["original_check"], 0)
+            self.check_accounting(row, 128)
+        self.assertEqual(ignored["evidence"], (0,))
+        self.assertEqual(applied["evidence"], (1,))
+
+    def test_abstention_keeps_spent_cost_and_uses_one_initial_search(self):
+        for q in (query(2), query()):
+            full = run(q, 128)
+            for residual in (len(RULES), full["used"] - 1, full["used"]):
+                cap = self.SCORE_COST + residual
+                expected = run(q, residual)
+                with self.subTest(facts=q.facts, cap=cap), patch.object(
+                    solver, "_suspended", wraps=solver._suspended,
+                ) as first_search:
+                    result = run_score_receipt(q, cap, mode="abstain")
+                    first_search.assert_called_once()
+                    self.assertEqual((result["score_status"], result["score"]),
+                                     ("abstained", self.SCORE_COST))
+                    self.assertEqual(self.without_score(result), expected)
+                    self.check_accounting(result, cap)
+
+    def test_exhaustion_before_score_verdict_never_falls_back(self):
+        q = query(2)
+        for mode in ("ignore", "apply", "abstain"):
+            for cap, phase, state in (
+                (len(RULES) - 1, "index", "not_started"),
+                (len(RULES), "score", "incomplete"),
+                (len(RULES) + self.SCORE_COST - 1, "score", "incomplete"),
+            ):
+                with self.subTest(mode=mode, cap=cap), patch.object(
+                    solver, "_suspended", side_effect=AssertionError("must not search"),
+                ):
+                    result = run_score_receipt(q, cap, mode=mode)
+                    self.assertEqual((result["status"], result["stop"], result["evidence"],
+                                      result["score_status"], result["used"]),
+                                     ("UNKNOWN", phase, None, state, cap))
+                    self.assertEqual((result["order"], result["search"],
+                                      result["original_check"], result["export"]), (0, 0, 0, 0))
+                    self.check_accounting(result, cap)
+
+    def test_order_validation_cap_applies_even_to_the_ignored_order(self):
+        q = query(2)
+        cap = len(RULES) + self.SCORE_COST + ORDER_COST - 1
+        for mode in ("ignore", "apply"):
+            with self.subTest(mode=mode):
+                result = run_score_receipt(q, cap, mode=mode)
+                self.assertEqual((result["status"], result["stop"], result["evidence"],
+                                  result["score_status"], result["used"]),
+                                 ("UNKNOWN", "order", None, "scored", cap))
+                self.assertEqual((result["order"], result["search"]), (ORDER_COST - 1, 0))
+                self.check_accounting(result, cap)
