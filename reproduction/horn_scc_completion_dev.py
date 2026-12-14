@@ -1,1 +1,75 @@
-IiIiRGV2ZWxvcG1lbnQtb25seSAjMjA0IGNoZWNrcG9pbnQ7IG5vdCBhIHBlcmZvcm1hbmNlIG1lYXN1cmVtZW50LgoKRCAob2ZmKSwgdGhlIGNsb3NlZCB3YWl0LWNvbmUgY29udHJvbCwgYW5kIHRoZSBTQ0MtZ2F0ZWQgY2hlY2twb2ludCB1c2UKdGhlIHNhbWUgd2FpdC9yZXN1bWUgc2VhcmNoLCBGSUZPIGFuZCBvcmlnaW5hbC1ldmlkZW5jZSB2ZXJpZmllci4gQSB0aWNrCmlzIGEgbG9naWNhbCBldmVudCwgbm90IGEgdGltZSBvciBtZW1vcnkgYWxsb3dhbmNlLgoiIiIKZnJvbSByZXByb2R1Y3Rpb24uaG9ybl9idWRnZXRfc29sdmVyIGltcG9ydCBNZXRlciwgU3RvcCwgX3N1c3BlbmRlZCwgbWFrZV9pbmRleApmcm9tIHJlcHJvZHVjdGlvbi5ob3JuX29yaWdpbmFsX2NoZWNrIGltcG9ydCBjaGVja19vcmlnaW5hbAoKCmRlZiBfY2xvc2VkX3dhaXRfY29uZShxLCBwcm9kdWNlcnMsIHByb3ZlbiwgYmxvY2tlZF9vbiwgbWV0ZXIsICosIHNjYyk6CiAgICAjIENob29zZSBleGFjdGx5IHRoZSBjdXJyZW50bHkgdW5tZXQgcHJlbWlzZSBvZiBlYWNoIGFsdGVybmF0aXZlLiBBIHJ1bGUKICAgICMgdGhhdCBoYXMgbm90IHlldCBibG9ja2VkLCBoYXMgcmVzdW1lZCwgb3IgaXMgZW1wdHkgaXMgbm90IHJ1bGVkIG91dC4KICAgIHNlZW4gPSB7cS5nb2FsfQogICAgdG9kbyA9IFtxLmdvYWxdCiAgICByZXZlcnNlID0ge3EuZ29hbDogW119IGlmIHNjYyBlbHNlIE5vbmUKICAgIHdoaWxlIHRvZG86CiAgICAgICAgbWV0ZXIudGljaygpCiAgICAgICAgaGVhZCA9IHRvZG8ucG9wKCkKICAgICAgICBmb3IgcmlkIGluIHByb2R1Y2Vycy5nZXQoaGVhZCwgKCkpOgogICAgICAgICAgICBtZXRlci50aWNrKCkKICAgICAgICAgICAgYXRvbSA9IGJsb2NrZWRfb24uZ2V0KHJpZCkKICAgICAgICAgICAgaWYgYXRvbSBpcyBOb25lIG9yIGF0b20gaW4gcHJvdmVuIG9yIGF0b20gaW4gcS5mYWN0czoKICAgICAgICAgICAgICAgIHJldHVybiBOb25lCiAgICAgICAgICAgIGlmIGF0b20gbm90IGluIHNlZW46CiAgICAgICAgICAgICAgICBzZWVuLmFkZChhdG9tKQogICAgICAgICAgICAgICAgdG9kby5hcHBlbmQoYXRvbSkKICAgICAgICAgICAgaWYgc2NjOgogICAgICAgICAgICAgICAgbWV0ZXIudGljaygpCiAgICAgICAgICAgICAgICByZXZlcnNlLnNldGRlZmF1bHQoYXRvbSwgW10pLmFwcGVuZChoZWFkKQogICAgaWYgbm90IHNjYzoKICAgICAgICByZXR1cm4gc2VlbgoKICAgICMgQWxsIHNlZW4gdmVydGljZXMgYXJlIHJlYWNoYWJsZSBmcm9tIHRoZSBnb2FsLiBUaG9zZSB0aGF0IGNhbiByZWFjaCB0aGUKICAgICMgZ29hbCBpbiByZXR1cm4gZm9ybSBwcmVjaXNlbHkgaXRzIFNDQy4gQSBwcm9wZXIgU0NDIHN1YnNldCBoYXMgYW4gb3V0Z29pbmcKICAgICMgY2hvc2VuIGRlcGVuZGVuY3ksIHNvIGl0IGNhbm5vdCBzZXJ2ZSBhcyB0aGlzIGNoZWNrcG9pbnQncyBjbG9zZWQgY3V0LgogICAgYmFjayA9IHtxLmdvYWx9CiAgICB0b2RvID0gW3EuZ29hbF0KICAgIHdoaWxlIHRvZG86CiAgICAgICAgbWV0ZXIudGljaygpCiAgICAgICAgZm9yIGhlYWQgaW4gcmV2ZXJzZVt0b2RvLnBvcCgpXToKICAgICAgICAgICAgbWV0ZXIudGljaygpCiAgICAgICAgICAgIGlmIGhlYWQgbm90IGluIGJhY2s6CiAgICAgICAgICAgICAgICBiYWNrLmFkZChoZWFkKQogICAgICAgICAgICAgICAgdG9kby5hcHBlbmQoaGVhZCkKICAgIHJldHVybiBiYWNrIGlmIGxlbihiYWNrKSA9PSBsZW4oc2VlbikgZWxzZSBOb25lCgoKZGVmIHJ1bl9jb21wbGV0aW9uX2RldihxdWVyeSwgY2FwLCAqLCBtb2RlKToKICAgICIiIlJldHVybiAoc3RhdHVzLCB0aWNrcykgZm9yIGEgdmFsaWRhdGVkIGNvbXBsZXRlIGdyb3VuZCBIb3JuIFF1ZXJ5LgoKICAgICdvZmYnIGlzIHRoZSBjdXJyZW50IEQgcGF0aDsgJ2NvbmUnIGFsbG93cyB0aGUgZXhhY3Qgc2FtZSBlYXJseSBjYW5kaWRhdGUKICAgIHdpdGhvdXQgdGhlIFNDQyBnYXRlLiAnc2NjJyByZXF1aXJlcyB0aGUgZ29hbCBTQ0MgdG8gYmUgY2xvc2VkLiBUaGVyZWZvcmUKICAgIFNDQyBjYW5ub3QgZGlzY292ZXIgYSBjYW5kaWRhdGUgbWlzc2VkIGJ5ICdjb25lJyBhdCB0aGUgc2FtZSBjaGVja3BvaW50LgogICAgRmFpbHVyZSB0byBmb3JtIGEgY2FuZGlkYXRlIGxlYXZlcyB0aGUgb3JpZ2luYWwgRklGTyB1bnRvdWNoZWQuCiAgICAiIiIKICAgIGlmIHR5cGUoY2FwKSBpcyBub3QgaW50IG9yIGNhcCA8IDA6CiAgICAgICAgcmFpc2UgVmFsdWVFcnJvcigibm9ubmVnYXRpdmUgaW50ZWdlciB3b3JrIGJ1ZGdldCByZXF1aXJlZCIpCiAgICBpZiBtb2RlIG5vdCBpbiAoIm9mZiIsICJjb25lIiwgInNjYyIpOgogICAgICAgIHJhaXNlIFZhbHVlRXJyb3IoInVua25vd24gY29tcGxldGlvbiBtb2RlIikKICAgIG1ldGVyID0gTWV0ZXIoY2FwKQogICAgY2hlY2twb2ludCA9IE5vbmUKICAgIGlmIG1vZGUgIT0gIm9mZiI6CiAgICAgICAgZGVmIGNoZWNrcG9pbnQocSwgcHJvZHVjZXJzLCBwcm92ZW4sIGJsb2NrZWRfb24sIG1ldGVyKToKICAgICAgICAgICAgcmV0dXJuIF9jbG9zZWRfd2FpdF9jb25lKHEsIHByb2R1Y2VycywgcHJvdmVuLCBibG9ja2VkX29uLCBtZXRlciwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHNjYz1tb2RlID09ICJzY2MiKQogICAgdHJ5OgogICAgICAgIHByb2R1Y2VycywgXywgXyA9IG1ha2VfaW5kZXgocXVlcnksIG1ldGVyKQogICAgICAgIG1ldGVyLnBoYXNlID0gInNlYXJjaCIKICAgICAgICBwb3NpdGl2ZSwgY2FuZGlkYXRlID0gX3N1c3BlbmRlZChxdWVyeSwgcHJvZHVjZXJzLCBtZXRlciwgRmFsc2UsIE5vbmUsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgY2hlY2twb2ludD1jaGVja3BvaW50KQogICAgZXhjZXB0IFN0b3A6CiAgICAgICAgcmV0dXJuICJVTktOT1dOIiwgbWV0ZXIudXNlZAogICAgc3RhdHVzLCBjaGVja2VkID0gY2hlY2tfb3JpZ2luYWwocXVlcnksIHBvc2l0aXZlLCBjYW5kaWRhdGUsIGNhcCAtIG1ldGVyLnVzZWQpCiAgICByZXR1cm4gc3RhdHVzLCBtZXRlci51c2VkICsgY2hlY2tlZAo=
+"""Development-only #204 checkpoint; not a performance measurement.
+
+D (off), the closed wait-cone control, and the SCC-gated checkpoint use
+the same wait/resume search, FIFO and original-evidence verifier. A tick
+is a logical event, not a time or memory allowance.
+"""
+from reproduction.horn_budget_solver import Meter, Stop, _suspended, make_index
+from reproduction.horn_original_check import check_original
+
+
+def _closed_wait_cone(q, producers, proven, blocked_on, meter, *, scc):
+    # Choose exactly the currently unmet premise of each alternative. A rule
+    # that has not yet blocked, has resumed, or is empty is not ruled out.
+    seen = {q.goal}
+    todo = [q.goal]
+    reverse = {q.goal: []} if scc else None
+    while todo:
+        meter.tick()
+        head = todo.pop()
+        for rid in producers.get(head, ()):
+            meter.tick()
+            atom = blocked_on.get(rid)
+            if atom is None or atom in proven or atom in q.facts:
+                return None
+            if atom not in seen:
+                seen.add(atom)
+                todo.append(atom)
+            if scc:
+                meter.tick()
+                reverse.setdefault(atom, []).append(head)
+    if not scc:
+        return seen
+
+    # All seen vertices are reachable from the goal. Those that can reach the
+    # goal in return form precisely its SCC. A proper SCC subset has an outgoing
+    # chosen dependency, so it cannot serve as this checkpoint's closed cut.
+    back = {q.goal}
+    todo = [q.goal]
+    while todo:
+        meter.tick()
+        for head in reverse[todo.pop()]:
+            meter.tick()
+            if head not in back:
+                back.add(head)
+                todo.append(head)
+    return back if len(back) == len(seen) else None
+
+
+def run_completion_dev(query, cap, *, mode):
+    """Return (status, ticks) for a validated complete ground Horn Query.
+
+    'off' is the current D path; 'cone' allows the exact same early candidate
+    without the SCC gate. 'scc' requires the goal SCC to be closed. Therefore
+    SCC cannot discover a candidate missed by 'cone' at the same checkpoint.
+    Failure to form a candidate leaves the original FIFO untouched.
+    """
+    if type(cap) is not int or cap < 0:
+        raise ValueError("nonnegative integer work budget required")
+    if mode not in ("off", "cone", "scc"):
+        raise ValueError("unknown completion mode")
+    meter = Meter(cap)
+    checkpoint = None
+    if mode != "off":
+        def checkpoint(q, producers, proven, blocked_on, meter):
+            return _closed_wait_cone(q, producers, proven, blocked_on, meter,
+                                     scc=mode == "scc")
+    try:
+        producers, _, _ = make_index(query, meter)
+        meter.phase = "search"
+        positive, candidate = _suspended(query, producers, meter, False, None,
+                                         checkpoint=checkpoint)
+    except Stop:
+        return "UNKNOWN", meter.used
+    status, checked = check_original(query, positive, candidate, cap - meter.used)
+    return status, meter.used + checked
