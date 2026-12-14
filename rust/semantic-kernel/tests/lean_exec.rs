@@ -89,6 +89,15 @@ impl<'a> Case<'a> {
 }
 
 fn run_case(t: &Theory, p: &LeanProfile, tools: &LeanTools, c: &Case<'_>) -> Execution {
+    try_case(t, p, tools, c).expect("envelope and preconditions")
+}
+
+fn try_case(
+    t: &Theory,
+    p: &LeanProfile,
+    tools: &LeanTools,
+    c: &Case<'_>,
+) -> Result<Execution, LeanReject> {
     let g = generate(t, &c.query, &c.hypotheses);
     let m = g.module();
     let art = format!("import {m}\n\n{}\n", c.body.replace("@M", m));
@@ -105,10 +114,8 @@ fn run_case(t: &Theory, p: &LeanProfile, tools: &LeanTools, c: &Case<'_>) -> Exe
         theorem: c.theorem.into(),
         check: "LogiStreamCheck.check".into(),
     };
-    let checked = check_envelope(t, p, &c.query, &c.hypotheses, &env, art.as_bytes()).unwrap();
-    let run = execute(&checked, art.as_bytes(), tools)
-        .expect("io")
-        .expect("executor preconditions");
+    let checked = check_envelope(t, p, &c.query, &c.hypotheses, &env, art.as_bytes())?;
+    let run = execute(&checked, art.as_bytes(), tools).expect("io")?;
     for s in &run.steps {
         eprintln!(
             "{} {:?} {} ms {}",
@@ -119,7 +126,7 @@ fn run_case(t: &Theory, p: &LeanProfile, tools: &LeanTools, c: &Case<'_>) -> Exe
         );
     }
     eprintln!("{}", run.report);
-    run
+    Ok(run)
 }
 
 const PROOF: &str = "theorem Proofs.q : @M.ancestor .c_a .c_b := @M.rule_0 @M.ax_0";
@@ -219,16 +226,17 @@ fn l3_l4_l6_sorry_own_axiom_native_decide() {
     ] {
         invalid_by_axiom(&run_case(&t, &p, tools, &Case::new(body)), name);
     }
-    // L6: native_decide adds an auxiliary axiom in this toolchain.
-    let run = run_case(
-        &t,
-        &p,
-        tools,
-        &Case::new(
-            "theorem Proofs.q : @M.ancestor .c_a .c_b :=\n  have _h : (10 : Nat) + 1 = 11 := by native_decide\n  @M.rule_0 @M.ax_0",
-        ),
+    // L6: native_decide runs compiled code while the artifact is compiled,
+    // so the envelope check refuses it before anything runs. (Run directly,
+    // this toolchain also adds the auxiliary axiom
+    // `Proofs.q._native.native_decide.ax_1_1`, which the audit rejects.)
+    let native = Case::new(
+        "theorem Proofs.q : @M.ancestor .c_a .c_b :=\n  have _h : (10 : Nat) + 1 = 11 := by native_decide\n  @M.rule_0 @M.ax_0",
     );
-    invalid_by_axiom(&run, "Proofs.q._native.native_decide.ax_1_1");
+    assert_eq!(
+        try_case(&t, &p, tools, &native).err(),
+        Some(LeanReject::Mismatch)
+    );
 }
 
 #[test]

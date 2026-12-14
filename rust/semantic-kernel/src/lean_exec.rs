@@ -160,6 +160,7 @@ fn work_dir() -> io::Result<Work> {
     let work = Work(dir);
     fs::create_dir(work.0.join("src"))?;
     fs::create_dir(work.0.join("tool"))?;
+    fs::create_dir(work.0.join("check"))?;
     Ok(work)
 }
 
@@ -189,6 +190,20 @@ fn run(name: &'static str, mut cmd: Command, work: &Path, limits: &Limits) -> io
     }
 }
 
+/// Stops every process left in the step's process group. A process that
+/// left the group (for example with `setsid`) is not reached; containing
+/// those needs the sandbox of stage 2b.
+fn kill_group(pid: u32) {
+    #[cfg(unix)]
+    let _ = Command::new("kill")
+        .args(["-KILL", "--", &format!("-{pid}")])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    #[cfg(not(unix))]
+    let _ = pid;
+}
+
 fn run_once(
     name: &'static str,
     cmd: &mut Command,
@@ -198,6 +213,9 @@ fn run_once(
     let log = work.join(format!("{name}.log"));
     let file = fs::File::create(&log)?;
     let start = Instant::now();
+    // Own process group, so descendants that outlive the step can be stopped.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut *cmd, 0);
     let mut child = cmd
         .stdin(Stdio::null())
         .stdout(file.try_clone()?)
@@ -214,6 +232,7 @@ fn run_once(
         }
         std::thread::sleep(Duration::from_millis(5));
     };
+    kill_group(child.id());
     let millis = start.elapsed().as_millis();
     let bytes = fs::read(&log)?;
     let over = bytes.len() as u64 > limits.output;
@@ -226,11 +245,14 @@ fn run_once(
     ]
     .iter()
     .any(|m| output.contains(m));
+    // Lean's exhaustion diagnostics count only for a step that failed; the
+    // recheck reports exhaustion through its own `STATUS` line instead.
     let outcome = match status {
         None if over => Outcome::Limit,
         None => Outcome::Timeout,
-        Some(_) if over || exhausted => Outcome::Limit,
+        Some(_) if over => Outcome::Limit,
         Some(s) if s.success() => Outcome::Ok,
+        Some(_) if exhausted && name != "verify" => Outcome::Limit,
         Some(_) => Outcome::Failed,
     };
     let crashed = status.is_some_and(|s| s.code().is_none());
@@ -282,15 +304,18 @@ pub fn execute(
     };
     let work = work_dir()?;
     let src = work.0.join("src");
-    let lean_path = format!("{}:{}", src.display(), tools.libdir.display());
+    let checked_dir = work.0.join("check");
+    let lib = tools.libdir.display();
+    let compile_path = format!("{}:{lib}", src.display());
+    let check_path = format!("{}:{lib}", checked_dir.display());
     // The prelude is generated here, so the profile's heartbeat limit is
     // applied to the artifact and the recheck only.
-    let lean = |args: &[&str], heartbeats: bool| {
+    let lean = |args: &[&str], heartbeats: bool, path: &str, dir: &Path| {
         let mut c = Command::new(&tools.lean);
         c.env_clear()
-            .env("LEAN_PATH", &lean_path)
+            .env("LEAN_PATH", path)
             .env("PATH", &tools.bin)
-            .current_dir(&src)
+            .current_dir(dir)
             .arg(format!("-M{}", limits.memory_mb));
         if heartbeats {
             c.arg(format!("-DmaxHeartbeats={}", limits.heartbeats));
@@ -299,34 +324,75 @@ pub fn execute(
         c
     };
     let g = &checked.generated;
+    let module_names = [g.module(), checked.artifact_module.as_str()];
     let mut steps = Vec::new();
+    // SHA-256 of the prelude `.olean`, taken before any artifact code runs.
+    let mut prelude_olean = String::new();
     for (name, module, bytes) in [
-        ("prelude", g.module(), g.prelude().as_bytes()),
-        ("artifact", checked.artifact_module.as_str(), artifact),
+        ("prelude", module_names[0], g.prelude().as_bytes()),
+        ("artifact", module_names[1], artifact),
     ] {
         let path = source_path(&src, module);
         fs::create_dir_all(path.parent().unwrap_or(&src))?;
         fs::write(&path, bytes)?;
         let olean = path.with_extension("olean");
         let (p, o) = (path.display().to_string(), olean.display().to_string());
-        let cmd = lean(&["-o", &o, &p], name == "artifact");
+        let cmd = lean(&["-o", &o, &p], name == "artifact", &compile_path, &src);
         steps.push(run(name, cmd, &work.0, &limits)?);
         if steps.last().is_some_and(|s| s.outcome != Outcome::Ok) {
             break;
         }
+        if name == "prelude" {
+            prelude_olean = sha256_hex(&fs::read(&olean)?);
+        }
     }
+    // Replay and recheck read copies in a directory the artifact's compile
+    // never saw. The prelude copy must be the bytes compiled before the
+    // artifact ran; the artifact copy is fixed here and rechecked below.
+    let mut frozen = Vec::new();
     if steps.len() == 2 && steps.iter().all(|s| s.outcome == Outcome::Ok) {
+        let mut out = String::new();
+        for module in module_names {
+            let to = source_path(&checked_dir, module).with_extension("olean");
+            fs::create_dir_all(to.parent().unwrap_or(&checked_dir))?;
+            let bytes = fs::read(source_path(&src, module).with_extension("olean"))?;
+            fs::write(&to, &bytes)?;
+            frozen.push((to, sha256_hex(&bytes)));
+        }
+        let outcome = if frozen[0].1 == prelude_olean {
+            Outcome::Ok
+        } else {
+            out.push_str("prelude .olean changed after the artifact ran");
+            Outcome::Failed
+        };
+        steps.push(Step {
+            name: "freeze",
+            outcome,
+            millis: 0,
+            output: out,
+            attempts: 1,
+        });
+    }
+    let unchanged = |frozen: &[(PathBuf, String)]| -> io::Result<bool> {
+        for (path, hash) in frozen {
+            if sha256_hex(&fs::read(path)?) != *hash {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    };
+    if steps.len() == 3 && steps.iter().all(|s| s.outcome == Outcome::Ok) {
         let mut c = Command::new(&tools.leanchecker);
         c.env_clear()
-            .env("LEAN_PATH", &lean_path)
+            .env("LEAN_PATH", &check_path)
             .env("PATH", &tools.bin)
-            .current_dir(&src)
-            .args([g.module(), checked.artifact_module.as_str()]);
+            .current_dir(&checked_dir)
+            .args(module_names);
         steps.push(run("replay", c, &work.0, &limits)?);
     }
     let mut axioms = Vec::new();
     let mut verified = false;
-    if steps.len() == 3 && steps[2].outcome == Outcome::Ok {
+    if steps.len() == 4 && steps[3].outcome == Outcome::Ok && unchanged(&frozen)? {
         let script = work.0.join("tool/verify.lean");
         fs::write(&script, VERIFY)?;
         let mut args = vec![
@@ -344,7 +410,12 @@ pub fn execute(
             args.push(constant(&a.args[1]));
         }
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        let mut step = run("verify", lean(&refs, false), &work.0, &limits)?;
+        let cmd = lean(&refs, false, &check_path, &checked_dir);
+        let mut step = run("verify", cmd, &work.0, &limits)?;
+        if !unchanged(&frozen)? {
+            step.outcome = Outcome::Failed;
+            step.output.push_str("\n.olean changed during the recheck");
+        }
         let mut status = None;
         for line in step.output.lines() {
             if let Some(a) = line.strip_prefix("AXIOM ") {

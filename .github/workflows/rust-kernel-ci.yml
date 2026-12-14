@@ -37,18 +37,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install 1.85.1 --profile minimal
-      - name: Install Lean v4.36.0 with elan
+      - name: Install Lean v4.36.0 with a pinned elan installer
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          curl -sSfL -o "$RUNNER_TEMP/elan-init.sh" \
+            https://raw.githubusercontent.com/leanprover/elan/v4.5.0/elan-init.sh
+          echo "a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53  $RUNNER_TEMP/elan-init.sh" \
+            | sha256sum -c
+          sh "$RUNNER_TEMP/elan-init.sh" -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0
+          # Recent elan only records the default toolchain; install it explicitly.
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           T="$HOME/.elan/toolchains/leanprover--lean4---v4.36.0"
           "$T/bin/lean" --version
           "$T/bin/lean" --githash | grep -qx 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
-          (cd "$T" && sha256sum bin/lean bin/leanchecker lib/lean/libleanshared.so \
-            lib/lean/libleanshared_1.so lib/lean/libleanshared_2.so lib/lean/libInit_shared.so)
           echo "LOGISTREAM_LEAN_TOOLCHAIN=$T" >> "$GITHUB_ENV"
+      - name: Check the toolchain against the pinned manifest (binaries, Init .olean)
+        run: |
+          M="$GITHUB_WORKSPACE/rust/semantic-kernel/lean/toolchain-v4.36.0-x86_64-linux.sha256"
+          cd "$LOGISTREAM_LEAN_TOOLCHAIN" && sha256sum -c --quiet "$M"
       - working-directory: rust/semantic-kernel
         env:
           LOGISTREAM_LEAN_REQUIRED: '1'
         run: cargo +1.85.1 test --locked --offline --test lean_exec -- --nocapture
       - run: bash reproduction/lean_unchecked_replay.sh
+      - name: The toolchain is unchanged after running artifacts
+        run: |
+          M="$GITHUB_WORKSPACE/rust/semantic-kernel/lean/toolchain-v4.36.0-x86_64-linux.sha256"
+          cd "$LOGISTREAM_LEAN_TOOLCHAIN" && sha256sum -c --quiet "$M"

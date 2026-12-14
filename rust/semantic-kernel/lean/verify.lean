@@ -55,6 +55,35 @@ partial def axiomsOf (env : Environment) (todo : List Name) (seen : NameSet)
         | _ => more
       axiomsOf env (more ++ rest) (seen.insert n) out
 
+/-- `Init` and its submodules: the pinned toolchain's trusted base. -/
+def isInit (n : Name) : Bool := n == `Init || (`Init).isPrefixOf n
+
+/-- Audit step 4, import closure: every loaded module is `Init`, the prelude
+or the artifact; the prelude imports only `Init`; the artifact imports only
+`Init` and the prelude. The `.olean` headers are read as data, so a module
+smuggled in by the artifact's elaboration-time code shows up here. -/
+def closure (env : Environment) (prelude artifact : Name) : Except String Unit := do
+  let h := env.header
+  for i in [0:h.moduleNames.size] do
+    let m := h.moduleNames[i]!
+    let allowed : Name → Bool :=
+      if m == prelude then isInit
+      else if m == artifact then fun d => isInit d || d == prelude
+      else if isInit m then isInit
+      else fun _ => false
+    unless isInit m || m == prelude || m == artifact do
+      throw s!"import closure: unexpected module {m}"
+    let some data := h.moduleData[i]? | throw s!"import closure: no data for {m}"
+    for imp in data.imports do
+      unless allowed imp.module do
+        throw s!"import closure: {m} imports {imp.module}"
+
+/-- The constant `n` was declared in module `m`. -/
+def declaredIn (env : Environment) (n m : Name) : Bool :=
+  match env.getModuleIdxFor? n with
+  | some i => env.header.moduleNames[i.toNat]? == some m
+  | none => false
+
 def kernelStatus : Kernel.Exception → String
   | .deterministicTimeout | .excessiveMemory | .deepRecursion | .interrupted => "limit"
   | _ => "error"
@@ -71,8 +100,11 @@ def main (args : List String) : IO UInt32 := do
   let some ty := expected pm spec | fail "error" "statement"
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := pm }, { module := artifact.toName }] {}
+  if let .error e := closure env pm artifact.toName then return ← fail "error" e
   let thmName := thm.toName
   let some ci := env.find? thmName | fail "error" s!"unknown theorem {thm}"
+  unless declaredIn env thmName artifact.toName do
+    return ← fail "error" "theorem not declared in the artifact"
   unless ci matches .thmInfo _ do return ← fail "error" "not a theorem"
   unless ci.levelParams.isEmpty do return ← fail "error" "universe parameters"
   -- `Expr.eqv` is structural equality up to binder names and annotations.

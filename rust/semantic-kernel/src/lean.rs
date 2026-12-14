@@ -402,6 +402,47 @@ fn imports(source: &str) -> Option<Vec<&str>> {
     Some(out)
 }
 
+/// Commands and attributes that run or install code while the artifact is
+/// compiled, or change how later text parses. Defense in depth only (the
+/// executor still has to contain what slips through); matched as whole
+/// words anywhere, comments and strings included, so it over-rejects.
+const RUNS_CODE: [&str; 24] = [
+    "#eval",
+    "#exit",
+    "run_cmd",
+    "run_elab",
+    "run_meta",
+    "run_tac",
+    "initialize",
+    "builtin_initialize",
+    "native_decide",
+    "implemented_by",
+    "extern",
+    "unsafe",
+    "macro",
+    "macro_rules",
+    "syntax",
+    "elab",
+    "elab_rules",
+    "notation",
+    "infix",
+    "infixl",
+    "infixr",
+    "prefix",
+    "postfix",
+    "declare_syntax_cat",
+];
+
+fn runs_code(source: &str) -> bool {
+    let ident = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '#');
+    RUNS_CODE.iter().any(|word| {
+        source.match_indices(word).any(|(i, _)| {
+            !ident(source[..i].chars().next_back())
+                && !ident(source[i + word.len()..].chars().next())
+        })
+    })
+}
+
 /// Textual stage-1 guard: no namespace beginning with the prelude root and no
 /// declaration named into it. References to prelude names stay allowed.
 fn declares_in_prelude(source: &str) -> bool {
@@ -526,7 +567,8 @@ pub fn check_envelope<'a>(
         && env.theorem != env.check
         && imports(source).is_some_and(|i| i.iter().all(|m| allowed.contains(m)))
         // L16, stage 1 only: a textual guard. Stage 2 replays declarations.
-        && !declares_in_prelude(source);
+        && !declares_in_prelude(source)
+        && !runs_code(source);
     if !ok {
         return Err(LeanReject::Mismatch);
     }
