@@ -199,7 +199,7 @@ CI の `lean-stage2` ジョブは、ハッシュを固定した elan 導入ス�
   後続の構文を変えるコマンド・属性（`#eval`、`run_cmd` 系、`initialize`、`native_decide`、
   `implemented_by`、`extern`、`unsafe`、`macro`・`syntax`・`elab`・`notation` 系など）を語として
   含む成果物は、コメント内を含めて `Mismatch` で拒否する。`decide +native`（`native`）、
-  `reduceBool`・`ofReduceBool`、`#reduce`、`#guard`、`set_option`（上限の上書きを含む）も拒否する。
+  `reduceBool`・`ofReduceBool`、`#reduce`、`#guard`、`set_option`（上限の上書きを含む）、属性 `app_unexpander`・`delab`・`command_elab` も拒否する。属性は語の列挙では網羅できない（許可リスト化は段階2bで検討）。
   列挙による拒否は漏れうる（`decide +native` は再査読で見つかった）ので、多層防御の一つに
   すぎず、隔離の代わりにはならない。
 - **前提の照合（実行前）**: 成果物のハッシュ、`lean --version` の版、ツールチェーンの指紋

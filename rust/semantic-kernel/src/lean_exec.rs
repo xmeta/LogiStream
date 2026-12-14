@@ -53,7 +53,8 @@ fn init_modules() -> Vec<String> {
 }
 
 /// `.olean` files under the toolchain's `Init` tree that the manifest does
-/// not list (a module added there would otherwise be trusted as `Init`).
+/// not list (a module added there would otherwise be trusted as `Init`),
+/// and any symbolic link in that tree.
 fn extra_init_oleans(libdir: &Path, known: &[String]) -> io::Result<Vec<String>> {
     let mut extra = Vec::new();
     let mut todo = vec![libdir.join("Init")];
@@ -62,8 +63,13 @@ fn extra_init_oleans(libdir: &Path, known: &[String]) -> io::Result<Vec<String>>
     }
     while let Some(dir) = todo.pop() {
         for entry in fs::read_dir(&dir)? {
-            let path = entry?.path();
-            if path.is_dir() {
+            let entry = entry?;
+            let path = entry.path();
+            let kind = entry.file_type()?;
+            if kind.is_symlink() {
+                // Links are never followed; any link in the tree fails the step.
+                extra.push(path.display().to_string());
+            } else if kind.is_dir() {
                 todo.push(path);
             } else if path.extension().is_some_and(|e| e == "olean") {
                 let rel = path

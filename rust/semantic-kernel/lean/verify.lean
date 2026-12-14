@@ -56,10 +56,10 @@ partial def axiomsOf (env : Environment) (todo : List Name) (seen : NameSet)
       axiomsOf env (more ++ rest) (seen.insert n) out
 
 
-/-- Audit step 4, import closure: every loaded module is an `Init` module of the pinned manifest (exact
-names, passed as a file), the prelude
-or the artifact; the prelude imports only `Init`; the artifact imports only
-`Init` and the prelude. The `.olean` headers are read as data, so a module
+/-- Audit step 4, import closure: every loaded module is an `Init` module of
+the pinned manifest (exact names, passed as a file), the prelude or the
+artifact; the prelude imports only `Init`; the artifact imports only `Init`
+and the prelude. The `.olean` headers are read as data, so a module
 smuggled in by the artifact's elaboration-time code shows up here. -/
 def closure (env : Environment) (isInit : Name → Bool) (prelude artifact : Name) :
     Except String Unit := do
@@ -95,7 +95,8 @@ def main (args : List String) : IO UInt32 := do
     return 0
   let initFile :: beats :: prelude :: artifact :: thm :: check :: spec := args
     | fail "error" "usage"
-  let inits := (← IO.FS.lines initFile).foldl (fun s l => s.insert l.toName) ({} : NameSet)
+  let inits := (← IO.FS.lines initFile).foldl
+    (fun s l => if l.isEmpty then s else s.insert l.toName) ({} : NameSet)
   let isInit : Name → Bool := inits.contains
   let some beats := beats.toNat? | fail "error" "heartbeats"
   let pm := prelude.toName

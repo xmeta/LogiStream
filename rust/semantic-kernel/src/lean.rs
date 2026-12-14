@@ -408,7 +408,7 @@ fn imports(source: &str) -> Option<Vec<&str>> {
 /// (`decide +native` was found in review), so the executor still has to
 /// contain what slips through. Matched as whole words anywhere, comments
 /// and strings included, so it over-rejects.
-const RUNS_CODE: [&str; 30] = [
+const RUNS_CODE: [&str; 33] = [
     "#eval",
     "#exit",
     "run_cmd",
@@ -424,6 +424,9 @@ const RUNS_CODE: [&str; 30] = [
     "#reduce",
     "#guard",
     "set_option",
+    "app_unexpander",
+    "delab",
+    "command_elab",
     "implemented_by",
     "extern",
     "unsafe",
