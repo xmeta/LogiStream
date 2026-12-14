@@ -1,0 +1,190 @@
+"""Typed, finite #96 dev control. The expected text/IDs below are handwritten."""
+from dataclasses import replace
+from datetime import date, timedelta
+import unittest
+
+from logistream.core import amc, gkr, gkr_replay
+from reproduction import amc_condition_replay_dev as dev
+
+
+D = date(2026, 1, 1)
+KNOWN = D + timedelta(days=1)
+A = gkr.Query("s", "response_a", D, KNOWN, dev.UTC)
+B = replace(A, attribute="response_b")
+C = replace(A, attribute="response_c")
+F = (A, B)
+
+
+def fact(rid, q, state, known=KNOWN):
+    value, trust = state.value
+    return gkr.Fact(rid, q.entity, known, q.context.tz, "same-report", trust,
+                    q.attribute, value, q.t_valid, KNOWN, "DynamicObservation")
+
+
+NO_RESPONSE, UNOBSERVED, WITHDRAWN = dev.Observation
+R1 = fact("r1", A, NO_RESPONSE)
+R2 = fact("r2", B, UNOBSERVED)
+R3 = fact("r3", C, UNOBSERVED)
+R4 = fact("r4", B, UNOBSERVED)
+RAW = (R1, R2, R3, R4)
+W2 = gkr.Retraction("w2", B.entity, KNOWN, dev.UTC.tz, "same-report", "Observed", "r2")
+W4 = replace(W2, rid="w4", target="r4")
+INTACT = ((A, NO_RESPONSE, ("r1",)), (B, UNOBSERVED, ("r2", "r4")))
+PARTIAL = ((A, NO_RESPONSE, ("r1",)), (B, UNOBSERVED, ("w2", "r4")))
+REMOVED = ((A, NO_RESPONSE, ("r1",)), (B, WITHDRAWN, ("w2", "w4")))
+
+
+def restored(rows=RAW):
+    store = gkr.Store()
+    for row in rows:
+        store.append(row)
+    return store
+
+
+def staged(store, expected, snapshot=None):
+    snap = snapshot if snapshot is not None else gkr_replay.pin(store)
+    origins = {r.rid: dev.origin(i, r) for i, r in enumerate(store.log, 1)}
+    base = amc.BaseSnapshot.of(origins, len(store.log))
+    manifest = amc.JobManifest("dev-observation", base.snapshot_id, base.watermark,
+                               "condition-v1", "probe-v1", "equivalence-transform",
+                               "periodic-light", 0, amc.Budget(100, 4096, 8))
+    rows, items = [], []
+    for i, (q, state, ids) in enumerate(expected):
+        item_id = f"row-{i}"
+        rows.append(dev.Row(item_id, q, state, tuple(origins[rid] for rid in ids)))
+        items.append(amc.DerivedItem(item_id, amc.Tier.STRUCTURED, ids,
+                                     amc.Guarantee.EQUIVALENCE, dev.PROFILE))
+    candidate = amc.Candidate(manifest.digest(), tuple(items))
+    # Declared structural cost only. This does not account for the replay.
+    job = amc.Job(manifest).start(base).stage(candidate, amc.Usage(1, 1, len(items)))
+    claims = dev.Claims(snap, candidate.digest(), dev.history_digest(origins.values()), tuple(rows))
+    return snap, job, claims
+
+
+def checked(s, snapshot, job, claims, budget=4, queries=F):
+    validated = job.validate(amc.Usage(1, 1, 0))
+    return dev.check(s, snapshot, queries, budget, validated, claims)
+
+
+class ConditionalReplayTests(unittest.TestCase):
+    def test_two_same_day_withdrawals_advance_the_history_not_the_date(self):
+        s = restored()
+        earlier = ()
+        for batch, want in (((), INTACT), ((W2,), PARTIAL), ((W4,), REMOVED)):
+            for r in batch:
+                s.append(r)
+            current = staged(s, want)
+            for stale in earlier:
+                self.assertEqual(checked(s, *stale), dev.HISTORY_UNKNOWN)
+                self.assertEqual(checked(s, current[0], *stale[1:]), dev.MISMATCH)
+            self.assertEqual(checked(s, *current), dev.MATCH)
+            self.assertEqual(current[1].visible_items(), ())
+            self.assertEqual(current[1].state, amc.State.STAGED)
+            earlier += (current,)
+        self.assertEqual(tuple(s.log), (*RAW, W2, W4))
+
+        # A rebuilt old Store must use its own local pin and freshly bound claims.
+        original = restored(RAW)
+        self.assertEqual(checked(original, *earlier[0]), dev.HISTORY_UNKNOWN)
+        self.assertEqual(checked(original, *staged(original, INTACT)), dev.MATCH)
+        self.assertEqual(tuple(original.log), RAW)
+
+    def test_budget_abstention_is_not_withdrawn(self):
+        s = restored((*RAW, W2, W4))
+        args = staged(s, REMOVED)
+        for budget in (0, 1, 2, 3):
+            with self.subTest(budget=budget):
+                self.assertEqual(checked(s, *args, budget), dev.REPLAY_UNKNOWN)
+        self.assertEqual(checked(s, *args), dev.MATCH)
+        self.assertIs(dev.REPLAY_UNKNOWN.verdict, amc.Verdict.UNKNOWN)
+        self.assertIs(dev.HISTORY_UNKNOWN.verdict, amc.Verdict.UNKNOWN)
+        self.assertNotEqual(dev.REPLAY_UNKNOWN.reason, dev.HISTORY_UNKNOWN.reason)
+        self.assertEqual(checked(restored(), *args), dev.HISTORY_UNKNOWN)
+
+    def test_origin_content_and_whole_history_not_only_ids(self):
+        s = restored((*RAW, W2, W4))
+        old = staged(s, REMOVED)
+        # Swap one inactive record's content in a reconstructed history, keeping
+        # every ID, ordinal, active projection and withdrawal record unchanged.
+        changed = restored((R1, replace(R2, evidence="other-report"), R3, R4, W2, W4))
+        new = staged(changed, REMOVED)
+        self.assertEqual(old[1].base, new[1].base)
+        self.assertEqual(old[1].candidate.digest(), new[1].candidate.digest())
+        self.assertEqual(old[2].rows, new[2].rows)
+        self.assertNotEqual(old[2].history_digest, new[2].history_digest)
+        self.assertEqual(checked(changed, new[0], old[1], replace(old[2], snapshot=new[0])),
+                         dev.MISMATCH)
+        self.assertEqual(checked(changed, *new), dev.MATCH)
+
+        original = restored()
+        old_live = staged(original, INTACT)
+        edited = restored((R1, replace(R2, evidence="other-report"), R3, R4))
+        newest = staged(edited, INTACT)
+        self.assertEqual(old_live[1].candidate.digest(), newest[1].candidate.digest())
+        rebound = replace(old_live[2], snapshot=newest[0], history_digest=newest[2].history_digest)
+        self.assertEqual(checked(edited, newest[0], old_live[1], rebound), dev.MISMATCH)
+
+    def test_typed_claims_and_full_query_are_bound_to_candidate(self):
+        s = restored((*RAW, W2))
+        snap, job, claims = staged(s, PARTIAL)
+        a, b = claims.rows
+        reordered = replace(claims, rows=(replace(b, origins=b.origins[::-1]), a))
+        self.assertEqual(checked(s, snap, job, reordered), dev.MATCH)
+        for bad_b in (
+            replace(b, query=replace(B, t_known=KNOWN + timedelta(days=1))),
+            replace(b, query=replace(B, t_valid=KNOWN)),
+            replace(b, item_id=a.item_id),
+            replace(b, observation=WITHDRAWN),
+            replace(b, origins=b.origins[:1] * 2),
+            replace(b, origins=(b.origins[0], dev.origin(3, R3))),
+            replace(b, origins=(replace(b.origins[0], position=True), b.origins[1])),
+        ):
+            with self.subTest(bad_b=bad_b):
+                self.assertEqual(checked(s, snap, job, replace(claims, rows=(a, bad_b))),
+                                 dev.MISMATCH)
+        self.assertEqual(checked(s, snap, job, replace(claims, candidate_digest="0" * 64)),
+                         dev.MISMATCH)
+        self.assertEqual(dev.check(s, snap, F, 4, job, claims), dev.MISMATCH)
+        aliased = ((A, NO_RESPONSE, ("r1",)), (B, UNOBSERVED, ("r3", "w2")))
+        _, wrong_job, wrong_claims = staged(s, aliased, snapshot=snap)
+        self.assertEqual(checked(s, snap, wrong_job, wrong_claims), dev.MISMATCH)
+        self.assertEqual(checked(s, snap, wrong_job, replace(wrong_claims, rows=claims.rows)),
+                         dev.MISMATCH)  # correct typed origins cannot launder wrong AMC sources
+
+    def test_no_witness_never_becomes_a_withdrawal_or_completed_observation(self):
+        s = restored((R1, R3))
+        # B has no eligible original. AMC accepts traceable but irrelevant C.
+        args = staged(s, ((A, NO_RESPONSE, ("r1",)), (B, WITHDRAWN, ("r3",))))
+        self.assertEqual(checked(s, *args), dev.SCOPE_UNKNOWN)
+        for order in (F, F[::-1]):
+            self.assertEqual(checked(s, *args, budget=0, queries=order), dev.SCOPE_UNKNOWN)
+        # Two incompatible live reports are also outside the supported profile.
+        conflict = restored((*RAW, fact("x", B, NO_RESPONSE)))
+        args = staged(conflict, ((A, NO_RESPONSE, ("r1",)), (B, UNOBSERVED, ("r2", "r4", "x"))))
+        self.assertEqual(checked(conflict, *args), dev.SCOPE_UNKNOWN)
+
+    def test_later_knowledge_and_other_coverage_are_not_current_witnesses(self):
+        later = replace(W2, known_at=KNOWN + timedelta(days=1))
+        s = restored((*RAW, later))
+        # A new version includes the later withdrawal; the old knowledge cut
+        # still asks for the original report, with no withdrawal in its answer.
+        args = staged(s, INTACT)
+        self.assertEqual(checked(s, *args), dev.MATCH)
+        self.assertEqual(checked(s, *staged(s, PARTIAL)), dev.MISMATCH)
+        old_q = replace(B, t_valid=KNOWN)  # outside the observation window
+        args = staged(s, ((A, NO_RESPONSE, ("r1",)), (old_q, UNOBSERVED, ("r2", "r4"))))
+        self.assertEqual(checked(s, *args, queries=(A, old_q)), dev.SCOPE_UNKNOWN)
+
+    def test_store_integrity_and_pre_replay_bounds(self):
+        s = restored()
+        args = staged(s, INTACT)
+        self.assertEqual(checked(s, *args, queries=F + F), dev.SCOPE_UNKNOWN)
+        self.assertEqual(checked(s, *args, budget=True), dev.SCOPE_UNKNOWN)
+        s.log[0] = replace(R1, evidence="changed-without-index")
+        self.assertEqual(checked(s, *args), dev.HISTORY_UNKNOWN)
+        big = restored(tuple(replace(R1, rid=f"r{i}") for i in range(dev.MAX_ROWS + 1)))
+        self.assertEqual(checked(big, *args), dev.SCOPE_UNKNOWN)
+
+
+if __name__ == "__main__":
+    unittest.main()
