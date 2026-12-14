@@ -142,7 +142,7 @@ def suspended(q, producers, m, short_first):
     return _suspended(q, producers, m, short_first, None)
 
 
-def _suspended(q, producers, m, short_first, checked_order):
+def _suspended(q, producers, m, short_first, checked_order, *, checkpoint=None):
     """Private seam for an already-vetted, complete per-head ordering."""
     requested = set()
     proven = set()
@@ -150,6 +150,7 @@ def _suspended(q, producers, m, short_first, checked_order):
     waiting = collections.defaultdict(list)
     # A frame holds a rule and the first premise still to inspect.
     pending = collections.deque()
+    blocked_on = {} if checkpoint is not None else None
 
     def request(atom):
         if atom in requested:
@@ -170,8 +171,15 @@ def _suspended(q, producers, m, short_first, checked_order):
         return True, proof
     request(q.goal)
     while pending:
+        if checkpoint is not None:
+            cut = checkpoint(q, producers, proven, blocked_on, m)
+            if cut is not None:
+                return False, cut
         m.tick()
         i, start = pending.popleft()
+        if blocked_on is not None and i in blocked_on:
+            m.tick()
+            del blocked_on[i]
         head, body = q.rules[i]
         if head in proven:
             continue
@@ -180,6 +188,9 @@ def _suspended(q, producers, m, short_first, checked_order):
             atom = body[pos]
             if atom not in q.facts and atom not in proven:
                 waiting[atom].append((i, pos + 1))
+                if blocked_on is not None:
+                    m.tick()
+                    blocked_on[i] = atom
                 request(atom)
                 break
         else:
