@@ -9,9 +9,11 @@
 //! `Lean` and `Std` every `.olean`, `.olean.server`, `.olean.private`,
 //! `.ir` and `.ir.sig`); before and after each run their size, times, device
 //! and inode are checked again. The recheck reports, for the prelude and the
-//! artifact, the path that the same module search resolves, which must be the
-//! frozen copy; `Init` modules can only resolve to the toolchain because the
-//! frozen directory holds nothing else (checked after the run).
+//! artifact only, the path that the same module search resolves, which must
+//! be the frozen copy; the frozen directory must hold nothing else after the
+//! run. Which files `Init` and the recheck's own `import Lean` actually
+//! loaded is not checked (stage 2b); they are pinned only through the
+//! manifest checks above.
 //!
 //! Steps, each in a fresh process with a wall-clock limit, an output cap,
 //! `-M` (memory, MB) and `maxHeartbeats`, an empty environment except
@@ -298,10 +300,48 @@ fn source_path(root: &Path, module: &str) -> PathBuf {
     p
 }
 
-/// A step whose process was killed by a signal (a crash, not a verdict; seen
-/// rarely from `leanchecker`) is run again, at most [`ATTEMPTS`] times in
-/// all. A step that still crashes stays `Failed`, so the result is `Invalid`.
+/// A step whose process was killed by a signal without any resource limit
+/// being reached (a crash, not a verdict; seen rarely from `leanchecker`) is
+/// run again, at most [`ATTEMPTS`] times in all. A step that still crashes
+/// stays `Failed`, so the result is `Invalid`. `Timeout` and `Limit` are
+/// final and never retried (see [`classify`]).
 const ATTEMPTS: u32 = 3;
+
+/// How a process ended, when it ended by itself.
+#[derive(Clone, Copy, Debug)]
+struct Exit {
+    success: bool,
+    /// Terminated by a signal (no exit code).
+    signaled: bool,
+}
+
+/// What the parent saw about resources. `exhausted` is Lean's own
+/// exhaustion diagnostic, counted only for steps other than the recheck.
+#[derive(Clone, Copy, Debug, Default)]
+struct Observed {
+    late: bool,
+    over: bool,
+    exhausted: bool,
+}
+
+/// Outcome of one attempt, and whether it may be retried. Precedence:
+/// wall clock (also when the process exited, or was killed: `None`), then
+/// output cap, then success, then Lean's exhaustion diagnostic, then
+/// failure. Only a `Failed` attempt that ended by a signal is retryable, so
+/// a resource outcome is terminal.
+fn classify(exit: Option<Exit>, seen: Observed) -> (Outcome, bool) {
+    let outcome = match exit {
+        _ if seen.late => Outcome::Timeout,
+        None if seen.over => Outcome::Limit,
+        None => Outcome::Timeout,
+        Some(_) if seen.over => Outcome::Limit,
+        Some(e) if e.success => Outcome::Ok,
+        Some(_) if seen.exhausted => Outcome::Limit,
+        Some(_) => Outcome::Failed,
+    };
+    let retry = outcome == Outcome::Failed && exit.is_some_and(|e| e.signaled);
+    (outcome, retry)
+}
 
 fn run(name: &'static str, mut cmd: Command, work: &Path, limits: &Limits) -> io::Result<Step> {
     let mut attempts = 1;
@@ -377,18 +417,18 @@ fn run_once(
     ]
     .iter()
     .any(|m| output.contains(m));
-    // Lean's exhaustion diagnostics count only for a step that failed; the
-    // recheck reports exhaustion through its own `STATUS` line instead.
-    let outcome = match status {
-        _ if late => Outcome::Timeout,
-        None if over => Outcome::Limit,
-        None => Outcome::Timeout,
-        Some(_) if over => Outcome::Limit,
-        Some(s) if s.success() => Outcome::Ok,
-        Some(_) if exhausted && name != "verify" => Outcome::Limit,
-        Some(_) => Outcome::Failed,
-    };
-    let crashed = status.is_some_and(|s| s.code().is_none());
+    let exit = status.map(|s| Exit {
+        success: s.success(),
+        signaled: s.code().is_none(),
+    });
+    let (outcome, crashed) = classify(
+        exit,
+        Observed {
+            late,
+            over,
+            exhausted: exhausted && name != "verify",
+        },
+    );
     if let Some(s) = status.filter(|s| !s.success()) {
         output.push_str(&format!("\n[{s}]"));
     }
@@ -771,5 +811,59 @@ mod tests {
         assert!(s.output.len() <= 100, "{}", s.output.len());
         let s = run("ok", sh("echo hi"), &work.0, &limits(10_000, 100)).unwrap();
         assert_eq!((s.outcome, s.output.trim()), (Outcome::Ok, "hi"));
+    }
+
+    #[test]
+    fn resource_outcomes_take_precedence_and_are_terminal() {
+        let ok = Some(Exit {
+            success: true,
+            signaled: false,
+        });
+        let failed = Some(Exit {
+            success: false,
+            signaled: false,
+        });
+        let crashed = Some(Exit {
+            success: false,
+            signaled: true,
+        });
+        let none = Observed::default();
+        let late = Observed { late: true, ..none };
+        let over = Observed { over: true, ..none };
+        let exhausted = Observed {
+            exhausted: true,
+            ..none
+        };
+        let all = Observed {
+            late: true,
+            over: true,
+            exhausted: true,
+        };
+        // Wall clock first, whatever else happened.
+        for exit in [ok, failed, crashed, None] {
+            for seen in [late, all] {
+                assert_eq!(classify(exit, seen), (Outcome::Timeout, false));
+            }
+        }
+        // Then the output cap, also over success and over a crash.
+        for exit in [ok, failed, crashed, None] {
+            let seen = Observed {
+                exhausted: true,
+                ..over
+            };
+            assert_eq!(classify(exit, seen), (Outcome::Limit, false));
+            assert_eq!(classify(exit, over), (Outcome::Limit, false));
+        }
+        // Killed at the limit without output overflow: timeout, not retried.
+        assert_eq!(classify(None, none), (Outcome::Timeout, false));
+        // Lean's exhaustion message on a failed or crashed step: a limit,
+        // never retried; it does not override success.
+        assert_eq!(classify(failed, exhausted), (Outcome::Limit, false));
+        assert_eq!(classify(crashed, exhausted), (Outcome::Limit, false));
+        assert_eq!(classify(ok, exhausted), (Outcome::Ok, false));
+        // Only an unclassified crash is retryable.
+        assert_eq!(classify(crashed, none), (Outcome::Failed, true));
+        assert_eq!(classify(failed, none), (Outcome::Failed, false));
+        assert_eq!(classify(ok, none), (Outcome::Ok, false));
     }
 }
