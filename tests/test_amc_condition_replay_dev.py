@@ -109,12 +109,21 @@ class ConditionalReplayTests(unittest.TestCase):
         changed = restored((R1, replace(R2, evidence="other-report"), R3, R4, W2, W4))
         new = staged(changed, REMOVED)
         self.assertEqual(old[1].base, new[1].base)
-        self.assertEqual(old[1].candidate.digest(), new[1].candidate.digest())
+        self.assertEqual(old[1].candidate.canonical(), new[1].candidate.canonical())
         self.assertEqual(old[2].rows, new[2].rows)
         self.assertNotEqual(old[2].history_digest, new[2].history_digest)
-        self.assertEqual(checked(changed, new[0], old[1], replace(old[2], snapshot=new[0])),
-                         dev.MISMATCH)
-        self.assertEqual(checked(changed, *new), dev.MATCH)
+        old_validated = old[1].validate(amc.Usage(1, 1, 0))
+        self.assertIs(old_validated.state, amc.State.VALIDATED)
+        self.assertEqual(dev.check(changed, old[0], F, 4, old_validated, old[2]),
+                         dev.HISTORY_UNKNOWN)
+        for stale in (old[2], replace(old[2], snapshot=new[0])):
+            self.assertEqual(dev.check(changed, new[0], F, 4, old_validated, stale),
+                             dev.MISMATCH)
+        # Same validated job, not a receipt about its original provenance.
+        # Fresh current claims must still pass the current replay, including budget.
+        self.assertEqual(dev.check(changed, new[0], F, 4, old_validated, new[2]), dev.MATCH)
+        self.assertEqual(dev.check(changed, new[0], F, 3, old_validated, new[2]),
+                         dev.REPLAY_UNKNOWN)
 
         original = restored()
         old_live = staged(original, INTACT)
