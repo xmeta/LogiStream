@@ -3,7 +3,9 @@ import subprocess
 import sys
 import unittest
 
-from reproduction.faithfulness_annotation_intake_dev import EXPECTED_IDS, shape_error
+from reproduction.faithfulness_annotation_intake_dev import (
+    EXPECTED_IDS, SYNTHETIC_SLOTS, pair_shape_error, shape_error,
+)
 
 
 def fake_rows():
@@ -69,6 +71,27 @@ class SubmissionShapeTests(unittest.TestCase):
         with_argument = subprocess.run(command + ["synthetic-filename.json"], capture_output=True)
         self.assertEqual(with_argument.returncode, 2)
         self.assertEqual(with_argument.stdout, b"")
+
+
+class SyntheticSlotTests(unittest.TestCase):
+    def test_two_planned_slots_accept_even_when_the_readings_agree(self):
+        submissions = [{"slot": slot, "rows": fake_rows()} for slot in SYNTHETIC_SLOTS]
+        self.assertEqual(submissions[0]["rows"], submissions[1]["rows"])
+        self.assertIsNone(pair_shape_error(submissions))
+        self.assertIsNone(pair_shape_error(submissions[::-1]))
+
+    def test_equal_count_cannot_hide_duplicate_slot_or_missing_slot(self):
+        a, b = [{"slot": slot, "rows": fake_rows()} for slot in SYNTHETIC_SLOTS]
+        self.assertEqual(pair_shape_error([a, dict(b, slot=a["slot"])]), "duplicate-slot")
+        self.assertEqual(pair_shape_error([a]), "missing-slot")
+        self.assertEqual(pair_shape_error([a, dict(b, slot="synthetic-unplanned")]),
+                         "unexpected-slot")
+
+    def test_each_slot_must_still_have_one_complete_receipt(self):
+        a, b = [{"slot": slot, "rows": fake_rows()} for slot in SYNTHETIC_SLOTS]
+        self.assertEqual(pair_shape_error([a, dict(b, rows=b["rows"][:-1])]), "missing-id")
+        self.assertEqual(pair_shape_error([a, dict(b, role="claimed-independent")]),
+                         "invalid-submission")
 
 
 if __name__ == "__main__":
