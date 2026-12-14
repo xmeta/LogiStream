@@ -1,0 +1,102 @@
+"""Tiny synthetic correctness tests, not workload or performance evaluation."""
+from copy import copy
+from dataclasses import replace
+import unittest
+from unittest.mock import patch
+
+from reproduction import horn_budget_solver as solver
+from reproduction.horn_ordering_dev import OrderPlan, run
+from reproduction.horn_original_check import check_original
+
+
+RULES = ((0, (1,)), (0, (2,)), (1, (1,)), (3, ()))
+IDENTITY = ((0, (0, 1)), (1, (2,)), (3, (3,)))
+REVERSE = ((0, (1, 0)), (1, (2,)), (3, (3,)))
+ORDER_COST = 1 + len(IDENTITY) + 2 * len(RULES)
+
+
+def query(*facts):
+    return solver.Query(frozenset(facts), RULES, 0)
+
+
+class OrderOnlyTests(unittest.TestCase):
+    def test_identity_equals_no_order_at_same_residual_budget(self):
+        for q, expected in ((query(2), "VERIFIED"), (query(), "NONDERIVED")):
+            complete = run(q, 128)
+            self.assertEqual(complete["status"], expected)
+            caps = {len(RULES), len(RULES) + 1, complete["used"] - 1,
+                    complete["used"], complete["used"] + 1}
+            for residual in caps:
+                with self.subTest(facts=q.facts, residual=residual):
+                    bare = run(q, residual)
+                    ordered = run(q, residual + ORDER_COST, plan=OrderPlan(q, IDENTITY))
+                    self.assertEqual(ordered.pop("order"), ORDER_COST)
+                    self.assertEqual(bare.pop("order"), 0)
+                    ordered["used"] -= ORDER_COST
+                    self.assertEqual(ordered, bare)
+
+    def test_invalid_ids_heads_omissions_and_query_change_abstain(self):
+        q = query(2)
+        self.assertIsNot(q, replace(q))
+        bad = (
+            OrderPlan(q, ((0, (0, 0)), *IDENTITY[1:])),       # same length; only support replaced
+            OrderPlan(q, ((0, (0, True)), *IDENTITY[1:])),    # bool compares equal to ID 1
+            OrderPlan(q, ((0, (0, 3)), *IDENTITY[1:])),       # valid original ID, wrong head
+            OrderPlan(q, ((0, (-1, 1)), *IDENTITY[1:])),      # do not allow negative indexing
+            OrderPlan(q, ((0, (0, 99)), *IDENTITY[1:])),
+            OrderPlan(q, ((0, (0,)), *IDENTITY[1:])),         # ID omitted
+            OrderPlan(q, IDENTITY[:-1]),                     # head omitted
+            OrderPlan(q, (*IDENTITY[:2], IDENTITY[1])),       # duplicate head
+            OrderPlan(q, (*IDENTITY[:2], (True, (3,)))),      # bool head
+            OrderPlan(q, ((0, [0, 1]), *IDENTITY[1:])),       # mutable candidate order
+            OrderPlan(replace(q), IDENTITY),                 # stale/other query identity
+            None,                                           # explicit null is not the control
+        )
+        for plan in bad:
+            with self.subTest(plan=plan):
+                out = run(q, 128, plan=plan)
+                self.assertEqual((out["status"], out["stop"], out["evidence"]),
+                                 ("UNKNOWN", "invalid_order", None))
+                self.assertEqual((out["search"], out["check"], out["original_check"],
+                                  out["export"]), (0, 0, 0, 0))
+
+    def test_order_and_original_checker_stop_with_no_certificate(self):
+        q = query(2)
+        plan = OrderPlan(q, IDENTITY)
+        for cap, phase in ((len(RULES) - 1, "index"),
+                           (len(RULES) + ORDER_COST - 1, "order"),
+                           (len(RULES) + ORDER_COST, "search")):
+            out = run(q, cap, plan=plan)
+            self.assertEqual((out["status"], out["stop"], out["evidence"], out["used"]),
+                             ("UNKNOWN", phase, None, cap))
+        complete = run(q, 128, plan=plan)
+        self.assertGreater(complete["original_check"], 0)
+        cap = complete["used"] - complete["export"] - 1
+        out = run(q, cap, plan=plan)
+        self.assertEqual((out["status"], out["stop"], out["evidence"], out["used"]),
+                         ("UNKNOWN", "original_check", None, cap))
+        self.assertEqual(out["original_check"], complete["original_check"] - 1)
+
+    def test_valid_nonidentity_changes_the_order_not_the_legal_candidates(self):
+        q = query(1, 2)
+        a = run(q, 128, plan=OrderPlan(q, IDENTITY))
+        b = run(q, 128, plan=OrderPlan(q, REVERSE))
+        self.assertEqual((a["status"], a["evidence"]), ("VERIFIED", (0,)))
+        self.assertEqual((b["status"], b["evidence"]), ("VERIFIED", (1,)))
+
+    def test_unchecked_duplicate_can_hide_the_only_support_from_a_shared_index(self):
+        q = query(2)
+        p, _, _ = solver._prepare_index(q, solver.Meter(128), build_forward=False)
+        damaged = copy(p)
+        damaged[0] = (0, 0)
+        yes, cut = solver.suspended(q, damaged, solver.Meter(128), False)
+        self.assertIs(yes, False)
+        self.assertEqual(cut, {0, 1})
+        self.assertTrue(solver.oracle(q))
+        self.assertTrue(solver.verify(q, damaged, yes, cut, solver.Meter(128)))
+        self.assertFalse(solver.verify(q, p, yes, cut, solver.Meter(128)))
+        self.assertEqual(check_original(q, yes, cut, 128)[0], "INVALID")
+        with patch.object(solver, "_prepare_index", return_value=(damaged, None, None)):
+            out = run(q, 128)
+        self.assertEqual((out["status"], out["stop"], out["evidence"]),
+                         ("UNKNOWN", "original_check_rejected", None))
