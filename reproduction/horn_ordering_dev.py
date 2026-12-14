@@ -54,19 +54,67 @@ def _validated_order(q, producers, plan, meter):
     return checked
 
 
+def _synthetic_plan(q, producers, meter, *, abstain):
+    """Charge a finite test-only ordering, not a calibrated score."""
+    meter.tick()  # enter the score stage
+    rows = []
+    for head, original in producers.items():
+        meter.tick()  # read one producer bucket
+        keys = []
+        for rid in original:
+            meter.tick()  # one synthetic key; original IDs are increasing
+            keys.append(-rid)
+        ordered = []
+        for key in reversed(keys):
+            meter.tick()  # emit one ID in increasing synthetic-key order
+            ordered.append(-key)
+        rows.append((head, tuple(ordered)))
+    meter.tick()  # decide whether to offer the complete order
+    return None if abstain else OrderPlan(q, tuple(rows))
+
+
 def run(q, cap, *, plan=_NO_ORDER):
     """Both arms pay for the same original-rule verification and evidence export."""
+    return _run(q, cap, plan, None)
+
+
+def run_score_receipt(q, cap, *, mode):
+    """Private-lane accounting probe; no external scorer or supplied costs.
+
+    `ignore` and `apply` pay the same synthetic score and order validation.
+    `abstain` pays for scoring, then selects the initial canonical search.
+    """
+    if type(mode) is not str or mode not in ("no_score", "ignore", "apply", "abstain"):
+        raise ValueError("unknown synthetic scoring mode")
+    return _run(q, cap, _NO_ORDER, mode)
+
+
+def _run(q, cap, plan, score_mode):
     if type(q) is not solver.Query or type(cap) is not int or cap < 0:
         raise ValueError("validated query and nonnegative integer cap required")
     m = solver.Meter(cap)
     m.costs.update(order=0, original_check=0, export=0)
+    if score_mode is not None:
+        m.costs["score"] = 0
+    score_status = "not_requested" if score_mode == "no_score" else "not_started"
     status, stop, evidence = "UNKNOWN", "", None
     try:
         producers, _, _ = solver._prepare_index(q, m, build_forward=False)
         checked = None
+        if score_mode not in (None, "no_score"):
+            m.phase = "score"
+            score_status = "incomplete"
+            offered = _synthetic_plan(q, producers, m, abstain=score_mode == "abstain")
+            if offered is None:
+                score_status = "abstained"
+            else:
+                score_status = "scored"
+                plan = offered
         if plan is not _NO_ORDER:
             m.phase = "order"
             checked = _validated_order(q, producers, plan, m)
+            if score_mode == "ignore":
+                checked = None
         m.phase = "search"
         yes, cert = solver._suspended(q, producers, m, False, checked)
         m.phase = "check"
@@ -91,4 +139,7 @@ def run(q, cap, *, plan=_NO_ORDER):
         stop = "invalid_order"
     except solver.Stop:
         stop = m.phase
-    return dict(status=status, stop=stop, evidence=evidence, used=m.used, **m.costs)
+    result = dict(status=status, stop=stop, evidence=evidence, used=m.used, **m.costs)
+    if score_mode is not None:
+        result.update(score_mode=score_mode, score_status=score_status)
+    return result
