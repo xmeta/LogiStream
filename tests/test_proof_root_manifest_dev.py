@@ -1,5 +1,8 @@
 """#206: independent bytes, real pinned history, and strict workset identity."""
+from contextlib import closing
 from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -147,6 +150,38 @@ class CanonicalRootManifest(unittest.TestCase):
         finally:
             s.db.rollback()
         self.assertIs(self.compare(frame, s, t), manifest.Match.SAME)
+
+    def test_malformed_persisted_record_leaves_history_unavailable(self):
+        payloads = ("[]", "{}", "null", '{"surprise":1}', "not JSON")
+        with TemporaryDirectory() as folder:
+            for i, payload in enumerate(payloads):
+                with self.subTest(payload=payload):
+                    path = Path(folder) / f"malformed-{i}.sqlite"
+                    with closing(Ledger(path)) as writer:
+                        tip = writer.append(GENESIS, PREFIX)
+                        frames = tuple((roots, self.encode(writer, tip, roots))
+                                       for roots in (BOTH, ()))
+                        old_digest = writer.db.execute("SELECT digest FROM events WHERE n=1").fetchone()
+                        with writer.db:
+                            writer.db.execute("UPDATE events SET payload=? WHERE n=1", (payload,))
+                    with closing(Ledger(path)) as reopened:
+                        self.assertEqual(reopened.db.execute(
+                            "SELECT payload,digest FROM events WHERE n=1").fetchone(),
+                            (payload, old_digest[0]))
+                        for roots, frame in frames:
+                            with self.subTest(roots=len(roots)):
+                                self.assertIs(self.compare(frame, reopened, tip, roots),
+                                              manifest.Match.HISTORY_UNAVAILABLE)
+
+    def test_type_error_after_read_remains_an_implementation_error(self):
+        s, t = self.ledger()
+        frame = self.encode(s, t)
+        with patch.object(manifest, "snapshot_bytes", side_effect=TypeError("test encoder failure")):
+            with self.assertRaisesRegex(TypeError, "test encoder failure"):
+                self.compare(frame, s, t)
+        with patch.object(s, "read", return_value=None):
+            with self.assertRaises(TypeError):
+                self.compare(frame, s, t)
 
     def test_equal_ground_version_and_rules_do_not_pin_the_raw_history(self):
         s, t = self.ledger()

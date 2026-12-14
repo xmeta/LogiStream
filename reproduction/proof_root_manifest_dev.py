@@ -100,11 +100,18 @@ def encode(ledger, tip, query, rules, roots):
     _rules(rules)
     keys = _root_keys(roots, len(rules))
     try:
-        if ledger.db.in_transaction:
-            raise MissingHistory("current ledger is in a caller transaction")
-        source, records, _ = ledger.read(tip)
-    except (ValueError, StorageError) as exc:
+        in_transaction = ledger.db.in_transaction
+    except StorageError as exc:
+        raise MissingHistory("unavailable ledger") from exc
+    if in_transaction:
+        raise MissingHistory("current ledger is in a caller transaction")
+    try:
+        loaded = ledger.read(tip)
+    except (TypeError, ValueError, StorageError) as exc:
+        # A persisted JSON scalar/list or malformed Record mapping may fail
+        # Ledger's Record construction before it compares the pinned digest.
         raise MissingHistory("unavailable or changed ledger") from exc
+    source, records, _ = loaded
     context = Snapshot(source.version, source.facts, rules)
     context_bytes = snapshot_bytes(context)
     # Ledger.read has already checked the source events, references, and pin.
