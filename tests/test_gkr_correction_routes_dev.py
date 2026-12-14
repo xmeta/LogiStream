@@ -56,6 +56,43 @@ class CorrectionRoutes(unittest.TestCase):
                 self.assertEqual(replay.read("B", 2, i), first)
                 self.assertEqual(spy.call_count, max(1, i - 1))
 
+    def test_history_before_first_current_read_on_late_arrival_and_withdrawal(self):
+        # Reuse #215's stream, not its current-first request order. The two
+        # UNKNOWNs share a reason, but only the later one cites the withdrawal.
+        missing = dict(status="UNKNOWN", value=None, trust="Unknown",
+                       reason="no birth_date known for 2025-01-02",
+                       deps=("r",), sources=("spec",), rule=("r", 1),
+                       assumptions=(), kind="Derived")
+        expected = {
+            2: missing,
+            3: dict(missing, status="VALUE", value=25, trust="Inferred", reason="",
+                    deps=("r", "late"), sources=("spec", "delayed")),
+            4: dict(missing, deps=("r", "ub"), sources=("spec", "audit-B")),
+        }
+        for route in routes.ROUTES:
+            replay = routes._Replay(route)
+            replay.publish(BATCHES[0])
+            for now, history in ((2, ()), (3, (2,)), (4, (3, 2))):
+                replay.publish(BATCHES[now - 1])
+                # First challenge an unfilled lazy cell; then a populated one.
+                for repeat in (False, True):
+                    with self.subTest(route=route, now=now, repeat=repeat), patch.object(
+                        routes, "observe", wraps=observe,
+                    ) as spy:
+                        for old in history:
+                            self.assertEqual(replay.read("B", 2, old), expected[old])
+                            self.assertEqual(replay.trace[-1]["reads"][-1], ("B", "history"))
+                        self.assertEqual(spy.call_count, len(history))
+                        spy.reset_mock()
+
+                        was_cached = "B" in replay.state[2]
+                        self.assertEqual(replay.read("B", 2, now), expected[now])
+                        path = "direct" if route == "direct" else (
+                            "miss" if route == "lazy" and not repeat else "hit")
+                        self.assertEqual(was_cached, path == "hit")
+                        self.assertEqual(replay.trace[-1]["reads"][-1], ("B", path))
+                        self.assertEqual(spy.call_count, 0 if path == "hit" else 1)
+
     def test_sparse_calibration(self):
         reference = routes.run_calibration("direct")
         for route in routes.ROUTES:
