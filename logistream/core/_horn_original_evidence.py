@@ -13,7 +13,11 @@ def _validate_nonderivation(facts, rules, goal, cut, tick):
     return _validate_original(_GroundInput(facts, rules, goal), False, cut, tick)
 
 
-def _validate_original(q, positive, cert, tick):
+def _integer_atom(atom):
+    return type(atom) is int
+
+
+def _validate_original(q, positive, cert, tick, *, negative_atom_valid=_integer_atom):
     tick()
     if positive is True:
         if type(cert) not in (list, tuple):
@@ -35,7 +39,7 @@ def _validate_original(q, positive, cert, tick):
         return False
     for atom in cert:
         tick()
-        if type(atom) is not int or atom in q.facts:
+        if not negative_atom_valid(atom) or atom in q.facts:
             return False
     if q.goal not in cert:
         return False
