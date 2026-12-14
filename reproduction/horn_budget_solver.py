@@ -139,6 +139,11 @@ def alternatives(q, indices, m, short_first):
 
 def suspended(q, producers, m, short_first):
     """Resume each rule at its first unresolved premise, within one query."""
+    return _suspended(q, producers, m, short_first, None)
+
+
+def _suspended(q, producers, m, short_first, checked_order):
+    """Private seam for an already-vetted, complete per-head ordering."""
     requested = set()
     proven = set()
     proof = []
@@ -150,7 +155,13 @@ def suspended(q, producers, m, short_first):
         if atom in requested:
             return
         requested.add(atom)
-        for i in alternatives(q, producers.get(atom, ()), m, short_first):
+        ids = producers.get(atom, ())
+        if checked_order is None:
+            ordered = alternatives(q, ids, m, short_first)
+        else:
+            # A nonempty producer bucket cannot silently disappear from a plan.
+            ordered = checked_order[atom] if ids else ()
+        for i in ordered:
             m.tick()
             pending.append((i, 0))
 
