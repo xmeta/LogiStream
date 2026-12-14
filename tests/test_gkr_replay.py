@@ -63,6 +63,37 @@ class ReplayTests(unittest.TestCase):
         new = bind(self.s, pin(self.s), q, 50)
         self.assertEqual((new.result.status, new.result.deps), ("UNKNOWN", ("v2", "r")))
 
+    def test_same_knowledge_day_requires_exact_prefix_to_restore_history(self):
+        # Same day, different committed prefixes: an as-of date is not a version.
+        old_rows = tuple(self.s.log)
+        corrected = replace(self.fact, rid="b-corrected", value=date(2022, 3, 1))
+        withdrawal = Retraction("r", "p", D, "UTC", "withdraw", "Observed", "b")
+        self.s.append(withdrawal)
+        self.s.append(corrected)
+
+        self.assertIsNone(replay(self.s, self.snap, self.q, 50, self.b))
+        current = bind(self.s, pin(self.s), self.q, 50)
+        self.assertEqual((current.result.status, current.result.value, current.result.deps),
+                         (VALUE, 2, ("v1", "r", "b-corrected")))
+
+        # Rebuild from a caller-held exact prefix, not from the current store
+        # cut at the same date, and bind fresh to the reconstructed owner.
+        historical = Store()
+        for row in old_rows:
+            historical.append(row)
+        old_snap = pin(historical)
+        self.assertIsNone(replay(historical, old_snap, self.q, 50, self.b))
+        restored = bind(historical, old_snap, self.q, 50)
+        self.assertEqual((restored.result.status, restored.result.value, restored.result.deps),
+                         (VALUE, 1, ("v1", "b")))
+        self.assertEqual(replay(historical, old_snap, self.q, 50, restored), restored.result)
+
+        later = replace(self.q, t_known=NEXT)
+        self.assertEqual(bind(historical, old_snap, later, 50).result, restored.result)
+        self.assertIsNone(replay(historical, old_snap, later, 50, restored))
+        self.assertEqual(tuple(historical.log), old_rows)
+        self.assertEqual(tuple(self.s.log), old_rows + (withdrawal, corrected))
+
     def test_calendar_overflow_remains_unknown_on_replay(self):
         end = date.max
         start = date(9999, 12, 30)
