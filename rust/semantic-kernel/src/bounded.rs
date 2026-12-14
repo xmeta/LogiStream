@@ -1,7 +1,8 @@
 //! Caller-owned fixed workspace for positive ground Horn scan and verification.
 //! No heap allocation, recursion, atom cloning or index construction in these APIs.
 //! The immutable input snapshot and caller-owned storage are outside the scratch budget.
-use super::{charge, Atom, Snapshot};
+use super::{charge, Atom, Limits, Snapshot};
+use std::collections::BTreeSet;
 use std::mem::size_of;
 
 #[derive(Clone, Copy, Debug)]
@@ -234,6 +235,56 @@ pub fn verify(
             .is_some_and(|node| node.is_some_and(|n| n.atom() == query))
 }
 
+/// Check a proposed set of underivable atoms against the caller-selected
+/// immutable snapshot, never against a rule subset selected by the proposer.
+/// The query must be in the set, no set member may be factual, and every rule
+/// with a head in the set must have a premise in the set.
+///
+/// Ok(true) certifies only absence from this finite positive ground Horn
+/// least model; Ok(false) rejects the witness, not the nonderivability claim.
+/// Exhaustion establishes nothing. The node cap counts set members. Fuel
+/// charges one query check, each set member, every rule header and each
+/// examined premise; set lookup internals and input memory are not bounded.
+pub fn verify_blocker(
+    snapshot: &Snapshot,
+    query: &Atom,
+    blocked: &BTreeSet<Atom>,
+    limits: Limits,
+) -> Result<bool, Exhaustion> {
+    if blocked.len() > limits.nodes {
+        return Err(Exhaustion::Nodes);
+    }
+    let mut fuel = limits.fuel;
+    spend(&mut fuel)?;
+    if !blocked.contains(query) {
+        return Ok(false);
+    }
+    for atom in blocked {
+        spend(&mut fuel)?;
+        if snapshot.facts.contains(atom) {
+            return Ok(false);
+        }
+    }
+    for rule in &snapshot.rules {
+        spend(&mut fuel)?;
+        if !blocked.contains(&rule.head) {
+            continue;
+        }
+        let mut cut = false;
+        for premise in &rule.body {
+            spend(&mut fuel)?;
+            if blocked.contains(premise) {
+                cut = true;
+                break;
+            }
+        }
+        if !cut {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// Reject a caller workspace whose entire slice payload exceeds max_bytes.
 /// This check occurs before any scratch write, even for an absent query.
 /// This does not limit the owner allocation, snapshot, stack or process RSS.
@@ -262,4 +313,34 @@ pub fn verify_with_byte_limit(
 ) -> bool {
     workspace_bytes(proof.nodes.len(), proof.references.len()).is_some_and(|n| n <= max_bytes)
         && verify(snapshot, query, proof, fuel)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Predicate, Rule};
+
+    #[test]
+    fn blocker_rejects_empty_body_even_without_a_seed_fact() {
+        let query = Atom::new(Predicate::Parent, "a", "b").unwrap();
+        // Rule::new refuses empty bodies; ensure the checker still treats an
+        // internally supplied empty body as an unblocked producer.
+        let snapshot = Snapshot::new(
+            0,
+            BTreeSet::new(),
+            vec![Rule {
+                head: query.clone(),
+                body: vec![],
+            }],
+        );
+        assert_eq!(
+            verify_blocker(
+                &snapshot,
+                &query,
+                &[query.clone()].into(),
+                Limits { nodes: 1, fuel: 3 },
+            ),
+            Ok(false)
+        );
+    }
 }
