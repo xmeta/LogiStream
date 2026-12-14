@@ -181,6 +181,29 @@ class Faithfulness(unittest.TestCase):
         forged = replace(formalize(BASE, R_ANC), proof=good[:-1])
         self.assertEqual(decide(BASE, unique(R_ANC), (forged,)).reason, "invalid proof")
 
+    def test_compound_role_error_is_hidden_by_invalid_proof(self):
+        sem = unique(R_AB)
+        f = formalize(BASE, R_AB)
+        self.assertEqual(f.status, fa.VERIFIED)
+        damaged = replace(f, proof=f.proof[:-1])
+
+        # Hand-written reference readings are not an input to decide().
+        q = ("likes", "alis", "bob")
+        proof_only = frozenset({(frozenset({("prami", "alis", "bob")}), q)})
+        role_and_proof = frozenset({(frozenset({("prami", "bob", "alis")}), q)})
+        proof_reject = decide(BASE, sem, (damaged,))
+        compound_reject = decide(BASE, sem, (damaged,))
+        self.assertEqual(proof_reject, compound_reject)
+        self.assertEqual((proof_reject.status, proof_reject.reason), (REJECT, "invalid proof"))
+        self.assertEqual(outcome(proof_reject, proof_only), "reject")
+        self.assertEqual(outcome(compound_reject, role_and_proof), "reject")
+
+        # Restore only proof integrity, not the emitted reading.
+        restored = decide(BASE, sem, (f,))
+        self.assertEqual(restored.status, ACCEPT)
+        self.assertEqual(outcome(restored, proof_only), "faithful_accept")
+        self.assertEqual(outcome(restored, role_and_proof), "unfaithful_accept")
+
     def test_f11_conclusion_set_tampering(self):
         f = formalize(BASE, R_ANC)
         for bad in (f.derivable - {("ancestor", "alis", "bob")}, f.derivable | {("likes", "karl", "karl")}):
