@@ -5,7 +5,12 @@ import unittest
 from unittest.mock import patch
 
 from reproduction import horn_budget_solver as solver
-from reproduction.horn_ordering_dev import OrderPlan, run, run_score_receipt
+from reproduction.horn_ordering_dev import (
+    OrderPlan,
+    run,
+    run_score_receipt,
+    run_zero_rule_route_receipt,
+)
 from reproduction.horn_original_check import check_original
 
 
@@ -187,3 +192,59 @@ class ScoreReceiptTests(unittest.TestCase):
                                  ("UNKNOWN", "order", None, "scored", cap))
                 self.assertEqual((result["order"], result["search"]), (ORDER_COST - 1, 0))
                 self.check_accounting(result, cap)
+
+
+class ZeroRuleRouteReceiptTests(unittest.TestCase):
+    def assert_matches_control(self, row, expected):
+        suffix = row.copy()
+        suffix["used"] -= suffix.pop("route_ticks")
+        suffix.pop("route")
+        self.assertEqual(suffix, expected)
+
+    def test_zero_rules_classify_the_score_route_not_the_symbolic_verdict(self):
+        for facts, route, verdict, evidence in (
+            (frozenset({0}), "direct_initial_fact", "VERIFIED", ()),
+            (frozenset({1}), "pre_score_domain_rejected", "NONDERIVED", frozenset({0})),
+        ):
+            q = solver.Query(facts, (), 0)
+            with self.subTest(route=route), patch(
+                "reproduction.horn_ordering_dev._synthetic_plan",
+                side_effect=AssertionError("zero-rule routes must not score"),
+            ):
+                row = run_zero_rule_route_receipt(q, 64)
+                self.assertEqual((row["route"], row["status"], row["evidence"]),
+                                 (route, verdict, evidence))
+                self.assertEqual((row["route_ticks"], row["score_status"], row["score"]),
+                                 (2, "not_requested", 0))
+                self.assertGreater(row["original_check"], 0)
+                self.assert_matches_control(row, run_score_receipt(q, 62, mode="no_score"))
+
+                stopped = run_zero_rule_route_receipt(q, 2)
+                self.assertEqual((stopped["route"], stopped["used"], stopped["status"],
+                                  stopped["stop"], stopped["evidence"]),
+                                 (route, 2, "UNKNOWN", "search", None))
+
+    def test_paid_synthetic_abstention_is_not_a_domain_rejection(self):
+        q = solver.Query(frozenset({1}), ((0, (1,)),), 0)
+        row = run_zero_rule_route_receipt(q, 64)
+        self.assertEqual((row["route"], row["score_status"], row["score"], row["status"]),
+                         ("synthetic_score_probe", "abstained", 5, "VERIFIED"))
+        self.assertEqual((row["route_ticks"], row["evidence"]), (2, (0,)))
+        self.assert_matches_control(row, run_score_receipt(q, 62, mode="abstain"))
+
+        stopped = run_zero_rule_route_receipt(q, 3)
+        self.assertEqual((stopped["route"], stopped["score_status"], stopped["used"],
+                          stopped["stop"], stopped["status"], stopped["evidence"]),
+                         ("synthetic_score_probe", "incomplete", 3, "score", "UNKNOWN", None))
+
+    def test_route_budget_stop_does_not_start_another_stage(self):
+        q = solver.Query(frozenset({0}), (), 0)
+        with patch("reproduction.horn_ordering_dev.run_score_receipt",
+                   side_effect=AssertionError("no successor stage")):
+            for cap in (0, 1):
+                with self.subTest(cap=cap):
+                    row = run_zero_rule_route_receipt(q, cap)
+                    self.assertEqual((row["route"], row["stop"], row["used"],
+                                      row["status"], row["evidence"], row["score"]),
+                                     ("unclassified", "route", cap, "UNKNOWN", None, 0))
+                    self.assertEqual(row["route_ticks"], cap)
