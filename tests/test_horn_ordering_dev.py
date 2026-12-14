@@ -146,6 +146,32 @@ class ScoreReceiptTests(unittest.TestCase):
         self.assertEqual(ignored["evidence"], (0,))
         self.assertEqual(applied["evidence"], (1,))
 
+    def test_checked_proofs_and_cuts_wait_for_the_last_export_tick(self):
+        # 0 follows from 1 alone or from 1 and 2. Reversing the order selects
+        # the longer body when 3 supports 1; without 3 both cut {0, 1, 3}.
+        rules = ((0, (1,)), (0, (1, 2)), (1, (3,)))
+        cut = frozenset({0, 1, 3})
+        for mode, facts, search, check, verdict, cert in (
+            ("ignore", {2, 3}, 13, 5, "VERIFIED", (2, 0)),
+            ("apply", {2, 3}, 14, 6, "VERIFIED", (2, 1)),
+            ("ignore", {2}, 13, 10, "NONDERIVED", cut),
+            ("apply", {2}, 13, 10, "NONDERIVED", cut),
+        ):
+            q = solver.Query(frozenset(facts), rules, 0)
+            # Three indexed rules, two buckets: score 10, order 9.
+            # Both verifiers cost the same on these particular certificates.
+            before_export = 3 + 10 + 9 + search + 2 * check
+            for paid in range(len(cert) + 1):
+                cap = before_export + paid
+                with self.subTest(mode=mode, facts=facts, cap=cap):
+                    row = run_score_receipt(q, cap, mode=mode)
+                    self.check_accounting(row, cap)
+                    self.assertEqual((row["used"], row["check"], row["original_check"],
+                                      row["export"]), (cap, check, check, paid))
+                    expected = ((verdict, "", cert) if paid == len(cert)
+                                else ("UNKNOWN", "export", None))
+                    self.assertEqual((row["status"], row["stop"], row["evidence"]), expected)
+
     def test_abstention_keeps_spent_cost_and_uses_one_initial_search(self):
         for q in (query(2), query()):
             full = run(q, 128)
