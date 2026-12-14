@@ -92,5 +92,23 @@ class S3Protocol(unittest.TestCase):
             parse("u1 は u2 を 愛していない 。")
 
 
+class S3BudgetBoundary(unittest.TestCase):
+    def test_first_survivor_is_not_unique_before_remaining_candidate(self):
+        item = next(it for it in panel("dev", "pair") if it["variant"] == "two_antecedents")
+        base = base_snapshot(PERSONS)
+        # The deliberately non-exhaustive control proves that the first choice passes.
+        first = run(item, "strict", 1, base)
+        self.assertEqual((first["space"], first["calls"], first["status"]), (2, 1, "UNIQUE"))
+
+        limited = run(item, "rule", 1, base)
+        self.assertEqual((limited["calls"], limited["status"], limited["outcome"],
+                          limited["verdict"], limited["resolved"]),
+                         (1, "BUDGET", "budget_abstain", None, False))
+
+        complete = run(item, "rule", 2, base)
+        self.assertEqual((complete["calls"], complete["verdict"], complete["outcome"]),
+                         (2, "AMBIGUOUS", "faithful_ambiguous"))
+
+
 if __name__ == "__main__":
     unittest.main()
