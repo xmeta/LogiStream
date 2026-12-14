@@ -80,6 +80,13 @@ class SyntheticSlotTests(unittest.TestCase):
         self.assertIsNone(pair_shape_error(submissions))
         self.assertIsNone(pair_shape_error(submissions[::-1]))
 
+    def test_complete_slots_can_disagree_without_adjudication(self):
+        a, b = [{"slot": slot, "rows": fake_rows()} for slot in SYNTHETIC_SLOTS]
+        b["rows"][1]["readings"] = ["synthetic-alternative"]
+        self.assertIsNone(pair_shape_error([a, b]))
+        self.assertEqual(a["rows"][1]["readings"], [])
+        self.assertEqual(b["rows"][1]["readings"], ["synthetic-alternative"])
+
     def test_equal_count_cannot_hide_duplicate_slot_or_missing_slot(self):
         a, b = [{"slot": slot, "rows": fake_rows()} for slot in SYNTHETIC_SLOTS]
         self.assertEqual(pair_shape_error([a, dict(b, slot=a["slot"])]), "duplicate-slot")
