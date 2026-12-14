@@ -242,7 +242,7 @@ pub struct Step {
     pub name: &'static str,
     pub outcome: Outcome,
     pub millis: u128,
-    /// Captured stdout and stderr, cut at the output cap.
+    /// Raw stdout/stderr is capped before decoding; supervisor diagnostics may follow.
     pub output: String,
     /// Runs of this step; above 1 only after a crash (see [`ATTEMPTS`]).
     pub attempts: u32,
@@ -508,6 +508,85 @@ fn report_name(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
 }
 
+/// Record an independent mismatch without losing a resource outcome that
+/// the supervisor already observed. A child's report does not set an
+/// outcome before the independent integrity checks.
+fn fail_integrity(step: &mut Step, detail: &str) {
+    if !matches!(step.outcome, Outcome::Timeout | Outcome::Limit) {
+        step.outcome = Outcome::Failed;
+    }
+    step.output.push('\n');
+    step.output.push_str(detail);
+}
+
+#[derive(Debug, Default, Eq, PartialEq)]
+struct RecheckReport {
+    loaded: Vec<String>,
+    axioms: Vec<String>,
+}
+
+/// Both independent postchecks contribute diagnostics, even when one cannot
+/// be completed. Only a complete report can reach the provenance check.
+fn finish_recheck(
+    step: &mut Step,
+    frozen: io::Result<bool>,
+    toolchain: io::Result<bool>,
+) -> Option<RecheckReport> {
+    for (result, changed, unavailable) in [
+        (
+            frozen,
+            ".olean changed during the recheck",
+            ".olean postcheck could not be completed",
+        ),
+        (
+            toolchain,
+            "toolchain changed during the run",
+            "toolchain postcheck could not be completed",
+        ),
+    ] {
+        match result {
+            Ok(true) => {}
+            Ok(false) => fail_integrity(step, changed),
+            Err(e) => fail_integrity(step, &format!("{unavailable} ({:?})", e.kind())),
+        }
+    }
+    if step.outcome != Outcome::Ok {
+        return None;
+    }
+
+    let mut report = RecheckReport::default();
+    let mut status = None;
+    for line in step.output.lines() {
+        let record = match line.split_ascii_whitespace().next() {
+            Some(record @ ("STATUS" | "AXIOM" | "MODULE")) => record,
+            _ => continue, // Ordinary diagnostics, including ERROR after STATUS.
+        };
+        let value = line
+            .strip_prefix(record)
+            .and_then(|tail| tail.strip_prefix(' '));
+        match (record, value) {
+            ("STATUS", Some(status_word)) if status.is_none() => status = Some(status_word),
+            ("AXIOM", Some(a)) if status.is_none() && report_name(a) => {
+                report.axioms.push(a.into())
+            }
+            ("MODULE", Some(m)) if status.is_none() && !m.is_empty() => {
+                report.loaded.push(m.into())
+            }
+            _ => {
+                // Missing payload, duplicate STATUS, or evidence after STATUS.
+                step.outcome = Outcome::Failed;
+                return None;
+            }
+        }
+    }
+    step.outcome = match status {
+        Some("ok") => return Some(report),
+        Some("limit") => Outcome::Limit,
+        _ => Outcome::Failed,
+    };
+    None
+}
+
 /// Runs steps 1-4 for an envelope that already passed [`check_envelope`].
 /// `Err(Mismatch)` before anything runs if the artifact bytes, the toolchain
 /// version or the toolchain fingerprint differ from the checked envelope and
@@ -654,39 +733,16 @@ pub fn execute(
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
         let cmd = lean(&refs, false, &check_path, &checked_dir);
         let mut step = run("verify", cmd, &work.0, &limits)?;
-        if !unchanged(&frozen)? {
-            step.outcome = Outcome::Failed;
-            step.output.push_str("\n.olean changed during the recheck");
-        }
-        if !tools.unchanged()? {
-            step.outcome = Outcome::Failed;
-            step.output.push_str("\ntoolchain changed during the run");
-        }
-        let mut status = None;
-        let mut loaded = Vec::new();
-        for line in step.output.lines() {
-            if let Some(a) = line.strip_prefix("AXIOM ") {
-                axioms.push(a.to_string());
-            } else if let Some(s) = line.strip_prefix("STATUS ") {
-                status = Some(s.to_string());
-            } else if let Some(m) = line.strip_prefix("MODULE ") {
-                loaded.push(m.to_string());
-            }
-        }
-        if status.as_deref() == Some("ok") {
+        if let Some(report) = finish_recheck(&mut step, unchanged(&frozen), tools.unchanged()) {
             let only_copies = frozen_only(&checked_dir, &frozen)?;
-            if let Err(e) =
-                provenance(&loaded, &module_names, &checked_dir, &tools.libdir).and(only_copies)
+            if let Err(e) = provenance(&report.loaded, &module_names, &checked_dir, &tools.libdir)
+                .and(only_copies)
             {
-                step.outcome = Outcome::Failed;
-                step.output.push_str(&format!("\nprovenance: {e}"));
+                fail_integrity(&mut step, &format!("provenance: {e}"));
+            } else {
+                verified = true;
+                axioms = report.axioms;
             }
-        }
-        match (step.outcome, status.as_deref()) {
-            (Outcome::Ok, Some("ok")) => verified = true,
-            (Outcome::Ok, Some("limit")) => step.outcome = Outcome::Limit,
-            (Outcome::Ok, _) => step.outcome = Outcome::Failed,
-            _ => {}
         }
         steps.push(step);
     }
@@ -865,5 +921,84 @@ mod tests {
         assert_eq!(classify(crashed, none), (Outcome::Failed, true));
         assert_eq!(classify(failed, none), (Outcome::Failed, false));
         assert_eq!(classify(ok, none), (Outcome::Ok, false));
+    }
+
+    fn recheck_step(outcome: Outcome, output: &str) -> Step {
+        Step {
+            name: "verify",
+            outcome,
+            millis: 7,
+            output: output.into(),
+            attempts: 1,
+        }
+    }
+
+    #[test]
+    fn recheck_keeps_resource_outcome_and_both_postcheck_diagnostics() {
+        let error = || io::Error::new(io::ErrorKind::NotFound, "private detail");
+        let log = "AXIOM ax_0\nSTATUS limit";
+        for (outcome, expected) in [
+            (Outcome::Timeout, Outcome::Timeout),
+            (Outcome::Limit, Outcome::Limit),
+            (Outcome::Ok, Outcome::Failed),
+            (Outcome::Failed, Outcome::Failed),
+        ] {
+            for (frozen, tools, notes) in [
+                (
+                    Err(error()),
+                    Ok(false),
+                    "\n.olean postcheck could not be completed (NotFound)\ntoolchain changed during the run",
+                ),
+                (
+                    Ok(false),
+                    Err(error()),
+                    "\n.olean changed during the recheck\ntoolchain postcheck could not be completed (NotFound)",
+                ),
+            ] {
+                let mut step = recheck_step(outcome, log);
+                assert_eq!(finish_recheck(&mut step, frozen, tools), None);
+                assert_eq!(step.outcome, expected);
+                assert_eq!((step.millis, step.attempts), (7, 1));
+                assert_eq!(step.output, format!("{log}{notes}"));
+            }
+        }
+    }
+
+    #[test]
+    fn recheck_accepts_only_one_terminal_status_and_complete_evidence() {
+        let log = "MODULE Prelude /w/Prelude.olean\nMODULE Proofs.Q /w/Proofs/Q.olean\nAXIOM ax_0\nSTATUS ok\n";
+        let mut step = recheck_step(Outcome::Ok, log);
+        assert_eq!(
+            finish_recheck(&mut step, Ok(true), Ok(true)),
+            Some(RecheckReport {
+                loaded: vec![
+                    "Prelude /w/Prelude.olean".into(),
+                    "Proofs.Q /w/Proofs/Q.olean".into(),
+                ],
+                axioms: vec!["ax_0".into()],
+            })
+        );
+        assert_eq!(step.outcome, Outcome::Ok);
+        assert_eq!(step.output, log);
+
+        for log in [
+            "AXIOM ax_0",
+            "STATUS\nSTATUS ok",
+            "STATUS unknown",
+            "STATUS ok\nSTATUS ok",
+            "STATUS limit\nSTATUS ok",
+            "STATUS ok\nAXIOM ax_0",
+        ] {
+            let mut step = recheck_step(Outcome::Ok, log);
+            assert_eq!(finish_recheck(&mut step, Ok(true), Ok(true)), None);
+            assert_eq!(step.outcome, Outcome::Failed, "{log}");
+        }
+        let mut limit = recheck_step(Outcome::Ok, "STATUS limit\nERROR kernel rejected check");
+        assert_eq!(finish_recheck(&mut limit, Ok(true), Ok(true)), None);
+        assert_eq!(limit.outcome, Outcome::Limit);
+
+        let mut partial = recheck_step(Outcome::Timeout, log);
+        assert_eq!(finish_recheck(&mut partial, Ok(true), Ok(true)), None);
+        assert_eq!(partial.outcome, Outcome::Timeout);
     }
 }
