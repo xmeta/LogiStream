@@ -239,14 +239,21 @@ class SnapshotStore:
 
     def _committed_manifest(self, snapshot):
         """Check that a retained manifest actually belongs to the requested ID."""
-        row = self.db.execute("SELECT manifest FROM snapshots WHERE id=?", (snapshot,)).fetchone()
+        # Fetch raw bytes so SQLite's automatic TEXT decoding cannot raise
+        # before we can classify malformed committed metadata.
+        row = self.db.execute(
+            "SELECT typeof(manifest), CAST(manifest AS BLOB) FROM snapshots WHERE id=?",
+            (snapshot,)).fetchone()
         if row is None:
             return None, None  # absent, distinct from inconsistent committed metadata
         mismatch = "committed manifest does not match snapshot"
-        if type(row[0]) is not str:
+        kind, payload = row
+        if kind != "text" or type(payload) is not bytes:
             return None, mismatch
+        encoding = self.db.execute("PRAGMA encoding").fetchone()[0]
+        codec = {"UTF-8": "utf-8", "UTF-16le": "utf-16-le", "UTF-16be": "utf-16-be"}[encoding]
         try:
-            manifest = json.loads(row[0])
+            manifest = json.loads(payload.decode(codec, "strict"))
             if type(manifest) is not dict or _digest(_canon(manifest).encode()) != snapshot:
                 return None, mismatch
         except (ValueError, RecursionError):

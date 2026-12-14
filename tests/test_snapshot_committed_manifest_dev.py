@@ -3,6 +3,7 @@ from contextlib import closing
 from hashlib import sha256
 import json
 from pathlib import Path
+import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -105,6 +106,70 @@ class CommittedManifestTests(unittest.TestCase):
                     self.assertEqual(s.rebuild(self.old, self.tip).status, "REJECTED")
                     self.assertEqual(s.current(), (self.new, 2))
                     self.assertFalse(s.db.in_transaction)
+
+    def test_invalid_text_and_blob_alias_in_a_reopened_store_are_refused(self):
+        for kind, payload in (("text", b'["\xff"]'), ("blob", self.old_manifest.encode())):
+            with self.subTest(kind=kind):
+                with closing(SnapshotStore(self.path)) as s, s.db:
+                    if kind == "text":
+                        s.db.execute("UPDATE snapshots SET manifest=CAST(? AS TEXT) WHERE id=?",
+                                     (payload, self.old))
+                    else:
+                        s.db.execute("UPDATE snapshots SET manifest=? WHERE id=?", (payload, self.old))
+                with closing(SnapshotStore(self.path)) as s:
+                    row = s.db.execute(
+                        "SELECT typeof(manifest), CAST(manifest AS BLOB) FROM snapshots WHERE id=?",
+                        (self.old,)).fetchone()
+                    self.assertEqual(row, (kind, payload))
+                    log = self._pointer_log(s)
+                    self.assertEqual(s.answer(self.old, "ancestor(a,b)", self.tip).status, "UNKNOWN")
+                    self.assertEqual(s.rollback(self.new, self.old).status, "REJECTED")
+                    self.assertEqual(s.rebuild(self.old, self.tip).status, "REJECTED")
+                    self.assertEqual(s.current(), (self.new, 2))
+                    self.assertEqual(self._pointer_log(s), log)
+                    self.assertFalse(s.db.in_transaction)
+                    self._raw_unchanged(s)
+
+    def test_valid_utf16_legacy_stores_remain_readable_and_rebuildable(self):
+        for encoding in ("UTF-16le", "UTF-16be"):
+            with self.subTest(encoding=encoding):
+                path = self.path.with_name(encoding + ".sqlite")
+                with closing(sqlite3.connect(path)) as db, db:
+                    db.execute(f"PRAGMA encoding='{encoding}'")
+                    db.execute("CREATE TABLE encoding_fixture (value TEXT)")
+                with closing(SnapshotStore(path)) as s:
+                    self.assertEqual(s.db.execute("PRAGMA encoding").fetchone()[0], encoding)
+                    first = s.append(GENESIS, self.prefix)
+                    old = self._publish(s, "旧版🙂", first)
+                    tip = s.append(first, self.suffix)
+                    new = self._publish(s, "new", tip)
+                    formatted = json.dumps(json.loads(self._stored(s, old)),
+                                           indent=2, ensure_ascii=False)
+                    self.assertIn("旧版🙂", formatted)
+                    with s.db:
+                        s.db.execute("UPDATE snapshots SET manifest=? WHERE id=?", (formatted, old))
+                with closing(SnapshotStore(path)) as s:
+                    self.assertEqual(s.answer(old, "ancestor(a,b)", tip).status, "VERIFIED")
+                    self.assertEqual(s.answer(old, "ancestor(a,c)", tip).status, "NOT_IN_SNAPSHOT")
+                    self.assertEqual(s.rollback(new, old).status, "COMMITTED")
+                    result = s.rebuild(old, tip)
+                    self.assertEqual((result.status, result.snapshot), ("COMMITTED", old))
+                    self.assertEqual(s.publish("new", first).detail, "already published")
+                    self.assertEqual(s.current(), (old, 3))
+
+    def test_unrelated_sqlite_query_failure_stays_visible(self):
+        with closing(SnapshotStore(self.path)) as s:
+            with s.db:
+                s.db.execute("ALTER TABLE snapshots RENAME TO temporarily_missing")
+            with self.assertRaisesRegex(sqlite3.OperationalError, "no such table"):
+                s.answer(self.old, "ancestor(a,b)", self.tip)
+            with self.assertRaisesRegex(sqlite3.OperationalError, "no such table"):
+                s.rollback(self.new, self.old)
+            with self.assertRaisesRegex(sqlite3.OperationalError, "no such table"):
+                s.rebuild(self.old, self.tip)
+            self.assertFalse(s.db.in_transaction)
+            self.assertEqual(s.current(), (self.new, 2))
+            self._raw_unchanged(s)
 
     def test_hash_uses_canonical_content_and_historical_publish_receipt_is_unchanged(self):
         self._fault(json.dumps(json.loads(self.old_manifest), indent=2))
