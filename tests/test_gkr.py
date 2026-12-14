@@ -125,6 +125,32 @@ class AgeTests(unittest.TestCase):
         self.assertEqual(evaluate(self.s, q("p1", "age", D(2010, 5, 1), D(2003, 1, 1))).value, "sealed")
         self.assertEqual(evaluate(self.s, q("p1", "age", D(2011, 5, 1), D(2003, 1, 1))).value, 20)
 
+    def test_late_equal_age_exception_switches_origin_only_in_interval(self):
+        # #90 development oracle: a provenance change is not a value change.
+        birth_control = D(1980, 1, 1)
+        self.s.append(Fact(**hdr("b-control", "p2", D(2001, 1, 1), "Observed"),
+                           attribute="birth_date", value=birth_control, valid_from=birth_control))
+        old_rows = tuple(self.s.log)
+        old_known, arrived = D(2020, 8, 1), D(2020, 8, 2)
+        e = RuleException(**hdr("e-late", "p1", arrived, "Observed"), attribute="age",
+                          value=30, valid_from=D(2020, 7, 10), valid_to=D(2020, 7, 12))
+        self.s.append(e)
+
+        # Hand-written origins outside, at the start, inside, and at the
+        # exclusive end. Historical and control reads always use their birth fact.
+        cuts = ((D(2020, 7, 9), "b1"), (D(2020, 7, 10), "e-late"),
+                (D(2020, 7, 11), "e-late"), (D(2020, 7, 12), "b1"))
+        for valid, present_origin in cuts:
+            for known, age_origin in ((old_known, "b1"), (arrived, present_origin)):
+                for person, years, origin in (("p1", 30, age_origin), ("p2", 40, "b-control")):
+                    with self.subTest(person=person, valid=valid, known=known):
+                        result = evaluate(self.s, q(person, "age", valid, known))
+                        self.assertEqual(
+                            (result.status, result.value, result.trust, result.deps, result.rule),
+                            (VALUE, years, "Inferred", ("r-age", origin), ("r-age", 1)),
+                        )
+        self.assertEqual(tuple(self.s.log), old_rows + (e,))
+
     def test_rule_versions(self):
         self.s.append(rule("r-age2", "age", "completed_years", version=2,
                            effective=D(2030, 1, 1), known=D(2002, 1, 1)))
