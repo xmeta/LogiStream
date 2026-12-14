@@ -155,3 +155,56 @@ fn empty_domain_and_constant_only_rule() {
     assert_eq!(g.rules.len(), 1);
     assert_eq!(check_lowering(&schema, &domain, &templates, &g, G), Ok(()));
 }
+
+#[test]
+fn a_blocker_cannot_establish_completeness_of_its_input_grounding() {
+    use logistream_semantic_kernel::{bounded::verify_blocker, Snapshot};
+
+    // Ancestor(x, b) <- Parent(x, y). Two possible witnesses per x.
+    let (schema, domain, mut templates) = data();
+    templates[0].head.args[1] = Term::Constant("b".into());
+    let q = Atom::new(Predicate::Ancestor, "a", "b").unwrap();
+    let facts = BTreeSet::from([Atom::new(Predicate::Parent, "a", "b").unwrap()]);
+    let blocked = [q.clone(), Atom::new(Predicate::Parent, "a", "a").unwrap()].into();
+    let lower = || ground(&schema, &domain, &templates, G).unwrap();
+    let admit = |grounded| {
+        TypedKnowledge::admit(
+            Admission {
+                version: 1,
+                schema: schema.clone(),
+                domain: domain.clone(),
+                templates: templates.clone(),
+                facts: facts.clone(),
+                grounded,
+            },
+            G,
+            1,
+        )
+    };
+
+    let mut partial = lower();
+    assert_eq!(partial.rules.len(), 4);
+    let missing = partial
+        .origins
+        .iter()
+        .position(|(id, binding)| *id == 11 && binding == &["a", "b"])
+        .unwrap();
+    partial.origins.remove(missing);
+    partial.rules.remove(missing);
+
+    // An internally valid cut for a different (truncated) ground problem.
+    let raw = Snapshot::new(1, facts.clone(), partial.rules.clone());
+    assert_eq!(verify_blocker(&raw, &q, &blocked, L), Ok(true));
+    assert_eq!(admit(partial).unwrap_err(), GroundError::Invalid);
+
+    let full = admit(lower()).unwrap();
+    assert_eq!(verify_blocker(full.snapshot(), &q, &blocked, L), Ok(false));
+    let Outcome::Candidate(ground) = derive(full.snapshot(), &q, L) else {
+        panic!("the omitted binding provides a positive witness");
+    };
+    let proof = TypedProof {
+        knowledge: Arc::clone(&full),
+        ground,
+    };
+    assert!(full.verify(&q, &proof, L));
+}
