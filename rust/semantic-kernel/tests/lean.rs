@@ -492,3 +492,37 @@ fn audit_records_bind_the_envelope_and_policy() {
         AuditVerdict::Rejected(LeanReject::Exhausted)
     );
 }
+
+#[test]
+fn artifacts_that_run_code_while_compiled_are_refused() {
+    let t = theory();
+    let p = profile(&t, &[]);
+    let q = ancestor("a", "b");
+    let m = module(&t, &[]);
+    for body in [
+        "#eval IO.println \"x\"",
+        "#eval! (pure () : IO Unit)",
+        "macro \"x\" : term => `(trivial)",
+        "theorem Proofs.q : True := by native_decide",
+        "theorem Proofs.q : True := by decide +native",
+        "theorem Proofs.q : True := Lean.ofReduceBool _ _ rfl",
+        "set_option maxHeartbeats 0 in",
+        "@[implemented_by f] def g : Nat := 0",
+        "unsafe def f : Nat := 0",
+        "initialize pure ()",
+        "notation \"x\" => True",
+        "-- #eval inside a comment is refused too",
+    ] {
+        let art = format!("import {m}\n\n{body}\ntheorem Proofs.q : True := trivial\n");
+        let env = envelope(&t, &q, &[], &art);
+        assert_eq!(
+            check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).err(),
+            Some(LeanReject::Mismatch),
+            "{body}"
+        );
+    }
+    // Words that only contain a listed word are names, not commands.
+    let art = format!("import {m}\n\ntheorem Proofs.macros_ok : True := trivial\ntheorem Proofs.q : True := trivial\n");
+    let env = envelope(&t, &q, &[], &art);
+    assert!(check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).is_ok());
+}
