@@ -285,5 +285,26 @@ class Faithfulness(unittest.TestCase):
         self.assertEqual(len(seen), 1)
 
 
+    def test_shared_formal_record_keeps_each_source_trace(self):
+        question = ("likes", "alis", "bob")
+        inputs = (b"Alis loves Bob.", b"Bob is loved by Alis.")
+        interpretations = [translate("english", raw, PERSONS, question) for raw in inputs]
+        self.assertEqual(interpretations[0].readings, interpretations[1].readings)
+        formal = formalize(BASE, interpretations[0].readings[0])
+
+        traces = []
+        for raw, sem in zip(inputs, interpretations):
+            with self.subTest(raw=raw):
+                verdict = decide(BASE, sem, (formal,))
+                self.assertEqual((verdict.status, verdict.proposition), (ACCEPT, question))
+                self.assertEqual((verdict.base_identity, verdict.identity, verdict.assumptions),
+                                 (BASE.identity, formal.identity, formal.assumptions))
+                self.assertEqual(verdict.provenance, sem.provenance)
+                self.assertEqual(verdict.provenance, Provenance(
+                    sha256(raw).hexdigest(), "english", fa.FRONTEND, "caller"))
+                traces.append(verdict.provenance.source_sha256)
+        self.assertEqual(len(set(traces)), len(inputs))
+
+
 if __name__ == "__main__":
     unittest.main()
