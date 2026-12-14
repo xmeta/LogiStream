@@ -7,8 +7,10 @@ from types import SimpleNamespace
 from logistream.core.semantic_core import Snapshot, valid
 from reproduction.horn_attempt_binding_dev import attempt_binding
 from reproduction.horn_budget_followup import adapt
+from reproduction.horn_budget_solver import Query
 from reproduction.horn_guided_original_dev import GuidedOriginalResult, run_fixed_guidance_original
 from reproduction.horn_indexed_original_dev import IndexedResult, run_horn_original_arm
+from reproduction.horn_original_check import check_original, check_original_symbolic_cut
 
 ARMS = ("whole", "cone", "suspended", "guided_policy")
 LAYERS = ((False, False), (False, True), (True, False), (True, True))
@@ -27,11 +29,37 @@ class Case:
         return bool(self.snapshot.rules), self.goal in self.snapshot.facts
 
 
+def _parent_query(c):
+    """Reconstruct the original query independently of the launch converter."""
+    atoms = set(c.snapshot.facts)
+    atoms.add(c.goal)
+    for head, body in c.snapshot.rules:
+        atoms.add(head)
+        atoms.update(body)
+    ids = {atom: i for i, atom in enumerate(sorted(atoms))}
+    return Query(frozenset(ids[a] for a in c.snapshot.facts),
+                 tuple((ids[h], tuple(ids[a] for a in b)) for h, b in c.snapshot.rules),
+                 ids[c.goal])
+
+
+def _same_query(actual, expected):
+    if (type(actual) is not Query or type(actual.goal) is not int
+            or type(actual.facts) is not frozenset or type(actual.rules) is not tuple
+            or any(type(a) is not int for a in actual.facts)):
+        return False
+    for rule in actual.rules:
+        if (type(rule) is not tuple or len(rule) != 2 or type(rule[0]) is not int
+                or type(rule[1]) is not tuple or any(type(a) is not int for a in rule[1])):
+            return False
+    return actual == expected
+
+
 @dataclass(frozen=True)
 class Call:
     binding: str
     route: str
     cap: int
+    original: Case | Query
     result: IndexedResult | GuidedOriginalResult
 
 
@@ -50,7 +78,11 @@ class Trial:
     """Trusted parent plan, generated before any arm runs; one token per batch.
 
     The profile pins the configured dev policy, not the executing code bytes.
-    Parent planning, routing and ordered integer adaptation are unmetered.
+    Parent planning, routing, input comparison and certificate rechecking are
+    outside the research arms' logical meter. Captured calls are kept in this
+    parent process only, not durable or authenticated external receipts.
+    Byte-identical valid results from different attempts cannot be traced
+    to the original producer after copying.
     Per-adapter phase costs are logical ticks; zero means no ticks reported,
     not a claim that the phase was never entered. Missing calls did not run.
     """
@@ -76,16 +108,18 @@ class _Attempt:
     plan: Trial
     token: str
     _ran: bool = field(default=False, init=False, repr=False, compare=False)
+    _observed: tuple[Row, ...] = field(default=(), init=False, repr=False, compare=False)
 
     def _binding(self, c, route, cap):
         policy = "nonfinite-table" if self.plan.paid_abstention else "zero-table-with-checked-cut"
-        digest = sha256(("linked-dev-v1:" + policy).encode("ascii")).hexdigest()
+        digest = sha256(("linked-dev-v2:" + policy).encode("ascii")).hexdigest()
         return attempt_binding(c.snapshot, c.goal, route=route, logical_cap=cap,
                                profile_sha256=digest, attempt_token=self.token)
 
     def _call(self, c, route, cap):
         binding = self._binding(c, route, cap)
         if route == GUIDED:
+            original = c
             abstain = self.plan.paid_abstention
             result = run_fixed_guidance_original(
                 c.snapshot, c.goal, cap,
@@ -94,9 +128,12 @@ class _Attempt:
             )
         else:
             mode = "whole" if route in (PRE_SCORE, FALLBACK) else route
-            result = run_horn_original_arm(adapt(SimpleNamespace(snapshot=c.snapshot, query=c.goal)),
-                                           cap, mode=mode)
-        return Call(binding, route, cap, result)
+            expected = _parent_query(c)
+            original = adapt(SimpleNamespace(snapshot=c.snapshot, query=c.goal))
+            if not _same_query(original, expected):
+                raise ValueError("launch conversion changed original ordered input")
+            result = run_horn_original_arm(original, cap, mode=mode)
+        return Call(binding, route, cap, original, result)
 
     def _fallback(self, call):
         return (self.plan.paid_abstention and call.route == GUIDED
@@ -124,25 +161,31 @@ class _Attempt:
                     calls += (self._call(c, FALLBACK, cap - call.result.used),)
                 rows.append(Row(outer, calls))
         rows = tuple(rows)
+        object.__setattr__(self, "_observed", rows)
         self.verify(rows)
         return rows
 
     def verify(self, rows):
-        """Reject accidental swaps, omissions and cap resets, not forged code/results."""
+        """Recheck evidence and compare to calls captured by this cooperative parent."""
+        if not self._observed:
+            raise ValueError("attempt has no captured launch results")
         expected = tuple((c, arm) for c in self.plan.cases for arm in ARMS)
         if type(rows) is not tuple or len(rows) != len(expected):
             raise ValueError("missing, duplicate or extra trial rows")
-        for (c, arm), row in zip(expected, rows):
+        for (c, arm), row, observed in zip(expected, rows, self._observed):
             cap = self.plan.cap
-            if (type(row) is not Row or row.binding != self._binding(c, arm, cap)
+            if (type(row) is not Row or type(row.binding) is not str
+                    or row.binding != self._binding(c, arm, cap)
                     or type(row.calls) is not tuple or not row.calls):
                 raise ValueError("unbound trial row")
             route = self._route(c, arm)
             for i, call in enumerate(row.calls):
                 kind = GuidedOriginalResult if route == GUIDED else IndexedResult
                 if (type(call) is not Call or type(call.cap) is not int or call.cap != cap
-                        or call.route != route or call.binding != self._binding(c, route, cap)
-                        or type(call.result) is not kind
+                        or type(call.route) is not str or call.route != route
+                        or type(call.binding) is not str or call.binding != self._binding(c, route, cap)
+                        or type(call.result) is not kind or type(call.result.status) is not str
+                        or type(call.result.stop) is not str
                         or any(type(getattr(call.result, f.name)) is not int
                                or getattr(call.result, f.name) < 0 for f in fields(kind)
                                if f.name not in ("status", "stop", "certificate"))
@@ -150,8 +193,39 @@ class _Attempt:
                         or call.result.status not in ("VERIFIED", "NONDERIVED", "UNKNOWN")
                         or (call.result.certificate is None) != (call.result.status == "UNKNOWN")):
                     raise ValueError("unbound or invalid adapter call")
+                self._recheck(c, call)
                 fallback = self._fallback(call)
                 if fallback == (i == len(row.calls) - 1):
                     raise ValueError("incorrect fallback continuation")
                 cap -= call.result.used
                 route = FALLBACK
+            if row != observed:
+                raise ValueError("result differs from the captured local call")
+
+    @staticmethod
+    def _recheck(c, call):
+        result = call.result
+        if call.route == GUIDED:
+            if (type(call.original) is not Case or call.original.snapshot is not c.snapshot
+                    or not valid(call.original.goal) or call.original.goal != c.goal):
+                raise ValueError("unbound guided input")
+            original = SimpleNamespace(facts=c.snapshot.facts, rules=c.snapshot.rules, goal=c.goal)
+        else:
+            original = _parent_query(c)
+            if not _same_query(call.original, original):
+                raise ValueError("unbound ordered integer input")
+        if result.status == "UNKNOWN":
+            return
+        positive = result.status == "VERIFIED"
+        cert = result.certificate
+        if type(cert) is not (tuple if positive else frozenset):
+            raise ValueError("invalid immutable evidence type")
+        # Replay from the parent's original rules, not the adapter's search
+        # state. These replay ticks are verification overhead, never added
+        # to the score/search/fallback costs or used to refill residual cap.
+        if call.route == GUIDED and not positive:
+            checked = check_original_symbolic_cut(original, cert, result.check)
+        else:
+            checked = check_original(original, positive, cert, result.check)
+        if checked != (result.status, result.check):
+            raise ValueError("evidence or checker cost does not replay")

@@ -117,3 +117,69 @@ class LinkedHornDevelopmentTests(unittest.TestCase):
         self.assertLess(first.result.used + reset.result.used, 80)
         with self.assertRaises(ValueError):
             attempt.verify(rows[:11] + (replace(row, calls=(first, reset)),) + rows[12:])
+
+    def test_equal_actual_outcome_cannot_hide_reordered_launch_argument(self):
+        trial = plan(80, facts=())
+        c = trial.cases[2]
+        original = dev.adapt(dev.SimpleNamespace(snapshot=c.snapshot, query=c.goal))
+        reversed_input = replace(original, rules=original.rules[::-1])
+        expected = dev.run_horn_original_arm(original, 80, mode="whole")
+        shifted = dev.run_horn_original_arm(reversed_input, 80, mode="whole")
+        self.assertNotEqual(original, reversed_input)
+        self.assertEqual(expected.status, "NONDERIVED")
+        self.assertEqual(expected, shifted)
+        with patch.object(dev, "adapt", return_value=reversed_input), patch.object(
+                dev, "run_horn_original_arm", wraps=dev.run_horn_original_arm) as launch:
+            with self.assertRaisesRegex(ValueError, "launch conversion"):
+                trial.start()._call(c, "whole", 80)
+            launch.assert_not_called()
+
+    def test_evidence_replayed_independently_for_invalid_id_and_status_flip(self):
+        attempt = plan(80).start()
+        rows = attempt.run()
+        row, = rows[8:9]
+        original, = row.calls
+        for result in (replace(original.result, certificate=(999,)),
+                       replace(original.result, status="NONDERIVED",
+                               certificate=frozenset({original.original.goal}))):
+            with self.subTest(result=result), patch.object(
+                    dev, "check_original", wraps=dev.check_original) as checker:
+                with self.assertRaisesRegex(ValueError, "does not replay"):
+                    attempt.verify(rows[:8] + (replace(row, calls=(replace(
+                        original, result=result),)),) + rows[9:])
+                replay_input, _, _, replay_cap = checker.call_args.args
+                self.assertEqual(replay_input, original.original)
+                self.assertIsNot(replay_input, original.original)
+                self.assertEqual(replay_cap, original.result.check)
+
+    def test_valid_but_different_local_result_does_not_match_captured_return(self):
+        attempt = plan(80, rules=ORDERED[:1] * 2).start()
+        rows = attempt.run()
+        row = rows[8]
+        call, = row.calls
+        self.assertEqual(call.result.certificate, (0,))
+        alternate = replace(call.result, certificate=(1,))
+        # This proof really is valid with the same checker cost. Reject
+        # because the local arm did not produce it, not for invalid logic.
+        self.assertEqual(dev.check_original(call.original, True, (1,), alternate.check),
+                         ("VERIFIED", alternate.check))
+        with self.assertRaisesRegex(ValueError, "captured local call"):
+            attempt.verify(rows[:8] + (replace(row, calls=(replace(
+                call, result=alternate),)),) + rows[9:])
+        # Value-identical valid copies do not retain producer provenance.
+        attempt.verify(rows[:8] + (replace(row, calls=(replace(
+            call, result=replace(call.result)),)),) + rows[9:])
+
+    def test_guided_symbolic_negative_is_rechecked(self):
+        attempt = plan(80, facts=()).start()
+        rows = attempt.run()
+        row = rows[11]
+        call, = row.calls
+        self.assertEqual(call.result.status, "NONDERIVED")
+        with patch.object(dev, "check_original_symbolic_cut",
+                          wraps=dev.check_original_symbolic_cut) as checker:
+            with self.assertRaisesRegex(ValueError, "does not replay"):
+                attempt.verify(rows[:11] + (replace(row, calls=(replace(
+                    call, result=replace(call.result, certificate=frozenset({GOAL}))),)),)
+                    + rows[12:])
+            self.assertIs(checker.call_args.args[0].rules, attempt.plan.cases[2].snapshot.rules)
