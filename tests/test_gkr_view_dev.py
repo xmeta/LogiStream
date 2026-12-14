@@ -71,6 +71,40 @@ class GkrViewDev(unittest.TestCase):
                                               + q.t_valid.isoformat(), deps=("withdraw",)))
         self.assertEqual(cells, {q: evaluate(store, q) for q in GRID})
 
+    def test_same_value_exception_refreshes_only_cells_with_new_origin(self):
+        initial, late, correction, (hypothesis,), _, _ = batches()
+        prefix = initial + late + correction
+        # Keep the fixed interval and arrival, but use an observed exception
+        # whose age matches the birth-based answer throughout that interval.
+        exception = replace(hypothesis, status="Observed", value=22)
+        store = Store()
+        for row in prefix:
+            store.append(row)
+        previous = {q: evaluate(store, q) for q in GRID}
+
+        dirty = affected(prefix, (exception,))
+        self.assertEqual({(q.entity, q.t_valid.day, q.t_known.day) for q in dirty}, {
+            ("p", 2, 4), ("p", 2, 5), ("p", 2, 6),
+            ("p", 3, 4), ("p", 3, 5), ("p", 3, 6),
+        })
+        store.append(exception)
+        current = dict(previous)
+        for q in dirty:
+            current[q] = evaluate(store, q)
+        self.assertEqual(current, {q: evaluate(store, q) for q in GRID})
+
+        for q in GRID:
+            with self.subTest(q=q):
+                if q not in dirty:
+                    self.assertEqual(current[q], previous[q])
+                    continue
+                rule = ("v1", 1)
+                self.assertEqual(previous[q], Result("VALUE", 22, deps=("v1", "undo", "fixed"),
+                                                     rule=rule, trust="Inferred"))
+                self.assertEqual(current[q], Result("VALUE", 22, deps=("v1", "x"),
+                                                    rule=rule, trust="Inferred"))
+        self.assertEqual(tuple(store.log), prefix + (exception,))
+
     def test_prefix_identity(self):
         a = next(batches())
         view = a, {GRID[0]: table(1, GRID[0])}
