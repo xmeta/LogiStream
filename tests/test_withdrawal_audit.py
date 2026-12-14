@@ -115,6 +115,27 @@ class WithdrawalAudit(unittest.TestCase):
         self.assertEqual(result["status"], "OK")
         self.assertEqual(result["support"]["outer"], (F(1, 3), F(2, 3)))
 
+    def test_projection_rejects_stale_opposition_with_current_support(self):
+        store, tip, old, _, rows, _ = self.scenario(
+            ["ac", "ab", "bc"], [(0, "RETRACT")], objections=["ab"])
+        row = rows["ancestor(a,c)"]
+        self.assertEqual((row.route, row.origins, row.objections),
+                         ("replacement", (3, 5), (7,)))
+        support = tuple(Estimate(tip, i, Identity(("parent", x, y), 1, "M"),
+                                 (F(2, 3), F(2, 3)))
+                        for i, x, y in ((3, "a", "b"), (5, "b", "c")))
+        objection = Estimate(tip, 7, Identity(("parent", "a", "b"), 1, "M"),
+                             (F(1, 4), F(1, 4)))
+        args = (store, tip, row.text, (row.answer,))
+        current = project(*args, support + (objection,), 1, "M")
+        self.assertEqual(current["status"], "OK")
+        self.assertEqual(current["support"]["outer"], (F(1, 3), F(2, 3)))
+        self.assertEqual(current["opposition"]["outer"], (F(1, 4), F(1, 4)))
+
+        stale = replace(objection, tip=old)
+        self.assertEqual(project(*args, support + (stale,), 1, "M"),
+                         {"status": "UNKNOWN", "reason": "binding"})
+
     def test_every_pair_on_cycle_then_break(self):
         self.scenario(["ab", "bc", "cd", "de", "ef", "fg", "gh", "ha"],
                       [(7, "EXPIRE")])
