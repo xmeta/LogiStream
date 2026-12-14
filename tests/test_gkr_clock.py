@@ -111,6 +111,25 @@ class ClockBoundaryTests(unittest.TestCase):
         check(cutover, expiry_and_old_cut, new_cut, "active", ("r", "s", "u"))
         self.assertEqual(raw_rows(), new_rows)
 
+    def test_zero_offset_labels_do_not_share_records(self):
+        day = date(2026, 12, 20)
+        instant = datetime(2026, 12, 20, tzinfo=UTC)
+        for saved, other in (("UTC", "UTC+00:00"), ("UTC+00:00", "UTC")):
+            with self.subTest(saved=saved, other=other):
+                store = Store()
+                store.append(Fact("f", "p", day, saved, "toy:reading", "Observed",
+                                  "count", 7, day))
+                same, different = [
+                    query_at_utc_v1("p", "count", valid_utc=instant,
+                                    known_through=day, context=Context(label))
+                    for label in (saved, other)
+                ]
+                self.assertEqual((same.t_valid, different.t_valid), (day, day))
+                match = evaluate(store, same)
+                self.assertEqual((match.status, match.value, match.deps), (VALUE, 7, ("f",)))
+                mismatch = evaluate(store, different)
+                self.assertEqual((mismatch.status, mismatch.value), (UNKNOWN, None))
+
     def test_no_implicit_clocks_or_dst(self):
         for at in (None, KNOWN, "2026-12-19T15:00:00Z", MIDNIGHT.replace(tzinfo=None),
                    MIDNIGHT.replace(fold=1), MIDNIGHT.replace(tzinfo=timezone(timedelta(hours=1)))):
