@@ -48,9 +48,11 @@ def search(snap, query, order=None, *, budget, fair_every=0):
     return _search(snap, query, order, budget=budget, fair_every=fair_every)
 
 
-def _search(snap, query, order, *, budget, fair_every, charge=None):
+def _search(snap, query, order, *, budget, fair_every, charge=None, on_quiescence=None):
     # The trusted dev-only charge hook enables raw positive candidates, never
     # VERIFIED; public search retains its own verifier and return contract.
+    if on_quiescence is not None and charge is None:
+        raise ValueError("a development quiescence hook requires a work meter")
     if type(snap) is not Snapshot or not valid(query):
         raise ValueError('snapshot or query')
     if type(budget) is not int or budget < 0 or type(fair_every) is not int or fair_every < 0:
@@ -96,6 +98,8 @@ def _search(snap, query, order, *, budget, fair_every, charge=None):
         for i in [i for i in agenda if snap.rules[i][0] in derived]:
             del agenda[i]             # head already derived by another rule
         if not agenda:
+            if on_quiescence is not None:
+                return on_quiescence(snap, query, derived)
             return done('NONDERIVED')
         if firings >= budget:
             return done('UNKNOWN', reason='budget')
