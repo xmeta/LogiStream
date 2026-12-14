@@ -275,6 +275,15 @@ class SnapshotStore:
             return Outcome("UNKNOWN", "active transaction; retry on a fresh reader")
         if not snapshot:
             return Outcome("UNKNOWN", "no published snapshot")
+        # The first read fixes one committed view for the manifest, raw log
+        # and access policy. A caller's transaction is never adopted or ended.
+        self.db.execute("BEGIN")
+        try:
+            return self._answer_in_view(snapshot, query, tip, principal)
+        finally:
+            self.db.rollback()
+
+    def _answer_in_view(self, snapshot, query, tip, principal):
         row = self.db.execute("SELECT manifest FROM snapshots WHERE id=?", (snapshot,)).fetchone()
         if row is None:
             return Outcome("UNKNOWN", "unpublished version")
@@ -282,7 +291,10 @@ class SnapshotStore:
         body = self._body(manifest["body"])
         if body is None:
             return Outcome("UNKNOWN", "corrupt derived body; rebuild from raw", snapshot)
-        events, active, _ = self.ledger._load(tip)
+        try:
+            events, active, _ = self.ledger._load(tip)
+        except ValueError:
+            return Outcome("UNKNOWN", "raw tip or history unavailable; retry on a fresh reader", snapshot)
         withdrawn = {e.ref for e in events if e.status in ("RETRACT", "EXPIRE")} - set(active)
         deleted, acl = set(), {}
         for kind, raw, value in self.db.execute("SELECT kind, raw, value FROM policy ORDER BY seq"):
