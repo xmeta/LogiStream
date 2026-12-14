@@ -181,6 +181,32 @@ class EventRuleTests(unittest.TestCase):
         self.assertEqual((r.status, r.value), (VALUE, expected))
         self.assertEqual(evaluate(s, q("w", "tenure", D(2016, 1, 2))).status, CONDITIONAL)
 
+    def test_late_leave_coverage_and_its_withdrawal(self):
+        s = stores()
+        hired, through, filed, withdrawn = (D(2024, 1, i) for i in range(1, 5))
+        s.append(ev("h", "w", "hire", hired))
+        s.append(Completeness(**hdr("hires", "w", through), kinds=("hire",), through=through))
+        s.append(Completeness(**hdr("leaves", "w", filed), kinds=("leave",), through=through))
+        s.append(Retraction(**hdr("undo", "w", withdrawn), target="leaves"))
+        before = tuple(s.log)
+
+        # Hired on day 1: one day worked by day 2, two by day 3.
+        # Only day 2 at the filing cut has both event kinds covered.
+        for valid, known, days, status, evidence in (
+            (through, through, 1, CONDITIONAL, ("hires",)),
+            (through, filed, 1, VALUE, ("hires", "leaves")),
+            (through, withdrawn, 1, CONDITIONAL, ("hires", "undo")),
+            (filed, through, 2, CONDITIONAL, ()),
+            (filed, filed, 2, CONDITIONAL, ()),
+            (filed, withdrawn, 2, CONDITIONAL, ()),
+        ):
+            with self.subTest(valid=valid, known=known):
+                result = evaluate(s, q("w", "tenure", valid, known))
+                self.assertEqual((result.status, result.value, result.deps),
+                                 (status, days, ("r-ten", "h") + evidence))
+                self.assertEqual(bool(result.assumptions), status == CONDITIONAL)
+        self.assertEqual(tuple(s.log), before)
+
     def test_tenure_reference_random(self):
         rng = random.Random(7)
         for i in range(60):
