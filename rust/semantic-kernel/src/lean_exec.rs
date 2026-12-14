@@ -4,6 +4,13 @@
 //! [`AuditVerdict`]; issuing a `ProvenCert` is stage 2b and needs an
 //! independent review of this executor first.
 //!
+//! The toolchain is located once with every file of the pinned manifest
+//! checked by SHA-256 (binaries, shared libraries, the `Init`, `Lean` and
+//! `Std` `.olean`); before and after each run their size and modification
+//! time are checked again, and the recheck reports the file it loaded for
+//! every module, which must be the frozen copy (prelude, artifact) or the
+//! pinned `Init` file.
+//!
 //! Steps, each in a fresh process with a wall-clock limit, an output cap,
 //! `-M` (memory, MB) and `maxHeartbeats`, an empty environment except
 //! `LEAN_PATH`, and a throwaway work directory:
@@ -41,14 +48,28 @@ const VERIFY: &str = include_str!("../lean/verify.lean");
 /// listed file; the executor uses it for the exact set of `Init` modules.
 const MANIFEST: &str = include_str!("../lean/toolchain-v4.36.0-x86_64-linux.sha256");
 
+/// SHA-256 of the pinned manifest: the toolchain fingerprint a profile
+/// names. A profile pinned to it accepts only a toolchain that matched the
+/// manifest when located.
+pub fn manifest_sha256() -> String {
+    sha256_hex(MANIFEST.as_bytes())
+}
+
+/// Module name of a manifest `.olean` path under `lib/lean/`.
+fn olean_module(rel: &str) -> Option<String> {
+    Some(
+        rel.strip_prefix("lib/lean/")?
+            .strip_suffix(".olean")?
+            .replace('/', "."),
+    )
+}
+
 /// `Init` module names from [`MANIFEST`] (`lib/lean/Init/Data.olean` is
 /// `Init.Data`).
 fn init_modules() -> Vec<String> {
-    MANIFEST
-        .lines()
-        .filter_map(|l| l.split_once("  ").map(|(_, path)| path))
-        .filter_map(|p| p.strip_prefix("lib/lean/")?.strip_suffix(".olean"))
-        .map(|m| m.replace('/', "."))
+    manifest_entries()
+        .filter_map(|(_, rel)| olean_module(rel))
+        .filter(|m| m == "Init" || m.starts_with("Init."))
         .collect()
 }
 
@@ -90,59 +111,89 @@ fn extra_init_oleans(libdir: &Path, known: &[String]) -> io::Result<Vec<String>>
     Ok(extra)
 }
 
-/// Files whose bytes make up the toolchain fingerprint. The `Init` `.olean`
-/// libraries are neither hashed nor replayed (see step 2).
-const FINGERPRINT: [&str; 6] = [
-    "bin/lean",
-    "bin/leanchecker",
-    "lib/lean/libleanshared.so",
-    "lib/lean/libleanshared_1.so",
-    "lib/lean/libleanshared_2.so",
-    "lib/lean/libInit_shared.so",
-];
+/// One manifest entry: its path relative to the toolchain directory, its
+/// SHA-256, and the size and modification time seen when it was verified.
+#[derive(Clone, Debug)]
+struct Pinned {
+    rel: String,
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+}
 
-/// A located toolchain. The fingerprint is computed once here, so files
-/// replaced afterwards are not noticed (stage 2a).
+fn manifest_entries() -> impl Iterator<Item = (&'static str, &'static str)> {
+    MANIFEST.lines().filter_map(|l| {
+        let (hash, rel) = l.split_once("  ")?;
+        Some((hash, rel))
+    })
+}
+
+/// A located toolchain whose every [`MANIFEST`] file (binaries, shared
+/// libraries, and the `Init`, `Lean`, `Std` `.olean` the audit and the
+/// recheck load) matched its pinned SHA-256 when located. Afterwards only
+/// size and modification time are rechecked (cheap), around every run.
 #[derive(Clone, Debug)]
 pub struct LeanTools {
     bin: PathBuf,
     lean: PathBuf,
     leanchecker: PathBuf,
     libdir: PathBuf,
+    root: PathBuf,
     version: String,
     fingerprint: String,
+    pinned: Vec<Pinned>,
 }
 
 impl LeanTools {
-    /// `root` is the toolchain directory (the one holding `bin/lean`).
+    /// `root` is the toolchain directory (the one holding `bin/lean`). Fails
+    /// with `InvalidData` if any manifest file is missing or differs.
     pub fn locate(root: &Path) -> io::Result<Self> {
         let lean = root.join("bin/lean");
         let leanchecker = root.join("bin/leanchecker");
         let libdir = root.join("lib/lean");
+        let mut pinned = Vec::new();
+        for (hash, rel) in manifest_entries() {
+            let path = root.join(rel);
+            let meta = fs::symlink_metadata(&path)?;
+            if !meta.is_file() || sha256_hex(&fs::read(&path)?) != hash {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("toolchain file differs from the manifest: {rel}"),
+                ));
+            }
+            pinned.push(Pinned {
+                rel: rel.to_string(),
+                len: meta.len(),
+                modified: meta.modified().ok(),
+            });
+        }
         let out = Command::new(&lean).arg("--version").env_clear().output()?;
         let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        let mut digest = Vec::new();
-        for rel in FINGERPRINT {
-            let bytes = fs::read(root.join(rel))?;
-            digest.extend_from_slice(rel.as_bytes());
-            digest.push(0);
-            digest.extend_from_slice(sha256_hex(&bytes).as_bytes());
-            digest.push(b'\n');
-        }
         Ok(Self {
             bin: root.join("bin"),
             lean,
             leanchecker,
             libdir,
+            root: root.to_path_buf(),
             version,
-            fingerprint: sha256_hex(&digest),
+            fingerprint: manifest_sha256(),
+            pinned,
         })
+    }
+    /// Size and modification time of every pinned file are as verified.
+    fn unchanged(&self) -> io::Result<bool> {
+        for p in &self.pinned {
+            let meta = fs::symlink_metadata(self.root.join(&p.rel))?;
+            if !meta.is_file() || meta.len() != p.len || meta.modified().ok() != p.modified {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
     /// First line of `lean --version`.
     pub fn version(&self) -> &str {
         &self.version
     }
-    /// SHA-256 over the names and SHA-256 of the [`FINGERPRINT`] files.
+    /// [`manifest_sha256`]: the toolchain matched that manifest.
     pub fn fingerprint(&self) -> &str {
         &self.fingerprint
     }
@@ -287,7 +338,14 @@ fn run_once(
     };
     kill_group(child.id());
     let millis = start.elapsed().as_millis();
-    let bytes = fs::read(&log)?;
+    // A step that ran past the wall clock is a timeout even if it exited.
+    let late = start.elapsed() > limits.wall;
+    // Read at most one byte past the cap, whatever the file grew to.
+    let mut bytes = Vec::new();
+    io::Read::read_to_end(
+        &mut io::Read::take(fs::File::open(&log)?, limits.output.saturating_add(1)),
+        &mut bytes,
+    )?;
     let over = bytes.len() as u64 > limits.output;
     let cut = &bytes[..bytes.len().min(limits.output as usize)];
     let mut output = String::from_utf8_lossy(cut).into_owned();
@@ -301,6 +359,7 @@ fn run_once(
     // Lean's exhaustion diagnostics count only for a step that failed; the
     // recheck reports exhaustion through its own `STATUS` line instead.
     let outcome = match status {
+        _ if late => Outcome::Timeout,
         None if over => Outcome::Limit,
         None => Outcome::Timeout,
         Some(_) if over => Outcome::Limit,
@@ -322,6 +381,38 @@ fn run_once(
     Ok((step, crashed))
 }
 
+/// Every module the recheck loaded came from the expected file: the frozen
+/// copy for the prelude and the artifact, the pinned toolchain file for an
+/// `Init` module of the manifest. Both audited modules must be among them.
+fn provenance(
+    loaded: &[String],
+    audited: &[&str; 2],
+    frozen: &Path,
+    libdir: &Path,
+) -> Result<(), String> {
+    let inits = init_modules();
+    let mut seen = [false; 2];
+    for line in loaded {
+        let (module, path) = line.split_once(' ').ok_or("malformed MODULE line")?;
+        let root = match audited.iter().position(|m| *m == module) {
+            Some(i) => {
+                seen[i] = true;
+                frozen
+            }
+            None if inits.iter().any(|m| m == module) => libdir,
+            None => return Err(format!("unexpected module {module}")),
+        };
+        let expected = source_path(root, module).with_extension("olean");
+        if Path::new(path) != expected {
+            return Err(format!("{module} loaded from {path}"));
+        }
+    }
+    if seen != [true, true] {
+        return Err("audited modules not loaded".into());
+    }
+    Ok(())
+}
+
 fn report_name(name: &str) -> bool {
     !name.is_empty()
         && name
@@ -332,7 +423,8 @@ fn report_name(name: &str) -> bool {
 /// Runs steps 1-4 for an envelope that already passed [`check_envelope`].
 /// `Err(Mismatch)` before anything runs if the artifact bytes, the toolchain
 /// version or the toolchain fingerprint differ from the checked envelope and
-/// profile, or if the profile allows dependencies (not supported in 2a).
+/// profile, a pinned toolchain file changed since it was located, or the
+/// profile allows dependencies (not supported in 2a).
 ///
 /// [`check_envelope`]: crate::lean::check_envelope
 pub fn execute(
@@ -345,6 +437,7 @@ pub fn execute(
         || !tools.matches(&profile.toolchain)
         || tools.fingerprint != profile.toolchain_sha256
         || !profile.dependencies.is_empty()
+        || !tools.unchanged()?
     {
         return Ok(Err(LeanReject::Mismatch));
     }
@@ -352,7 +445,8 @@ pub fn execute(
     let limits = Limits {
         wall: Duration::from_millis(l.wall_ms),
         output: l.output_bytes,
-        memory_mb: (l.memory_bytes >> 20).max(1),
+        // `LeanProfile::new` refuses less than 1 MiB; whole MiB, rounded down.
+        memory_mb: l.memory_bytes >> 20,
         heartbeats: l.heartbeats,
     };
     let work = work_dir()?;
@@ -476,12 +570,25 @@ pub fn execute(
             step.outcome = Outcome::Failed;
             step.output.push_str("\n.olean changed during the recheck");
         }
+        if !tools.unchanged()? {
+            step.outcome = Outcome::Failed;
+            step.output.push_str("\ntoolchain changed during the run");
+        }
         let mut status = None;
+        let mut loaded = Vec::new();
         for line in step.output.lines() {
             if let Some(a) = line.strip_prefix("AXIOM ") {
                 axioms.push(a.to_string());
             } else if let Some(s) = line.strip_prefix("STATUS ") {
                 status = Some(s.to_string());
+            } else if let Some(m) = line.strip_prefix("MODULE ") {
+                loaded.push(m.to_string());
+            }
+        }
+        if status.as_deref() == Some("ok") {
+            if let Err(e) = provenance(&loaded, &module_names, &checked_dir, &tools.libdir) {
+                step.outcome = Outcome::Failed;
+                step.output.push_str(&format!("\nprovenance: {e}"));
             }
         }
         match (step.outcome, status.as_deref()) {
@@ -548,5 +655,34 @@ mod tests {
             extra_init_oleans(&lib, &known).unwrap(),
             vec!["Init.Data.Evil".to_string()]
         );
+    }
+
+    #[test]
+    fn provenance_accepts_only_frozen_copies_and_pinned_init() {
+        let frozen = Path::new("/w/check");
+        let lib = Path::new("/t/lib/lean");
+        let audited = ["LogiStream.T1.Uabc", "Proofs.Q"];
+        let good = vec![
+            "Init.Prelude /t/lib/lean/Init/Prelude.olean".to_string(),
+            "LogiStream.T1.Uabc /w/check/LogiStream/T1/Uabc.olean".to_string(),
+            "Proofs.Q /w/check/Proofs/Q.olean".to_string(),
+        ];
+        assert_eq!(provenance(&good, &audited, frozen, lib), Ok(()));
+        for (i, bad) in [
+            "Init.Prelude /w/check/Init/Prelude.olean",
+            "LogiStream.T1.Uabc /w/src/LogiStream/T1/Uabc.olean",
+            "Proofs.Q /t/lib/lean/Proofs/Q.olean",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut lines = good.clone();
+            lines[i] = bad.to_string();
+            assert!(provenance(&lines, &audited, frozen, lib).is_err(), "{bad}");
+        }
+        let mut extra = good.clone();
+        extra.push("Init.Evil /t/lib/lean/Init/Evil.olean".into());
+        assert!(provenance(&extra, &audited, frozen, lib).is_err());
+        assert!(provenance(&good[..2], &audited, frozen, lib).is_err());
     }
 }

@@ -526,3 +526,58 @@ fn artifacts_that_run_code_while_compiled_are_refused() {
     let env = envelope(&t, &q, &[], &art);
     assert!(check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).is_ok());
 }
+
+#[test]
+fn reserved_roots_and_unenforceable_limits_are_refused() {
+    let t = theory();
+    let p = profile(&t, &[]);
+    let q = ancestor("a", "b");
+    let art = artifact(&t);
+    for (field, name) in [
+        ("artifact_module", "Init.Evil"),
+        ("artifact_module", "Lean"),
+        ("theorem", "Std.q"),
+        ("check", "Lake.check"),
+    ] {
+        let mut env = envelope(&t, &q, &[], &art);
+        match field {
+            "artifact_module" => env.artifact_module = name.into(),
+            "theorem" => env.theorem = name.into(),
+            _ => env.check = name.into(),
+        }
+        assert_eq!(
+            check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).err(),
+            Some(LeanReject::Mismatch),
+            "{name}"
+        );
+    }
+    for bad in [
+        Limits {
+            heartbeats: 0,
+            ..limits()
+        },
+        Limits {
+            wall_ms: 0,
+            ..limits()
+        },
+        Limits {
+            memory_bytes: (1 << 20) - 1,
+            ..limits()
+        },
+        Limits {
+            output_bytes: 0,
+            ..limits()
+        },
+    ] {
+        let p = LeanProfile::new(
+            kernel(),
+            &t,
+            "leanprover/lean4:v4.0.0",
+            SHA,
+            BTreeMap::new(),
+            &[],
+            bad.clone(),
+        );
+        assert!(p.is_none(), "{bad:?}");
+    }
+}
