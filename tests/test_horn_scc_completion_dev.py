@@ -1,1 +1,79 @@
-aW1wb3J0IHJhbmRvbQppbXBvcnQgdW5pdHRlc3QKZnJvbSB1bml0dGVzdC5tb2NrIGltcG9ydCBwYXRjaAoKZnJvbSByZXByb2R1Y3Rpb24gaW1wb3J0IGhvcm5fc2NjX2NvbXBsZXRpb25fZGV2IGFzIGRldgpmcm9tIHJlcHJvZHVjdGlvbi5ob3JuX2J1ZGdldF9zb2x2ZXIgaW1wb3J0IE1ldGVyLCBRdWVyeSwgbWFrZV9pbmRleCwgb3JhY2xlCmZyb20gcmVwcm9kdWN0aW9uLmhvcm5fc3VzcGVuc2lvbl9vcmlnaW5hbF9kZXYgaW1wb3J0IHJ1bl9zdXNwZW5kZWRfb3JpZ2luYWwKCgpjbGFzcyBDb21wbGV0aW9uRGV2ZWxvcG1lbnRUZXN0cyh1bml0dGVzdC5UZXN0Q2FzZSk6CiAgICBkZWYgdGVzdF9zYW1lX2NhbmRpZGF0ZV93aXRoX2FuZF93aXRob3V0X3NjY19nYXRlKHNlbGYpOgogICAgICAgIHEgPSBRdWVyeShmcm96ZW5zZXQoKSwgKCgwLCAoMSwpKSwgKDEsICgwLCkpLCAoMSwgKDIsKSkpLCAwKQogICAgICAgIHByb2QsIF8sIF8gPSBtYWtlX2luZGV4KHEsIE1ldGVyKDEwMCkpCiAgICAgICAgYmxvY2tlZCA9IHswOiAxLCAxOiAwLCAyOiAyfQogICAgICAgIG1ldGVyID0gTWV0ZXIoMTAwKQogICAgICAgIG1ldGVyLnBoYXNlID0gInNlYXJjaCIKICAgICAgICBzZWxmLmFzc2VydEVxdWFsKGRldi5fY2xvc2VkX3dhaXRfY29uZShxLCBwcm9kLCBzZXQoKSwgYmxvY2tlZCwgbWV0ZXIsIHNjYz1GYWxzZSksCiAgICAgICAgICAgICAgICAgICAgICAgICB7MCwgMSwgMn0pCiAgICAgICAgY29uZV93b3JrID0gbWV0ZXIudXNlZAogICAgICAgIHNlbGYuYXNzZXJ0SXNOb25lKGRldi5fY2xvc2VkX3dhaXRfY29uZShxLCBwcm9kLCBzZXQoKSwgYmxvY2tlZCwgbWV0ZXIsIHNjYz1UcnVlKSkKICAgICAgICBzZWxmLmFzc2VydEdyZWF0ZXIobWV0ZXIudXNlZCAtIGNvbmVfd29yaywgY29uZV93b3JrKQogICAgICAgIGRlbCBibG9ja2VkWzJdICAjIFBlbmRpbmcgZXh0ZXJuYWwgc3VwcG9ydCBpcyBub3QgYW4gYWJzZW50IHJ1bGUuCiAgICAgICAgZm9yIHNjYyBpbiAoRmFsc2UsIFRydWUpOgogICAgICAgICAgICBzZWxmLmFzc2VydElzTm9uZShkZXYuX2Nsb3NlZF93YWl0X2NvbmUocSwgcHJvZCwgc2V0KCksIGJsb2NrZWQsIG1ldGVyLCBzY2M9c2NjKSkKCiAgICBkZWYgdGVzdF9zY2NfY2hlY2twb2ludF9jYW5fc3RvcF93aXRoX3VucmVsYXRlZF93b3JrX3BlbmRpbmcoc2VsZik6CiAgICAgICAgIyBRIGZpcnN0IHdhaXRzIG9uIEEuIEEncyBmaXJzdCByb3V0ZSByZXF1ZXN0cyBCOyBBJ3MgZW1wdHkgcm91dGUKICAgICAgICAjIHRoZW4gcmVzdW1lcyBRLiBCIHJlcXVlc3RzIEMsIHBsYWNpbmcgQydzIHByb2R1Y2VyIGJlaGluZCBRLgogICAgICAgICMgUSBpcyB3YWl0aW5nIGZvciBpdHNlbGYgd2hlbiB0aGUgY2hlY2twb2ludCByZXR1cm5zIHRoZSBjbG9zZWQgU0NDLgogICAgICAgIHEgPSBRdWVyeShmcm96ZW5zZXQoKSwgKCgwLCAoMSwgMCkpLCAoMSwgKDIsKSksICgxLCAoKSksCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAoMiwgKDMsKSksICgzLCAoKSkpLCAwKQogICAgICAgIHJlYWxfY2hlY2sgPSBkZXYuY2hlY2tfb3JpZ2luYWwKICAgICAgICB3aXRoIHBhdGNoLm9iamVjdChkZXYsICJjaGVja19vcmlnaW5hbCIsIHdyYXBzPXJlYWxfY2hlY2spIGFzIGNoZWNrOgogICAgICAgICAgICBzZWxmLmFzc2VydEVxdWFsKGRldi5ydW5fY29tcGxldGlvbl9kZXYocSwgMTAwMCwgbW9kZT0ic2NjIilbMF0sICJOT05ERVJJVkVEIikKICAgICAgICAgICAgY2hlY2suYXNzZXJ0X2NhbGxlZF9vbmNlKCkKICAgICAgICAgICAgc2VsZi5hc3NlcnRJcyhjaGVjay5jYWxsX2FyZ3MuYXJnc1swXSwgcSkKICAgICAgICAgICAgc2VsZi5hc3NlcnRFcXVhbChjaGVjay5jYWxsX2FyZ3MuYXJnc1sxOjNdLCAoRmFsc2UsIHswfSkpCiAgICAgICAgIyBIaWRlIHRoZSBhbHRlcm5hdGl2ZSBlbXB0eSBRIHByb2R1Y2VyIG9ubHkgZnJvbSB0aGUgc2VhcmNoIGluZGV4LiBUaGUgaW5kZXBlbmRlbnQgY2hlY2tlciBtdXN0CiAgICAgICAgIyByZWplY3QgdGhlIFNDQyBjZXJ0aWZpY2F0ZSBhZ2FpbnN0IHRoZSBjb21wbGV0ZSBvcmlnaW5hbCBpbnB1dC4KICAgICAgICBxX3BsdXMgPSBRdWVyeShxLmZhY3RzLCBxLnJ1bGVzICsgKCgwLCAoKSksKSwgcS5nb2FsKQogICAgICAgIGRlZiBpbmNvbXBsZXRlKHF1ZXJ5LCBtZXRlcik6CiAgICAgICAgICAgIHAsIGMsIGUgPSBtYWtlX2luZGV4KHF1ZXJ5LCBtZXRlcikKICAgICAgICAgICAgcFswXS5yZW1vdmUobGVuKHF1ZXJ5LnJ1bGVzKSAtIDEpCiAgICAgICAgICAgIHJldHVybiBwLCBjLCBlCiAgICAgICAgd2l0aCBwYXRjaC5vYmplY3QoZGV2LCAibWFrZV9pbmRleCIsIGluY29tcGxldGUpOgogICAgICAgICAgICBzZWxmLmFzc2VydEVxdWFsKGRldi5ydW5fY29tcGxldGlvbl9kZXYocV9wbHVzLCAxMDAwLCBtb2RlPSJzY2MiKVswXSwgIklOVkFMSUQiKQogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwoZGV2LnJ1bl9jb21wbGV0aW9uX2RldihxX3BsdXMsIDEwMDAsIG1vZGU9InNjYyIpWzBdLCAiVkVSSUZJRUQiKQoKICAgIGRlZiB0ZXN0X3N1cHBvcnRfd2l0aGRyYXdhbF9hbmRfY29tbW9uX2J1ZGdldChzZWxmKToKICAgICAgICBydWxlcyA9ICgoMCwgKDEsKSksICgxLCAoMCwpKSwgKDEsICgyLCkpLCAoOSwgKCkpKQogICAgICAgIGZvciBmYWN0cywgZXhwZWN0ZWQgaW4gKCgoKSwgIk5PTkRFUklWRUQiKSwgKCgyLCksICJWRVJJRklFRCIpLCAoKCksICJOT05ERVJJVkVEIikpOgogICAgICAgICAgICBxID0gUXVlcnkoZnJvemVuc2V0KGZhY3RzKSwgcnVsZXMsIDApCiAgICAgICAgICAgIGZvciBtb2RlIGluICgib2ZmIiwgImNvbmUiLCAic2NjIik6CiAgICAgICAgICAgICAgICB3aXRoIHNlbGYuc3ViVGVzdChmYWN0cz1mYWN0cywgbW9kZT1tb2RlKToKICAgICAgICAgICAgICAgICAgICBzdGF0dXMsIHRpY2tzID0gZGV2LnJ1bl9jb21wbGV0aW9uX2RldihxLCAxMDAwLCBtb2RlPW1vZGUpCiAgICAgICAgICAgICAgICAgICAgc2VsZi5hc3NlcnRFcXVhbChzdGF0dXMsIGV4cGVjdGVkKQogICAgICAgICAgICAgICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwoZGV2LnJ1bl9jb21wbGV0aW9uX2RldihxLCB0aWNrcyAtIDEsIG1vZGU9bW9kZSksCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAoIlVOS05PV04iLCB0aWNrcyAtIDEpKQogICAgICAgICAgICAgICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwoZGV2LnJ1bl9jb21wbGV0aW9uX2RldihxLCB0aWNrcywgbW9kZT1tb2RlKSwgKHN0YXR1cywgdGlja3MpKQogICAgICAgICAgICAgICAgICAgIGlmIG1vZGUgPT0gIm9mZiI6CiAgICAgICAgICAgICAgICAgICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwoKHN0YXR1cywgdGlja3MpLCBydW5fc3VzcGVuZGVkX29yaWdpbmFsKHEsIDEwMDApKQoKICAgIGRlZiB0ZXN0X2RldmVsb3BtZW50X2RpZmZlcmVudGlhbChzZWxmKToKICAgICAgICBybmcgPSByYW5kb20uUmFuZG9tKDIwNCkKICAgICAgICBmb3IgXyBpbiByYW5nZSgzMDApOgogICAgICAgICAgICBxID0gUXVlcnkoZnJvemVuc2V0KGEgZm9yIGEgaW4gcmFuZ2UoNCkgaWYgcm5nLnJhbmRyYW5nZSg0KSA9PSAwKSwKICAgICAgICAgICAgICAgICAgICAgIHR1cGxlKChybmcucmFuZHJhbmdlKDQpLCB0dXBsZShybmcucmFuZHJhbmdlKDQpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZm9yIF8gaW4gcmFuZ2Uocm5nLnJhbmRyYW5nZSg0KSkpKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgZm9yIF8gaW4gcmFuZ2Uocm5nLnJhbmRyYW5nZSgxMykpKSwgcm5nLnJhbmRyYW5nZSg0KSkKICAgICAgICAgICAgd2FudCA9ICJWRVJJRklFRCIgaWYgb3JhY2xlKHEpIGVsc2UgIk5PTkRFUklWRUQiCiAgICAgICAgICAgIGZvciBtb2RlIGluICgib2ZmIiwgImNvbmUiLCAic2NjIik6CiAgICAgICAgICAgICAgICBzdGF0dXMsIGNvc3QgPSBkZXYucnVuX2NvbXBsZXRpb25fZGV2KHEsIDEwMDAwLCBtb2RlPW1vZGUpCiAgICAgICAgICAgICAgICBzZWxmLmFzc2VydEVxdWFsKHN0YXR1cywgd2FudCkKICAgICAgICAgICAgICAgIGZvciBjYXAgaW4gKDAsIGNvc3QgLSAxLCBjb3N0LCBjb3N0ICsgMSk6CiAgICAgICAgICAgICAgICAgICAgc3RhdHVzLCB1c2VkID0gZGV2LnJ1bl9jb21wbGV0aW9uX2RldihxLCBjYXAsIG1vZGU9bW9kZSkKICAgICAgICAgICAgICAgICAgICBzZWxmLmFzc2VydEluKHN0YXR1cywgKCJVTktOT1dOIiwgd2FudCkpCiAgICAgICAgICAgICAgICAgICAgc2VsZi5hc3NlcnRMZXNzRXF1YWwodXNlZCwgY2FwKQogICAgICAgICAgICAgICAgICAgIGlmIG1vZGUgPT0gIm9mZiI6CiAgICAgICAgICAgICAgICAgICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwoKHN0YXR1cywgdXNlZCksIHJ1bl9zdXNwZW5kZWRfb3JpZ2luYWwocSwgY2FwKSkK
+import random
+import unittest
+from unittest.mock import patch
+
+from reproduction import horn_scc_completion_dev as dev
+from reproduction.horn_budget_solver import Meter, Query, make_index, oracle
+from reproduction.horn_suspension_original_dev import run_suspended_original
+
+
+class CompletionDevelopmentTests(unittest.TestCase):
+    def test_same_candidate_with_and_without_scc_gate(self):
+        q = Query(frozenset(), ((0, (1,)), (1, (0,)), (1, (2,))), 0)
+        prod, _, _ = make_index(q, Meter(100))
+        blocked = {0: 1, 1: 0, 2: 2}
+        meter = Meter(100)
+        meter.phase = "search"
+        self.assertEqual(dev._closed_wait_cone(q, prod, set(), blocked, meter, scc=False),
+                         {0, 1, 2})
+        cone_work = meter.used
+        self.assertIsNone(dev._closed_wait_cone(q, prod, set(), blocked, meter, scc=True))
+        self.assertGreater(meter.used - cone_work, cone_work)
+        del blocked[2]  # Pending external support is not an absent rule.
+        for scc in (False, True):
+            self.assertIsNone(dev._closed_wait_cone(q, prod, set(), blocked, meter, scc=scc))
+
+    def test_scc_checkpoint_can_stop_with_unrelated_work_pending(self):
+        # Q first waits on A. A's first route requests B; A's empty route
+        # then resumes Q. B requests C, placing C's producer behind Q.
+        # Q is waiting for itself when the checkpoint returns the closed SCC.
+        q = Query(frozenset(), ((0, (1, 0)), (1, (2,)), (1, ()),
+                               (2, (3,)), (3, ())), 0)
+        real_check = dev.check_original
+        with patch.object(dev, "check_original", wraps=real_check) as check:
+            self.assertEqual(dev.run_completion_dev(q, 1000, mode="scc")[0], "NONDERIVED")
+            check.assert_called_once()
+            self.assertIs(check.call_args.args[0], q)
+            self.assertEqual(check.call_args.args[1:3], (False, {0}))
+        # Hide the alternative empty Q producer only from the search index. The independent checker must
+        # reject the SCC certificate against the complete original input.
+        q_plus = Query(q.facts, q.rules + ((0, ()),), q.goal)
+        def incomplete(query, meter):
+            p, c, e = make_index(query, meter)
+            p[0].remove(len(query.rules) - 1)
+            return p, c, e
+        with patch.object(dev, "make_index", incomplete):
+            self.assertEqual(dev.run_completion_dev(q_plus, 1000, mode="scc")[0], "INVALID")
+        self.assertEqual(dev.run_completion_dev(q_plus, 1000, mode="scc")[0], "VERIFIED")
+
+    def test_support_withdrawal_and_common_budget(self):
+        rules = ((0, (1,)), (1, (0,)), (1, (2,)), (9, ()))
+        for facts, expected in (((), "NONDERIVED"), ((2,), "VERIFIED"), ((), "NONDERIVED")):
+            q = Query(frozenset(facts), rules, 0)
+            for mode in ("off", "cone", "scc"):
+                with self.subTest(facts=facts, mode=mode):
+                    status, ticks = dev.run_completion_dev(q, 1000, mode=mode)
+                    self.assertEqual(status, expected)
+                    self.assertEqual(dev.run_completion_dev(q, ticks - 1, mode=mode),
+                                     ("UNKNOWN", ticks - 1))
+                    self.assertEqual(dev.run_completion_dev(q, ticks, mode=mode), (status, ticks))
+                    if mode == "off":
+                        self.assertEqual((status, ticks), run_suspended_original(q, 1000))
+
+    def test_development_differential(self):
+        rng = random.Random(204)
+        for _ in range(300):
+            q = Query(frozenset(a for a in range(4) if rng.randrange(4) == 0),
+                      tuple((rng.randrange(4), tuple(rng.randrange(4)
+                             for _ in range(rng.randrange(4))))
+                            for _ in range(rng.randrange(13))), rng.randrange(4))
+            want = "VERIFIED" if oracle(q) else "NONDERIVED"
+            for mode in ("off", "cone", "scc"):
+                status, cost = dev.run_completion_dev(q, 10000, mode=mode)
+                self.assertEqual(status, want)
+                for cap in (0, cost - 1, cost, cost + 1):
+                    status, used = dev.run_completion_dev(q, cap, mode=mode)
+                    self.assertIn(status, ("UNKNOWN", want))
+                    self.assertLessEqual(used, cap)
+                    if mode == "off":
+                        self.assertEqual((status, used), run_suspended_original(q, cap))
