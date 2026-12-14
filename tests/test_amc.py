@@ -198,6 +198,33 @@ class OperationTests(unittest.TestCase):
         self.assertIs(validated(m=eq, items=(item(guarantee=Guarantee.LOSSLESS),)).state,
                       State.REJECTED)
 
+    def test_skill_candidate_stays_unknown_and_is_bound_to_manifest_versions(self):
+        m = manifest(operation="skill-extraction")
+        skill = item(tier=Tier.SKILL, guarantee=Guarantee.APPROXIMATE,
+                     rationale="trace:only")
+        candidate = Candidate(m.digest(), (skill,))
+
+        def validate_for(target):
+            return Job(target).start(BASE).stage(candidate, Usage(1, 1, 1)).validate(COST)
+
+        # Structural validation and commit never authorize or certify a skill.
+        validated_skill = validate_for(m)
+        self.assertIs(validated_skill.state, State.VALIDATED)
+        self.assertEqual(validated_skill.visible_items(), ())
+        committed = validated_skill.commit(SNAP, candidate.digest())
+        self.assertIs(committed.state, State.COMMITTED)
+        self.assertIs(committed.verdict, Verdict.PASS)
+        self.assertEqual(committed.visible_items(), (skill,))
+        self.assertEqual(committed.result()["mapping"][0]["epistemic"], "Unknown")
+
+        # Reusing the exact candidate is rejected after either version changes.
+        for field, new_value in (("operator_version", "op2"), ("policy_version", "p2")):
+            with self.subTest(field=field):
+                rejected = validate_for(replace(m, **{field: new_value}))
+                self.assertIs(rejected.state, State.REJECTED)
+                self.assertIs(rejected.verdict, Verdict.REJECT)
+                self.assertEqual(rejected.visible_items(), ())
+
     def test_retiring_raw_records_is_rejected(self):
         self.assertIs(validated(retires=("old-d1",)).state, State.VALIDATED)
         job = validated(retires=("r1",))
