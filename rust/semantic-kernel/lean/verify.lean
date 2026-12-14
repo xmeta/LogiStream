@@ -9,7 +9,7 @@ file is parsed.
 Arguments: <init-modules file> <maxHeartbeats> <prelude> <artifact> <theorem> <check>
            (<pred> <arg> <arg>)+   -- hypotheses in order, query last.
 Output, one item per line: `MODULE <name> <olean path>` for every loaded
-module, `AXIOM <name>`, then `STATUS <ok|error|limit>`
+module outside `Init`, `AXIOM <name>`, then `STATUS <ok|error|limit>`
 and an optional `ERROR <text>`.
 -/
 import Lean
@@ -105,10 +105,12 @@ def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := pm }, { module := artifact.toName }] {}
   if let .error e := closure env isInit pm artifact.toName then return ← fail "error" e
-  -- Provenance: the file each module was loaded from, for the caller to
-  -- check against the frozen copies and the pinned toolchain.
+  -- Provenance: the path the same module search resolves for each module
+  -- that is not `Init` (the prelude and the artifact), for the caller to
+  -- check against the frozen copies.
   for m in env.header.moduleNames do
-    IO.println s!"MODULE {m} {← findOLean m}"
+    unless isInit m do
+      IO.println s!"MODULE {m} {← findOLean m}"
   let thmName := thm.toName
   let some ci := env.find? thmName | fail "error" s!"unknown theorem {thm}"
   unless declaredIn env thmName artifact.toName do

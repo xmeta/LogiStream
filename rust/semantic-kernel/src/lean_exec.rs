@@ -5,11 +5,13 @@
 //! independent review of this executor first.
 //!
 //! The toolchain is located once with every file of the pinned manifest
-//! checked by SHA-256 (binaries, shared libraries, the `Init`, `Lean` and
-//! `Std` `.olean`); before and after each run their size and modification
-//! time are checked again, and the recheck reports the file it loaded for
-//! every module, which must be the frozen copy (prelude, artifact) or the
-//! pinned `Init` file.
+//! checked by SHA-256 (binaries, every `lib/lean/*.so`, and for `Init`,
+//! `Lean` and `Std` every `.olean`, `.olean.server`, `.olean.private`,
+//! `.ir` and `.ir.sig`); before and after each run their size, times, device
+//! and inode are checked again. The recheck reports, for the prelude and the
+//! artifact, the path that the same module search resolves, which must be the
+//! frozen copy; `Init` modules can only resolve to the toolchain because the
+//! frozen directory holds nothing else (checked after the run).
 //!
 //! Steps, each in a fresh process with a wall-clock limit, an output cap,
 //! `-M` (memory, MB) and `maxHeartbeats`, an empty environment except
@@ -116,8 +118,28 @@ fn extra_init_oleans(libdir: &Path, known: &[String]) -> io::Result<Vec<String>>
 #[derive(Clone, Debug)]
 struct Pinned {
     rel: String,
+    stamp: Stamp,
+}
+
+/// What `unchanged` compares: size and modification time, and on Unix also
+/// device, inode and change time (`ctime`, which a user cannot set back).
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct Stamp {
     len: u64,
     modified: Option<std::time::SystemTime>,
+    #[cfg(unix)]
+    unix: (u64, u64, i64, i64),
+}
+
+fn stamp(meta: &fs::Metadata) -> Stamp {
+    #[cfg(unix)]
+    use std::os::unix::fs::MetadataExt;
+    Stamp {
+        len: meta.len(),
+        modified: meta.modified().ok(),
+        #[cfg(unix)]
+        unix: (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec()),
+    }
 }
 
 fn manifest_entries() -> impl Iterator<Item = (&'static str, &'static str)> {
@@ -127,10 +149,9 @@ fn manifest_entries() -> impl Iterator<Item = (&'static str, &'static str)> {
     })
 }
 
-/// A located toolchain whose every [`MANIFEST`] file (binaries, shared
-/// libraries, and the `Init`, `Lean`, `Std` `.olean` the audit and the
-/// recheck load) matched its pinned SHA-256 when located. Afterwards only
-/// size and modification time are rechecked (cheap), around every run.
+/// A located toolchain whose every [`MANIFEST`] file matched its pinned
+/// SHA-256 when located. Afterwards only each file's [`Stamp`] is rechecked
+/// (cheap), around every run.
 #[derive(Clone, Debug)]
 pub struct LeanTools {
     bin: PathBuf,
@@ -147,6 +168,7 @@ impl LeanTools {
     /// `root` is the toolchain directory (the one holding `bin/lean`). Fails
     /// with `InvalidData` if any manifest file is missing or differs.
     pub fn locate(root: &Path) -> io::Result<Self> {
+        let root = &fs::canonicalize(root)?;
         let lean = root.join("bin/lean");
         let leanchecker = root.join("bin/leanchecker");
         let libdir = root.join("lib/lean");
@@ -162,8 +184,7 @@ impl LeanTools {
             }
             pinned.push(Pinned {
                 rel: rel.to_string(),
-                len: meta.len(),
-                modified: meta.modified().ok(),
+                stamp: stamp(&meta),
             });
         }
         let out = Command::new(&lean).arg("--version").env_clear().output()?;
@@ -179,11 +200,11 @@ impl LeanTools {
             pinned,
         })
     }
-    /// Size and modification time of every pinned file are as verified.
+    /// Every pinned file still has the [`Stamp`] it had when verified.
     fn unchanged(&self) -> io::Result<bool> {
         for p in &self.pinned {
             let meta = fs::symlink_metadata(self.root.join(&p.rel))?;
-            if !meta.is_file() || meta.len() != p.len || meta.modified().ok() != p.modified {
+            if !meta.is_file() || stamp(&meta) != p.stamp {
                 return Ok(false);
             }
         }
@@ -381,7 +402,33 @@ fn run_once(
     Ok((step, crashed))
 }
 
-/// Every module the recheck loaded came from the expected file: the frozen
+/// The frozen directory holds exactly the two copies written there, so no
+/// module (in particular no `Init` module) can resolve to it otherwise.
+fn frozen_only(dir: &Path, frozen: &[(PathBuf, String)]) -> io::Result<Result<(), String>> {
+    let mut found = Vec::new();
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        for entry in fs::read_dir(&d)? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            if kind.is_dir() {
+                todo.push(entry.path());
+            } else {
+                found.push(entry.path());
+            }
+        }
+    }
+    found.sort();
+    let mut expected: Vec<PathBuf> = frozen.iter().map(|(p, _)| p.clone()).collect();
+    expected.sort();
+    Ok(if found == expected {
+        Ok(())
+    } else {
+        Err(format!("frozen directory holds {found:?}"))
+    })
+}
+
+/// Every module the recheck reported came from the expected file: the frozen
 /// copy for the prelude and the artifact, the pinned toolchain file for an
 /// `Init` module of the manifest. Both audited modules must be among them.
 fn provenance(
@@ -586,7 +633,10 @@ pub fn execute(
             }
         }
         if status.as_deref() == Some("ok") {
-            if let Err(e) = provenance(&loaded, &module_names, &checked_dir, &tools.libdir) {
+            let only_copies = frozen_only(&checked_dir, &frozen)?;
+            if let Err(e) =
+                provenance(&loaded, &module_names, &checked_dir, &tools.libdir).and(only_copies)
+            {
                 step.outcome = Outcome::Failed;
                 step.output.push_str(&format!("\nprovenance: {e}"));
             }
@@ -684,5 +734,41 @@ mod tests {
         extra.push("Init.Evil /t/lib/lean/Init/Evil.olean".into());
         assert!(provenance(&extra, &audited, frozen, lib).is_err());
         assert!(provenance(&good[..2], &audited, frozen, lib).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn wall_clock_wins_and_log_reads_are_capped() {
+        let work = work_dir().unwrap();
+        let limits = |wall_ms, output| Limits {
+            wall: Duration::from_millis(wall_ms),
+            output,
+            memory_mb: 1,
+            heartbeats: 1,
+        };
+        let sh = |script: &str| {
+            let mut c = Command::new("sh");
+            c.args(["-c", script]);
+            c
+        };
+        // Killed at the limit.
+        let s = run("slow", sh("sleep 5"), &work.0, &limits(50, 1 << 20)).unwrap();
+        assert_eq!(s.outcome, Outcome::Timeout);
+        // Exits 0, but only after the limit: still a timeout. (Zero wall
+        // clock makes any run late without racing the poll loop.)
+        let s = run("late", sh("true"), &work.0, &limits(0, 1 << 20)).unwrap();
+        assert_eq!(s.outcome, Outcome::Timeout);
+        // Output past the cap is a limit, and at most the cap is kept.
+        let s = run(
+            "loud",
+            sh("head -c 100000 /dev/zero | tr '\\0' x"),
+            &work.0,
+            &limits(10_000, 100),
+        )
+        .unwrap();
+        assert_eq!(s.outcome, Outcome::Limit);
+        assert!(s.output.len() <= 100, "{}", s.output.len());
+        let s = run("ok", sh("echo hi"), &work.0, &limits(10_000, 100)).unwrap();
+        assert_eq!((s.outcome, s.output.trim()), (Outcome::Ok, "hi"));
     }
 }
