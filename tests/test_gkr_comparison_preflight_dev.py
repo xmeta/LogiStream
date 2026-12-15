@@ -1,5 +1,7 @@
+from dataclasses import replace
+from datetime import date
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from reproduction import gkr_comparison_preflight_dev as pre
 
@@ -145,6 +147,78 @@ class ComparisonPreflight(unittest.TestCase):
             with self.subTest(skip=skip), patch.object(pre.routes._Replay, "read", altered):
                 with self.assertRaisesRegex(ValueError, "fixed read " + reason):
                     pre.inspect()
+
+    def test_fault_must_interrupt_one_dispatch_without_logging_a_read(self):
+        read = pre.routes._Replay.read
+        fault = (20, "A")
+        clean = pre.attempts.run("direct", fault=fault)
+        rows = [row for row in clean["attempts"] if row["operation"] == 20]
+        self.assertEqual([(r["outcome"], r["observe_started"], r["observe_returned"])
+                          for r in rows], [("injected_observe_failure", 1, 0), ("committed", 1, 1)])
+
+        def altered(replay, *args):
+            nonlocal first
+            if not first or args != ("A", 2, 5):
+                return read(replay, *args)
+            first = False  # leave the retry untouched
+            if mode == "bypass":
+                return pre.routes.observe(replay.state[1], pre.routes._query(*args))
+            if mode == "fabricate":
+                raise pre.attempts._InjectedObserveError
+            try:
+                return read(replay, *args)
+            except pre.attempts._InjectedObserveError:
+                replay.trace[-1]["reads"].append(("A", "direct"))
+                raise
+
+        for mode, reason in (("bypass", "evaluation"), ("fabricate", "failure"),
+                             ("append", "failure")):
+            first = True
+            with self.subTest(mode=mode), patch.object(pre.routes._Replay, "read", altered):
+                with self.assertRaisesRegex(ValueError, "fixed read " + reason):
+                    pre.attempts.run("direct", fault=fault)
+
+    def test_lookalikes_are_rejected_before_dispatch_or_observe_comparison(self):
+        comparisons = []
+
+        class OtherDate(date):
+            pass
+
+        class IgnoresContext(pre.gkr.Query):
+            def __eq__(self, other):
+                comparisons.append(self)
+                return self.entity == other.entity and self.t_known == other.t_known
+
+        read, dispatch = pre.routes._Replay.read, pre.routes._Replay._read
+        normal = pre.routes._query("C", 2, 2)
+        view = normal.t_valid
+        wrong_zone = IgnoresContext("C", "age", view, view, pre.gkr.Context("UTC+09:00"))
+
+        def before(replay, *args):
+            if args == ("C", 2, 2):
+                return replay._read(candidate, valid)
+            return read(replay, *args)
+
+        def after(replay, query, valid):
+            return dispatch(replay, candidate if query == normal else query, valid)
+
+        for candidate, valid in (
+            (normal, ANY), (normal, OtherDate(2025, 1, 2)),
+            (wrong_zone, view),
+            (replace(normal, context=pre.gkr.Context("UTC", calendar=ANY)), view),
+            (replace(normal, context=pre.gkr.Context("UTC", leap_birthday=ANY)), view),
+        ):
+            for arm in ("full", "limited"):  # C at this point is a cache hit.
+                with self.subTest(arm=arm, query=candidate, view=valid), patch.object(
+                        pre.routes._Replay, "read", before):
+                    with self.assertRaisesRegex(ValueError, "fixed read dispatch"):
+                        pre.attempts.run(arm)
+            if candidate is not normal:
+                with self.subTest(query=candidate), patch.object(
+                        pre.routes._Replay, "_read", after):
+                    with self.assertRaisesRegex(ValueError, "fixed read evaluation"):
+                        pre.attempts.run("direct")
+        self.assertEqual(comparisons, [])
 
     def test_absent_fault_opportunity_still_has_wrong_control(self):
         run = pre.attempts.run

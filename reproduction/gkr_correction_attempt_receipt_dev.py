@@ -53,25 +53,68 @@ def _digest(value):
     return sha256(raw).hexdigest()
 
 
-def _checked_read(replay, args, expected):
-    """Check dispatch before cache lookup: a hit never enters observe."""
+def _matches_query(query, expected):
+    # Even a cache hit must bind the exact context. Do not let a comparison
+    # override (including one on a nested field) stand in for a typed value.
+    return (type(query) is Query and type(query.context) is Context
+            and type(query.t_valid) is date and type(query.t_known) is date
+            and all(type(value) is str for value in (
+                query.entity, query.attribute, query.context.tz,
+                query.context.calendar, query.context.leap_birthday))
+            and query == expected)
+
+
+def _checked_read(replay, args, observe):
+    """One dispatch per attempt, including an interrupted cache miss."""
+    # Independent of the route's _query builder and the returned answer.
+    person, valid, known = args
+    expected = Query(person, "age", day(valid), day(known), Context("UTC"))
     read = replay._read
     reads = replay.trace[-1]["reads"]
     before = len(reads)
-    dispatched = False
+    dispatched = active = completed = observed = False
+    failure = None
+
+    def evaluate(store, query):
+        nonlocal observed, failure
+        if not active or observed or not _matches_query(query, expected):
+            raise ValueError("fixed read evaluation differs from plan")
+        observed = True
+        try:
+            return observe(store, query)
+        except _InjectedObserveError as exc:
+            failure = exc
+            raise
 
     def checked(query, valid):
-        nonlocal dispatched
-        if dispatched or query != expected or valid != day(2):
+        nonlocal dispatched, active, completed
+        if (dispatched or type(valid) is not date or not _matches_query(query, expected)
+                or valid != day(2)):
             raise ValueError("fixed read dispatch differs from plan")
-        dispatched = True
-        return read(query, valid)
+        dispatched = active = True
+        try:
+            answer = read(query, valid)
+            completed = True
+            return answer
+        finally:
+            active = False
 
-    with patch.object(replay, "_read", checked):
-        answer = replay.read(*args)
-    if not dispatched or len(reads) != before + 1 or reads[-1][0] != expected.entity:
+    with patch.object(replay, "_read", checked), patch.object(routes, "observe", evaluate):
+        try:
+            answer = replay.read(*args)
+        except _InjectedObserveError as exc:
+            if (failure is not exc or not dispatched or completed
+                    or replay.trace[-1]["reads"] is not reads or len(reads) != before):
+                raise ValueError("fixed read failure differs from plan") from exc
+            raise
+    if (not completed or failure is not None or replay.trace[-1]["reads"] is not reads
+            or len(reads) != before + 1):
         raise ValueError("fixed read trace differs from plan")
-    return {"answer": answer, "path": reads[-1][1]}
+    subject, path = reads[-1]
+    if (type(subject) is not str or subject != person or type(path) is not str
+            or observed != (path != "hit")):
+        raise ValueError("fixed read trace differs from plan")
+    return {"answer": answer, "path": path}
 
 
 def run(route, *, fault=None):
@@ -95,19 +138,12 @@ def run(route, *, fault=None):
     observe = routes.observe
     attempts, committed = [], []
     for ordinal, (kind, args) in enumerate(commands):
-        expected = None
-        if kind == "read":
-            # Independent of the route's _query builder and the returned answer.
-            person, valid, known = args
-            expected = Query(person, "age", day(valid), day(known), Context("UTC"))
         for attempt in (1, 2):
             before_version = replay.state[0]
             entered = returned = 0
 
             def instrumented(store, query):
                 nonlocal entered, returned
-                if expected is not None and query != expected:
-                    raise ValueError("fixed read evaluation differs from plan")
                 entered += 1
                 if attempt == 1 and fault == (ordinal, query.entity):
                     raise _InjectedObserveError
@@ -116,12 +152,12 @@ def run(route, *, fault=None):
                 return answer
 
             try:
-                with patch.object(routes, "observe", instrumented):
-                    if kind == "publish":
+                if kind == "publish":
+                    with patch.object(routes, "observe", instrumented):
                         replay.publish(*args)
-                        detail = deepcopy(replay.trace[-1])
-                    else:
-                        detail = _checked_read(replay, args, expected)
+                    detail = deepcopy(replay.trace[-1])
+                else:
+                    detail = _checked_read(replay, args, instrumented)
             except _InjectedObserveError:
                 outcome = "injected_observe_failure"
             else:
