@@ -76,7 +76,7 @@ def _require_local_repo(root):
 
 
 def audit(root, data):
-    """Check registered report paths, without opening any result artifact."""
+    """Check report paths and object types without requesting blob contents."""
     rows = tuple(_reports(data))
     root = root.resolve(strict=True)
     _require_local_repo(root)
@@ -98,6 +98,13 @@ def audit(root, data):
         expected = b" blob " + blob.encode("ascii") + b"\t" + path.encode("ascii") + b"\0"
         if tree.stdout not in (b"100644" + expected, b"100755" + expected):
             raise ValueError(f"{ident}: report is not the pinned regular blob in snapshot")
+        # ls-tree reports the mode and OID, not whether the object is present.
+        # Only query the already matched OID; -t returns metadata, not contents.
+        obj = _git(root, "cat-file", "-t", "--", blob)
+        if obj.returncode:
+            raise Incomplete(f"{ident}: local report blob unavailable")
+        if obj.stdout != b"blob\n":
+            raise ValueError(f"{ident}: pinned report object is not a blob")
     return len(rows)
 
 

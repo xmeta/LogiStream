@@ -64,6 +64,16 @@ class LocalHistoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "report path absent"):
             audit.audit(self.root, manifest(self.new, self.new_blob, "absent.md"))
 
+    def test_matching_tree_entry_without_local_blob_is_incomplete(self):
+        before = self.git("ls-tree", self.old, "--", "report.md")
+        self.assertEqual(before, f"100644 blob {self.old_blob}\treport.md")
+        loose_blob = self.root / ".git" / "objects" / self.old_blob[:2] / self.old_blob[2:]
+        loose_blob.unlink()  # Remove only the disposable fixture's old object.
+        self.assertEqual(self.git("ls-tree", self.old, "--", "report.md"), before)
+        self.assertEqual(audit.audit(self.root, manifest(self.new, self.new_blob)), 1)
+        with self.assertRaisesRegex(audit.Incomplete, "local report blob unavailable"):
+            audit.audit(self.root, manifest(self.old, self.old_blob))
+
     def test_promisor_blocks_object_resolution_even_on_missing_commit(self):
         self.git("config", "--local", "remote.origin.promisor", "true")
         with patch.dict(os.environ, {"GIT_DIR": "/untrusted", "GIT_ALLOW_PROTOCOL": "https",
@@ -110,6 +120,33 @@ class GuardTests(unittest.TestCase):
                     patch.object(audit.sys, "stderr", out):
                 self.assertEqual(audit.main([]), 2)
                 self.assertIn("INCOMPLETE", out.getvalue())
+
+    def test_matched_oid_probe_wrong_type_and_timeout(self):
+        root = Path(__file__).resolve().parents[1]
+        stamp, blob = "a" * 40, "b" * 40
+
+        def reply(code, stdout=b""):
+            return subprocess.CompletedProcess((), code, stdout, b"")
+
+        match = f"100644 blob {blob}\treport.md\0".encode("ascii")
+        replies = [reply(0, os.fsencode(root) + b"\n"), reply(1),
+                   reply(0, stamp.encode("ascii") + b"\n"), reply(0, match)]
+        for end, error, message in (
+            (reply(0, b"tree\n"), ValueError, "pinned report object is not a blob"),
+            (subprocess.TimeoutExpired("cat-file", 5), audit.Incomplete, "cat-file timed out"),
+        ):
+            with self.subTest(error=error), \
+                    patch.object(audit.subprocess, "run", side_effect=[*replies, end]) as runner:
+                with self.assertRaisesRegex(error, message):
+                    audit.audit(root, manifest(stamp, blob))
+                self.assertEqual(runner.call_count, 5)
+                self.assertEqual(runner.call_args.args[0],
+                                 ["git", "--literal-pathspecs", "cat-file", "-t", "--", blob])
+                self.assertEqual(runner.call_args.kwargs["cwd"], root)
+                self.assertFalse(runner.call_args.kwargs["shell"])
+                self.assertEqual(runner.call_args.kwargs["env"]["GIT_ALLOW_PROTOCOL"], "")
+                self.assertEqual(runner.call_args.kwargs["env"]["GIT_NO_LAZY_FETCH"], "1")
+                self.assertEqual(runner.call_args.kwargs["timeout"], audit._GIT_TIMEOUT)
 
     def test_ls_tree_error_does_not_become_missing_path(self):
         root = Path(__file__).resolve().parents[1]
