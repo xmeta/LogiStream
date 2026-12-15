@@ -91,6 +91,20 @@ class ConditionalReplayTests(unittest.TestCase):
         self.assertEqual(checked(original, *staged(original, INTACT)), dev.MATCH)
         self.assertEqual(tuple(original.log), RAW)
 
+    def test_active_reports_cannot_collapse_to_one_observation(self):
+        s = restored()
+        snap, job, claims = staged(s, INTACT)
+        self.assertEqual(checked(s, snap, job, claims), dev.MATCH)
+        # Both AMC items are Unknown. Keep the exact pin, conditions, origins
+        # and candidate; change only the typed states of the live reports.
+        self.assertEqual(tuple(i.epistemic for i in job.candidate.items), ("Unknown", "Unknown"))
+        a, b = claims.rows
+        for left, right in ((UNOBSERVED, UNOBSERVED), (NO_RESPONSE, NO_RESPONSE),
+                            (UNOBSERVED, NO_RESPONSE)):
+            with self.subTest(left=left, right=right):
+                rows = (replace(a, observation=left), replace(b, observation=right))
+                self.assertEqual(checked(s, snap, job, replace(claims, rows=rows)), dev.MISMATCH)
+
     def test_budget_abstention_is_not_withdrawn(self):
         s = restored((*RAW, W2, W4))
         args = staged(s, REMOVED)
