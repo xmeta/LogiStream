@@ -2,7 +2,7 @@ from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
-from logistream.core.proof_tasks import fingerprint, oracle
+from logistream.core.proof_tasks import Config, fingerprint, generate, oracle
 from logistream.core.semantic_core import Snapshot
 from reproduction import horn_linked_attempt_dev as dev
 
@@ -23,6 +23,46 @@ def plan(cap, *, rules=ORDERED, facts=(P,), paid=False):
 
 
 class LinkedHornDevelopmentTests(unittest.TestCase):
+    def test_raw_stage_tasks_keep_all_layers_and_pre_score_gates(self):
+        source = generate("dev", 913071, Config(constants=8, depth=1, branch=1,
+                                                distractors=0, negative=0.0))
+        snap, goal = source.snapshot, source.query
+        initial = snap.facts | {goal}
+        tasks = (replace(source, snapshot=replace(snap, rules=())),
+                 replace(source, snapshot=replace(snap, rules=(), facts=initial)),
+                 source, replace(source, snapshot=replace(snap, facts=initial)))
+        trial = dev.Trial.from_stage_tasks(tasks, 100, paid_abstention=True)
+        for task, q in zip(tasks, trial.cases, strict=True):
+            self.assertIs(q.snapshot, task.snapshot)
+            self.assertIs(q.goal, task.query)
+
+        with patch.object(dev, "run_fixed_guidance_original",
+                          wraps=dev.run_fixed_guidance_original) as guided:
+            attempt = trial.start()
+            rows = attempt.run()
+        guided.assert_called_once()
+        self.assertIs(guided.call_args.args[0], source.snapshot)
+        self.assertEqual(len(rows), 16)
+        self.assertEqual(tuple(row.calls[0].route for row in rows[3::4]),
+                         (dev.PRE_SCORE, dev.PRE_SCORE, dev.GUIDED, dev.PRE_SCORE))
+        self.assertEqual(tuple(row.result.status for row in rows[3::4]),
+                         ("NONDERIVED", "VERIFIED", "VERIFIED", "VERIFIED"))
+        for row in rows[3::4]:
+            self.assertLessEqual(row.used, trial.cap)
+            self.assertGreater(row.result.check, 0)
+        first, residual = rows[11].calls
+        self.assertEqual((first.result.status, first.result.stop, first.result.score_calls),
+                         ("UNKNOWN", "nonfinite scores", 1))
+        self.assertGreater(first.result.score, 0)
+        self.assertEqual((residual.route, residual.cap),
+                         (dev.FALLBACK, trial.cap - first.result.used))
+
+        short = dev.Trial.from_stage_tasks(tasks, 0).start()
+        self.assertEqual([slot.status for slot in short.slots], ["NOT_STARTED"] * 16)
+        self.assertEqual([row.result.status for row in short.run()], ["UNKNOWN"] * 16)
+        with self.assertRaises(ValueError):
+            dev.Trial.from_stage_tasks(tasks[1:], 100)
+
     def test_preregistered_four_layers_real_arms_and_guided_cut(self):
         trial = plan(80, facts=())
         with patch.object(dev, "run_horn_original_arm", wraps=dev.run_horn_original_arm) as direct, \
