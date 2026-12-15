@@ -64,6 +64,36 @@ class ReplayTests(unittest.TestCase):
         new = bind(self.s, pin(self.s), q, 50)
         self.assertEqual((new.result.status, new.result.deps), ("UNKNOWN", ("v2", "r")))
 
+    def test_postponed_rule_reuses_version_but_not_the_withdrawn_id(self):
+        # #87: on March 3 the March 2 notice is withdrawn and reissued for March 4.
+        third, fourth = date(2024, 3, 3), date(2024, 3, 4)
+        early = replace(self.rule, rid="early", version=2, known_at=NEXT,
+                        effective_from=NEXT, evidence="first notice")
+        self.s.append(early)
+        self.s.append(Retraction("undo", "*", third, "UTC", "review", "Observed", "early"))
+        self.s.append(replace(early, rid="later", known_at=third, effective_from=fourth,
+                              evidence="corrected notice"))
+        before = tuple(self.s.log)
+        snap = pin(self.s)
+
+        # The age is always 1. On the new knowledge cut v1 covers the gap;
+        # transposing March 3 and 4 switches the selected rule.
+        for valid, known, rule, deps in (
+            (fourth, NEXT, ("early", 2), ("early", "b")),
+            (third, third, ("v1", 1), ("undo", "v1", "b")),
+            (third, fourth, ("v1", 1), ("undo", "v1", "b")),
+            (fourth, third, ("later", 2), ("undo", "later", "b")),
+        ):
+            with self.subTest(valid=valid, known=known):
+                q = replace(self.q, t_valid=valid, t_known=known)
+                bound = bind(self.s, snap, q, 50)
+                expected = Result(VALUE, 1, deps=deps, rule=rule, trust="Inferred")
+                self.assertEqual(replay(self.s, snap, q, 50, bound), expected)
+                if rule == ("later", 2):
+                    stale = replace(bound, result=replace(expected, rule=("early", 2)))
+                    self.assertIsNone(replay(self.s, snap, q, 50, stale))
+        self.assertEqual(tuple(self.s.log), before)
+
     def test_same_knowledge_day_requires_exact_prefix_to_restore_history(self):
         # Same day, different committed prefixes: an as-of date is not a version.
         old_rows = tuple(self.s.log)
