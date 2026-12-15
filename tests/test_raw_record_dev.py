@@ -2,9 +2,10 @@ from dataclasses import replace
 from hashlib import sha256
 import json
 import unittest
+from unittest.mock import patch
 import zlib
 
-from logistream.core.ledger import GENESIS, Ledger, Record
+from logistream.core.ledger import GENESIS, Ledger, Record, encode
 from reproduction.raw_record_dev import CODECS, LIMIT, originals, pack, restore
 
 
@@ -85,6 +86,44 @@ class RawRecordDev(unittest.TestCase):
                 pack((first[0], b""), codec)
             with self.assertRaises(ValueError):
                 pack((first[0], bytes(LIMIT+1)), codec)
+
+    def test_canonical_size_gate_precedes_compression_and_preserves_ledger_pin(self):
+        # The source is small; canonical JSON escapes each control byte.
+        reports = tuple(Record("parent(a,b)", "a" + "\x1f" * 72 + "x" * n, 1)
+                        for n in (5, 6))
+        store = Ledger(":memory:")
+        self.addCleanup(store.close)
+        old_tip = store.append(GENESIS, reports[:1])
+        tip = store.append(old_tip, reports[1:])
+        before = store.read(tip)
+        prefix = store.read(tip, 1)
+        self.assertEqual(prefix[1:], (reports[:1], old_tip))
+        self.assertEqual(before[1:], (reports, tip))
+
+        originals_at_cut = []
+        for n, previous, digest in ((1, GENESIS, old_tip), (2, old_tip, tip)):
+            payload, actual_digest = encode(previous, reports[n - 1])
+            self.assertEqual(actual_digest, digest)
+            raw = payload.encode("utf-8")
+            self.assertEqual(len(raw), LIMIT + n - 1)
+            self.assertLess(len(zlib.compress(raw, level=6)), LIMIT)
+            binding = json.dumps({
+                "id": [n, digest], "schema": "dev-parents-v1", "acl": "dev-only",
+                "retention": "keep", "content_sha256": sha256(raw).hexdigest(),
+            }, sort_keys=True, separators=(",", ":")).encode("ascii")
+            originals_at_cut.append((binding, raw))
+
+        exact, oversized = originals_at_cut
+        for codec in CODECS:
+            with self.subTest(codec=codec):
+                self.assertEqual(restore(pack(exact, codec), exact, codec, LIMIT), exact)
+                with patch("reproduction.raw_record_dev.zlib.compress",
+                           wraps=zlib.compress) as compress:
+                    with self.assertRaises(ValueError):
+                        pack(oversized, codec)
+                    compress.assert_not_called()
+                self.assertEqual(store.read(tip), before)
+                self.assertEqual(store.read(tip, 1), prefix)
 
     def test_no_partial_or_second_stream(self):
         row = next(originals())
