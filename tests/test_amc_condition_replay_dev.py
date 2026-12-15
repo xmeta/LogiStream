@@ -135,6 +135,37 @@ class ConditionalReplayTests(unittest.TestCase):
         rebound = replace(old_live[2], snapshot=newest[0], history_digest=newest[2].history_digest)
         self.assertEqual(checked(edited, newest[0], old_live[1], rebound), dev.MISMATCH)
 
+    def test_json_escape_alias_cannot_rebind_active_or_withdrawn_evidence(self):
+        # Distinct Python strings, but identical bytes for the ASCII JSON
+        # encoding used by this profile. Only the first is Unicode scalar text.
+        source = "report:\U0001f4c4"
+        alias = "report:\ud83d\udcc4"
+        self.assertNotEqual(source, alias)
+        self.assertEqual(json.dumps(source), json.dumps(alias))
+        for suffix, expected in (((), INTACT), ((W2,), PARTIAL)):
+            with self.subTest(withdrawn=bool(suffix)):
+                good = restored((R1, replace(R2, evidence=source), R3, R4, *suffix))
+                snap, job, claims = staged(good, expected)
+                self.assertEqual(checked(good, snap, job, claims), dev.MATCH)
+                changed = restored((R1, replace(R2, evidence=alias), R3, R4, *suffix))
+                current = gkr_replay.pin(changed)
+                self.assertIsNotNone(current)
+                self.assertNotEqual(snap.contents, current.contents)
+                # Rebind only the pin: neither the candidate nor its claimed
+                # history changed. Even an inactive source must be in scope.
+                rebound = replace(claims, snapshot=current)
+                self.assertEqual(checked(changed, current, job, rebound), dev.SCOPE_UNKNOWN)
+                with self.assertRaises(ValueError):
+                    dev.origin(2, changed.log[1])
+
+    def test_surrogate_bounds_do_not_exclude_neighboring_scalar_values(self):
+        for code in (0xD7FF, 0xE000, 0x10FFFF):
+            row = replace(R2, evidence=chr(code))
+            self.assertEqual(dev.origin(2, row).rid, "r2")
+        for code in (0xD800, 0xDBFF, 0xDC00, 0xDFFF):
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                dev.origin(2, replace(R2, evidence=chr(code)))
+
     def test_typed_claims_and_full_query_are_bound_to_candidate(self):
         s = restored((*RAW, W2))
         snap, job, claims = staged(s, PARTIAL)
