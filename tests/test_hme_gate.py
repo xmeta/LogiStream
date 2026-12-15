@@ -17,6 +17,17 @@ class GateTests(unittest.TestCase):
             self.assertIsNone(write_target(q, self.v, admitted=False))
             self.assertEqual(read_plan(q, self.v, q, allowed=True, budget=1), ("exact",))
 
+    def test_equal_reconstructed_write_and_read_keys_share_the_plan(self):
+        current = replace(self.v)
+        key = write_target(self.q, current, admitted=True)
+        self.assertEqual(key, self.q)
+        query = replace(self.q, version=replace(self.v))
+        self.assertEqual(query, key)
+        self.assertIsNot(query, key)
+        self.assertIsNot(query.version, current)
+        self.assertEqual(read_plan(query, current, key, allowed=True, budget=1), ("exact",))
+        self.assertEqual(read_plan(query, current, key, allowed=True, budget=2), ("R", "exact"))
+
     def test_untrusted_or_stale_requests_abstain(self):
         for budget in (True, 0, -1, float("nan"), float("inf")):
             self.assertFalse(read_plan(self.q, self.v, self.q, allowed=True, budget=budget))
