@@ -3,8 +3,8 @@ from dataclasses import replace
 from datetime import date, datetime, timezone
 
 from logistream.core.gkr import (
-    UNKNOWN, VALUE, Completeness, Context, Event, Fact, Result, Retraction, Rule,
-    RuleException, Store, evaluate,
+    CONDITIONAL, UNKNOWN, VALUE, Completeness, Context, Event, Fact, Result,
+    Retraction, Rule, RuleException, Store, evaluate,
 )
 from logistream.core.gkr_clock import query_at_utc_v1
 from logistream.core.gkr_replay import bind, pin, replay
@@ -93,6 +93,40 @@ class ReplayTests(unittest.TestCase):
                     stale = replace(bound, result=replace(expected, rule=("early", 2)))
                     self.assertIsNone(replay(self.s, snap, q, 50, stale))
         self.assertEqual(tuple(self.s.log), before)
+
+    def test_adjacent_equal_exceptions_preserve_distinct_trust(self):
+        # #86: only the valid day varies; both records are already known.
+        third, fourth, fifth = (date(2024, 3, d) for d in (3, 4, 5))
+        reviewed = RuleException("reviewed", "p", NEXT, "UTC", "review", "Verified",
+                                 "age", 1, third, fourth)
+        hypothesis = RuleException("tentative", "p", NEXT, "UTC", "guess", "Hypothesis",
+                                   "age", 1, fourth, fifth)
+        self.s.append(reviewed)
+        self.s.append(hypothesis)
+        original = tuple(self.s.log)
+        snap = pin(self.s)
+        rule = ("v1", 1)
+
+        # Adjacent equal-valued exceptions are not interchangeable support.
+        baseline = Result(VALUE, 1, deps=("v1", "b"), rule=rule, trust="Inferred")
+        stronger = Result(VALUE, 1, deps=("v1", "reviewed"), rule=rule, trust="Inferred")
+        weaker = Result(CONDITIONAL, 1, assumptions=("hypothetical input tentative",),
+                        deps=("v1", "tentative"), rule=rule, trust="Hypothesis")
+        expected = ((NEXT, baseline), (third, stronger), (fourth, weaker), (fifth, baseline))
+        receipts = {}
+        for day, result in expected:
+            q = replace(self.q, t_valid=day, t_known=NEXT)
+            self.assertEqual(evaluate(self.s, q), result, day)
+            bound = bind(self.s, snap, q, 50)
+            self.assertIsNotNone(bound, day)
+            self.assertEqual(replay(self.s, snap, q, 50, bound), result, day)
+            receipts[day] = bound
+
+        current, previous = receipts[fourth], receipts[third]
+        # Keep the current query and pin; substitute only the previous payload.
+        reused = replace(current, result=previous.result, inputs=previous.inputs)
+        self.assertIsNone(replay(self.s, snap, current.query, 50, reused))
+        self.assertEqual(tuple(self.s.log), original)
 
     def test_same_knowledge_day_requires_exact_prefix_to_restore_history(self):
         # Same day, different committed prefixes: an as-of date is not a version.
