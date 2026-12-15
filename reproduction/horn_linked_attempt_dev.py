@@ -319,6 +319,41 @@ class _InjectedGenerationFailure(Exception):
     pass
 
 
+@dataclass(frozen=True)
+class _IssuedTable:
+    binding: str
+    scores: tuple[int, ...]
+
+
+_WIDE_BOUNDARY = 10**640
+
+
+def _table_binding(case, cap, profile, token):
+    snap = case.snapshot
+    config = f"generated-dev-v1:zero:checked-cut:{profile}"
+    # CPython can limit decimal conversion to 640 digits. Above that fixed
+    # boundary bind both integers as delimited hex in a separate profile.
+    # Only this header uses placeholders; the actual input and meter do not.
+    if max(snap.version, cap) >= _WIDE_BOUNDARY:
+        config = f"generated-dev-wide-v1:{snap.version:x}:{cap:x}:{config}"
+        snap, cap = replace(snap, version=0), 0
+    return attempt_binding(snap, case.goal, route="generate", logical_cap=cap,
+                           profile_sha256=sha256(config.encode("ascii")).hexdigest(),
+                           attempt_token=token)
+
+
+def _generate_table(case, cap, profile, token, pay):
+    """Issue the whole table under the producer's actual ordered input."""
+    binding = _table_binding(case, cap, profile, token)
+    if profile == "fail":
+        raise _InjectedGenerationFailure
+    scores = []
+    for _ in case.snapshot.rules:
+        pay("generation")
+        scores.append(0)
+    return _IssuedTable(binding, tuple(scores))
+
+
 def run_generated_attempt(case, cap, *, profile):
     """Opt-in public synthetic boundary, separate from the existing fixed-table trial.
 
@@ -326,6 +361,8 @@ def run_generated_attempt(case, cap, *, profile):
     failure immediately after the producer reserves its entry tick. Only the
     original-rule parent check may release evidence. Units are cooperative
     logical ticks, not wall time, memory, or complete execution accounting.
+    The binding detects mixed-up whole replies from a trusted local producer,
+    not retagging or tampering. Header bookkeeping is outside the logical meter.
     """
     if (type(case) is not Case or type(case.snapshot) is not Snapshot or not valid(case.goal)
             or type(cap) is not int or cap < 0
@@ -360,19 +397,6 @@ def run_generated_attempt(case, cap, *, profile):
                 return False
         return True
 
-    def generate():
-        nonlocal generation
-        pay("generation")
-        generation = "STARTED"
-        if profile == "fail":
-            raise _InjectedGenerationFailure
-        scores = []
-        for _ in snap.rules:
-            pay("generation")
-            scores.append(0)
-        generation = "PRODUCED"
-        return tuple(scores)
-
     try:
         pay("eligibility", 2)
         bypass = case.layer != (True, False) or (profile == "before" and idle())
@@ -385,15 +409,23 @@ def run_generated_attempt(case, cap, *, profile):
             route = PRE_SCORE
         else:
             try:
-                scores = generate()
+                pay("generation")
+                generation = "STARTED"
+                token = token_hex(32)
+                expected = _table_binding(case, cap, profile, token)
+                table = _generate_table(case, cap, profile, token, pay)
             except _InjectedGenerationFailure:
                 generation, route = "STARTED_FAILED", FALLBACK
             else:
+                generation = "PRODUCED"
+                if (type(table) is not _IssuedTable or type(table.binding) is not str
+                        or table.binding != expected):
+                    return receipt(stop="generation:unbound table")
                 route = "direct_after_generation" if profile == "after" and idle() else GUIDED
         if route == GUIDED:
             opened = True
             answer = run_fixed_guidance_original(snap, goal, cap - m.used,
-                                                 fixed_scores=scores, verify_negative=True)
+                                                 fixed_scores=table.scores, verify_negative=True)
             lookups = answer.score_calls
         else:
             answer = run_horn_original_arm(original, cap - m.used, mode="whole")
