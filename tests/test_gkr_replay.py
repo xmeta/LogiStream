@@ -3,7 +3,8 @@ from dataclasses import replace
 from datetime import date, datetime, timezone
 
 from logistream.core.gkr import (
-    UNKNOWN, VALUE, Completeness, Context, Event, Fact, Retraction, Rule, Store, evaluate,
+    UNKNOWN, VALUE, Completeness, Context, Event, Fact, Result, Retraction, Rule,
+    RuleException, Store, evaluate,
 )
 from logistream.core.gkr_clock import query_at_utc_v1
 from logistream.core.gkr_replay import bind, pin, replay
@@ -128,6 +129,39 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(replay(store, snap, query, budget, bound), bound.result)
         promoted = replace(bound, result=replace(bound.result, status=VALUE, value="active"))
         self.assertIsNone(replay(store, snap, query, budget, promoted))
+
+    def test_transposed_dates_cannot_replay_an_identical_result(self):
+        third, fourth, fifth = (date(2024, 3, day) for day in (3, 4, 5))
+        override = RuleException("x", "p", fourth, "UTC", "late override", "Observed",
+                                 "age", 7, third, fifth)
+        original_rows = tuple(self.s.log)
+        self.s.append(override)
+        snap = pin(self.s)
+        budget = 50
+
+        # The first query knows about the override but precedes its validity.
+        # In the transposed query it is valid but not yet known.
+        left = replace(self.q, t_valid=NEXT, t_known=fourth)
+        right = replace(left, t_valid=left.t_known, t_known=left.t_valid)
+        baseline = Result(VALUE, 1, deps=("v1", "b"), rule=("v1", 1), trust="Inferred")
+        a, b = bind(self.s, snap, left, budget), bind(self.s, snap, right, budget)
+        for q, own, other in ((left, a, b), (right, b, a)):
+            with self.subTest(q=q):
+                self.assertIsNotNone(own)
+                self.assertEqual(own.query, q)
+                self.assertEqual(own.result, baseline)
+                self.assertEqual(own.inputs, (("v1", "spec", "Verified"), ("b", "birth", "Observed")))
+                self.assertEqual(replay(self.s, snap, q, budget, own), baseline)
+                self.assertIsNone(replay(self.s, snap, q, budget, other))
+
+        # These axes are not generally interchangeable: only the first of
+        # these transpositions applies the late report.
+        applies = replace(left, t_valid=third)
+        hidden = replace(applies, t_valid=fourth, t_known=third)
+        self.assertEqual(evaluate(self.s, applies),
+                         Result(VALUE, 7, deps=("v1", "x"), rule=("v1", 1), trust="Inferred"))
+        self.assertEqual(evaluate(self.s, hidden), baseline)
+        self.assertEqual(tuple(self.s.log), original_rows + (override,))
 
     def test_deferral_and_unsupported(self):
         b = bind(self.s, self.snap, self.q, 0)
