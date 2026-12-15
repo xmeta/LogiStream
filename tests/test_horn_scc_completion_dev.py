@@ -46,6 +46,56 @@ class CompletionDevelopmentTests(unittest.TestCase):
             self.assertEqual(dev.run_completion_dev(q_plus, 1000, mode="scc")[0], "INVALID")
         self.assertEqual(dev.run_completion_dev(q_plus, 1000, mode="scc")[0], "VERIFIED")
 
+    def test_checkpoint_rechecks_blocker_after_fifo_resume(self):
+        a, b, c, d, e = range(5)
+        q = Query(frozenset(), ((a, (b,)), (b, (c, a)), (c, (d,)),
+                                (c, ()), (d, (e,)), (e, ())), a)
+        b_producer = 1
+
+        # An independent full closure cannot tell whether we stopped early.
+        closure = set(q.facts)
+        while True:
+            before = closure.copy()
+            for head, body in q.rules:
+                if all(premise in closure for premise in body):
+                    closure.add(head)
+            if closure == before:
+                break
+        self.assertEqual(closure, {c, d, e})
+
+        real_cone = dev._closed_wait_cone
+        for mode in ("cone", "scc"):
+            with self.subTest(mode=mode):
+                checkpoints = []
+
+                def observe(query, producers, proven, blocked_on, meter, *, scc):
+                    self.assertEqual(scc, mode == "scc")
+                    reached, blocker = frozenset(proven), blocked_on.get(b_producer)
+                    cut = real_cone(query, producers, proven, blocked_on, meter, scc=scc)
+                    checkpoints.append((reached, blocker, None if cut is None else frozenset(cut)))
+                    return cut
+
+                with patch.object(dev, "_closed_wait_cone", observe), patch.object(
+                    dev, "check_original", wraps=dev.check_original
+                ) as check:
+                    status, _ = dev.run_completion_dev(q, 1000, mode=mode)
+                self.assertEqual(status, "VERIFIED" if q.goal in closure else "NONDERIVED")
+                check.assert_called_once()
+                self.assertIs(check.call_args.args[0], q)
+                self.assertEqual(check.call_args.args[1:3], (False, {a, b}))
+
+                # Match ordered states, not the number of FIFO checkpoints.
+                prior = iter(checkpoints[:-1])
+                self.assertTrue(any(c not in reached and blocker == c
+                                    for reached, blocker, _ in prior), checkpoints)
+                self.assertTrue(any(c in reached and blocker == c
+                                    for reached, blocker, _ in prior), checkpoints)
+                self.assertTrue(all(cut is None for _, _, cut in checkpoints[:-1]), checkpoints)
+                reached, blocker, cut = checkpoints[-1]
+                self.assertIn(c, reached)
+                self.assertNotIn(e, reached)
+                self.assertEqual((blocker, cut), (a, {a, b}))
+
     def test_support_withdrawal_and_common_budget(self):
         rules = ((0, (1,)), (1, (0,)), (1, (2,)), (9, ()))
         for facts, expected in (((), "NONDERIVED"), ((2,), "VERIFIED"), ((), "NONDERIVED")):
