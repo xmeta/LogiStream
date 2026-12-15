@@ -105,6 +105,45 @@ fn structured_and_controlled_agree_on_ordered_pairs() {
 }
 
 #[test]
+fn raw_atom_compilation_and_caller_proof_check_have_different_inputs() {
+    use Predicate::Prami;
+
+    let base = context(true, true);
+    let format = Format::ControlledLojban;
+    let forward = "la .a. prami la .b.";
+    let converse = "la .a. se prami la .b.";
+    let a = atom(Prami, "a", "b");
+    let b = atom(Prami, "b", "a");
+    // Both targets are facts in this synthetic context; the answer status
+    // alone cannot tell which target was selected.
+    let k = base
+        .revise(&[logistream_semantic_kernel::Edit::Add(b.clone())], 1)
+        .unwrap();
+
+    for (source, expected) in [(forward, &a), (converse, &b)] {
+        // Change only the complete positive atom's source.
+        let compiled = compile(&k, format, source, 100).unwrap();
+        assert_eq!((compiled.source(), compiled.format()), (source, format));
+        assert_eq!(compiled.atom(), expected);
+        let Answer::Verified(proof) = compiled.evaluate(&k, L, L) else {
+            panic!("both synthetic targets must be provable");
+        };
+        // Hold source and proof fixed; change only the caller's typed Atom.
+        // verify does not receive or parse the source.
+        for caller in [&a, &b] {
+            assert_eq!(k.verify(caller, &proof, L), caller == expected);
+        }
+    }
+
+    // This is not a question parser: adding the interrogative marker does
+    // not produce an Atom, even though the caller can check the bare Atom.
+    assert_eq!(
+        compile(&k, format, "xu la .a. prami la .b.", 100).unwrap_err(),
+        CompileError::Syntax
+    );
+}
+
+#[test]
 fn strict_rejection_and_byte_boundaries() {
     let k = context(true, true);
     use CompileError::{
