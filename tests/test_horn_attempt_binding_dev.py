@@ -5,6 +5,7 @@ from logistream.core.proof_tasks import fingerprint, oracle
 from logistream.core.semantic_core import Snapshot
 from reproduction.horn_attempt_binding_dev import attempt_binding
 from reproduction.horn_budget_followup import adapt
+from reproduction.horn_guided_original_dev import run_fixed_guidance_original
 from reproduction.horn_suspension_original_dev import run_suspended_original
 
 
@@ -56,3 +57,29 @@ class HornAttemptBindingTests(unittest.TestCase):
                     {"profile_sha256": "A" * 64}, {"attempt_token": "b" * 63}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.binding(snapshot, **bad)
+
+    def test_ordered_request_binding_does_not_bind_the_returned_score_vector(self):
+        decoy = ("ancestor", "b", "a")
+        rules = ((self.goal, (self.p,)), (decoy, (self.p,)))
+        facts = frozenset({self.p})
+        left, right = (Snapshot(0, facts, r) for r in (rules, rules[::-1]))
+        cap = 38
+        self.assertEqual(fingerprint(left, self.goal), fingerprint(right, self.goal))
+        self.assertNotEqual(self.binding(left, route="guided", logical_cap=cap),
+                            self.binding(right, route="guided", logical_cap=cap))
+
+        # This is the trusted-table adapter, not a proposed receiver guard.
+        # The hypothetical producer scores the same rule higher in either order.
+        left_scores, right_scores = (1, 0), (0, 1)
+        for snapshot, scores, proof in ((left, left_scores, (0,)), (right, right_scores, (1,))):
+            got = run_fixed_guidance_original(snapshot, self.goal, cap, fixed_scores=scores)
+            self.assertEqual((got.status, got.certificate, got.used), ("VERIFIED", proof, cap))
+
+        # Same right request, same count and finite values, but left score positions.
+        # A positive callback count shows that the misplaced vector reached search.
+        misplaced = run_fixed_guidance_original(right, self.goal, cap, fixed_scores=left_scores)
+        self.assertGreater(misplaced.score_calls, 0)
+        self.assertEqual((misplaced.status, misplaced.certificate, misplaced.used),
+                         ("UNKNOWN", None, cap))
+        enough = run_fixed_guidance_original(right, self.goal, 49, fixed_scores=left_scores)
+        self.assertEqual((enough.status, enough.certificate, enough.used), ("VERIFIED", (1,), 49))
