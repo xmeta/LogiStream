@@ -91,6 +91,61 @@ class ComparisonPreflight(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "fixed input or no-fault identity"):
                 pre.inspect()
 
+    def test_post_plan_swap_of_equal_unknowns_including_hits_is_rejected(self):
+        read = pre.routes._Replay.read
+
+        def swap(replay, person, valid, known):
+            if replay.route == arm and (valid, known) == (2, 5):
+                person = {"A": "B", "B": "A"}.get(person, person)
+            return read(replay, person, valid, known)
+
+        # Unlike a reordered plan, dispatch can change without changing either digest.
+        for arm, path in (("direct", "direct"), ("full", "hit"),
+                          ("limited", "hit"), ("lazy", "miss")):
+            with self.subTest(arm=arm):
+                a, b = pre.attempts.run(arm)["committed"][20:22]
+                self.assertEqual(a["detail"], b["detail"])
+                self.assertEqual(a["detail"]["answer"]["status"], "UNKNOWN")
+                self.assertEqual(a["detail"]["path"], path)
+                with patch.object(pre.routes._Replay, "read", swap):
+                    with self.assertRaisesRegex(ValueError, "fixed read dispatch"):
+                        pre.inspect()
+
+    def test_unchanged_answer_cannot_hide_a_shifted_knowledge_date(self):
+        build = pre.routes._query
+        dispatch = pre.routes._Replay._read
+        # C is unchanged, including its sources, on both knowledge dates.
+        current, stale = build("C", 2, 2), build("C", 2, 1)
+
+        def shift_before(*args):
+            query = build(*args)
+            return stale if query == current else query
+
+        def shift_after(replay, query, valid):
+            return dispatch(replay, stale if query == current else query, valid)
+
+        with patch.object(pre.routes, "_query", shift_before):
+            with self.assertRaisesRegex(ValueError, "fixed read dispatch"):
+                pre.inspect()
+        with patch.object(pre.routes._Replay, "_read", shift_after):
+            with self.assertRaisesRegex(ValueError, "fixed read evaluation"):
+                pre.inspect()
+
+    def test_cache_hit_requires_exactly_one_dispatch(self):
+        read = pre.routes._Replay.read
+
+        def altered(replay, person, valid, known):
+            if replay.route == "full" and (person, valid, known) == ("B", 2, 5):
+                if skip:
+                    return replay.state[2][person].copy()
+                read(replay, person, valid, known)
+            return read(replay, person, valid, known)
+
+        for skip, reason in ((True, "trace"), (False, "dispatch")):
+            with self.subTest(skip=skip), patch.object(pre.routes._Replay, "read", altered):
+                with self.assertRaisesRegex(ValueError, "fixed read " + reason):
+                    pre.inspect()
+
     def test_absent_fault_opportunity_still_has_wrong_control(self):
         run = pre.attempts.run
         clean = run("direct")
