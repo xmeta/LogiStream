@@ -225,6 +225,38 @@ class OperationTests(unittest.TestCase):
                 self.assertIs(rejected.verdict, Verdict.REJECT)
                 self.assertEqual(rejected.visible_items(), ())
 
+    def test_skill_audit_pass_does_not_identify_a_current_receipt(self):
+        skill = item(tier=Tier.SKILL, guarantee=Guarantee.APPROXIMATE, rationale="trace:only")
+        m = manifest(operation="skill-extraction")
+        prior_job = validated(m=m, items=(skill,))
+        prior = prior_job.commit(SNAP, prior_job.candidate.digest())
+        self.assertIs(prior.state, State.COMMITTED)
+        old_receipt = prior.result()["candidate_digest"]
+
+        for change in ({"operator_version": "op2"}, {"policy_version": "p2"}):
+            with self.subTest(change=change):
+                fresh = validated(m=replace(m, **change), items=(skill,))
+                receipt = fresh.candidate.digest()
+                self.assertNotEqual(old_receipt, receipt)
+                failed = fresh.commit(SNAP, old_receipt)
+                committed = fresh.commit(SNAP, receipt)
+                before, wrong, after = (j.result() for j in (fresh, failed, committed))
+
+                # The receipt changes the publication outcome, not the earlier verdict.
+                self.assertEqual((before["state"], wrong["state"], after["state"]),
+                                 ("Validated", "Failed", "Committed"))
+                self.assertEqual(tuple(r["verdict"] for r in (before, wrong, after)),
+                                 ("pass", "pass", "pass"))
+                self.assertIn("receipt", failed.reason)
+                self.assertEqual((before["candidate_digest"], wrong["candidate_digest"],
+                                  after["candidate_digest"]), (receipt, None, receipt))
+                self.assertEqual(before["mapping"], after["mapping"])
+                self.assertEqual(after["mapping"], prior.result()["mapping"])
+                self.assertEqual(after["mapping"][0]["epistemic"], "Unknown")
+                self.assertEqual(wrong["mapping"], [])
+                self.assertEqual((fresh.visible_items(), failed.visible_items(),
+                                  committed.visible_items()), ((), (), (skill,)))
+
     def test_retiring_raw_records_is_rejected(self):
         self.assertIs(validated(retires=("old-d1",)).state, State.VALIDATED)
         job = validated(retires=("r1",))

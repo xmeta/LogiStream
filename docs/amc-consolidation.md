@@ -58,6 +58,9 @@
 
 **出力。** `Job.result()` は #94 が求める出力をまとめた記録を返し、スキーマの `$defs/result` に従う：`candidate_digest`（候補スナップショット）、`mapping`（項目ごとの出典＝変換写像、保証、階層、`rationale`＝根拠／証明の参照、認識状態）、`diff`（`added`＝追加項目、`retired`＝`Candidate.retires` で置き換える派生項目。原記録 ID は退役できない）、`cost`（`spent`）、`verdict`（検証結果）、`failure_log`（理由付き遷移の記録）。
 
+構造検査を通過した後、別候補の受領 digest で `commit` に失敗すると、`state=Failed` でも構造検査を示す `verdict=pass` は残る。この場合、候補がなくなるため `candidate_digest=null`、`mapping` は空になる。一方、`Validated` と `Committed` は同じ候補の `candidate_digest` と `mapping` を返し得るが、`visible_items()` が項目を返すのはこのジョブが `Committed` のときだけである。
+同じ技能本体でも、演算子版や方針版が変わって新しい manifest に束縛し直せば候補 digest は異なるため、以前の受領は使えない。新たな受領が合っても `Unknown` の技能候補を独立に検査したことにはならず、`result()` やジョブ内の可視性は技能の採用・実行許可を表さない。
+
 ## 5. 状態機械
 
 ```
