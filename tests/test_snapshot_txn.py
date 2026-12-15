@@ -1,15 +1,18 @@
 """#99 fault-injection tests for transactional consolidation snapshots."""
 import errno
+from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from logistream.core.ledger import GENESIS, Ledger
 from logistream.core.snapshot_txn import (
-    SnapshotStore, admit, closure, raw, retract)
+    CANDIDATE_LIMIT, Outcome, SnapshotStore, admit, closure, raw, retract)
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISH_POINTS = ("after_begin", "after_checks", "after_snapshot_insert", "before_commit")
@@ -60,6 +63,43 @@ class SnapshotTxnTests(unittest.TestCase):
 
     def raw_count(self):
         return self.store.db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+
+    def test_candidate_body_reads_only_limit_plus_one(self):
+        for data, named, limit, accepted in (
+            (b"{}", b"{}", CANDIDATE_LIMIT, True),
+            (b" [] ", b" [] ", 4, True),
+            (b" [] \n", b" [] \n", 4, False),
+            (b" [] \n", b" [] ", 4, False),
+            (b" [] ", b"null", 4, False),
+            (b"opaque", b"opaque", 6, True),
+        ):
+            digest = sha256(named).hexdigest()
+            with self.subTest(data=data, named=named, limit=limit), BytesIO(data) as file:
+                with patch("logistream.core.snapshot_txn.CANDIDATE_LIMIT", limit), patch.object(
+                    Path, "open", autospec=True, return_value=file
+                ) as opened, patch.object(file, "read", wraps=file.read) as read:
+                    self.assertEqual(self.store._body(digest), data if accepted else None)
+                    opened.assert_called_once_with(self.store.bodies / digest, "rb")
+                    read.assert_called_once_with(limit + 1)
+
+    def test_candidate_body_io_error_keeps_existing_status_precedence(self):
+        old = self.stage_publish("old")
+        self.assertEqual(self.store.stage("pending", self.tip).status, "STAGED")
+        query = "ancestor(a,c)"
+        for error in (FileNotFoundError, PermissionError):
+            with self.subTest(error=error), patch.object(Path, "open", side_effect=error):
+                self.assertEqual(self.store.publish("old", GENESIS),
+                                 Outcome("COMMITTED", "already published", old))
+                self.assertEqual(self.store.publish("pending", GENESIS),
+                                 Outcome("REJECTED", "candidate body missing or corrupt"))
+                self.assertEqual(self.store.answer(old, query, GENESIS),
+                                 Outcome("UNKNOWN", "corrupt derived body; rebuild from raw", old))
+                self.assertEqual(self.store.current(), (old, 1))
+        self.assertEqual(self.store.publish("pending", GENESIS),
+                         Outcome("REBASE_REQUIRED", "raw tip moved; re-pin and recheck"))
+        self.assertEqual(self.store.answer(old, query, GENESIS),
+                         Outcome("UNKNOWN",
+                                 "raw tip or history unavailable; retry on a fresh reader", old))
 
     def test_publish_and_answer(self):
         snap = self.stage_publish("j1")
