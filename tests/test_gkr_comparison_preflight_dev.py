@@ -178,6 +178,29 @@ class ComparisonPreflight(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "fixed read " + reason):
                     pre.attempts.run("direct", fault=fault)
 
+    def test_only_this_attempts_injected_instance_can_trigger_retry(self):
+        observe = pre.routes.observe
+        target = pre.routes._query("A", 2, 5)
+
+        def external_failure(store, query):
+            if query == target:
+                raise foreign
+            return observe(store, query)
+
+        for arm, op in (("direct", 20), ("full", 19)):  # read and eager refresh
+            planned = (op, "A")
+            clean = pre.attempts.run(arm, fault=planned)
+            self.assertEqual([(row["attempt"], row["outcome"]) for row in clean["attempts"]
+                              if row["operation"] == op],
+                             [(1, "injected_observe_failure"), (2, "committed")])
+            for fault in (None, planned):  # first attempt or the legitimate retry
+                foreign = pre.attempts._InjectedObserveError()
+                with self.subTest(arm=arm, fault=fault), patch.object(
+                        pre.routes, "observe", external_failure):
+                    with self.assertRaises(pre.attempts._InjectedObserveError) as stopped:
+                        pre.attempts.run(arm, fault=fault)
+                    self.assertIs(stopped.exception, foreign)
+
     def test_lookalikes_are_rejected_before_dispatch_or_observe_comparison(self):
         comparisons = []
 

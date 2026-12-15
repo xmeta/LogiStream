@@ -141,12 +141,16 @@ def run(route, *, fault=None):
         for attempt in (1, 2):
             before_version = replay.state[0]
             entered = returned = 0
+            injected = None
 
             def instrumented(store, query):
-                nonlocal entered, returned
+                nonlocal entered, returned, injected
                 entered += 1
                 if attempt == 1 and fault == (ordinal, query.entity):
-                    raise _InjectedObserveError
+                    if injected is not None:
+                        raise ValueError("repeated injection in one attempt")
+                    injected = _InjectedObserveError()
+                    raise injected
                 answer = observe(store, query)
                 returned += 1
                 return answer
@@ -158,9 +162,14 @@ def run(route, *, fault=None):
                     detail = deepcopy(replay.trace[-1])
                 else:
                     detail = _checked_read(replay, args, instrumented)
-            except _InjectedObserveError:
+            except _InjectedObserveError as exc:
+                # A same-class failure from the route or evaluator is not our control.
+                if exc is not injected:
+                    raise
                 outcome = "injected_observe_failure"
             else:
+                if injected is not None:
+                    raise ValueError("injected failure did not propagate")
                 outcome = "committed"
                 committed.append({"operation": ordinal, "attempt": attempt, "kind": kind,
                                   "generation": replay.state[0], "detail": detail})
