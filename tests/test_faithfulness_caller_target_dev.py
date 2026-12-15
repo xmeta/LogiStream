@@ -21,6 +21,7 @@ BASE = Snapshot(0, frozenset(), tuple((q, (P,)) for q in TARGETS))
 class CallerTargetControl(unittest.TestCase):
     def test_same_evidence_and_valid_proofs_do_not_bind_raw_question(self):
         records = {}
+        truth = {P: fa.SUPPORTED}  # Same for matched and crossed records.
         for i, target in enumerate(TARGETS):
             sem = fa.translate("lojban", ACTIVE, PEOPLE, target)
             reading, = sem.readings
@@ -34,7 +35,7 @@ class CallerTargetControl(unittest.TestCase):
             self.assertTrue(verify(snap, snap.identity, target, proof))
             formal = fa.formalize(BASE, reading, proof)
             self.assertEqual((formal.status, formal.derivable), (fa.VERIFIED, PREMISES | set(TARGETS)))
-            verdict = fa.decide(BASE, sem, (formal,), {P: fa.SUPPORTED})
+            verdict = fa.decide(BASE, sem, (formal,), truth)
             self.assertEqual((verdict.status, verdict.proposition, verdict.grounded),
                              (fa.ACCEPT, target, True))
             self.assertEqual(verdict.premise_truth, ((P, fa.SUPPORTED),))
@@ -57,9 +58,10 @@ class CallerTargetControl(unittest.TestCase):
                     sem_wanted, _, _ = records[wanted]
                     # Both records were verified under the same snapshot. The
                     # checker rejects reusing the other target's proof anyway.
-                    crossed = fa.decide(BASE, sem_wanted, (other,))
+                    crossed = fa.decide(BASE, sem_wanted, (other,), truth)
                     self.assertEqual((crossed.status, crossed.reason), (fa.REJECT, "target substitution"))
-                    relabeled = fa.decide(BASE, sem_wanted, (replace(other, proposition=wanted),))
+                    retargeted = replace(other, proposition=wanted)
+                    relabeled = fa.decide(BASE, sem_wanted, (retargeted,), truth)
                     self.assertEqual((relabeled.status, relabeled.reason), (fa.REJECT, "invalid proof"))
         counts = fa.tally(labels)
         self.assertEqual((counts["n"], counts["counts"]["faithful_accept"],
