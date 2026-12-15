@@ -46,6 +46,36 @@ class RepairEvidence(unittest.TestCase):
                          ["NONDERIVED", "NONDERIVED"])
         self.assertEqual(assess(A, X).status, "REJECTED")
 
+    def test_two_valid_withdrawals_need_not_have_a_valid_union(self):
+        # Separate synthetic world: Q needs both facts, R needs either.
+        # P survives even the union, so checking only one protection is unsafe.
+        R = 9
+        rules = ((Q, (X, Y)), (P, (A,)), (R, (X,)), (R, (Y,)))
+        for protected in ((P, R), (R, P)):
+            world = dev.World("dev-209-union", frozenset((A, X, Y)), rules, Q, protected)
+            for removed, r_status, verdict in (
+                ((X,), "VERIFIED", "EVIDENCE_MATCH"),
+                ((Y,), "VERIFIED", "EVIDENCE_MATCH"),
+                ((X, Y), "NONDERIVED", "REJECTED"),
+            ):
+                with self.subTest(protected=protected, removed=removed):
+                    candidate = dev.Withdrawal(world.identity(), frozenset(removed))
+                    result = dev.assess(world, candidate, 1000)
+                    expected = {Q: "NONDERIVED", P: "VERIFIED", R: r_status}
+                    self.assertEqual(result.status, verdict)
+                    self.assertEqual(
+                        [row[:3] for row in result.checks],
+                        [("original", goal, "VERIFIED") for goal in (Q, *protected)]
+                        + [("delta", goal, expected[goal]) for goal in (Q, *protected)],
+                    )
+                    if removed == (X, Y) and protected[-1] == R:
+                        # An unfinished loss check is not a verified loss.
+                        low = dev.assess(world, candidate, result.ticks - 1)
+                        self.assertEqual((low.status, low.ticks), ("UNKNOWN", result.ticks - 1))
+                        self.assertEqual(low.checks[:-1], result.checks[:-1])
+                        self.assertEqual(low.checks[-1][:3], ("delta", R, "UNKNOWN"))
+                        self.assertEqual(dev.assess(world, candidate, result.ticks), result)
+
     def test_same_outer_cap_cannot_reset_for_last_protected_check(self):
         complete = assess(X)
         self.assertEqual(complete.status, "EVIDENCE_MATCH")
