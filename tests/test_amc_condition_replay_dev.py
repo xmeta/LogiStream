@@ -1,6 +1,8 @@
 """Typed, finite #96 dev control. The expected text/IDs below are handwritten."""
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import date, timedelta
+from hashlib import sha256
+import json
 import unittest
 
 from logistream.core import amc, gkr, gkr_replay
@@ -159,6 +161,40 @@ class ConditionalReplayTests(unittest.TestCase):
         self.assertEqual(checked(s, snap, wrong_job, wrong_claims), dev.MISMATCH)
         self.assertEqual(checked(s, snap, wrong_job, replace(wrong_claims, rows=claims.rows)),
                          dev.MISMATCH)  # correct typed origins cannot launder wrong AMC sources
+
+    def test_withdrawal_cannot_hide_an_unsupported_observation_pair(self):
+        # Neither answer cites withdrawn r2 directly. Its raw value and trust
+        # still have to be in scope, even when the active projection is unchanged.
+        good = restored((*RAW, W2))
+        snap, job, claims = staged(good, PARTIAL)
+        self.assertEqual(checked(good, snap, job, claims), dev.MATCH)
+        origins = [dev.origin(i, r) for i, r in enumerate(good.log, 1)]
+
+        # Candidate-side encoding, not dev.origin: supply a current digest even
+        # for a row the trusted profile cannot encode. No stale pin/hash shortcut.
+        def second_origin(row):
+            data = json.dumps((dev.PROFILE, "Fact", asdict(row)), sort_keys=True,
+                              separators=(",", ":"), default=date.isoformat)
+            return dev.Origin(2, "r2", sha256(data.encode("ascii")).hexdigest())
+
+        self.assertEqual(second_origin(R2), origins[1])
+        for value, trust in (("PENDING", "Unknown"), ("UNOBSERVED", "Observed")):
+            with self.subTest(value=value, trust=trust):
+                row = replace(R2, value=value, status=trust)
+                live = restored((R1, row))
+                result = gkr_replay.bind(live, gkr_replay.pin(live), B, 4).result
+                self.assertEqual((result.status, result.value, result.trust, result.deps),
+                                 (gkr.VALUE, value, trust, ("r2",)))
+                changed = restored((R1, row, R3, R4, W2))
+                current = gkr_replay.pin(changed)
+                for q in F:
+                    self.assertEqual(gkr_replay.bind(changed, current, q, 4).result,
+                                     gkr_replay.bind(good, snap, q, 4).result)
+                origins[1] = second_origin(row)
+                rebound = replace(claims, snapshot=current,
+                                  history_digest=dev.history_digest(origins))
+                self.assertNotEqual(rebound.history_digest, claims.history_digest)
+                self.assertEqual(checked(changed, current, job, rebound), dev.SCOPE_UNKNOWN)
 
     def test_no_witness_never_becomes_a_withdrawal_or_completed_observation(self):
         s = restored((R1, R3))
