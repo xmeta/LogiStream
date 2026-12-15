@@ -339,3 +339,80 @@ class LinkedHornDevelopmentTests(unittest.TestCase):
                     call, result=replace(call.result, certificate=frozenset({GOAL}))),)),)
                     + rows[12:])
             self.assertIs(checker.call_args.args[0].rules, attempt.plan.cases[2].snapshot.rules)
+
+
+class GeneratedTableDevelopmentTests(unittest.TestCase):
+    def test_zero_reads_distinguish_pre_score_from_generated_unopened_table(self):
+        q = case((), ORDERED)
+        with patch.object(dev, "run_fixed_guidance_original",
+                          wraps=dev.run_fixed_guidance_original) as guided:
+            before = dev.run_generated_attempt(q, 80, profile="before")
+            after = dev.run_generated_attempt(q, 80, profile="after")
+        guided.assert_not_called()
+        self.assertEqual((before.status, after.status), ("NONDERIVED", "NONDERIVED"))
+        self.assertEqual(before.certificate, frozenset({0, 1, 2}))
+        self.assertEqual(before.certificate, after.certificate)
+        self.assertEqual((before.generation, after.generation), ("NOT_STARTED", "PRODUCED"))
+        for row in (before, after):
+            self.assertIs(row.case, q)
+            self.assertFalse(row.table_opened)
+            self.assertEqual(row.score_calls, 0)
+        self.assertEqual((before.route, after.route), (dev.PRE_SCORE, "direct_after_generation"))
+        self.assertEqual(dict(after.costs)["generation"], 3)
+        self.assertEqual(after.used - before.used, 3)
+
+    def test_start_failure_and_success_keep_one_residual_budget_for_parent(self):
+        q = case((P,), ORDERED)
+        for profile, generation, route, cost, opened in (
+                ("fail", "STARTED_FAILED", dev.FALLBACK, 1, False),
+                ("after", "PRODUCED", dev.GUIDED, 3, True)):
+            with self.subTest(profile=profile):
+                reference = dev.run_generated_attempt(q, 80, profile=profile)
+                self.assertEqual((reference.generation, reference.route), (generation, route))
+                self.assertIs(reference.table_opened, opened)
+                self.assertEqual(reference.score_calls, int(opened))
+                self.assertEqual(dict(reference.costs)["generation"], cost)
+                self.assertEqual((reference.status, reference.certificate), ("VERIFIED", (0,)))
+                required = reference.used
+                for cap, accepted in ((required - 1, False), (required, True)):
+                    with patch.object(dev, "check_original", wraps=dev.check_original) as parent:
+                        row = dev.run_generated_attempt(q, cap, profile=profile)
+                    self.assertEqual(row.used, cap)
+                    self.assertEqual(row.adapter_status, "VERIFIED")
+                    self.assertEqual(row.generation, generation)
+                    self.assertEqual(dict(row.costs)["generation"], cost)
+                    parent.assert_called_once_with(dev._parent_query(q), True, (0,),
+                                                   dict(row.costs)["parent_check"])
+                    if accepted:
+                        self.assertEqual((row.status, row.certificate), ("VERIFIED", (0,)))
+                    else:
+                        self.assertEqual((row.status, row.stop, row.certificate),
+                                         ("UNKNOWN", "parent_check:UNKNOWN", None))
+
+    def test_generation_permit_distinguishes_never_started_from_stopped(self):
+        q = case((P,), ORDERED)
+        for cap, state in ((3, "NOT_STARTED"), (4, "STARTED_STOPPED")):
+            with self.subTest(cap=cap):
+                row = dev.run_generated_attempt(q, cap, profile="after")
+                self.assertEqual((row.generation, row.status, row.stop),
+                                 (state, "UNKNOWN", "generation"))
+                self.assertFalse(row.table_opened)
+                self.assertIsNone(row.certificate)
+                self.assertEqual(row.used, cap)
+
+    def test_guided_cut_is_rechecked_on_the_unsliced_original(self):
+        decoy = ("ancestor", "b", "a")
+        q = case((P,), ((GOAL, (MISSING,)), (decoy, (P,))))
+        full = dev.run_generated_attempt(q, 80, profile="after")
+        original = dev._parent_query(q)
+        # Only goal and its missing premise are blocked, not the live decoy.
+        cut = frozenset({original.goal, original.rules[0][1][0]})
+        self.assertEqual((full.route, full.adapter_status, full.status, full.certificate),
+                         (dev.GUIDED, "NONDERIVED", "NONDERIVED", cut))
+        self.assertEqual(full.score_calls, 1)
+        self.assertEqual(dict(full.costs)["materialize"], 2)
+        with patch.object(dev, "check_original", wraps=dev.check_original) as parent:
+            short = dev.run_generated_attempt(q, full.used - 1, profile="after")
+        self.assertEqual((short.adapter_status, short.status, short.stop, short.certificate),
+                         ("NONDERIVED", "UNKNOWN", "parent_check:UNKNOWN", None))
+        parent.assert_called_once_with(original, False, cut, dict(full.costs)["parent_check"] - 1)
