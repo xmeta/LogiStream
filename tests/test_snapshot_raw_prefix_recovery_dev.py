@@ -1,11 +1,12 @@
 """#99: identical rebuilt bytes do not authenticate a historical raw prefix."""
+from contextlib import closing
 from dataclasses import replace
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from logistream.core.ledger import GENESIS, Ledger
+from logistream.core.ledger import GENESIS, Ledger, solve
 from logistream.core.snapshot_txn import Outcome, SnapshotStore, admit, raw
 
 
@@ -80,3 +81,58 @@ class SnapshotRawPrefixRecovery(unittest.TestCase):
                         [(old, json.dumps(manifest, sort_keys=True, separators=(",", ":")), 1)])
                 finally:
                     recovered.close()
+
+    def test_intact_body_requires_the_published_prefix_on_read(self):
+        original = (raw(("a", "b")), admit(("a", "b"), 1))
+        suffix = (raw(("d", "e")), admit(("d", "e"), 3))
+        query = "ancestor(a,b)"
+        for label, history, expected in (
+                ("extension", original + suffix, "VERIFIED"),
+                ("different source", (replace(original[0], source="other"), original[1]), "VERIFIED"),
+                ("different fact", (raw(("d", "e")), admit(("d", "e"), 1)), "NONDERIVED"),
+                ("short prefix", original[:1], "NONDERIVED"),
+                ("empty", (), "NONDERIVED")):
+            with self.subTest(label=label), TemporaryDirectory() as folder:
+                path = Path(folder) / "retained.sqlite"
+                with closing(SnapshotStore(path)) as store:
+                    pin = store.append(GENESIS, original)
+                    old = store.stage("retained", pin).snapshot
+                    self.assertEqual(store.publish("retained", pin), Outcome("COMMITTED", "", old))
+                    if label == "extension":
+                        tip = store.append(pin, suffix)
+                    else:
+                        # Simulate mixed recovery on a disposable DB, not a normal append.
+                        # Keep the committed manifest, body and pointer intact.
+                        with store.db:
+                            store.db.execute("DELETE FROM events")
+                        tip = store.append(GENESIS, history) if history else GENESIS
+
+                with closing(SnapshotStore(path)) as reader:
+                    state, events, digest = reader.ledger.read(tip)
+                    self.assertEqual((events, digest), (history, tip))
+                    reference = solve(state, tip, query)
+                    self.assertEqual(reference.status, expected)
+                    if expected == "VERIFIED":
+                        self.assertTrue(reference.recheck(state, tip, query))
+                    present = reader.answer(old, query, tip)
+                    absent = reader.answer(old, "ancestor(d,e)", tip)
+                    if label == "extension":
+                        self.assertEqual(present, Outcome("VERIFIED", "1", old))
+                        self.assertEqual(absent.status, "NOT_IN_SNAPSHOT")
+                    else:
+                        refused = Outcome("UNKNOWN", "raw history does not extend snapshot", old)
+                        self.assertEqual(present, refused)
+                        self.assertEqual(absent, refused)
+                    self.assertEqual(reader.ledger.read(tip), (state, history, tip))
+                    self.assertEqual(reader.current(), (old, 1))
+                    self.assertFalse(reader.db.in_transaction)
+
+    def test_empty_snapshot_is_a_prefix_of_later_history(self):
+        with TemporaryDirectory() as folder, closing(SnapshotStore(Path(folder) / "empty.sqlite")) as store:
+            empty = store.stage("empty", GENESIS).snapshot
+            self.assertEqual(store.publish("empty", GENESIS), Outcome("COMMITTED", "", empty))
+            tip = store.append(GENESIS, (raw(("a", "b")), admit(("a", "b"), 1)))
+            for current in (GENESIS, tip):
+                # A stale tip still fails even when the watermark is zero.
+                expected = "UNKNOWN" if current == GENESIS else "NOT_IN_SNAPSHOT"
+                self.assertEqual(store.answer(empty, "ancestor(a,b)", current).status, expected)
