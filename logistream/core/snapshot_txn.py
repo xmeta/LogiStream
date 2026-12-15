@@ -180,7 +180,9 @@ class SnapshotStore:
 
     def _body(self, body_digest):
         try:
-            data = (self.bodies / body_digest).read_bytes()
+            # Read one extra byte to distinguish an exact fit from over-limit data.
+            with (self.bodies / body_digest).open("rb") as file:
+                data = file.read(CANDIDATE_LIMIT + 1)
         except OSError:
             return None
         if len(data) > CANDIDATE_LIMIT or _digest(data) != body_digest:
