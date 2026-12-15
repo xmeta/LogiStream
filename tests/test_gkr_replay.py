@@ -1,6 +1,6 @@
 import unittest
 from dataclasses import replace
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from logistream.core.gkr import (
     CONDITIONAL, UNKNOWN, VALUE, Completeness, Context, Event, Fact, Result,
@@ -158,6 +158,45 @@ class ReplayTests(unittest.TestCase):
         self.assertIsNone(replay(historical, old_snap, later, 50, restored))
         self.assertEqual(tuple(historical.log), old_rows)
         self.assertEqual(tuple(self.s.log), old_rows + (withdrawal, corrected))
+
+    def test_first_local_date_separates_zero_age_missing_and_clock_underflow(self):
+        first, recorded = date.min, date(1, 1, 2)
+        ctx = Context("UTC-01:00")
+        boundary = datetime(1, 1, 1, 1, tzinfo=timezone.utc)
+        store = Store()
+        rule = Rule("r", "*", first, ctx.tz, "spec", "Verified",
+                    "age", "completed_years", 1, first)
+        birth = Fact("b", "p", recorded, ctx.tz, "birth", "Observed",
+                     "birth_date", first, first)
+        store.append(rule)
+        store.append(birth)
+        snap = pin(store)
+
+        for known, expected in (
+                (first, Result(UNKNOWN, reason="no birth_date known for 0001-01-01",
+                               deps=("r",), rule=("r", 1))),
+                (recorded, Result(VALUE, 0, deps=("r", "b"), rule=("r", 1),
+                                  trust="Inferred"))):
+            with self.subTest(known=known):
+                query = query_at_utc_v1("p", "age", valid_utc=boundary,
+                                       known_through=known, context=ctx)
+                self.assertEqual((query.t_valid, query.t_known), (first, known))
+                evaluated = evaluate(store, query)
+                self.assertEqual(evaluated, expected)
+                bound = bind(store, snap, query, 50)
+                self.assertIsNotNone(bound)
+                replayed = replay(store, snap, query, 50, bound)
+                self.assertEqual(replayed, expected)
+                if expected.status == VALUE:
+                    # False == 0 in Python, but the age result is an int.
+                    self.assertIs(type(evaluated.value), int)
+                    self.assertIs(type(replayed.value), int)
+
+        # The last microsecond before the first local day has no date Query.
+        with self.assertRaisesRegex(ValueError, "local day outside supported date range"):
+            query_at_utc_v1("p", "age", valid_utc=boundary - timedelta(microseconds=1),
+                            known_through=recorded, context=ctx)
+        self.assertEqual(tuple(store.log), (rule, birth))
 
     def test_calendar_overflow_remains_unknown_on_replay(self):
         end = date.max
