@@ -153,6 +153,24 @@ def check_decision_claims(claims):
                 f"{claim_id}: required {label} claim binding mismatch")
 
 
+def check_stage_d_claim(claims, hypotheses, experiments):
+    # Stage D stopped at the dev gate. Its report is not a REQUIRED_DECISIONS
+    # record: neither a test verdict nor an execution commit was registered.
+    claim = claims.get("LS-DEEPEN", {})
+    hypothesis = hypotheses.get("H-DEEPEN", {})
+    report = experiments.get("E-STAGED", {})
+    pins = {item["path"] for item in report.get("artifacts", [])
+            if item["version_source"] == "UNRECORDED"}
+    require(claim.get("hypothesis") == "H-DEEPEN"
+            and all(row.get("component") == "A-NEURAL" and row["status"] == "REFUTED"
+                    and 56 in row["issues"] and "E-STAGED" in row["evidence"]
+                    for row in (claim, hypothesis))
+            and report.get("path") == "docs/phase6-stage-d.md"
+            and report["kind"] == "RESULT_REPORT" and report["decision"] is None
+            and {"results/stage-d/selection.json", "results/stage-d/decision.json"} <= pins,
+            "LS-DEEPEN: required Stage D claim binding mismatch")
+
+
 def check_phase5_acceptance(acceptance, claims, experiments):
     # One historical acceptance, not a general rule that a result implies adoption.
     direct = acceptance.get("A-DIRECT", {})
@@ -366,6 +384,7 @@ def validate(root, data):
         require((row["status"] == "ACCEPTED") == (a[k]["status"] == "ACCEPTED"), f"{k}: acceptance status mismatch")
         require(row["status"] == "PENDING" or bool(result_evidence.intersection(row["evidence"])), f"{k}: decision lacks evidence")
         require(a[k]["status"] != "PROPOSED" or row["status"] == "PENDING", f"{k}: proposed component has adoption decision")
+    check_stage_d_claim(c, h, e)
     check_phase5_acceptance(acc, c, e)
     paths = set()
     for k, row in maps.items():
