@@ -77,7 +77,7 @@
 | 本体の一時書込み後（stage） | 何も staged されない。現行版のまま | `test_torn_or_corrupt_candidate_rejected_and_rebuilt` |
 | ディスク不足（ENOSPC）を一時書込みで注入 | 現行版のまま。再試行で stage 可能 | `test_disk_full_leaves_state_unchanged` |
 | publish: BEGIN 直後 / 検査後 / snapshots 挿入後 / コミット直前 | 旧版のみ（例外とプロセス強制終了の両方） | `test_crash_at_each_publish_point_shows_old_or_new_only`、`test_process_kill_mid_publish` |
-| publish: コミット後 | 新版のみ。再実行は `already published` | 同上 |
+| publish: コミット後 | 新版のみ。再実行は `already published` | 例外: `test_crash_at_each_publish_point_shows_old_or_new_only`、プロセス終了: [`test_interrupted_publish_with_reader_and_competing_job`](../tests/test_snapshot_recovery.py#L54-L84) |
 | 本体の破損・切詰め | 公開拒否、公開後は `UNKNOWN`、rebuild で復旧 | `test_torn_or_corrupt_candidate_rejected_and_rebuilt` |
 | staging manifest 改変 | 公開拒否 | `test_manifest_tamper_rejected` |
 | 公開済み manifest の破損・別版への取り違え | 固定版の照会は `UNKNOWN`、ロールバック・再構築は拒否。ポインタ、履歴及び他版の本体は不変 | `tests.test_snapshot_committed_manifest_dev` |
