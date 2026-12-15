@@ -342,6 +342,44 @@ class LinkedHornDevelopmentTests(unittest.TestCase):
 
 
 class GeneratedTableDevelopmentTests(unittest.TestCase):
+    def test_crossed_generated_reply_is_rejected_before_either_search(self):
+        rules = ((GOAL, (P,)), (MISSING, (P,)))
+        q = case((P,), rules)
+        reversed_q = case((P,), rules[::-1])
+        self.assertEqual(fingerprint(q.snapshot, GOAL), fingerprint(reversed_q.snapshot, GOAL))
+        real = dev._generate_table
+        fresh = dev.run_generated_attempt(q, 80, profile="after")
+        self.assertEqual((fresh.route, fresh.status, fresh.certificate),
+                         (dev.GUIDED, "VERIFIED", (0,)))
+
+        # Every producer emits the very same finite (0, 0). Vary one field
+        # at a time, retaining the parent's real charge for both entries.
+        for field, value in (
+                ("case", reversed_q),
+                ("case", case((P,), rules, goal=MISSING)),
+                ("case", case((P,), rules, version=1)),
+                ("case", case((P, MISSING), rules)),
+                ("cap", 79), ("profile", "before"), ("token", "b" * 64)):
+            def cross(case, cap, profile, token, pay):
+                args = dict(case=case, cap=cap, profile=profile, token=token, pay=pay)
+                args[field] = value
+                return real(**args)
+
+            with self.subTest(field=field, value=value), \
+                    patch.object(dev, "token_hex", return_value="a" * 64), \
+                    patch.object(dev, "_generate_table", side_effect=cross), \
+                    patch.object(dev, "run_fixed_guidance_original") as guided, \
+                    patch.object(dev, "run_horn_original_arm") as direct:
+                row = dev.run_generated_attempt(q, 80, profile="after")
+                guided.assert_not_called()
+                direct.assert_not_called()
+                self.assertEqual((row.generation, row.status, row.stop),
+                                 ("PRODUCED", "UNKNOWN", "generation:unbound table"))
+                self.assertEqual((row.route, row.adapter_status), ("NOT_STARTED", "NOT_STARTED"))
+                self.assertEqual((row.table_opened, row.score_calls, row.certificate),
+                                 (False, 0, None))
+                self.assertEqual((row.used, dict(row.costs)["generation"]), (6, 3))
+
     def test_zero_reads_distinguish_pre_score_from_generated_unopened_table(self):
         q = case((), ORDERED)
         with patch.object(dev, "run_fixed_guidance_original",
