@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from logistream.core.ledger import GENESIS
 from logistream.core.snapshot_txn import Outcome, SnapshotStore, admit, raw, retract
@@ -68,7 +69,19 @@ class RetainedBodyRecovery(unittest.TestCase):
             check_visibility(s)
             self.assertEqual(target.read_bytes(), other)
             self.assertEqual(s.answer(old, query, tip), denied)
-            self.assertEqual(s.rebuild(old, tip), Outcome("COMMITTED", "rebuilt", old))
+
+            # Even an exact temporary copy is not authority to bypass the current
+            # ledger tip. A retry receipt for the old job did not confer it either.
+            self.assertEqual(target.with_suffix(".tmp").read_bytes(), original)
+            with self.assertRaisesRegex(ValueError, "^unexpected tip$"):
+                s.rebuild(old, first)
+            self.assertEqual(target.read_bytes(), other)
+            self.assertEqual(s.answer(old, query, tip), denied)
+            check_visibility(s)
+
+            with patch.object(s, "_replay", wraps=s._replay) as replay:
+                self.assertEqual(s.rebuild(old, tip), Outcome("COMMITTED", "rebuilt", old))
+                replay.assert_called_once_with(tip, len(prefix))
 
         with closing(SnapshotStore(path)) as s:
             check_visibility(s)
