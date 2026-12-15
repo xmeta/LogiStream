@@ -4,6 +4,7 @@ from hashlib import sha256
 from secrets import token_hex
 from types import SimpleNamespace
 
+from logistream.core.proof_tasks import Task
 from logistream.core.semantic_core import Snapshot, valid
 from reproduction.horn_attempt_binding_dev import attempt_binding
 from reproduction.horn_budget_followup import adapt
@@ -129,6 +130,18 @@ class Trial:
             raise ValueError("one predeclared case per layer, in canonical layer order")
         if type(self.cap) is not int or self.cap < 0 or type(self.paid_abstention) is not bool:
             raise ValueError("invalid cap or profile")
+
+    @classmethod
+    def from_stage_tasks(cls, tasks, cap, *, paid_abstention=False):
+        """Use raw Stage A/B Tasks, before batch features, in the existing dev policy.
+
+        No feature/model call or row filtering. Preserve input order, its
+        original snapshot, and its query; generator metadata is not scored.
+        """
+        if type(tasks) is not tuple or any(type(t) is not Task for t in tasks):
+            raise ValueError("a tuple of raw Stage A/B tasks is required")
+        cases = tuple(Case(t.snapshot, t.query) for t in tasks)
+        return cls(cases, cap, paid_abstention)
 
     def start(self):
         return _Attempt(self, token_hex(32))
