@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from logistream.core.semantic_core import Snapshot, valid
 from reproduction.horn_attempt_binding_dev import attempt_binding
 from reproduction.horn_budget_followup import adapt
-from reproduction.horn_budget_solver import Query
+from reproduction.horn_budget_solver import Meter, Query, Stop
 from reproduction.horn_guided_original_dev import GuidedOriginalResult, run_fixed_guidance_original
 from reproduction.horn_indexed_original_dev import IndexedResult, run_horn_original_arm
 from reproduction.horn_original_check import check_original, check_original_symbolic_cut
@@ -29,14 +29,19 @@ class Case:
         return bool(self.snapshot.rules), self.goal in self.snapshot.facts
 
 
-def _parent_query(c):
-    """Reconstruct the original query independently of the launch converter."""
+def _parent_ids(c):
     atoms = set(c.snapshot.facts)
     atoms.add(c.goal)
     for head, body in c.snapshot.rules:
         atoms.add(head)
         atoms.update(body)
-    ids = {atom: i for i, atom in enumerate(sorted(atoms))}
+    return {atom: i for i, atom in enumerate(sorted(atoms))}
+
+
+def _parent_query(c, ids=None):
+    """Reconstruct the original query independently of the launch converter."""
+    if ids is None:
+        ids = _parent_ids(c)
     return Query(frozenset(ids[a] for a in c.snapshot.facts),
                  tuple((ids[h], tuple(ids[a] for a in b)) for h, b in c.snapshot.rules),
                  ids[c.goal])
@@ -282,3 +287,129 @@ class _Attempt:
             checked = check_original(original, positive, cert, result.check)
         if checked != (result.status, result.check):
             raise ValueError("evidence or checker cost does not replay")
+
+
+@dataclass(frozen=True)
+class GeneratedAttempt:
+    """Local receipt for a synthetic producer, not a real model or a worker receipt."""
+
+    case: Case
+    cap: int
+    profile: str
+    generation: str
+    table_opened: bool
+    score_calls: int
+    route: str
+    adapter_status: str
+    status: str
+    stop: str
+    costs: tuple[tuple[str, int], ...]
+    certificate: tuple[int, ...] | frozenset[int] | None
+
+    @property
+    def used(self):
+        return sum(n for _, n in self.costs)
+
+
+class _InjectedGenerationFailure(Exception):
+    pass
+
+
+def run_generated_attempt(case, cap, *, profile):
+    """Opt-in public synthetic boundary, separate from the existing fixed-table trial.
+
+    Compare the same idle test before/after creating a zero table, or inject a
+    failure immediately after the producer reserves its entry tick. Only the
+    original-rule parent check may release evidence. Units are cooperative
+    logical ticks, not wall time, memory, or complete execution accounting.
+    """
+    if (type(case) is not Case or type(case.snapshot) is not Snapshot or not valid(case.goal)
+            or type(cap) is not int or cap < 0
+            or type(profile) is not str or profile not in ("before", "after", "fail")):
+        raise ValueError("invalid generated development attempt")
+    snap, goal = case.snapshot, case.goal
+    m = Meter(cap)
+    m.costs = dict.fromkeys(("eligibility", "prepare", "generation", "adapter",
+                            "materialize", "parent_check"), 0)
+    generation, route, adapter_status = "NOT_STARTED", "NOT_STARTED", "NOT_STARTED"
+    opened, lookups = False, 0
+
+    def pay(phase, n=1):
+        m.phase = phase
+        for _ in range(n):
+            m.tick()
+
+    def receipt(status="UNKNOWN", stop="", certificate=None):
+        return GeneratedAttempt(case, cap, profile, generation, opened, lookups, route,
+                                adapter_status, status, stop, tuple(m.costs.items()), certificate)
+
+    def idle():
+        for head, body in snap.rules:
+            pay("eligibility")
+            if head in snap.facts:
+                continue
+            for premise in body:
+                pay("eligibility")
+                if premise not in snap.facts:
+                    break
+            else:
+                return False
+        return True
+
+    def generate():
+        nonlocal generation
+        pay("generation")
+        generation = "STARTED"
+        if profile == "fail":
+            raise _InjectedGenerationFailure
+        scores = []
+        for _ in snap.rules:
+            pay("generation")
+            scores.append(0)
+        generation = "PRODUCED"
+        return tuple(scores)
+
+    try:
+        pay("eligibility", 2)
+        bypass = case.layer != (True, False) or (profile == "before" and idle())
+        # One logical preparation step for fixing the complete original input.
+        # Not a claim that collecting/sorting the atoms is constant work.
+        pay("prepare")
+        ids = _parent_ids(case)
+        original = _parent_query(case, ids)
+        route = PRE_SCORE
+        if not bypass:
+            try:
+                scores = generate()
+            except _InjectedGenerationFailure:
+                generation, route = "STARTED_FAILED", FALLBACK
+            else:
+                route = "direct_after_generation" if profile == "after" and idle() else GUIDED
+        if route == GUIDED:
+            opened = True
+            answer = run_fixed_guidance_original(snap, goal, cap - m.used,
+                                                 fixed_scores=scores, verify_negative=True)
+            lookups = answer.score_calls
+        else:
+            answer = run_horn_original_arm(original, cap - m.used, mode="whole")
+        pay("adapter", answer.used)
+        adapter_status = answer.status
+        if adapter_status not in ("VERIFIED", "NONDERIVED"):
+            return receipt(stop="adapter:" + answer.stop)
+
+        positive, candidate = adapter_status == "VERIFIED", answer.certificate
+        if route == GUIDED and not positive:
+            mapped = []
+            for atom in candidate:
+                pay("materialize")
+                mapped.append(ids[atom])
+            candidate = frozenset(mapped)
+        status, checked = check_original(original, positive, candidate, cap - m.used)
+        pay("parent_check", checked)
+        if status != adapter_status:
+            return receipt(stop="parent_check:" + status)
+        return receipt(status, certificate=candidate)
+    except Stop:
+        if generation == "STARTED":
+            generation = "STARTED_STOPPED"
+        return receipt(stop=m.phase)
