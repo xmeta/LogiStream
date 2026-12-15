@@ -85,7 +85,8 @@ class Slot:
 
     Inspect after run() returns or raises. EXCEPTION retains only calls that
     returned, for diagnosis; these do not certify a result or the total cost.
-    NOT_STARTED has no calls and neither state is a solver UNKNOWN.
+    NOT_STARTED has no calls. IN_PROGRESS is unresolved, including an
+    interruption between validation and publication. None is solver UNKNOWN.
     """
     case: Case
     arm: str
@@ -187,8 +188,12 @@ class _Attempt:
         object.__setattr__(self, "_ran", True)
         rows = []
         cap = self.plan.cap
-        slots = list(self.slots)
+        def publish(i, slot):
+            slots = self.slots
+            object.__setattr__(self, "slots", slots[:i] + (slot,) + slots[i + 1:])
+
         for i, slot in enumerate(self.slots):
+            publish(i, replace(slot, status="IN_PROGRESS"))
             calls = ()
             try:
                 c = slot.case
@@ -199,12 +204,10 @@ class _Attempt:
                 row = Row(slot.binding, calls)
                 self._check_rows((slot,), (row,))
             except BaseException:
-                slots[i] = replace(slot, status="EXCEPTION", calls=calls)
-                object.__setattr__(self, "slots", tuple(slots))
+                publish(i, replace(slot, status="EXCEPTION", calls=calls))
                 raise
-            slots[i] = replace(slot, status=row.result.status, calls=calls)
+            publish(i, replace(slot, status=row.result.status, calls=calls))
             rows.append(row)
-        object.__setattr__(self, "slots", tuple(slots))
         object.__setattr__(self, "_observed", tuple(rows))
         return self._observed
 

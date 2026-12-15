@@ -91,6 +91,29 @@ class LinkedHornDevelopmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already launched"):
             attempt.run()
 
+    def test_interrupt_before_publication_keeps_prefix_and_unresolved_slot(self):
+        attempt = plan(20, paid=True).start()
+        original = dev.replace
+        count = 0
+
+        def interrupt(slot, **changes):
+            nonlocal count
+            if changes["status"] in ("VERIFIED", "NONDERIVED", "UNKNOWN"):
+                count += 1
+                if count == 8:
+                    raise KeyboardInterrupt
+            return original(slot, **changes)
+
+        with patch.object(dev, "replace", side_effect=interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                attempt.run()
+        self.assertEqual([s.status for s in attempt.slots],
+                         ["NONDERIVED"] * 4 + ["VERIFIED"] * 3
+                         + ["IN_PROGRESS"] + ["NOT_STARTED"] * 8)
+        sibling = replace(attempt)
+        with self.assertRaisesRegex(ValueError, "no captured"):
+            attempt.verify(sibling.run())
+
     def test_parent_check_failure_is_not_a_verified_return(self):
         attempt = plan(80).start()
         with patch.object(dev, "check_original", side_effect=ValueError("audit failed")):
