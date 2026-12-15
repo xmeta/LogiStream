@@ -131,6 +131,9 @@ class CorrectionRestart(unittest.TestCase):
             # be joined by merely selecting the other child's untouched payload.
             with self.assertRaisesRegex(ValueError, "trial handoff"):
                 _bound_receipt(endpoint_b, a, "resume", raw)
+            # Keep the real endpoint and all of its metadata unchanged.
+            with self.assertRaisesRegex(ValueError, "trial handoff"):
+                _bound_receipt(endpoint_a, a, "resume", raw + b"\n")
             status, pid, payload = endpoint_a
             # Hold stdout's archive digest and answers fixed, substitute the
             # cut or endpoint identifier at the parent's acceptance boundary.
