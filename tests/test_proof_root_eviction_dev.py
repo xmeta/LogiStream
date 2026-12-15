@@ -7,7 +7,7 @@ import json
 import unittest
 
 from logistream.core.ledger import GENESIS, Ledger
-from logistream.core.semantic_core import derive
+from logistream.core.semantic_core import derive, verify
 from logistream.core.snapshot_txn import admit, retract
 from reproduction import proof_root_layouts_dev as frames
 from reproduction import proof_root_manifest_dev as m
@@ -78,5 +78,12 @@ class ProofEviction(unittest.TestCase):
                 m.encode(**common, tip=current, roots=(root,))
         snap, _, _ = pinned(store, current)
         nodes, seen = derive(snap)
-        self.assertEqual(nodes[seen[GOAL]][1], ab.rule)
+        self.assertIs(type(seen[GOAL]), int)
+        self.assertEqual(seen[GOAL], len(nodes) - 1)
+        self.assertTrue(verify(snap, snap.identity, GOAL, nodes))
+        goal, rule, refs = nodes[-1]
+        self.assertEqual(rule, ab.rule)
+        swapped = nodes[:-1] + ((goal, rule, refs[::-1]),)
+        self.assertFalse(verify(snap, snap.identity, GOAL, swapped))
+        # Admission generations are a separate check, not a proof of the search output.
         self.assertTrue(m.encode(**common, tip=current, roots=(ab,)))
