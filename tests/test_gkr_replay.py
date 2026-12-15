@@ -181,10 +181,16 @@ class ReplayTests(unittest.TestCase):
                 query = query_at_utc_v1("p", "age", valid_utc=boundary,
                                        known_through=known, context=ctx)
                 self.assertEqual((query.t_valid, query.t_known), (first, known))
-                self.assertEqual(evaluate(store, query), expected)
+                evaluated = evaluate(store, query)
+                self.assertEqual(evaluated, expected)
                 bound = bind(store, snap, query, 50)
                 self.assertIsNotNone(bound)
-                self.assertEqual(replay(store, snap, query, 50, bound), expected)
+                replayed = replay(store, snap, query, 50, bound)
+                self.assertEqual(replayed, expected)
+                if expected.status == VALUE:
+                    # False == 0 in Python, but the age result is an int.
+                    self.assertIs(type(evaluated.value), int)
+                    self.assertIs(type(replayed.value), int)
 
         # The last microsecond before the first local day has no date Query.
         with self.assertRaisesRegex(ValueError, "local day outside supported date range"):
