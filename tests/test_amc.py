@@ -124,6 +124,42 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(res["properties"]["verdict"]["enum"], [v.value for v in Verdict] + [None])
 
 
+class CanonicalTextTests(unittest.TestCase):
+    def test_scalar_text_preserves_canonical_commitments(self):
+        # BMP, supplementary character, and decomposed accent. No normalization.
+        text = "資料\U0001f333e\u0301"
+        ids = (text, "r1")
+        base = BaseSnapshot.of(ids, 7)
+        self.assertEqual(base.snapshot_id, base_commitment(iter(ids), 7))
+        value = item(item_id="d-" + text, sources=ids, rationale="ref-" + text)
+        candidate = Candidate("a" * 64, (value,), ("old-" + text,))
+        # Pinned using the previous canonical encoder on these valid inputs.
+        self.assertEqual(base.snapshot_id,
+                         "bf505efde454c5dab7d40bffed3c6052b1c7973dc096f03f55e102c7c384781c")
+        self.assertEqual(candidate.digest(),
+                         "9400c617d3b28003e61789fc45c5cd0879777a9d3d0118f1c3b857e6f07a505f")
+        self.assertEqual(json.loads(candidate.canonical())["items"], [value.as_dict()])
+
+    def test_invalid_text_rejected_at_input(self):
+        for bad in ("", None, "\ud800", "a\ud800z", "\udbff", "\udc00", "\udfff"):
+            with self.subTest(bad=bad):
+                ids = ("r1", bad)
+                with self.assertRaisesRegex(ValueError, "invalid raw_ids"):
+                    base_commitment(iter(ids), 7)
+                with self.assertRaisesRegex(ValueError, "invalid raw_ids"):
+                    BaseSnapshot.of(ids, 7)
+                with self.assertRaisesRegex(ValueError, "invalid raw_ids"):
+                    BaseSnapshot(SNAP, 7, frozenset(ids))
+                with self.assertRaises(ValueError):
+                    item(item_id=bad)
+                with self.assertRaises(ValueError):
+                    item(sources=ids)
+                with self.assertRaises(ValueError):
+                    item(rationale=bad)
+                with self.assertRaises(ValueError):
+                    Candidate("a" * 64, (item(),), ("old", bad))
+
+
 class BaseTests(unittest.TestCase):
     def test_snapshot_id_commits_to_raw_ids(self):
         # Review P1-1: a base with the same id but extra raw ids is rejected.

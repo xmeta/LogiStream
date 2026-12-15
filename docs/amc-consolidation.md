@@ -47,6 +47,8 @@
 
 **ベースの束縛。** `snapshot_id` は `base_commitment(raw_ids, watermark)`（ソート済み原記録 ID と watermark の正準 JSON の SHA-256）でなければならず、`BaseSnapshot` は構築時にこれを検査する。したがって manifest の `snapshot_id` はちょうど一つの原記録 ID 集合を指す。呼出側は #35 の履歴ストアの tip から `raw_ids` を得て `BaseSnapshot.of` で作る（tip ハッシュそのものとの対応付けは呼出側の責務）。`start` で受け取ったベースは `Job.base` に固定され、`validate` はベースを受け取らず固定されたベースで検査する。
 
+**正準化する文字列。** `raw_ids` の各要素、`item_id`、`sources` の各要素、`rationale`、`retires` の各要素は、Unicode スカラー値だけからなる空でない `str` とする。Python の構築時検査は JSON Schema の長さ制約だけに依存せず、サロゲート符号位置を含む文字列を正準化前に `ValueError` で拒否する。`base_commitment` 単独でも原記録 ID に同じ検査を行う。補助平面の文字は扱える。正規化や置換はせず、有効な入力の正準バイト列とダイジェストは変わらない。
+
 **予算。** `Job.spent` が累積使用量で、`stage(candidate, usage)` と `validate(cost)` の両方の費用をこれに加算して `Budget` と比べる。どちらかで超過したら `Blocked` にし、候補を保持しない（部分公開なし）。このとき `verdict` に明示的に `unknown` を記録する。`Usage` は呼出側の申告値であり、本モジュールは実測しない。
 
 外側の予算（#100）でも、正確な既消費量と追加費用を別々に `budget.admits(spent, extra)` に渡す。
