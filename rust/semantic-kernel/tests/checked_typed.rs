@@ -208,3 +208,70 @@ fn a_blocker_cannot_establish_completeness_of_its_input_grounding() {
     };
     assert!(full.verify(&q, &proof, L));
 }
+
+#[test]
+fn a_same_size_grounding_must_preserve_repeated_argument_positions() {
+    use logistream_semantic_kernel::{bounded::verify_blocker, verify, Snapshot};
+    use Predicate::{Ancestor, Likes, Parent};
+    use Term::{Constant, Variable};
+
+    // Likes(x, o) <- Parent(x, y), Ancestor(y, y).
+    let (mut schema, domain, mut templates) = data();
+    schema.insert(Likes, [Sort::Person, Sort::Object]);
+    templates[0].head = Pattern {
+        predicate: Likes,
+        args: [Variable(0), Constant("o".into())],
+    };
+    templates[0].body.push(Pattern {
+        predicate: Ancestor,
+        args: [Variable(1), Variable(1)],
+    });
+
+    // Bound binary control: bind x first, then probe both positions with y.
+    let parents = [("a", "b")];
+    let ancestors = BTreeSet::from([("b", "b")]);
+    let witnesses: Vec<_> = parents
+        .iter()
+        .filter_map(|&(x, y)| (x == "a" && ancestors.contains(&(y, y))).then_some(y))
+        .collect();
+    assert_eq!(witnesses, ["b"]);
+    let atom = |p, x: &str, y: &str| Atom::new(p, x, y).unwrap();
+    let facts: BTreeSet<_> = parents
+        .iter()
+        .map(|&(x, y)| atom(Parent, x, y))
+        .chain(ancestors.iter().map(|&(x, y)| atom(Ancestor, x, y)))
+        .collect();
+    let q = atom(Likes, "a", "o");
+    let blocked = [q.clone(), atom(Parent, "a", "a"), atom(Ancestor, "b", "a")].into();
+    let mut g = ground(&schema, &domain, &templates, G).unwrap();
+    let check = |g: &Grounded| check_lowering(&schema, &domain, &templates, g, G);
+    assert_eq!(g.rules.len(), 4);
+    assert_eq!(check(&g), Ok(()));
+    let full = Snapshot::new(1, facts.clone(), g.rules.clone());
+    let Outcome::Candidate(proof) = derive(&full, &q, L) else {
+        panic!("the bound witness must derive the query");
+    };
+    assert!(verify(&full, &q, &proof, L));
+    assert_eq!(verify_blocker(&full, &q, &blocked, L), Ok(false));
+
+    // Synthetic faulty specialization, not a production path. Keep every
+    // origin, sort and body length; only the second y is replaced by x.
+    let i = g
+        .origins
+        .iter()
+        .position(|(id, b)| *id == 11 && b == &["a", "b"])
+        .unwrap();
+    let instance = |last: &str| {
+        Rule::new(
+            q.clone(),
+            vec![atom(Parent, "a", "b"), atom(Ancestor, "b", last)],
+        )
+        .unwrap()
+    };
+    assert_eq!(g.rules[i], instance("b"));
+    g.rules[i] = instance("a");
+    assert_eq!(check(&g), Err(GroundError::Invalid));
+    let raw = Snapshot::new(1, facts, g.rules);
+    assert!(matches!(derive(&raw, &q, L), Outcome::Nonderived));
+    assert_eq!(verify_blocker(&raw, &q, &blocked, L), Ok(true));
+}
