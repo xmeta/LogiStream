@@ -61,7 +61,7 @@ def inspect():
     lanes = {}
     for route in routes.ROUTES:
         receipt = attempts.run(route)
-        if receipt["route"] != route:
+        if type(receipt["route"]) is not str or receipt["route"] != route:
             raise ValueError(f"{route}: route identity differs")
         if (receipt["input_sha256"], receipt["fault_sha256"]) != (_FIXED_INPUT, _NO_FAULT):
             raise ValueError(f"{route}: fixed input or no-fault identity differs")
@@ -81,15 +81,11 @@ def inspect():
         if tried != [(op, kind, attempt, generation - int(kind == "publish"), "committed")
                      for op, kind, generation, attempt in expected_schedule]:
             raise ValueError(f"{route}: unexpected fixed-stream attempt accounting")
-        for operation, trial in zip(lane, receipt["attempts"]):
-            detail = operation["detail"]
-            if operation["kind"] == "publish":
-                expected_calls = len(detail["refreshed"])
-            else:
-                path = detail["path"]
-                if path not in ("hit", "miss", "history", "boundary", "direct"):
-                    raise ValueError(f"{route}: unrecognized fixed read path")
-                expected_calls = int(path != "hit")
+        policy = attempts._expected_work(route, (command for _, command in plan))
+        for operation, trial, work in zip(lane, receipt["attempts"], policy, strict=True):
+            attempts._require_work(operation["detail"], work)
+            expected_calls = (len(work["refreshed"]) if operation["kind"] == "publish"
+                              else int(work["path"] != "hit"))
             counts = (trial["observe_started"], trial["observe_returned"])
             if any(type(count) is not int or count != expected_calls for count in counts):
                 raise ValueError(f"{route}: no-fault observe counts differ from committed path")

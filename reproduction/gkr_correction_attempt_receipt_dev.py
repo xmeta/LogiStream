@@ -64,12 +64,79 @@ def _matches_query(query, expected):
             and query == expected)
 
 
+def _expected_work(route, commands):
+    """Cache policy for the fixed UTC stream, independent of _Replay and its trace."""
+    people = frozenset("ABC")  # #215 population, not inferred from future reads.
+    cached = set()
+    for kind, args in commands:
+        if kind == "publish":
+            batch, = args
+            current = batch[0].known_at
+            affected = {p for p in people if route == "full"
+                        or any(row.entity in ("*", p) for row in batch)}
+            refresh = affected if route in ("full", "limited") else set()
+            invalidated = cached & affected
+            cached = (cached - affected) | refresh
+            yield {"invalidated": sorted(invalidated), "refreshed": sorted(refresh)}
+        else:
+            person, valid, known = args
+            if day(known) != current:
+                path = "history"
+            elif valid != 2:
+                path = "boundary"
+            elif route == "direct":
+                path = "direct"
+            elif person in cached:
+                path = "hit"
+            else:
+                path = "miss"
+                cached.add(person)
+            yield {"path": path}
+
+
+def _require_work(detail, expected):
+    for key, want in expected.items():
+        got = detail[key]
+        if (type(got) is not type(want)
+                or (type(got) is list and any(type(p) is not str for p in got))
+                or got != want):
+            raise ValueError("fixed route work differs from plan")
+
+
+def _checked_publish(replay, batch, work, observe):
+    """Check actual refresh calls and the cells retained/installed by this replay."""
+    version, prior, cells = replay.state
+    rows = (*prior.log, *batch)
+    installed = {p: value for p, value in cells.items() if p not in work["invalidated"]}
+    pending = iter(work["refreshed"])
+
+    def refresh(store, query):
+        person = next(pending, None)
+        if (person is None or tuple(store.log) != rows or not _matches_query(
+                query, Query(person, "age", day(2), batch[0].known_at, Context("UTC")))):
+            raise ValueError("fixed route refresh differs from plan")
+        installed[person] = observe(store, query)
+        return installed[person]
+
+    with patch.object(routes, "observe", refresh):
+        replay.publish(batch)
+    generation, current, actual = replay.state
+    # This fixture stores the answer objects directly. Equal values do not
+    # distinguish a retained cell from a refresh that was computed but discarded.
+    if (type(generation) is not int or generation != version + 1 or tuple(current.log) != rows
+            or next(pending, None) is not None or actual.keys() != installed.keys()
+            or any(actual[p] is not value for p, value in installed.items())):
+        raise ValueError("fixed route cache differs from plan")
+    return deepcopy(replay.trace[-1])
+
+
 def _checked_read(replay, args, observe):
     """One dispatch per attempt, including an interrupted cache miss."""
     # Independent of the route's _query builder and the returned answer.
     person, valid, known = args
     expected = Query(person, "age", day(valid), day(known), Context("UTC"))
     read = replay._read
+    cached = deepcopy(replay.state[2])
     reads = replay.trace[-1]["reads"]
     before = len(reads)
     dispatched = active = completed = observed = False
@@ -114,6 +181,10 @@ def _checked_read(replay, args, observe):
     if (type(subject) is not str or subject != person or type(path) is not str
             or observed != (path != "hit")):
         raise ValueError("fixed read trace differs from plan")
+    if path == "miss":
+        cached[person] = answer
+    if cached != replay.state[2]:
+        raise ValueError("fixed route read cache differs from plan")
     return {"answer": answer, "path": path}
 
 
@@ -134,10 +205,16 @@ def run(route, *, fault=None):
                               or type(fault[1]) is not str
                               or fault[1] not in routes.PEOPLE):
         raise ValueError("expected fixed operation index and subject")
+    if type(route) is not str or route not in ("direct", "full", "limited", "lazy"):
+        raise ValueError("unknown fixed route")
     replay = routes._Replay(route)
+    version, initial, cells = replay.state
+    if version or initial.log or initial._ids or cells or replay.trace:
+        raise ValueError("fixed route must start empty")
     observe = routes.observe
     attempts, committed = [], []
-    for ordinal, (kind, args) in enumerate(commands):
+    steps = zip(commands, _expected_work(route, commands), strict=True)
+    for ordinal, ((kind, args), work) in enumerate(steps):
         for attempt in (1, 2):
             before_version = replay.state[0]
             entered = returned = 0
@@ -157,9 +234,7 @@ def run(route, *, fault=None):
 
             try:
                 if kind == "publish":
-                    with patch.object(routes, "observe", instrumented):
-                        replay.publish(*args)
-                    detail = deepcopy(replay.trace[-1])
+                    detail = _checked_publish(replay, args[0], work, instrumented)
                 else:
                     detail = _checked_read(replay, args, instrumented)
             except _InjectedObserveError as exc:
@@ -170,6 +245,7 @@ def run(route, *, fault=None):
             else:
                 if injected is not None:
                     raise ValueError("injected failure did not propagate")
+                _require_work(detail, work)
                 outcome = "committed"
                 committed.append({"operation": ordinal, "attempt": attempt, "kind": kind,
                                   "generation": replay.state[0], "detail": detail})

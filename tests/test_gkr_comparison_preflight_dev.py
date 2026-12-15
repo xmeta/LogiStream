@@ -243,6 +243,92 @@ class ComparisonPreflight(unittest.TestCase):
                         pre.attempts.run("direct")
         self.assertEqual(comparisons, [])
 
+    def test_route_label_cannot_replace_real_work_or_relabel_a_receipt(self):
+        replay, run = pre.routes._Replay, pre.attempts.run
+        receipts = {arm: run(arm) for arm in pre.routes.ROUTES}
+        # The first correction separates all four real update behaviours.
+        signatures = set()
+        for data in receipts.values():
+            correction = next(row["detail"] for row in data["committed"]
+                              if row["kind"] == "publish" and row["generation"] == 2)
+            signatures.add((tuple(correction["invalidated"]), tuple(correction["refreshed"])))
+        self.assertEqual(len(signatures), 4)
+
+        for label in receipts:
+            for other in sorted(receipts.keys() - {label}):
+                def substitute(route):
+                    return replay(other if route == label else route)
+
+                def relabel(route):
+                    return dict(receipts[other], route=label) if route == label else receipts[route]
+
+                with self.subTest(label=label, actual=other, where="runner"), patch.object(
+                        pre.routes, "_Replay", substitute):
+                    with self.assertRaisesRegex(ValueError, "fixed route"):
+                        run(label)
+                with self.subTest(label=label, actual=other, where="receipt"), patch.object(
+                        pre.attempts, "run", relabel):
+                    with self.assertRaisesRegex(ValueError, "fixed route"):
+                        pre.inspect()
+
+    def test_preloaded_unread_cell_is_not_an_empty_direct_run(self):
+        replay = pre.routes._Replay("direct")
+        replay.state[2]["C"] = {}
+        with patch.object(pre.routes, "_Replay", return_value=replay):
+            with self.assertRaisesRegex(ValueError, "fixed route must start empty"):
+                pre.attempts.run("direct")
+
+    def test_refresh_subject_not_just_count_for_equal_unknowns(self):
+        commit = pre.routes._Replay._commit
+
+        def change_target(replay, staged, batch, valid):
+            observe = pre.routes.observe
+
+            def wrong(store, query):
+                if query.entity == "A" and query.t_known == pre.fixture.day(5):
+                    query = replace(query, entity="B")
+                return observe(store, query)
+
+            with patch.object(pre.routes, "observe", wrong):
+                return commit(replay, staged, batch, valid)
+
+        # After rule withdrawal both answers are UNKNOWN with the same sources.
+        with patch.object(pre.routes._Replay, "_commit", change_target):
+            with self.assertRaisesRegex(ValueError, "fixed route refresh"):
+                pre.attempts.run("full")
+
+    def test_update_side_effects_even_when_answers_stay_equal(self):
+        commit = pre.routes._Replay._commit
+
+        def change_cache(replay, staged, batch, valid):
+            old = replay.state[2]
+            commit(replay, staged, batch, valid)
+            if replay.state[0] == 2:
+                cells = replay.state[2]
+                self.assertEqual(old["C"], cells["C"])
+                if replay.route == "full":
+                    cells["C"] = old["C"]  # evaluated but discarded
+                else:
+                    del cells["C"]  # unrelated eviction, followed by an extra miss
+
+        for arm in ("full", "lazy"):
+            with self.subTest(arm=arm), patch.object(pre.routes._Replay, "_commit", change_cache):
+                with self.assertRaisesRegex(ValueError, "fixed route cache"):
+                    pre.attempts.run(arm)
+
+    def test_lazy_miss_must_install_its_answer(self):
+        dispatch = pre.routes._Replay._read
+
+        def discard(replay, query, valid):
+            answer = dispatch(replay, query, valid)
+            if replay.trace[-1]["reads"][-1][1] == "miss":
+                del replay.state[2][query.entity]
+            return answer
+
+        with patch.object(pre.routes._Replay, "_read", discard):
+            with self.assertRaisesRegex(ValueError, "fixed route read cache"):
+                pre.attempts.run("lazy")
+
     def test_absent_fault_opportunity_still_has_wrong_control(self):
         run = pre.attempts.run
         clean = run("direct")
