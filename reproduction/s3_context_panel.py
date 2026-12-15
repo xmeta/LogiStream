@@ -204,9 +204,19 @@ def pair_group(rng, people, group):
     ]
 
 
-def panel(split, cell):
-    if split not in ("train", "dev"):
-        raise ValueError("S3 preregistration permits train/dev only")
+def _consumed(right):
+    # Duck-typed so the generator imports nothing from the checker side; see
+    # reproduction/s3_run_right.py for how the run right is consumed.
+    return (type(right).__name__ == "RunRight" and getattr(right, "consumed", False) is True
+            and getattr(right, "experiment_id", None) == "s3-context-v1")
+
+
+def panel(split, cell, right=None):
+    """Discourses of one cell. The test split needs the consumed central run right."""
+    if split == "test" and not _consumed(right):
+        raise ValueError("S3 test cells need the consumed official run right")
+    if split not in ("train", "dev", "test"):
+        raise ValueError(f"unknown split {split!r}")
     n, lengths, seed = CELLS[(split, cell)]
     rng = Random(seed)
     people = list(GROUPS[split])

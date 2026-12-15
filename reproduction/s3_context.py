@@ -1,12 +1,22 @@
-"""S3 (#127) preregistration: dev diagnostics only."""
+"""S3 (#127): dev diagnostics, and the one official evaluation behind the central run right.
 
-if __name__ == "__main__":
-    raise SystemExit("S3 official evaluation disabled: preregistration only")
+Official use, once, from the repository root on the authorized environment:
+
+    python -m reproduction.s3_context results/s3-context-v1.json --responsible <login>
+
+See docs/s3-run-right.md. Without the committed authorization this refuses before
+anything is generated.
+"""
+
+from argparse import ArgumentParser
+from hashlib import sha256
+import json
+from pathlib import Path
 
 import numpy as np
 
-from logistream.experiments.s3_context import base_snapshot, check_scope, run
-from reproduction.s3_context_panel import PERSONS, panel
+from logistream.experiments.s3_context import base_snapshot, check_scope, run, train_ranker
+from reproduction.s3_context_panel import CELLS, PERSONS, panel
 
 METHODS = ("strict", "rule", "learned", "full")
 BUDGETS = (1, 2, 4, 8, 16, None)
@@ -16,10 +26,17 @@ ADOPT_LB, ENUM_PRACTICAL = 0.02, 16
 SOUND = ("rule", "learned", "full")
 
 
-def run_cell(split, cell, ranker):
+ROOT = Path(__file__).resolve().parents[1]
+HASHED = ("docs/s3-context-protocol.md", "reproduction/s3_context_panel.py",
+          "logistream/experiments/s3_context.py", "reproduction/s3_context.py")
+RIGHT_FILES = ("reproduction/s3_run_right.py", "reproduction/s3_run_authorization.json", "docs/s3-run-right.md")
+TEST_CELLS = ("id", "length", "load", "pair")
+
+
+def run_cell(split, cell, ranker, right=None):
     base = base_snapshot(PERSONS)
     rows = []
-    for i, it in enumerate(panel(split, cell)):
+    for i, it in enumerate(panel(split, cell, right)):
         for method in METHODS:
             for budget in ((None,) if method in ("strict", "full") else BUDGETS):
                 row = run(it, method, budget, base, ranker)
@@ -28,9 +45,9 @@ def run_cell(split, cell, ranker):
     return rows
 
 
-def run_scope(split):
+def run_scope(split, right=None):
     rows = []
-    for i, it in enumerate(panel(split, "scope")):
+    for i, it in enumerate(panel(split, "scope", right)):
         got = check_scope(it)
         rows.append(dict(split=split, cell="scope", item=i, readings=sorted(got), gold=sorted(it["gold"]),
                          status="UNIQUE" if len(got) == 1 else "AMBIGUOUS" if got else "NO_READING",
@@ -132,3 +149,53 @@ def decision(rows, scope_rows):
                                without_anasubj=primary_difference(rows, only=False),
                                pair_strict_unfaithful=sum(r["method"] == "strict" and
                                                           r["outcome"] == "unfaithful_accept" for r in pairs)))
+
+
+def evaluate(split, right=None):
+    """Score the preregistered cells of one split. The test split needs the consumed right."""
+    ranker = train_ranker(panel("train", "id"))
+    rows = [r for cell in TEST_CELLS if (split, cell) in CELLS for r in run_cell(split, cell, ranker, right)]
+    scope_rows = run_scope(split, right)
+    by_cell = {}
+    for r in rows:
+        by_cell.setdefault(r["cell"], []).append(r)
+    return dict(split=split, decision=decision(rows, scope_rows),
+                weights=[float(w) for w in ranker.weights],
+                summary={c: summarize(v) for c, v in by_cell.items()},
+                items={c: len({r["item"] for r in v}) for c, v in by_cell.items()},
+                scope=dict(n=len(scope_rows), match=sum(r["match"] for r in scope_rows)),
+                load_primary_rows=[{k: r[k] for k in ("item", "method", "budget", "resolved", "held_out")}
+                                   for r in rows if r["cell"] == "load" and r["method"] in ("rule", "learned")
+                                   and r["budget"] in PRIMARY_BUDGETS])
+
+
+def official(out, responsible, root=ROOT, remote="origin", remote_is_central=None, score=evaluate):
+    """Preflight, consume the central run right once, reserve the output, score, write.
+
+    Nothing after the consumption is retried. A failure after it leaves the tag and
+    any partial output in place; record the incident instead of rerunning.
+    """
+    from reproduction import s3_run_right as rr
+
+    root = Path(root).resolve()
+    auth, commit = rr.preflight(out, responsible, root, remote, remote_is_central)
+    right = rr.consume(auth, commit, root, remote)
+    path = root / rr.OFFICIAL
+    path.parent.mkdir(exist_ok=True)
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        result = score("test", right)
+        result.update(experiment_id=rr.EXPERIMENT_ID, commit=commit, run_tag=rr.TAG,
+                      run_tag_object=right.tag_object, responsible=right.responsible,
+                      environment=right.environment,
+                      sha256={n: sha256((root / n).read_bytes()).hexdigest() for n in HASHED + RIGHT_FILES})
+        stream.write(json.dumps(result, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+    return result
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("out")
+    parser.add_argument("--responsible", required=True)
+    args = parser.parse_args()
+    res = official(args.out, args.responsible)
+    print(res["decision"]["status"], res["decision"].get("reason", ""))
