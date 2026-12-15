@@ -291,7 +291,11 @@ class _Attempt:
 
 @dataclass(frozen=True)
 class GeneratedAttempt:
-    """Local receipt for a synthetic producer, not a real model or a worker receipt."""
+    """Local synthetic receipt. An undecided route stays NOT_STARTED.
+
+    Selecting an adapter and calling it at cap zero can give UNKNOWN with no
+    charged adapter work. Generation alone is not a routing decision.
+    """
 
     case: Case
     cap: int
@@ -377,8 +381,9 @@ def run_generated_attempt(case, cap, *, profile):
         pay("prepare")
         ids = _parent_ids(case)
         original = _parent_query(case, ids)
-        route = PRE_SCORE
-        if not bypass:
+        if bypass:
+            route = PRE_SCORE
+        else:
             try:
                 scores = generate()
             except _InjectedGenerationFailure:
