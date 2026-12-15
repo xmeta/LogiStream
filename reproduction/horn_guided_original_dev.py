@@ -20,7 +20,9 @@ class GuidedOriginalResult:
     stop: str
     index: int
     search: int
-    score: int
+    score: int  # all score ticks, including score_type_ticks
+    score_type_ticks: int
+    score_calls: int  # actual table callback entries; not ticks or candidate count
     cut: int
     materialize: int
     check: int
@@ -80,6 +82,7 @@ def run_fixed_guidance_original(snapshot, goal, cap, *, fixed_scores, verify_neg
     m = Meter(cap)
     del m.costs["slice"]
     m.costs.update(score=0, cut=0, materialize=0)
+    score_type_ticks = score_calls = 0
 
     def charge(phase, n):
         m.phase = phase
@@ -87,9 +90,13 @@ def run_fixed_guidance_original(snapshot, goal, cap, *, fixed_scores, verify_neg
             m.tick()
 
     def result(status, stop="", certificate=None):
-        return GuidedOriginalResult(status, stop, certificate=certificate, **m.costs)
+        return GuidedOriginalResult(status, stop, certificate=certificate,
+                                    score_type_ticks=score_type_ticks,
+                                    score_calls=score_calls, **m.costs)
 
     def score(_, ids):
+        nonlocal score_calls
+        score_calls += 1
         return [fixed_scores[i] for i in ids]
 
     def rule_ids(nodes):
@@ -114,6 +121,7 @@ def run_fixed_guidance_original(snapshot, goal, cap, *, fixed_scores, verify_neg
         # the trusted built-in table lookup. No custom numeric conversion code.
         for value in fixed_scores:
             charge("score", 1)
+            score_type_ticks += 1
             if type(value) not in (int, float):
                 return result("UNKNOWN", "malformed fixed score")
         found = _search(snapshot, goal, score, budget=cap, fair_every=0,

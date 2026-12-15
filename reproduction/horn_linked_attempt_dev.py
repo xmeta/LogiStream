@@ -70,13 +70,22 @@ class Row:
 
     @property
     def result(self):
+        """Terminal result only; the initial call retains its own stop reason."""
         return self.calls[-1].result
+
+    @property
+    def used(self):
+        """Arm ticks across all calls, excluding parent overhead."""
+        return sum(call.result.used for call in self.calls)
 
 
 @dataclass(frozen=True)
 class Trial:
     """Trusted parent plan, generated before any arm runs; one token per batch.
 
+    paid_abstention selects a nonfinite table, not an observed abstention.
+    Both tables request checked cuts at quiescence. A positive score charge
+    can precede callback entry; use the guided call's score_calls and stop.
     The profile pins the configured dev policy, not the executing code bytes.
     Parent planning, routing, input comparison and certificate rechecking are
     outside the research arms' logical meter. Captured calls are kept in this
@@ -111,8 +120,8 @@ class _Attempt:
     _observed: tuple[Row, ...] = field(default=(), init=False, repr=False, compare=False)
 
     def _binding(self, c, route, cap):
-        policy = "nonfinite-table" if self.plan.paid_abstention else "zero-table-with-checked-cut"
-        digest = sha256(("linked-dev-v2:" + policy).encode("ascii")).hexdigest()
+        table = "nonfinite" if self.plan.paid_abstention else "zero"
+        digest = sha256(f"linked-dev-v3:checked-cut:{table}".encode("ascii")).hexdigest()
         return attempt_binding(c.snapshot, c.goal, route=route, logical_cap=cap,
                                profile_sha256=digest, attempt_token=self.token)
 
@@ -120,11 +129,11 @@ class _Attempt:
         binding = self._binding(c, route, cap)
         if route == GUIDED:
             original = c
-            abstain = self.plan.paid_abstention
+            nonfinite = self.plan.paid_abstention
             result = run_fixed_guidance_original(
                 c.snapshot, c.goal, cap,
-                fixed_scores=(float("nan") if abstain else 0,) * len(c.snapshot.rules),
-                verify_negative=not abstain,
+                fixed_scores=(float("nan") if nonfinite else 0,) * len(c.snapshot.rules),
+                verify_negative=True,
             )
         else:
             mode = "whole" if route in (PRE_SCORE, FALLBACK) else route
@@ -136,8 +145,12 @@ class _Attempt:
         return Call(binding, route, cap, original, result)
 
     def _fallback(self, call):
-        return (self.plan.paid_abstention and call.route == GUIDED
-                and call.result.status == "UNKNOWN" and call.result.stop == "nonfinite scores")
+        if call.route != GUIDED or call.result.stop != "nonfinite scores":
+            return False
+        if (not self.plan.paid_abstention or call.result.status != "UNKNOWN"
+                or call.result.score_calls != 1):
+            raise ValueError("inconsistent fixed-table abstention")
+        return True
 
     @staticmethod
     def _route(c, arm):
@@ -209,6 +222,10 @@ class _Attempt:
             if (type(call.original) is not Case or call.original.snapshot is not c.snapshot
                     or not valid(call.original.goal) or call.original.goal != c.goal):
                 raise ValueError("unbound guided input")
+            if (result.score_type_ticks != min(call.cap, len(c.snapshot.rules))
+                    or result.score_type_ticks > result.score
+                    or (result.score_calls and result.score_type_ticks == result.score)):
+                raise ValueError("inconsistent fixed-table accounting")
             original = SimpleNamespace(facts=c.snapshot.facts, rules=c.snapshot.rules, goal=c.goal)
         else:
             original = _parent_query(c)

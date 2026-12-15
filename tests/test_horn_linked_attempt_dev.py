@@ -107,6 +107,52 @@ class LinkedHornDevelopmentTests(unittest.TestCase):
         self.assertEqual(plan(33, paid=True).start().run()[11].result.status, "VERIFIED")
         self.assertEqual(len(plan(2, paid=True).start().run()[11].calls), 1)
 
+    def test_same_checked_cut_without_a_score_callback_under_either_table(self):
+        for paid in (False, True):
+            row = plan(80, facts=(), paid=paid).start().run()[11]
+            call, = row.calls
+            r = call.result
+            self.assertEqual((call.route, r.score_type_ticks, r.score, r.score_calls),
+                             (dev.GUIDED, 2, 2, 0))
+            self.assertEqual((r.status, r.stop, r.certificate, row.used),
+                             ("NONDERIVED", "", frozenset({GOAL, P, MISSING}), 29))
+
+    def test_partial_charges_are_not_calls_or_paid_abstentions(self):
+        # Stop inside table type checks, then inside the first lookup precharge.
+        for cap, types, total in ((1, 1, 1), (17, 2, 7)):
+            row = plan(cap, paid=True).start().run()[11]
+            call, = row.calls
+            r = call.result
+            self.assertEqual((r.score_type_ticks, r.score, r.score_calls, r.stop, row.used),
+                             (types, total, 0, "score", cap))
+        attempt = plan(80, paid=True).start()
+        rows = attempt.run()
+        row = rows[11]
+        first, fallback = row.calls
+        r = first.result
+        self.assertEqual((r.score_type_ticks, r.score, r.score_calls, r.stop, r.used),
+                         (2, 8, 1, "nonfinite scores", 18))
+        self.assertEqual((fallback.route, row.result.status, row.result.used, row.used),
+                         (dev.FALLBACK, "VERIFIED", 15, 33))
+        for count in (0, True):
+            edited = replace(first, result=replace(r, score_calls=count))
+            with self.assertRaises(ValueError):
+                attempt.verify(rows[:11] + (replace(row, calls=(edited, fallback)),) + rows[12:])
+
+    def test_callback_entries_not_candidates_and_captured_counts_are_bound(self):
+        # Two ready candidates on the first callback and one on the second.
+        rules = ((MISSING, (P,)), (GOAL, (P,)))
+        attempt = plan(80, rules=rules).start()
+        rows = attempt.run()
+        row = rows[11]
+        call, = row.calls
+        self.assertEqual((row.result.score_calls, row.result.score_type_ticks), (2, 2))
+        for edited in (replace(row.result, score_calls=1),
+                       replace(row.result, score_type_ticks=1)):
+            with self.assertRaises(ValueError):
+                attempt.verify(rows[:11] + (replace(row, calls=(replace(
+                    call, result=edited),)),) + rows[12:])
+
     def test_cap_reset_rejected_even_when_status_cost_and_evidence_match(self):
         attempt = plan(80, paid=True).start()
         rows = attempt.run()
