@@ -41,6 +41,28 @@ class ReplayTests(unittest.TestCase):
         self.assertIsNone(replay(self.s, pin(self.s), q, 50, self.b))
         self.assertEqual(self.s.log, [self.rule, self.fact])
 
+    def test_date_query_replay_preserves_exact_zone_labels(self):
+        for saved, other in (("UTC", "UTC+00:00"), ("UTC+00:00", "UTC"),
+                             ("UTC+14:00", "UTC-14:00"), ("UTC-14:00", "UTC+14:00"),
+                             ("Fixture/Local_Zone", "Fixture/local_Zone")):
+            with self.subTest(saved=saved, other=other):
+                store = Store()
+                fact = replace(self.fact, tz=saved)
+                store.append(fact)
+                query = replace(self.q, attribute="birth_date", context=Context(saved))
+                snap = pin(store)
+                receipt = bind(store, snap, query, 50)
+                self.assertIsNotNone(receipt)
+                self.assertEqual(receipt.query.context.tz, saved)
+                self.assertEqual((receipt.result.status, receipt.result.value, receipt.result.deps),
+                                 (VALUE, fact.value, ("b",)))
+                self.assertEqual(replay(store, snap, query, 50, receipt), receipt.result)
+
+                different = replace(query, context=Context(other))
+                self.assertEqual(evaluate(store, different).status, UNKNOWN)
+                self.assertIsNone(replay(store, snap, different, 50, receipt))
+                self.assertEqual(store.log, [fact])
+
     def test_modified_output(self):
         b = self.b
         self.assertEqual(b.result.value, 1)

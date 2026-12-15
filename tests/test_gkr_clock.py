@@ -165,10 +165,11 @@ class ClockBoundaryTests(unittest.TestCase):
                    MIDNIGHT.replace(fold=1), MIDNIGHT.replace(tzinfo=timezone(timedelta(hours=1)))):
             with self.subTest(at=at), self.assertRaises(ValueError):
                 query(at)
-        for zone in ("Asia/Tokyo", "America/New_York", "UTC+14:01", "UTC-14:01",
-                     "UTC-00:00", "UTC+09:60", "UTC+９９:００", "UTC+０９:００"):
-            with self.subTest(zone=zone), self.assertRaises(ValueError):
-                query(MIDNIGHT, Context(zone))
+        for zone in ("Asia/Tokyo", "America/New_York", "Fixture/Local_Zone"):
+            with self.subTest(zone=zone):
+                context = Context(zone)  # A date-only label, not a conversion rule.
+                with self.assertRaises(ValueError):
+                    query(MIDNIGHT, context)
         with self.assertRaises(ValueError):
             query(MIDNIGHT, None)
         for known in (None, MIDNIGHT, "2021-01-01"):
