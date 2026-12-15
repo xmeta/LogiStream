@@ -1,4 +1,5 @@
 """#86 GKR contract tests, including an independent day-stepping reference."""
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 import random
 import unittest
@@ -435,6 +436,17 @@ class RejectionTests(unittest.TestCase):
             Context("")
         with self.assertRaises(ValueError):
             Context(TZ, calendar="julian")
+
+    def test_invalid_fixed_offset_is_rejected_by_context_and_record(self):
+        day = D(2026, 1, 1)
+        record = Fact(**hdr("sample", "p", day), attribute="reading", value=7, valid_from=day)
+        for label in ("UTC+14:01", "UTC-14:01", "UTC+09:60", "UTC-09:60", "UTC+99:00",
+                      "UTC+９９:００", "UTC+０９:００", "UTC-٠٩:٠٠", "UTC+9:00", "UTC-00:00"):
+            with self.subTest(label=label):
+                with self.assertRaises(ValueError):
+                    Context(label)
+                with self.assertRaises(ValueError):
+                    replace(record, tz=label)
 
     def test_time_zone_mismatch_is_unknown(self):
         s = stores()
