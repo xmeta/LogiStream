@@ -76,6 +76,41 @@ class ReportAudit(unittest.TestCase):
         self.assertEqual(result.origins, frozenset())
         self.assertEqual(result.unresolved, ("copy",))
 
+    def test_a_resolved_copy_is_not_a_root_for_a_further_report(self):
+        query = replace(Q, t_known=B)
+        relay = replace(COPY, rid="relay", evidence="copy")
+        notice = Retraction("w", "hall", B, "UTC", "notice", "Observed", "r")
+        # Only the source label of 'copy' changes. A self-label declares a
+        # root in this fixture; it proves neither independence nor truth.
+        for source, original, remaining in (
+            ("r", ({"r"}, ("relay",)), (set(), ("copy", "relay"))),
+            ("copy", ({"r", "copy"}, ()), ({"copy"}, ())),
+        ):
+            with self.subTest(source=source):
+                rows = (ROOT, replace(COPY, evidence=source), relay)
+                store = Store()
+                for row in rows:
+                    store.append(row)
+                old = pin(store)
+                before = audit(store, old, query)
+                store.append(notice)
+                self.assertIsNone(audit(store, old, query))
+                after = audit(store, pin(store), query)
+
+                reports = (("copy", source, 10), ("relay", "copy", 10))
+                self.assertEqual(before.reports, (("r", "r", 10),) + reports)
+                self.assertEqual(after.reports, reports)
+                for result, expected, deps in (
+                    (before, original, ("r", "copy", "relay")),
+                    (after, remaining, ("w", "copy", "relay")),
+                ):
+                    self.assertEqual((result.origins, result.unresolved), expected)
+                    self.assertFalse(result.conflict)
+                    answer = result.bound.result
+                    self.assertEqual((answer.status, answer.value, answer.trust, answer.deps),
+                                     (VALUE, 10, "Reported", deps))
+                self.assertEqual(tuple(store.log), rows + (notice,))
+
     def test_stale_or_unsupported_is_not_clean(self):
         for row in (replace(COPY, value=True), replace(COPY, tz="Asia/Tokyo"),
                     replace(COPY, status="Hypothesis"), replace(COPY, attribute="weight")):
