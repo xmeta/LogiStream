@@ -3,6 +3,7 @@ import unittest
 from dataclasses import replace
 
 from logistream.core.gkr import Fact, Result, Retraction, Store, evaluate
+from logistream.core.gkr_replay import bind, pin, replay
 from reproduction.gkr_view_dev import GRID, affected, batches, day, read, run
 
 
@@ -104,6 +105,55 @@ class GkrViewDev(unittest.TestCase):
                 self.assertEqual(current[q], Result("VALUE", 22, deps=("v1", "x"),
                                                     rule=rule, trust="Inferred"))
         self.assertEqual(tuple(store.log), prefix + (exception,))
+
+    def test_same_day_repeat_withdrawal_refreshes_the_trace_not_the_active_set(self):
+        initial, late, correction, exception, (withdrawal,), _ = batches()
+        store = Store()
+        for row in initial + late + correction + exception + (withdrawal,):
+            store.append(row)
+        prefix = tuple(store.log)
+        old = prefix, {q: evaluate(store, q) for q in GRID}
+        active = {q.t_known: store.asof(q.t_known) for q in GRID}
+        target = next(q for q in GRID if q.entity == "p"
+                      and q.t_valid == day(2) and q.t_known == day(5))
+        old_pin = pin(store)
+        prior = bind(store, old_pin, target, 50)
+        self.assertIsNotNone(prior)
+        self.assertEqual(prior.result, table(5, target))
+        self.assertEqual(replay(store, old_pin, target, 50, prior), prior.result)
+
+        # The same exception is withdrawn again at the same knowledge date.
+        # The second withdrawal has a distinct ID, but no new active fact.
+        confirmation = replace(withdrawal, rid="confirm", evidence="second report")
+        changed = {("p", 2, 5), ("p", 2, 6), ("p", 3, 5), ("p", 3, 6)}
+        dirty = affected(prefix, (confirmation,))
+        self.assertEqual({(q.entity, q.t_valid.day, q.t_known.day) for q in dirty}, changed)
+        store.append(confirmation)
+        current_prefix = tuple(store.log)
+        current = current_prefix, {**old[1], **{q: evaluate(store, q) for q in dirty}}
+        rebuilt = Store()
+        for row in current_prefix:
+            rebuilt.append(row)
+
+        for q in GRID:
+            with self.subTest(q=q):
+                self.assertEqual(rebuilt.asof(q.t_known), active[q.t_known])
+                expected = table(5, q)
+                self.assertEqual(read(old, prefix, q), expected)
+                self.assertIsNone(read(old, current_prefix, q))
+                if (q.entity, q.t_valid.day, q.t_known.day) in changed:
+                    expected = replace(expected, deps=("v1", "drop", "confirm", "undo", "fixed"))
+                self.assertEqual(read(current, current_prefix, q), expected)
+                self.assertEqual(evaluate(rebuilt, q), expected)
+        self.assertEqual(current_prefix, prefix + (confirmation,))
+
+        current_pin = pin(store)
+        self.assertIsNone(replay(store, old_pin, target, 50, prior))
+        self.assertIsNone(replay(store, current_pin, target, 50,
+                                 replace(prior, snapshot=current_pin)))
+        rebound = bind(store, current_pin, target, 50)
+        self.assertIsNotNone(rebound)
+        self.assertEqual(replay(store, current_pin, target, 50, rebound), current[1][target])
 
     def test_prefix_identity(self):
         a = next(batches())
