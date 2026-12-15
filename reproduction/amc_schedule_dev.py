@@ -10,6 +10,26 @@ from logistream.core.snapshot_txn import SnapshotStore
 from reproduction.amc_cycle_dev import QUESTIONS, _online, _published, batches, expected
 
 
+def _preflight(*, now, deadline, expected_raw, observed_raw, spent, extra, budget):
+    """Classify a synthetic dispatch only; never stage, publish or charge.
+
+    The caller owns one artificial clock, verified (tip, watermark) receipts,
+    and the exact declared spend retained by its current rolling window.
+    """
+    if type(now) is not int or type(deadline) is not int or min(now, deadline) < 0:
+        raise ValueError("expected nonnegative synthetic ticks")
+    reasons = set()
+    if now >= deadline:
+        reasons.add("deadline")
+    if expected_raw is None or observed_raw is None:
+        reasons.add("source unavailable")
+    elif observed_raw != expected_raw:
+        reasons.add("source moved")
+    if not budget.admits(spent, extra):
+        reasons.add("budget")
+    return frozenset(reasons)
+
+
 def _compare(store, policy, width):
     if policy not in ("periodic", "threshold") or width not in (12, 64):
         raise ValueError("fixed dev grid only")
