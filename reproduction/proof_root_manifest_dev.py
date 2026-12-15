@@ -86,15 +86,22 @@ def _root_keys(roots, n_rules):
     return keys
 
 
-def encode(ledger, tip, query, rules, roots):
+def encode(ledger, tip, query, rules, roots, *, history_version=None, history_digest=None):
     """Regenerate canonical bytes from the actual current ledger and workset.
 
     The caller chooses the ledger, its current tip, and the rules and query.
+    Historical mode additionally requires a version and independent prefix pin;
+    the current tip must still authenticate the complete local chain.
     The complete source history is checked, even for an empty root workset.
     The existing ground checker verifies each source-qualified direct path.
     """
     if type(ledger) is not Ledger or type(tip) is not str or not HEX_TIP.fullmatch(tip):
         raise MissingHistory("missing local ledger or trusted tip")
+    historical = history_version is not None or history_digest is not None
+    if historical and (type(history_version) is not int or history_version < 0
+                       or type(history_digest) is not str or not HEX_TIP.fullmatch(history_digest)
+                       or history_digest == tip):
+        raise InvalidManifest("invalid or non-historical prefix selection")
     if not _atom(query):
         raise InvalidManifest("invalid query")
     _rules(rules)
@@ -106,18 +113,21 @@ def encode(ledger, tip, query, rules, roots):
     if in_transaction:
         raise MissingHistory("current ledger is in a caller transaction")
     try:
-        loaded = ledger.read(tip)
+        loaded = ledger.read(tip, history_version) if historical else ledger.read(tip)
     except (TypeError, ValueError, StorageError) as exc:
         # A persisted JSON scalar/list or malformed Record mapping may fail
         # Ledger's Record construction before it compares the pinned digest.
         raise MissingHistory("unavailable or changed ledger") from exc
-    source, records, _ = loaded
+    source, records, digest = loaded
+    if historical and digest != history_digest:
+        raise MissingHistory("selected prefix differs from independent pin")
+    bound_tip = history_digest if historical else tip
     context = Snapshot(source.version, source.facts, rules)
     context_bytes = snapshot_bytes(context)
     # Ledger.read has already checked the source events, references, and pin.
     # Take the exact current activation of each raw ordinal, not any old ADMIT.
     latest = {r.ref: (i, r.status) for i, r in enumerate(records, 1) if r.ref}
-    out = bytearray(MAGIC + bytes.fromhex(tip) + u64(len(context_bytes)) + context_bytes)
+    out = bytearray(MAGIC + bytes.fromhex(bound_tip) + u64(len(context_bytes)) + context_bytes)
     out.extend(atom(query) + u64(len(keys)))
     for rule, origins in keys:
         nodes = []
@@ -136,7 +146,8 @@ def encode(ledger, tip, query, rules, roots):
     return bytes(out)
 
 
-def compare(candidate, *, ledger, tip, query, rules, expected_roots):
+def compare(candidate, *, ledger, tip, query, rules, expected_roots,
+            history_version=None, history_digest=None):
     """Match bytes to an independently chosen, freshly checked workset.
 
     Never use candidate bytes to choose what to verify or allocate. A match is
@@ -146,7 +157,8 @@ def compare(candidate, *, ledger, tip, query, rules, expected_roots):
     if type(candidate) is not bytes or not 0 < len(candidate) <= MAX_BYTES:
         return Match.DIFFERENT
     try:
-        expected = encode(ledger, tip, query, rules, expected_roots)
+        expected = encode(ledger, tip, query, rules, expected_roots,
+                          history_version=history_version, history_digest=history_digest)
     except MissingHistory:
         return Match.HISTORY_UNAVAILABLE
     except InvalidManifest:

@@ -111,18 +111,21 @@ def _read_body(data, layout):
     return tuple(roots)
 
 
-def decode(layout, candidate, *, ledger, tip, query, rules, expected_roots):
+def decode(layout, candidate, *, ledger, tip, query, rules, expected_roots,
+           history_version=None, history_digest=None):
     """Decode actual candidate roots and demand exact workset and byte equality.
 
     The caller supplies the whole expected workset. Candidate bytes choose
-    neither the layout nor any trusted context or expected roots.
+    neither the layout nor any trusted context or expected roots. The optional
+    historical selection is caller-owned and validates the full current chain.
     """
     if type(layout) is not Layout:
         return Decoded(m.Match.INVALID_EXPECTATION)
     if type(candidate) is not bytes or not 0 < len(candidate) <= MAX_BYTES:
         return Decoded(m.Match.DIFFERENT)
     try:
-        reference = m.encode(ledger, tip, query, rules, expected_roots)
+        reference = m.encode(ledger, tip, query, rules, expected_roots,
+                             history_version=history_version, history_digest=history_digest)
     except m.MissingHistory:
         return Decoded(m.Match.HISTORY_UNAVAILABLE)
     except m.InvalidManifest:
