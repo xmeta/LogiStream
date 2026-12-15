@@ -422,7 +422,7 @@ class GeneratedTableDevelopmentTests(unittest.TestCase):
         guided.assert_called_once_with(q.snapshot, q.goal, 0, fixed_scores=(0, 0),
                                        verify_negative=True)
         self.assertEqual((row.route, row.adapter_status, row.status), (dev.GUIDED, "UNKNOWN", "UNKNOWN"))
-        self.assertTrue(row.table_opened)
+        self.assertEqual((row.table_opened, row.score_calls), (True, 0))
         self.assertIsNone(row.certificate)
         self.assertEqual(dict(row.costs)["adapter"], 0)
 
