@@ -292,6 +292,26 @@ semantic role and does not adopt their parallel training algorithm.
 This records the #57 item "数式上の差異を整理". A channel-wise variant
 is allowed only after the scalar one is fully specified and tested.
 
+DeltaProduct control: separate permutations from constant resets. Siems et al.,
+[DeltaProduct, arXiv:2502.10297v7](https://arxiv.org/html/2502.10297v7),
+§4.1 Theorem 2 and Appendix B.3 Lemma 4, obtain regular-language recognition
+with a language-dependent finite stack of Gated DeltaProduct layers. Their
+constant transition sets the forget gate g=0, so A=0 while a nonzero B writes
+the target state. Setting a factor's beta to zero instead gives the identity
+factor and suppresses that factor's write.
+
+For a fixed event, a pure orthogonal product A preserves
+`||(S-T)A||_F = ||S-T||_F` in exact arithmetic. Even adding the same B cannot
+reset two distinct full states to the same state. For one DeltaProduct
+factor in our transposed notation, alpha=g, e=g*beta and w=beta; the
+[current replay](../logistream/core/transition_core.py#L5-L11) instead ties
+e=w=beta. Under the [nonexpansion check](../logistream/core/numeric_contract.py#L79-L88),
+a checked tied event with alpha=0 must have beta=0, and thus B=0.
+Keep group permutations and constant resets as separate cases. Compare an
+explicit gated-write reset with an exact finite-state machine on the latter.
+These are exact-arithmetic and construction boundaries, not finite-precision
+accuracy, performance, or adoption evidence for LogiStream.
+
 Proposed deltaflow2_core.py plus unit tests, no changes to accepted
 transition routines until equivalence is demonstrated. Compare tied gates,
 scalar independent gates, channel-wise variant only if fully specified,
