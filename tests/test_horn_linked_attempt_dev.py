@@ -2,7 +2,7 @@ from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
-from logistream.core.proof_tasks import fingerprint
+from logistream.core.proof_tasks import fingerprint, oracle
 from logistream.core.semantic_core import Snapshot
 from reproduction import horn_linked_attempt_dev as dev
 
@@ -185,6 +185,47 @@ class LinkedHornDevelopmentTests(unittest.TestCase):
                              (dev.GUIDED, 2, 2, 0))
             self.assertEqual((r.status, r.stop, r.certificate, row.used),
                              ("NONDERIVED", "", frozenset({GOAL, P, MISSING}), 29))
+
+    def test_one_irrelevant_fact_reverses_checked_negative_at_the_same_cap(self):
+        # The query cone never changes. With b,c two legal rules compete
+        # for a; with c,d the scorer first sees a, then b. All five heads
+        # must still be scanned when checking the same two-atom cut.
+        a, b, c, d = (("likes", "x", name) for name in "abcd")
+        rules = ((GOAL, (MISSING,)), (a, (b,)), (a, (c,)), (b, (a,)), (c, (d,)))
+        for facts, callbacks, zero, prefix, whole in (
+                ((b, c), 1, 63, 39, 33),
+                ((c, d), 2, 68, 32, 35)):
+            for paid, required in ((False, zero), (True, prefix + whole)):
+                for cap in sorted({67, required - 1, required}):
+                    with self.subTest(facts=facts, paid=paid, cap=cap):
+                        trial = plan(cap, rules=rules, facts=facts, paid=paid)
+                        self.assertFalse(oracle(trial.cases[2].snapshot, GOAL))
+                        attempt = trial.start()
+                        rows = attempt.run()
+                        attempt.verify(rows)
+                        q = rows[8].calls[0].original
+                        cut = frozenset({q.goal, q.rules[0][1][0]})
+                        for direct in rows[8:11]:
+                            self.assertEqual((direct.result.status, direct.result.certificate,
+                                              direct.result.check), ("NONDERIVED", cut, 9))
+                        row = rows[11]
+                        first = row.calls[0].result
+                        self.assertEqual(first.score_calls, 1 if paid else callbacks)
+                        if paid:
+                            _, fallback = row.calls
+                            self.assertEqual((first.stop, first.used, fallback.route, fallback.cap),
+                                             ("nonfinite scores", prefix, dev.FALLBACK, cap - prefix))
+                        else:
+                            self.assertEqual(len(row.calls), 1)
+                        self.assertEqual(row.used, min(cap, required))
+                        r = row.result
+                        if cap < required:
+                            self.assertEqual((r.status, r.stop, r.certificate),
+                                             ("UNKNOWN", "check", None))
+                        else:
+                            expected = cut if paid else frozenset({GOAL, MISSING})
+                            self.assertEqual((r.status, r.certificate, r.check),
+                                             ("NONDERIVED", expected, 9))
 
     def test_partial_charges_are_not_calls_or_paid_abstentions(self):
         # Stop inside table type checks, then inside the first lookup precharge.
