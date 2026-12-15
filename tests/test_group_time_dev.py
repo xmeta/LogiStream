@@ -1,5 +1,6 @@
 from dataclasses import replace
 from fractions import Fraction as F
+from random import Random
 import unittest
 from unittest.mock import patch
 
@@ -27,6 +28,29 @@ class GroupTimeDev(unittest.TestCase):
         self.assertIs(type(last), Forecast)
         self.assertEqual((last.lower, last.upper), (F(1, 2), F(1, 2)))
         self.assertEqual(last.initial, start.initial)
+
+    def test_collapsed_forecast_still_requires_the_original_report(self):
+        # Fix the transition and horizon before either sign. Tick 4 is a
+        # projection of the tick-1 group, not a new observation.
+        scope = Scope("A", "common")
+
+        def at_four(sign):
+            return forecast(scope, sign, "switch-v1", 1, 4, COST + 3)
+
+        positive, negative = at_four(True), at_four(False)
+        for sign, row in ((True, positive), (False, negative)):
+            self.assertEqual((row.transition, row.known, row.valid), ("switch-v1", 1, 4))
+            self.assertEqual((row.lower, row.estimate, row.upper), (F(1, 2),) * 3)
+            self.assertEqual(row.initial.scope, scope)
+            self.assertIs(row.initial.positive, sign)
+        self.assertLess(negative.initial.upper, positive.initial.lower)
+        self.assertEqual(negative.initial.seeds, positive.initial.seeds)
+
+        # A missing sign is not a negative report. Even a constant final
+        # step cannot supply the missing tick-1 group.
+        with patch("reproduction.source_calibration_dev.Random", wraps=Random) as rng:
+            self.assertIsNone(at_four(None))
+            rng.assert_not_called()
 
     def test_unsupported_or_insufficient_before_sampling(self):
         scope = Scope("A", "rare")
