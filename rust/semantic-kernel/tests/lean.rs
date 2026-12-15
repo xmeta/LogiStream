@@ -180,6 +180,54 @@ fn l1_l2_consistent_reports_are_not_admissions() {
 }
 
 #[test]
+fn l2_l7_same_empirical_set_does_not_identify_the_statement() {
+    let t = theory();
+    let p = profile(&t, &[]);
+    let q = ancestor("a", "b");
+    let x = parent("b", "c");
+    let y = parent("c", "b");
+    let h = [x.clone(), y.clone()];
+    // Same synthetic artifact, prelude, and recorded dependencies throughout.
+    // This exercises record binding, not the Lean type of the artifact.
+    let art = artifact_with(&t, &h);
+    let env = envelope(&t, &q, &h, &art);
+    let checked = check_envelope(&t, &p, &q, &h, &env, art.as_bytes()).unwrap();
+    let original = report(&[]).replace("@digest@", checked.envelope_sha256());
+    let timeout = original.replace(r#""status":"ok""#, r#""status":"timeout""#);
+    let verdict = judge(&checked, &original);
+    assert!(matches!(
+        &verdict,
+        AuditVerdict::Consistent { empirical, .. } if empirical == &BTreeSet::from(h.clone())
+    ));
+    assert_eq!(
+        judge(&checked, &timeout),
+        AuditVerdict::Rejected(LeanReject::Exhausted)
+    );
+
+    for changed in [
+        vec![y.clone(), x.clone()],
+        vec![x.clone(), y.clone(), x.clone()],
+        vec![x, y, parent("a", "b")], // an axiom, not an empirical premise
+    ] {
+        assert_eq!(
+            check_envelope(&t, &p, &q, &changed, &env, art.as_bytes()).err(),
+            Some(LeanReject::Mismatch)
+        );
+        let fresh = envelope(&t, &q, &changed, &art);
+        assert_eq!(fresh.prelude_sha256, env.prelude_sha256);
+        let other = check_envelope(&t, &p, &q, &changed, &fresh, art.as_bytes()).unwrap();
+        for stale in [&original, &timeout] {
+            assert_eq!(
+                judge(&other, stale),
+                AuditVerdict::Rejected(LeanReject::Invalid)
+            );
+        }
+        let rebound = report(&[]).replace("@digest@", other.envelope_sha256());
+        assert_eq!(judge(&other, &rebound), verdict);
+    }
+}
+
+#[test]
 fn l3_l4_l6_forbidden_or_foreign_axioms() {
     let t = theory();
     let p = profile(&t, &[]);
