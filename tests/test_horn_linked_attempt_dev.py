@@ -479,6 +479,57 @@ class GeneratedTableDevelopmentTests(unittest.TestCase):
         self.assertIsNone(row.certificate)
         self.assertEqual(dict(row.costs)["adapter"], 0)
 
+    def test_parent_rejects_cut_certified_against_an_incomplete_adapter_input(self):
+        tail = ("parent", "d", "a")
+        ready_decoy = ("ancestor", "d", "a")
+        rules = ((GOAL, (MISSING,)), (MISSING, (tail,)), (ready_decoy, (P,)))
+        positive, negative = case((P, tail), rules), case((P,), rules)
+        cap = 100
+        for q, sign, status in ((positive, True, "VERIFIED"), (negative, False, "NONDERIVED")):
+            with self.subTest(sign=sign), patch.object(
+                    dev, "check_original", wraps=dev.check_original) as parent:
+                row = dev.run_generated_attempt(q, cap, profile="after")
+                checked = dict(row.costs)["parent_check"]
+                self.assertEqual((row.route, row.status), (dev.GUIDED, status))
+                self.assertGreater(checked, 0)
+                self.assertLessEqual(row.used, cap)
+                parent.assert_called_once_with(dev._parent_query(q), sign, row.certificate,
+                                               cap - (row.used - checked))
+
+        # The omitted producer is inactive, so even the complete query is
+        # truly negative. A matching status must not substitute for evidence.
+        partial = case((P,), rules[:1] + rules[2:])
+        guide = dev.run_fixed_guidance_original
+        issued = []
+
+        def incomplete_input(_, goal, budget, *, fixed_scores, verify_negative):
+            answer = guide(partial.snapshot, goal, budget, fixed_scores=fixed_scores[:1] + fixed_scores[2:],
+                           verify_negative=verify_negative)
+            issued.append(answer)
+            return answer
+
+        with patch.object(dev, "run_fixed_guidance_original", side_effect=incomplete_input), \
+                patch.object(dev, "check_original", wraps=dev.check_original) as parent, \
+                patch.object(dev, "run_horn_original_arm") as direct:
+            rejected = dev.run_generated_attempt(negative, cap, profile="after")
+
+        direct.assert_not_called()
+        answer, = issued
+        self.assertEqual((answer.status, answer.certificate), ("NONDERIVED", frozenset({GOAL, MISSING})))
+        original = dev._parent_query(negative)
+        cut = frozenset({original.goal, original.rules[0][1][0]})
+        costs = dict(rejected.costs)
+        remainder = cap - (rejected.used - costs["parent_check"])
+        self.assertEqual(dev.check_original(original, False, cut, remainder),
+                         ("INVALID", costs["parent_check"]))
+        parent.assert_called_once_with(original, False, cut, remainder)
+        self.assertEqual((costs["generation"], costs["adapter"], costs["materialize"]),
+                         (1 + len(rules), answer.used, len(cut)))
+        self.assertGreater(costs["parent_check"], 0)
+        self.assertLessEqual(rejected.used, cap)
+        self.assertEqual((rejected.adapter_status, rejected.status, rejected.stop, rejected.certificate),
+                         ("NONDERIVED", "UNKNOWN", "parent_check:INVALID", None))
+
     def test_guided_cut_is_rechecked_on_the_unsliced_original(self):
         decoy = ("ancestor", "b", "a")
         q = case((P,), ((GOAL, (MISSING,)), (decoy, (P,))))
