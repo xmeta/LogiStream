@@ -1,5 +1,5 @@
 """In-process, synthetic-only #69 preflight. Never a performance or worker receipt."""
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from hashlib import sha256
 from secrets import token_hex
 from types import SimpleNamespace
@@ -80,6 +80,22 @@ class Row:
 
 
 @dataclass(frozen=True)
+class Slot:
+    """Prebound offer and its local outcome, not a worker receipt.
+
+    Inspect after run() returns or raises. EXCEPTION retains only calls that
+    returned, for diagnosis; these do not certify a result or the total cost.
+    NOT_STARTED has no calls. IN_PROGRESS is unresolved, including an
+    interruption between validation and publication. None is solver UNKNOWN.
+    """
+    case: Case
+    arm: str
+    binding: str
+    status: str = "NOT_STARTED"
+    calls: tuple[Call, ...] = ()
+
+
+@dataclass(frozen=True)
 class Trial:
     """Trusted parent plan, generated before any arm runs; one token per batch.
 
@@ -93,7 +109,8 @@ class Trial:
     Byte-identical valid results from different attempts cannot be traced
     to the original producer after copying.
     Per-adapter phase costs are logical ticks; zero means no ticks reported,
-    not a claim that the phase was never entered. Missing calls did not run.
+    not a claim that the phase was never entered. After an exception, a
+    missing return does not imply that the failed call incurred no work.
     """
     cases: tuple[Case, ...]
     cap: int
@@ -118,6 +135,13 @@ class _Attempt:
     token: str
     _ran: bool = field(default=False, init=False, repr=False, compare=False)
     _observed: tuple[Row, ...] = field(default=(), init=False, repr=False, compare=False)
+    slots: tuple[Slot, ...] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, "slots", tuple(
+            Slot(c, arm, self._binding(c, arm, self.plan.cap))
+            for c in self.plan.cases for arm in ARMS
+        ))
 
     def _binding(self, c, route, cap):
         table = "nonfinite" if self.plan.paid_abstention else "zero"
@@ -164,31 +188,45 @@ class _Attempt:
         object.__setattr__(self, "_ran", True)
         rows = []
         cap = self.plan.cap
-        for c in self.plan.cases:
-            for arm in ARMS:
-                outer = self._binding(c, arm, cap)
-                route = self._route(c, arm)
-                call = self._call(c, route, cap)
+        def publish(i, slot):
+            slots = self.slots
+            object.__setattr__(self, "slots", slots[:i] + (slot,) + slots[i + 1:])
+
+        for i, slot in enumerate(self.slots):
+            publish(i, replace(slot, status="IN_PROGRESS"))
+            calls = ()
+            try:
+                c = slot.case
+                call = self._call(c, self._route(c, slot.arm), cap)
                 calls = (call,)
                 if self._fallback(call):
                     calls += (self._call(c, FALLBACK, cap - call.result.used),)
-                rows.append(Row(outer, calls))
-        rows = tuple(rows)
-        object.__setattr__(self, "_observed", rows)
-        self.verify(rows)
-        return rows
+                row = Row(slot.binding, calls)
+                self._check_rows((slot,), (row,))
+            except BaseException:
+                publish(i, replace(slot, status="EXCEPTION", calls=calls))
+                raise
+            publish(i, replace(slot, status=row.result.status, calls=calls))
+            rows.append(row)
+        object.__setattr__(self, "_observed", tuple(rows))
+        return self._observed
 
     def verify(self, rows):
         """Recheck evidence and compare to calls captured by this cooperative parent."""
         if not self._observed:
             raise ValueError("attempt has no captured launch results")
-        expected = tuple((c, arm) for c in self.plan.cases for arm in ARMS)
-        if type(rows) is not tuple or len(rows) != len(expected):
+        self._check_rows(self.slots, rows)
+        if rows != self._observed:
+            raise ValueError("result differs from the captured local call")
+
+    def _check_rows(self, slots, rows):
+        if type(rows) is not tuple or len(rows) != len(slots):
             raise ValueError("missing, duplicate or extra trial rows")
-        for (c, arm), row, observed in zip(expected, rows, self._observed):
+        for slot, row in zip(slots, rows):
+            c, arm = slot.case, slot.arm
             cap = self.plan.cap
             if (type(row) is not Row or type(row.binding) is not str
-                    or row.binding != self._binding(c, arm, cap)
+                    or row.binding != slot.binding or row.binding != self._binding(c, arm, cap)
                     or type(row.calls) is not tuple or not row.calls):
                 raise ValueError("unbound trial row")
             route = self._route(c, arm)
@@ -212,8 +250,6 @@ class _Attempt:
                     raise ValueError("incorrect fallback continuation")
                 cap -= call.result.used
                 route = FALLBACK
-            if row != observed:
-                raise ValueError("result differs from the captured local call")
 
     @staticmethod
     def _recheck(c, call):

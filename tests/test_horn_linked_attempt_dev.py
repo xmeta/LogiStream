@@ -54,6 +54,75 @@ class LinkedHornDevelopmentTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 live.verify(bad)
 
+    def test_prebound_slots_survive_failure_during_real_residual_fallback(self):
+        attempt = plan(20, paid=True).start()
+        planned = attempt.slots
+        self.assertEqual(tuple((s.case.layer, s.arm) for s in planned),
+                         tuple((layer, arm) for layer in dev.LAYERS for arm in dev.ARMS))
+        self.assertEqual(len({s.binding for s in planned}), 16)
+        self.assertTrue(all(s.status == "NOT_STARTED" and not s.calls for s in planned))
+        direct = dev.run_horn_original_arm
+
+        def interrupt(q, cap, *, mode):
+            if cap == 2 and mode == "whole":
+                raise RuntimeError("interrupted fallback")
+            return direct(q, cap, mode=mode)
+
+        with patch.object(dev, "run_horn_original_arm", side_effect=interrupt):
+            with self.assertRaisesRegex(RuntimeError, "interrupted fallback"):
+                attempt.run()
+        slots = attempt.slots
+        self.assertEqual([s.binding for s in slots], [s.binding for s in planned])
+        self.assertEqual([s.status for s in slots],
+                         ["NONDERIVED"] * 4 + ["VERIFIED"] * 5
+                         + ["UNKNOWN", "VERIFIED", "EXCEPTION"] + ["NOT_STARTED"] * 4)
+        self.assertEqual(slots[9].calls[0].result.status, "UNKNOWN")
+        first, = slots[11].calls
+        self.assertEqual((first.result.stop, first.result.used), ("nonfinite scores", 18))
+        self.assertTrue(all(not s.calls for s in slots[12:]))
+        # Even a complete copy with the same token cannot fill an aborted run.
+        sibling = replace(attempt)
+        complete = sibling.run()
+        sibling.verify(complete)
+        self.assertEqual([s.binding for s in slots], [r.binding for r in complete])
+        self.assertEqual([s.status for s in sibling.slots], [r.result.status for r in complete])
+        with self.assertRaisesRegex(ValueError, "no captured"):
+            attempt.verify(complete)
+        with self.assertRaisesRegex(ValueError, "already launched"):
+            attempt.run()
+
+    def test_interrupt_before_publication_keeps_prefix_and_unresolved_slot(self):
+        attempt = plan(20, paid=True).start()
+        original = dev.replace
+        count = 0
+
+        def interrupt(slot, **changes):
+            nonlocal count
+            if changes["status"] in ("VERIFIED", "NONDERIVED", "UNKNOWN"):
+                count += 1
+                if count == 8:
+                    raise KeyboardInterrupt
+            return original(slot, **changes)
+
+        with patch.object(dev, "replace", side_effect=interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                attempt.run()
+        self.assertEqual([s.status for s in attempt.slots],
+                         ["NONDERIVED"] * 4 + ["VERIFIED"] * 3
+                         + ["IN_PROGRESS"] + ["NOT_STARTED"] * 8)
+        sibling = replace(attempt)
+        with self.assertRaisesRegex(ValueError, "no captured"):
+            attempt.verify(sibling.run())
+
+    def test_parent_check_failure_is_not_a_verified_return(self):
+        attempt = plan(80).start()
+        with patch.object(dev, "check_original", side_effect=ValueError("audit failed")):
+            with self.assertRaisesRegex(ValueError, "audit failed"):
+                attempt.run()
+        first, *remaining = attempt.slots
+        self.assertEqual((first.status, first.calls[0].result.status), ("EXCEPTION", "NONDERIVED"))
+        self.assertTrue(all(s.status == "NOT_STARTED" and not s.calls for s in remaining))
+
     def test_rule_order_changes_real_d_outcome_and_cannot_be_added_afterward(self):
         early, late = plan(14), plan(14, rules=ORDERED[::-1])
         e, l = early.cases[2], late.cases[2]
