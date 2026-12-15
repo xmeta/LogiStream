@@ -359,7 +359,8 @@ class GeneratedTableDevelopmentTests(unittest.TestCase):
                 ("case", case((P,), rules, goal=MISSING)),
                 ("case", case((P,), rules, version=1)),
                 ("case", case((P, MISSING), rules)),
-                ("cap", 79), ("profile", "before"), ("token", "b" * 64)):
+                ("cap", 79), ("profile", "before"), ("token", "b" * 64),
+                ("case", case((P,), rules, version=10**4500)), ("cap", 10**4500)):
             def cross(case, cap, profile, token, pay):
                 args = dict(case=case, cap=cap, profile=profile, token=token, pay=pay)
                 args[field] = value
@@ -379,6 +380,20 @@ class GeneratedTableDevelopmentTests(unittest.TestCase):
                 self.assertEqual((row.table_opened, row.score_calls, row.certificate),
                                  (False, 0, None))
                 self.assertEqual((row.used, dict(row.costs)["generation"]), (6, 3))
+
+    def test_wide_version_and_cap_preserve_results_and_distinct_bindings(self):
+        wide = 10**4500
+        reference = dev.run_generated_attempt(case((P,), ORDERED), 80, profile="after")
+        pairs = ((0, 80), (wide, 80), (0, wide), (wide, wide),
+                 (wide + 1, wide), (wide, wide + 1), (0, 0))
+        bindings = set()
+        for version, cap in pairs:
+            q = case((P,), ORDERED, version=version)
+            bindings.add(dev._table_binding(q, cap, "after", "a" * 64))
+            if cap:
+                row = dev.run_generated_attempt(q, cap, profile="after")
+                self.assertEqual(row, replace(reference, case=q, cap=cap))
+        self.assertEqual(len(bindings), len(pairs))
 
     def test_zero_reads_distinguish_pre_score_from_generated_unopened_table(self):
         q = case((), ORDERED)

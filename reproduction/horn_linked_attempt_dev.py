@@ -325,10 +325,21 @@ class _IssuedTable:
     scores: tuple[int, ...]
 
 
+_WIDE_BOUNDARY = 10**640
+
+
 def _table_binding(case, cap, profile, token):
-    digest = sha256(f"generated-dev-v1:zero:checked-cut:{profile}".encode("ascii")).hexdigest()
-    return attempt_binding(case.snapshot, case.goal, route="generate", logical_cap=cap,
-                           profile_sha256=digest, attempt_token=token)
+    snap = case.snapshot
+    config = f"generated-dev-v1:zero:checked-cut:{profile}"
+    # CPython can limit decimal conversion to 640 digits. Above that fixed
+    # boundary bind both integers as delimited hex in a separate profile.
+    # Only this header uses placeholders; the actual input and meter do not.
+    if max(snap.version, cap) >= _WIDE_BOUNDARY:
+        config = f"generated-dev-wide-v1:{snap.version:x}:{cap:x}:{config}"
+        snap, cap = replace(snap, version=0), 0
+    return attempt_binding(snap, case.goal, route="generate", logical_cap=cap,
+                           profile_sha256=sha256(config.encode("ascii")).hexdigest(),
+                           attempt_token=token)
 
 
 def _generate_table(case, cap, profile, token, pay):
