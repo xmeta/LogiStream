@@ -70,6 +70,29 @@ silently overwrite prior experimental results. Keep separately recorded source
 hashes, environments and commands in their reports; this initial registry
 does not yet normalize all such metadata or recompute their claims.
 
+### Optional local snapshot audit
+
+```sh
+python -m reproduction.audit_research_snapshots
+```
+
+Run this separately from the default registry check, from the existing trusted
+checkout. It checks the registered report path and regular Git blob at each
+exact snapshot using local object metadata only. It does not fetch objects,
+request report blob contents, read result artifacts, change Git settings or
+assert the source or results are authentic.
+Partial/promisor checkouts are refused, even if the particular objects happen
+to be present. A shallow checkout can only pass if it has every needed object.
+
+- **PASS (0):** every snapshot tree matches its registered report path and
+  blob ID, and Git confirms the corresponding local object has type blob.
+- **FAIL (1):** invalid report registration, an absent or mismatching path
+  in a resolved tree, a non-regular file, or a confirmed wrong object type.
+- **INCOMPLETE (2):** local Git or a required commit, tree or blob object is
+  unavailable, or a command timed out. This does not count as a successful
+  audit or fall back to comparing only the working-tree file. Default shallow
+  CI is unchanged.
+
 ## Paper and acceptance contract
 
 Issue numbers are positive unique identifiers within each record; the offline
