@@ -389,16 +389,42 @@ class GeneratedTableDevelopmentTests(unittest.TestCase):
                         self.assertEqual((row.status, row.stop, row.certificate),
                                          ("UNKNOWN", "parent_check:UNKNOWN", None))
 
-    def test_generation_permit_distinguishes_never_started_from_stopped(self):
+    def test_generation_or_idle_probe_stop_does_not_record_a_route(self):
         q = case((P,), ORDERED)
-        for cap, state in ((3, "NOT_STARTED"), (4, "STARTED_STOPPED")):
+        for cap, state, stop in (
+                (3, "NOT_STARTED", "generation"),
+                (4, "STARTED_STOPPED", "generation"),
+                (5, "STARTED_STOPPED", "generation"),
+                (6, "PRODUCED", "eligibility"),
+                (7, "PRODUCED", "eligibility")):
             with self.subTest(cap=cap):
-                row = dev.run_generated_attempt(q, cap, profile="after")
+                with patch.object(dev, "run_horn_original_arm",
+                                  wraps=dev.run_horn_original_arm) as whole, \
+                        patch.object(dev, "run_fixed_guidance_original",
+                                     wraps=dev.run_fixed_guidance_original) as guided:
+                    row = dev.run_generated_attempt(q, cap, profile="after")
+                whole.assert_not_called()
+                guided.assert_not_called()
                 self.assertEqual((row.generation, row.status, row.stop),
-                                 (state, "UNKNOWN", "generation"))
+                                 (state, "UNKNOWN", stop))
+                self.assertEqual((row.route, row.adapter_status), ("NOT_STARTED", "NOT_STARTED"))
                 self.assertFalse(row.table_opened)
                 self.assertIsNone(row.certificate)
                 self.assertEqual(row.used, cap)
+                self.assertEqual(dict(row.costs)["adapter"], 0)
+
+        # One more tick decides the route and enters the adapter at cap zero.
+        with patch.object(dev, "run_horn_original_arm", wraps=dev.run_horn_original_arm) as whole, \
+                patch.object(dev, "run_fixed_guidance_original",
+                             wraps=dev.run_fixed_guidance_original) as guided:
+            row = dev.run_generated_attempt(q, 8, profile="after")
+        whole.assert_not_called()
+        guided.assert_called_once_with(q.snapshot, q.goal, 0, fixed_scores=(0, 0),
+                                       verify_negative=True)
+        self.assertEqual((row.route, row.adapter_status, row.status), (dev.GUIDED, "UNKNOWN", "UNKNOWN"))
+        self.assertTrue(row.table_opened)
+        self.assertIsNone(row.certificate)
+        self.assertEqual(dict(row.costs)["adapter"], 0)
 
     def test_guided_cut_is_rechecked_on_the_unsliced_original(self):
         decoy = ("ancestor", "b", "a")
