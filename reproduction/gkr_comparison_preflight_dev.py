@@ -70,7 +70,7 @@ def inspect():
         attempts.require_same_inputs(baseline, receipt)
         lane = receipt["committed"]
         reads = [run["detail"]["answer"] for run in lane if run["kind"] == "read"]
-        if reads != reference or len(reads) != 20:
+        if not attempts._same(reads, reference) or len(reads) != 20:
             raise ValueError(f"{route}: differs from full recomputation")
         schedule = [(row["operation"], row["kind"], row["generation"], row["attempt"])
                     for row in lane]

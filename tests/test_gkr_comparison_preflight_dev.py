@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import replace
 from datetime import date
 import unittest
@@ -328,6 +329,96 @@ class ComparisonPreflight(unittest.TestCase):
         with patch.object(pre.routes._Replay, "_read", discard):
             with self.assertRaisesRegex(ValueError, "fixed route read cache"):
                 pre.attempts.run("lazy")
+
+    def test_source_is_pinned_across_success_and_injected_failure(self):
+        read = pre.routes._Replay.read
+
+        def corrupt(replay, person, valid, known):
+            try:
+                result = read(replay, person, valid, known)
+            except pre.attempts._InjectedObserveError:
+                store = replay.state[1]
+                store.log[2] = store._ids["c"] = replace(store.log[2], evidence="wrong-source")
+                raise
+            if mode != "failure" and person == "C" and known == (1 if mode == "extra" else 4):
+                store = replay.state[1]
+                row = store.log[2]
+                if mode == "extra":
+                    store.append(replace(row, rid="extra", entity="D"))
+                elif mode == "index":
+                    store._ids["c"] = replace(row)
+                elif mode == "alias":
+                    object.__setattr__(row, "evidence", "changed-in-place")
+                elif mode == "lookalike":
+                    store.log[2] = store._ids["c"] = replace(row, value=ANY)
+                else:
+                    store.log[2] = store._ids["c"] = replace(row, evidence="wrong-source")
+            return result
+
+        for mode in ("extra", "index", "alias", "lookalike", "source", "failure"):
+            for arm in pre.routes.ROUTES:
+                # First historical read is uncached on every route.
+                fault = (8, "A") if mode == "failure" else None
+                # Do not let the in-place negative control poison later tests.
+                with self.subTest(arm=arm, mode=mode), patch.object(
+                        pre.attempts, "BATCHES", deepcopy(pre.fixture.BATCHES)), patch.object(
+                        pre.routes._Replay, "read", corrupt):
+                    with self.assertRaisesRegex(ValueError, "fixed route source"):
+                        pre.attempts.run(arm, fault=fault)
+
+    def test_history_observer_cannot_use_another_store(self):
+        dispatch = pre.routes._Replay._read
+
+        def altered(replay, query, valid):
+            observe = pre.routes.observe
+
+            def substitute(store, request):
+                if request.t_known != store.log[-1].known_at:
+                    store = deepcopy(store)
+                    store.log[2] = store._ids["c"] = replace(store.log[2], evidence="wrong-source")
+                return observe(store, request)
+
+            with patch.object(pre.routes, "observe", substitute):
+                return dispatch(replay, query, valid)
+
+        with patch.object(pre.routes._Replay, "_read", altered):
+            with self.assertRaisesRegex(ValueError, "fixed route read store"):
+                pre.attempts.run("direct")
+
+    def test_live_append_and_same_value_float_do_not_pass(self):
+        def in_place(old, batch):
+            for row in batch:
+                old.append(row)
+            return old
+
+        with self.subTest("stage"), patch.object(pre.routes, "_stage", in_place):
+            with self.assertRaisesRegex(ValueError, "fixed route"):
+                pre.attempts.run("direct")
+
+        read = pre.routes._Replay.read
+
+        def retype(replay, *args):
+            result = read(replay, *args)
+            if args == ("C", 2, 4):
+                cell = replay.state[2]["C"]
+                cell["value"] = float(cell["value"])
+            return result
+
+        with self.subTest("cached type"), patch.object(pre.routes._Replay, "read", retype):
+            with self.assertRaisesRegex(ValueError, "fixed route read cache"):
+                pre.attempts.run("full")
+
+    def test_publish_counts_come_from_the_plan(self):
+        run = pre.attempts.run
+        for op, key, value in ((4, "copied", 4), (0, "copied", False), (0, "appended", 3.0)):
+            def altered(arm):
+                data = run(arm)
+                data["committed"][op]["detail"][key] = value
+                return data
+
+            with self.subTest(key=key, value=value), patch.object(pre.attempts, "run", altered):
+                with self.assertRaisesRegex(ValueError, "fixed route work"):
+                    pre.inspect()
 
     def test_absent_fault_opportunity_still_has_wrong_control(self):
         run = pre.attempts.run

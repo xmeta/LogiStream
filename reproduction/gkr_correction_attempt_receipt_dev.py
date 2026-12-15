@@ -9,13 +9,13 @@ Source lookup, snapshot visits, cache accounting, allocation, and receipt
 overhead are neither measured nor implied to be zero.
 """
 from copy import deepcopy
-from dataclasses import fields
+from dataclasses import fields, is_dataclass
 from datetime import date
 from hashlib import sha256
 import json
 from unittest.mock import patch
 
-from logistream.core.gkr import Context, Query
+from logistream.core.gkr import Context, Query, Store
 from reproduction import gkr_correction_routes_dev as routes
 from reproduction.gkr_correction_dev import BATCHES, CASES, day
 
@@ -53,21 +53,34 @@ def _digest(value):
     return sha256(raw).hexdigest()
 
 
-def _matches_query(query, expected):
-    # Even a cache hit must bind the exact context. Do not let a comparison
-    # override (including one on a nested field) stand in for a typed value.
-    return (type(query) is Query and type(query.context) is Context
-            and type(query.t_valid) is date and type(query.t_known) is date
-            and all(type(value) is str for value in (
-                query.entity, query.attribute, query.context.tz,
-                query.context.calendar, query.context.leap_birthday))
-            and query == expected)
+def _same(value, expected):
+    """Compare the fixed fixture structurally, before any coercive equality."""
+    if type(value) is not type(expected):
+        return False
+    if is_dataclass(expected):
+        return all(_same(getattr(value, f.name), getattr(expected, f.name))
+                   for f in fields(expected))
+    if type(expected) is dict:
+        return (all(type(k) is str for k in value) and value.keys() == expected.keys()
+                and all(_same(value[k], v) for k, v in expected.items()))
+    if type(expected) in (tuple, list):
+        return len(value) == len(expected) and all(map(_same, value, expected))
+    return type(expected) in (str, int, date, type(None)) and value == expected
+
+
+def _require_source(store, rows):
+    if (type(store) is not Store or not _same(store.log, rows)
+            or type(store._ids) is not dict or len(store._ids) != len(rows)
+            or any(type(key) is not str for key in store._ids)
+            or any(store._ids.get(row.rid) is not row for row in store.log)):
+        raise ValueError("fixed route source differs from plan")
 
 
 def _expected_work(route, commands):
     """Cache policy for the fixed UTC stream, independent of _Replay and its trace."""
     people = frozenset("ABC")  # #215 population, not inferred from future reads.
     cached = set()
+    copied = 0
     for kind, args in commands:
         if kind == "publish":
             batch, = args
@@ -77,7 +90,9 @@ def _expected_work(route, commands):
             refresh = affected if route in ("full", "limited") else set()
             invalidated = cached & affected
             cached = (cached - affected) | refresh
-            yield {"invalidated": sorted(invalidated), "refreshed": sorted(refresh)}
+            yield {"invalidated": sorted(invalidated), "refreshed": sorted(refresh),
+                   "copied": copied, "appended": len(batch)}
+            copied += len(batch)
         else:
             person, valid, known = args
             if day(known) != current:
@@ -96,35 +111,45 @@ def _expected_work(route, commands):
 
 def _require_work(detail, expected):
     for key, want in expected.items():
-        got = detail[key]
-        if (type(got) is not type(want)
-                or (type(got) is list and any(type(p) is not str for p in got))
-                or got != want):
+        if not _same(detail[key], want):
             raise ValueError("fixed route work differs from plan")
 
 
-def _checked_publish(replay, batch, work, observe):
+def _checked_publish(replay, batch, work, observe, rows):
     """Check actual refresh calls and the cells retained/installed by this replay."""
     version, prior, cells = replay.state
-    rows = (*prior.log, *batch)
     installed = {p: value for p, value in cells.items() if p not in work["invalidated"]}
+    values = deepcopy(installed)
     pending = iter(work["refreshed"])
+    stage = routes._stage
+    staged = None
+
+    def checked_stage(old, additions):
+        nonlocal staged
+        if old is not prior or staged is not None:
+            raise ValueError("fixed route staging differs from plan")
+        staged = stage(old, additions)
+        if staged is prior:
+            raise ValueError("fixed route reused live store")
+        _require_source(staged, rows)
+        return staged
 
     def refresh(store, query):
         person = next(pending, None)
-        if (person is None or tuple(store.log) != rows or not _matches_query(
+        if (person is None or store is not staged or not _same(
                 query, Query(person, "age", day(2), batch[0].known_at, Context("UTC")))):
             raise ValueError("fixed route refresh differs from plan")
         installed[person] = observe(store, query)
+        values[person] = deepcopy(installed[person])
         return installed[person]
 
-    with patch.object(routes, "observe", refresh):
+    with patch.object(routes, "_stage", checked_stage), patch.object(routes, "observe", refresh):
         replay.publish(batch)
     generation, current, actual = replay.state
     # This fixture stores the answer objects directly. Equal values do not
     # distinguish a retained cell from a refresh that was computed but discarded.
-    if (type(generation) is not int or generation != version + 1 or tuple(current.log) != rows
-            or next(pending, None) is not None or actual.keys() != installed.keys()
+    if (type(generation) is not int or generation != version + 1 or current is not staged
+            or next(pending, None) is not None or not _same(actual, values)
             or any(actual[p] is not value for p, value in installed.items())):
         raise ValueError("fixed route cache differs from plan")
     return deepcopy(replay.trace[-1])
@@ -137,25 +162,28 @@ def _checked_read(replay, args, observe):
     expected = Query(person, "age", day(valid), day(known), Context("UTC"))
     read = replay._read
     cached = deepcopy(replay.state[2])
+    evaluated = None
     reads = replay.trace[-1]["reads"]
     before = len(reads)
     dispatched = active = completed = observed = False
     failure = None
 
     def evaluate(store, query):
-        nonlocal observed, failure
-        if not active or observed or not _matches_query(query, expected):
+        nonlocal observed, failure, evaluated
+        if not active or observed or not _same(query, expected):
             raise ValueError("fixed read evaluation differs from plan")
         observed = True
         try:
-            return observe(store, query)
+            result = observe(store, query)
+            evaluated = deepcopy(result)
+            return result
         except _InjectedObserveError as exc:
             failure = exc
             raise
 
     def checked(query, valid):
         nonlocal dispatched, active, completed
-        if (dispatched or type(valid) is not date or not _matches_query(query, expected)
+        if (dispatched or type(valid) is not date or not _same(query, expected)
                 or valid != day(2)):
             raise ValueError("fixed read dispatch differs from plan")
         dispatched = active = True
@@ -182,8 +210,9 @@ def _checked_read(replay, args, observe):
             or observed != (path != "hit")):
         raise ValueError("fixed read trace differs from plan")
     if path == "miss":
-        cached[person] = answer
-    if cached != replay.state[2]:
+        cached[person] = evaluated
+    if (not _same(replay.state[2], cached)
+            or not _same(answer, evaluated if observed else cached[person])):
         raise ValueError("fixed route read cache differs from plan")
     return {"answer": answer, "path": path}
 
@@ -198,7 +227,10 @@ def run(route, *, fault=None):
     Unexpected errors propagate; never report them as successful execution.
     Single-threaded development instrumentation only.
     """
-    commands = tuple(_plan())
+    commands = deepcopy(tuple(_plan()))
+    # The candidate receives the records in commands, never the reference copies.
+    batches = iter(deepcopy(BATCHES))
+    rows = []
     if fault is not None and (type(fault) is not tuple or len(fault) != 2
                               or type(fault[0]) is not int
                               or not 0 <= fault[0] < len(commands)
@@ -209,51 +241,69 @@ def run(route, *, fault=None):
         raise ValueError("unknown fixed route")
     replay = routes._Replay(route)
     version, initial, cells = replay.state
-    if version or initial.log or initial._ids or cells or replay.trace:
+    if type(version) is not int or version or initial.log or initial._ids or cells or replay.trace:
         raise ValueError("fixed route must start empty")
     observe = routes.observe
     attempts, committed = [], []
     steps = zip(commands, _expected_work(route, commands), strict=True)
     for ordinal, ((kind, args), work) in enumerate(steps):
+        target = rows + list(next(batches)) if kind == "publish" else rows
         for attempt in (1, 2):
-            before_version = replay.state[0]
+            prior_state = replay.state
+            before_version, prior, cells = prior_state
+            saved_cells = deepcopy(cells)
+            _require_source(prior, rows)
             entered = returned = 0
             injected = None
 
             def instrumented(store, query):
                 nonlocal entered, returned, injected
+                if kind == "read" and store is not prior:
+                    raise ValueError("fixed route read store differs from plan")
+                _require_source(store, target)
                 entered += 1
                 if attempt == 1 and fault == (ordinal, query.entity):
                     if injected is not None:
                         raise ValueError("repeated injection in one attempt")
                     injected = _InjectedObserveError()
                     raise injected
-                answer = observe(store, query)
+                try:
+                    answer = observe(store, query)
+                finally:
+                    _require_source(store, target)
                 returned += 1
                 return answer
 
             try:
                 if kind == "publish":
-                    detail = _checked_publish(replay, args[0], work, instrumented)
+                    detail = _checked_publish(replay, args[0], work, instrumented, target)
                 else:
                     detail = _checked_read(replay, args, instrumented)
             except _InjectedObserveError as exc:
                 # A same-class failure from the route or evaluator is not our control.
                 if exc is not injected:
                     raise
+                if replay.state is not prior_state or not _same(cells, saved_cells):
+                    raise ValueError("fixed route failure changed state")
                 outcome = "injected_observe_failure"
             else:
                 if injected is not None:
                     raise ValueError("injected failure did not propagate")
+                if kind == "read" and replay.state is not prior_state:
+                    raise ValueError("fixed route read replaced state")
+                _require_source(replay.state[1], target)
                 _require_work(detail, work)
                 outcome = "committed"
                 committed.append({"operation": ordinal, "attempt": attempt, "kind": kind,
                                   "generation": replay.state[0], "detail": detail})
+            finally:
+                _require_source(prior, rows)
             attempts.append({"operation": ordinal, "attempt": attempt, "kind": kind,
                              "generation_before": before_version, "outcome": outcome,
                              "observe_started": entered, "observe_returned": returned})
             if outcome == "committed":
                 break
+        rows = target
     return {"schema": _SCHEMA, "scope": deepcopy(_SCOPE), "route": route,
             "input_sha256": _digest([_SCHEMA, commands]),
             "fault_sha256": _digest([_SCHEMA, fault]),
