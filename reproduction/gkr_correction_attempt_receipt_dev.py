@@ -41,16 +41,19 @@ def _plan():
                 yield "read", (person, valid, known)
 
 
-def _digest(value):
+def _encode(value):
     def typed(item):
         if type(item) is date:
             return {"date": item.isoformat()}
         return {"record": type(item).__name__,
                 "fields": {f.name: getattr(item, f.name) for f in fields(item)}}
 
-    raw = json.dumps(value, default=typed, sort_keys=True, separators=(",", ":"),
-                     allow_nan=False).encode("utf-8")
-    return sha256(raw).hexdigest()
+    return json.dumps(value, default=typed, sort_keys=True, separators=(",", ":"),
+                      allow_nan=False).encode("utf-8")
+
+
+def _digest(value):
+    return sha256(_encode(value)).hexdigest()
 
 
 def _same(value, expected):
@@ -227,7 +230,12 @@ def run(route, *, fault=None):
     Unexpected errors propagate; never report them as successful execution.
     Single-threaded development instrumentation only.
     """
-    commands = deepcopy(tuple(_plan()))
+    receipt, _ = _run_commands(route, deepcopy(tuple(_plan())), fault=fault)
+    return receipt
+
+
+def _run_commands(route, commands, *, fault=None):
+    """Execute a caller-owned fixed plan or restart segment on an empty replay."""
     # The candidate receives the records in commands, never the reference copies.
     batches = iter(deepcopy(BATCHES))
     rows = []
@@ -307,7 +315,7 @@ def run(route, *, fault=None):
     return {"schema": _SCHEMA, "scope": deepcopy(_SCOPE), "route": route,
             "input_sha256": _digest([_SCHEMA, commands]),
             "fault_sha256": _digest([_SCHEMA, fault]),
-            "attempts": attempts, "committed": committed}
+            "attempts": attempts, "committed": committed}, replay
 
 
 def require_same_inputs(left, right):
