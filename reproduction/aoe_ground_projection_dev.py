@@ -37,10 +37,14 @@ class LocalGroundProjection:
         if ((published.tip, published.epoch) != (tip, epoch) or answer.tip != tip
                 or answer.query != parse(_QUERY, "ancestor") or answer.status != "VERIFIED"):
             return "UNKNOWN", None
-        estimate = Estimate(tip, 1, Identity(_ATOM, _TIME, _MODEL), _RANGE)
-        # The downstream checker itself verifies the actual proof and source pin.
-        # No caller-supplied proof, goal, estimates, context, or model is accepted.
-        projected = project(self._ledger, tip, _QUERY, (answer,), (estimate,), _TIME, _MODEL)
-        if type(projected) is not dict or projected.get("status") != "OK":
-            return "UNKNOWN", None
-        return "PROJECTED", projected
+        return _project_fixed(self._ledger, tip, answer)
+
+
+def _project_fixed(ledger, tip, answer):
+    """The fixed dev projection, after the caller has checked its own handoff."""
+    estimate = Estimate(tip, 1, Identity(_ATOM, _TIME, _MODEL), _RANGE)
+    # The downstream checker independently rechecks the proof and source pin.
+    projected = project(ledger, tip, _QUERY, (answer,), (estimate,), _TIME, _MODEL)
+    if type(projected) is not dict or projected.get("status") != "OK":
+        return "UNKNOWN", None
+    return "PROJECTED", projected
