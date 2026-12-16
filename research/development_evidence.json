@@ -1,0 +1,442 @@
+{
+  "schema": 1,
+  "rows": [
+    {
+      "pr": 360,
+      "issue": 358,
+      "requires": [],
+      "control": "SnapshotStore answers only after matching the saved raw prefix to the current Ledger read, including the empty prefix.",
+      "negative": "A restored store with replacement or shortened history does not certify the old answer even with a valid current raw tip.",
+      "excludes": [
+        "external-tip-auth",
+        "distributed-recovery",
+        "operational-failure-rate"
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "6db216466da3a1ee4e6f7705c7a51485360d82dc",
+      "integrated_commit": "246414bb0445dfe2034ef7a09aca921ad207be3d",
+      "files": {
+        "docs/amc-transactions.md": "43b05be7f14ca5962660211f9260b567d17ee191",
+        "logistream/core/snapshot_txn.py": "276a4a041ba8f10f9518736488ff64571694f781",
+        "tests/test_snapshot_raw_prefix_recovery_dev.py": "4a2dbaecefb8b381ba372e3b5894a1ea79d7c473"
+      },
+      "test_module": "tests.test_snapshot_raw_prefix_recovery_dev",
+      "pr_runs": {
+        "Research registry CI": 49679674289,
+        "Rust kernel CI": 49679674320,
+        "Reference CI": 49679674339
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "Saved and current prefixes are compared only in the same read view.",
+          "ref": "tests/test_snapshot_raw_prefix_recovery_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "PR regression checks mismatch/refusal, not theorem or speed proof.",
+          "ref": "tests/test_snapshot_raw_prefix_recovery_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "Exact PR head and integrated snapshot are different roles. The PR runs are stored as locators, not offline re-executed.",
+          "ref": "tests/test_snapshot_raw_prefix_recovery_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "A scoped synthetic regression can be run from the test path; no independent external replication is asserted.",
+          "ref": "tests/test_snapshot_raw_prefix_recovery_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "This is not acceptance or adoption of the parent issue.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "See excludes and the negative control; do not inherit wider workload, deployment or security claims.",
+          "ref": "tests/test_snapshot_raw_prefix_recovery_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 367,
+      "issue": 355,
+      "requires": [],
+      "control": "One real Transaction per direct attempt under one serialized parent; only the current logical request receives a result, each known terminal charge is settled once.",
+      "negative": "A retired successful response may settle but never forward; an unsettled result is not zero cost and does not release a hold.",
+      "excludes": [
+        "real-cost",
+        "parallel-delivery",
+        "durable-parent-state",
+        "plan-ir"
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "c566becb00a68abfa779351e0db24940f6224361",
+      "integrated_commit": "35385ce5cceda754dad72e713575cbe19242ae20",
+      "files": {
+        "docs/aoe-direct-settlement-dev.md": "9fb9b5cd85cb0880704f750806e3e2968ca6acdd",
+        "reproduction/aoe_direct_settlement_dev.py": "5cc729138fa567b8cdeac1c954598aa3216548ad",
+        "tests/test_aoe_direct_settlement_dev.py": "760ee8c2f1f61d846762a318f8e15673fe4b8b74"
+      },
+      "test_module": "tests.test_aoe_direct_settlement_dev",
+      "pr_runs": {
+        "Reference CI": 49695362053,
+        "Research registry CI": 49695361983,
+        "Rust kernel CI": 49695362046
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "One serialized trusted parent with exact terminal logical visits.",
+          "ref": "tests/test_aoe_direct_settlement_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Matching settlement balances are synthetic assertions, not measured costs.",
+          "ref": "tests/test_aoe_direct_settlement_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "Exact PR head and integrated snapshot are different roles. The PR runs are stored as locators, not offline re-executed.",
+          "ref": "tests/test_aoe_direct_settlement_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "A scoped synthetic regression can be run from the test path; no independent external replication is asserted.",
+          "ref": "tests/test_aoe_direct_settlement_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "This is not acceptance or adoption of the parent issue.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "See excludes and the negative control; do not inherit wider workload, deployment or security claims.",
+          "ref": "tests/test_aoe_direct_settlement_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 375,
+      "issue": 358,
+      "requires": [
+        360
+      ],
+      "control": "A fresh #56 proof's query-reachable leaves are compared to #99 supporting raw IDs and locally bound to their ADMIT ordinals.",
+      "negative": "A withdrawn and readmitted raw ID invalidates the old token; a separate ledger with equal bytes does not accept a foreign token.",
+      "excludes": [
+        "external-auth",
+        "production-api",
+        "parallel-atomicity",
+        "general-admit-binding"
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "e660940917dd3d9f4aeae43015b65e59578008f2",
+      "integrated_commit": "de8dee28b654940dd38ee7a82222a0c52a802e28",
+      "files": {
+        "tests/test_same_ledger_generation_dev.py": "959a6b70f245a36f02d2ba21fb3ddce6924a7d62"
+      },
+      "test_module": "tests.test_same_ledger_generation_dev",
+      "pr_runs": {
+        "Research registry CI": 49712432549,
+        "Rust kernel CI": 49712432518,
+        "Reference CI": 49712432468
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "Fixed principal, single unambiguous supporting raw ID per reachable leaf; auth is outside the model.",
+          "ref": "tests/test_same_ledger_generation_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Ordinal/identity comparisons are synthetic invariants, not numeric measurements.",
+          "ref": "tests/test_same_ledger_generation_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "Exact PR head and integrated snapshot are different roles. The PR runs are stored as locators, not offline re-executed.",
+          "ref": "tests/test_same_ledger_generation_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "A scoped synthetic regression can be run from the test path; no independent external replication is asserted.",
+          "ref": "tests/test_same_ledger_generation_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "This is not acceptance or adoption of the parent issue.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "See excludes and the negative control; do not inherit wider workload, deployment or security claims.",
+          "ref": "tests/test_same_ledger_generation_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 380,
+      "issue": 355,
+      "requires": [
+        367
+      ],
+      "control": "A verified current native #56 outcome can reach the fixed local #72 projection once; projection OK and logical fee settlement are separate.",
+      "negative": "A stale or foreign receipt, replay, or nonpublished outcome does not project; an out-of-band Ledger change can stop with no settlement guarantee.",
+      "excludes": [
+        "real-cost",
+        "operational-auth",
+        "external-disclosure",
+        "exception-recovery"
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "7d099c45fd07004d98f1807b2630a693474bc7b3",
+      "integrated_commit": "101328f09d35da53c27bb4960e43c90b33dd4fb0",
+      "files": {
+        "docs/aoe-ground-projection-dev.md": "3904d5862832807b098c63d2e8b9c4af36b2af17",
+        "reproduction/aoe_ground_projection_dev.py": "c23704aa652664edea64cfdc0763a15d5b254c1f",
+        "tests/test_aoe_ground_projection_dev.py": "f93c417f2d1ff8cc28d7eedce09c2850b5965ac1"
+      },
+      "test_module": "tests.test_aoe_ground_projection_dev",
+      "pr_runs": {
+        "Research registry CI": 49832277946,
+        "Rust kernel CI": 49832278136,
+        "Reference CI": 49832277856
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "Same Coordinator and real Ledger; fixed projection target and explicit OK.",
+          "ref": "tests/test_aoe_ground_projection_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Logical cost and projection are distinct; no measured resource comparison.",
+          "ref": "tests/test_aoe_ground_projection_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "Exact PR head and integrated snapshot are different roles. The PR runs are stored as locators, not offline re-executed.",
+          "ref": "tests/test_aoe_ground_projection_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "A scoped synthetic regression can be run from the test path; no independent external replication is asserted.",
+          "ref": "tests/test_aoe_ground_projection_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "This is not acceptance or adoption of the parent issue.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "See excludes and the negative control; do not inherit wider workload, deployment or security claims.",
+          "ref": "tests/test_aoe_ground_projection_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 381,
+      "issue": 358,
+      "requires": [
+        360,
+        367
+      ],
+      "control": "A direct serial handoff binds to the real #99 publication pointer and epoch as well as #56's own current state.",
+      "negative": "S to T to S keeps the snapshot ID and raw tip but retires the stale successful response before forwarding while allowing known-cost settlement once.",
+      "excludes": [
+        "parallel-atomicity",
+        "production-api",
+        "external-disclosure",
+        "per-delivery-full-replay"
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "3045127fb000768f6e0560e3a188dc1c441e6a80",
+      "integrated_commit": "1afcae90a3afed33cbe0a7187bbcd972d5a27a1b",
+      "files": {
+        "docs/snapshot-epoch-handoff-dev.md": "46e0f75699cfbfb84a2e665706109db8923bc8ee",
+        "reproduction/snapshot_epoch_handoff_dev.py": "ce4075cd23d8a88f6e4905e6cd32ce5eae8b8268",
+        "tests/test_snapshot_epoch_handoff_dev.py": "373887445e764a0da5f760079b5e969c703c8761"
+      },
+      "test_module": "tests.test_snapshot_epoch_handoff_dev",
+      "pr_runs": {
+        "Research registry CI": 49834463992,
+        "Rust kernel CI": 49834463882,
+        "Reference CI": 49834463809
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "Single trust owner in order, same real Ledger; raw replay in tests only.",
+          "ref": "tests/test_snapshot_epoch_handoff_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Retire and settle counts are synthetic assertions, not benchmark figures.",
+          "ref": "tests/test_snapshot_epoch_handoff_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "Exact PR head and integrated snapshot are different roles. The PR runs are stored as locators, not offline re-executed.",
+          "ref": "tests/test_snapshot_epoch_handoff_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "A scoped synthetic regression can be run from the test path; no independent external replication is asserted.",
+          "ref": "tests/test_snapshot_epoch_handoff_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "This is not acceptance or adoption of the parent issue.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "See excludes and the negative control; do not inherit wider workload, deployment or security claims.",
+          "ref": "tests/test_snapshot_epoch_handoff_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 384,
+      "issue": 355,
+      "requires": [
+        380
+      ],
+      "control": "Bind a closed two-node plan to allowed types, dependencies, capability, local effect and host authority before using the existing #380 route.",
+      "negative": "A mismatching permission or raw tip/coordinator epoch does not reserve, execute, settle or project; preflight may read the Ledger.",
+      "excludes": [
+        "general-plan-ir",
+        "operational-auth",
+        "parallel-execution",
+        "real-cost"
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "cf5340a9407a2c993a44de9ff4d1f8f001c811bf",
+      "integrated_commit": "4c9225ec91ddca544060f860a8558bd9db455588",
+      "files": {
+        "docs/aoe-fixed-plan-preflight-dev.md": "c653fc3460db862f4303f75fdb44d23f491d18bd",
+        "reproduction/aoe_fixed_plan_preflight_dev.py": "436597e9361bc855cffa3193970356a390eeb200",
+        "tests/test_aoe_fixed_plan_preflight_dev.py": "e75c1a8c4d1928278407e190b31601290cd61f12"
+      },
+      "test_module": "tests.test_aoe_fixed_plan_preflight_dev",
+      "pr_runs": {
+        "Research registry CI": 49840827135,
+        "Rust kernel CI": 49840827043,
+        "Reference CI": 49840827001
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "Closed fixed two-node synthetic host; declared plan is not authority.",
+          "ref": "tests/test_aoe_fixed_plan_preflight_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Logical reservation tests do not calculate CPU time, RSS or external cost.",
+          "ref": "tests/test_aoe_fixed_plan_preflight_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "PR runs refer to reviewed head, not an offline re-execution or the integrated commit.",
+          "ref": "tests/test_aoe_fixed_plan_preflight_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "Fixed synthetic test entry; no independent external study asserted.",
+          "ref": "tests/test_aoe_fixed_plan_preflight_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "No adoption decision for parent #355.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "See exclusions and rejection control.",
+          "ref": "tests/test_aoe_fixed_plan_preflight_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 385,
+      "issue": 358,
+      "requires": [
+        380,
+        381
+      ],
+      "control": "In a single trusted owner's SQLite ledger and fixed public view, both initial and unrelated-support visibility changes agree with the fresh reference. Restoring necessary support permits a fresh offer only.",
+      "negative": "At unchanged raw tip and publication, invisible necessary support retires the offer without projection. Repeating a settled or retired offer cannot project again. A second principal cannot authorize public handoff. Two active ADMITs for a necessary atom remain ambiguous even if only one is visible.",
+      "excludes": [
+        "General or external authorization and adversarial isolation",
+        "Concurrent writers, durable recovery, or production integration",
+        "Performance, measured resource evidence, and parent acceptance"
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "a75667ad7a9c4ecd515fe93d808db5df31a8b828",
+      "integrated_commit": "7deb00842c39ddc74e5ff03519d5426122cd21cf",
+      "files": {
+        "docs/snapshot-receive-visibility-dev.md": "0d26294039ead2e95c2d9a0476f57e31e42c179d",
+        "reproduction/aoe_ground_projection_dev.py": "7bf95e09e09bc6471f1ab8d7004b69523cc84b10",
+        "reproduction/snapshot_epoch_handoff_dev.py": "dd14c835c6334547ecefc41828e1983a9eef7c74",
+        "reproduction/snapshot_visibility_handoff_dev.py": "da7b202866505f70abe2503632e62a0bcb27a481",
+        "tests/test_snapshot_visibility_handoff_dev.py": "0eb02cc8a142f531f334c2a3bf68146fa5ac27a7"
+      },
+      "test_module": "tests.test_snapshot_visibility_handoff_dev",
+      "pr_runs": {
+        "Reference CI": 49843109094,
+        "Research registry CI": 49843109341,
+        "Rust kernel CI": 49843109241
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "One trusted owner, real SQLite ledger, fixed principal and query; no change to publication or raw tip is needed in the visibility control.",
+          "ref": "tests/test_snapshot_visibility_handoff_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Synthetic settlement and projection assertions are not wall time, RSS or cost measurements.",
+          "ref": "tests/test_snapshot_visibility_handoff_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "Each PR workflow is indexed by reviewed head; jobs checked out merge candidate f35e3cb5dd3e84dfc0da4c52f0189b3657e7fc7c, which shares the integrated tree. Reference ran six new and thirteen related cases in each of two discovery paths. No main push result is implied.",
+          "ref": "tests/test_snapshot_visibility_handoff_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "The public synthetic test is replayable; approval and CI do not count as independent external replication.",
+          "ref": "tests/test_snapshot_visibility_handoff_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "No adoption or acceptance of parent #358 is established.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "See exclusions; the fixed visibility check neither grants authorization nor establishes concurrent correctness.",
+          "ref": "tests/test_snapshot_visibility_handoff_dev.py"
+        }
+      }
+    }
+  ]
+}
