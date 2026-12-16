@@ -19,6 +19,17 @@ on read. This is neither authentication nor an atomic update of the external
 pin. On missing pins, invalid history, I/O or validation failure, discard
 the result. Never infer a negative from an exception.
 
+`Ledger.read(latest_tip, version=n)` validates the log against `latest_tip`
+and replays the first `n` events. `n` counts events; it is not a SQLite
+commit number or a GKR knowledge time (`known_at`). For example, appending
+the same four events as batches of `2 + 2` or `2 + 1 + 1` leaves the same
+event history and tip. Both allow `version=3` after the final append, but
+only `2 + 1 + 1` commits the three-event state on its own. A prefix read
+does not show that the state was once committed and available to a reader.
+If [#87](https://github.com/xmeta/LogiStream/issues/87) uses commit time as
+knowledge time, it needs a trusted mapping from the committed boundary
+(event count and prefix digest) to that time. The ledger does not supply it.
+
 |Bound|Action|
 |---|---|
 |64 UTF-8 bytes per atom, 128 per source, 128 events including controls|Reject batch and roll back|
