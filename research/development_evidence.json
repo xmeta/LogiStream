@@ -437,6 +437,383 @@
           "ref": "tests/test_snapshot_visibility_handoff_dev.py"
         }
       }
+    },
+    {
+      "pr": 389,
+      "issue": 358,
+      "requires": [
+        385
+      ],
+      "control": "On one synthetic SQLite ledger, use delivered, current HME support before the local projection and settle the known charge once. An undelivered unrelated suffix does not block a read or advance the delivery cursor.",
+      "negative": "Retirement and re-admission at the same raw record do not revive an old receipt; missing delivery of a relevant change blocks candidate use.",
+      "excludes": [
+        "Current visibility is inherited from the native strict handoff, not a new authorization contract.",
+        "Performance, measured resource evidence, and parent acceptance."
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "57e8ac532887e47954bc9ebc0eb498b07c991358",
+      "integrated_commit": "3b3baf36a24bde2ad907cfba40589225e40a17c6",
+      "files": {
+        "docs/snapshot-hme-receive-dev.md": "486884593aaaec4cb02f3651215bd5a15e08ae68",
+        "reproduction/hme_catchup_dev.py": "23f83d4267bf9e833ecf0267d035c286d1ac96c3",
+        "reproduction/snapshot_hme_receive_dev.py": "e7f28d5993e2a7ba49f975755d3cb4a617e41973",
+        "reproduction/snapshot_visibility_handoff_dev.py": "da7b202866505f70abe2503632e62a0bcb27a481",
+        "tests/test_snapshot_hme_receive_dev.py": "193815062923e1677785998a0c60098eb2945859"
+      },
+      "test_module": "tests.test_snapshot_hme_receive_dev",
+      "pr_runs": {
+        "Reference CI": 49853984451,
+        "Research registry CI": 49853984108,
+        "Rust kernel CI": 49853984077
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "The fixed synthetic inputs and trust assumptions are specified in the pinned developer test and its supporting documentation.",
+          "ref": "tests/test_snapshot_hme_receive_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Logical limits or counters are not physical resource or performance measurements.",
+          "ref": "tests/test_snapshot_hme_receive_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "PR workflows are bound to the reviewed head; Reference job 153620625742 checked out 4df90eb4d28c2babd85da7ee41be0e6dcaf82678, with the same tree as the integrated snapshot. These locators do not establish a main push result.",
+          "ref": "tests/test_snapshot_hme_receive_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "Normal development tests are reproducible from the pinned public checkout; no independent external replication is claimed. Wrapping the projection to observe calls is not a second projection route or a separate evidence row.",
+          "ref": "tests/test_snapshot_hme_receive_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "No acceptance or adoption of parent #358 is established.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "Current visibility is inherited from the native strict handoff, not a new authorization contract.",
+          "ref": "tests/test_snapshot_hme_receive_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 393,
+      "issue": 358,
+      "requires": [
+        389
+      ],
+      "control": "One four-row committed raw history and separately pinned typed date, source, and trust metadata link the GKR day evaluation to a real HME receive. The fixed controls project once, or settle without projection where the day or candidate support does not match.",
+      "negative": "The old source prefix, wrong valid day, and unavailable HME support do not establish a publishable positive projection.",
+      "excludes": [
+        "The single four-row commit does not establish a persistent intermediate cut or a generic temporal migration.",
+        "Performance, measured resource evidence, and parent acceptance."
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "dc84ee97e2c3b1d4f16468ab9db9a734ed47f751",
+      "integrated_commit": "dd9a4ca262f7fa6200152d38ea0ea5f0db4456a6",
+      "files": {
+        "docs/parent-prefix-gkr-dev.md": "f2e4e1182ca9d099c78ce1ca7cc1ec4b3dda608f",
+        "logistream/core/gkr.py": "674b65768911d62f6b59a4ade9c16c9638a1c9df",
+        "logistream/core/gkr_replay.py": "6a05cedd1e914a18080599b0a09579494cc88d18",
+        "reproduction/snapshot_hme_receive_dev.py": "e7f28d5993e2a7ba49f975755d3cb4a617e41973",
+        "tests/test_parent_prefix_gkr_dev.py": "00fb99f20785b083cbcd4f342cfa9144d6650034"
+      },
+      "test_module": "tests.test_parent_prefix_gkr_dev",
+      "pr_runs": {
+        "Reference CI": 49862445871,
+        "Research registry CI": 49862445689,
+        "Rust kernel CI": 49862445739
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "The fixed synthetic inputs and trust assumptions are specified in the pinned developer test and its supporting documentation.",
+          "ref": "tests/test_parent_prefix_gkr_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Logical limits or counters are not physical resource or performance measurements.",
+          "ref": "tests/test_parent_prefix_gkr_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "PR workflows are bound to the reviewed head; Reference job 153650603814 checked out 33f8658b0b022221b49ad052fa87d7de3e7d4d06, with the same tree as the integrated snapshot. These locators do not establish a main push result.",
+          "ref": "tests/test_parent_prefix_gkr_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "Normal development tests are reproducible from the pinned public checkout; no independent external replication is claimed. Wrapping the projection to observe calls is not a second projection route or a separate evidence row.",
+          "ref": "tests/test_parent_prefix_gkr_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "No acceptance or adoption of parent #358 is established.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "The single four-row commit does not establish a persistent intermediate cut or a generic temporal migration.",
+          "ref": "tests/test_parent_prefix_gkr_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 396,
+      "issue": 355,
+      "requires": [
+        380,
+        384
+      ],
+      "control": "Under a fixed plan, distinguish cost already verified from projection, and require current permission and sufficient headroom for a distinct reservation after retirement.",
+      "negative": "Revocation before receive or a genuine late reply cannot produce a handoff without the current conditions; denying the next reservation must not erase the previous charge.",
+      "excludes": [
+        "The directly used projection (#380) and fixed two-node host (#384) are distinct from the project-call spy. No new coverage for unknown native cost or persisted reservations.",
+        "Performance, measured resource evidence, and parent acceptance."
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "27f6c1618b6a2c6c91626c154c7ba048b43acf7b",
+      "integrated_commit": "9389429ee83a8151cc8d1b009896c96a0ea735d1",
+      "files": {
+        "docs/aoe-policy-receipt-dev.md": "bb98c9c20c1973e13f6b41ef2ed22522130148cc",
+        "reproduction/aoe_direct_settlement_dev.py": "5cc729138fa567b8cdeac1c954598aa3216548ad",
+        "reproduction/aoe_fixed_plan_preflight_dev.py": "436597e9361bc855cffa3193970356a390eeb200",
+        "reproduction/aoe_ground_projection_dev.py": "7bf95e09e09bc6471f1ab8d7004b69523cc84b10",
+        "tests/test_aoe_policy_receipt_dev.py": "534de774d6a9e5ad6bbcd1908f8f044f0ecabecf"
+      },
+      "test_module": "tests.test_aoe_policy_receipt_dev",
+      "pr_runs": {
+        "Reference CI": 49869379797,
+        "Research registry CI": 49869379804,
+        "Rust kernel CI": 49869379807
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "The fixed two-node host drives two directly constructed LocalGroundProjection fixtures with the public ledger; a project spy measures calls, not a separate path.",
+          "ref": "tests/test_aoe_policy_receipt_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Logical limits or counters are not physical resource or performance measurements.",
+          "ref": "tests/test_aoe_policy_receipt_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "PR workflows are bound to the reviewed head; Reference job 153675170235 checked out 678fdc8197545130c3fa6fafa27c3b8edf7e1c0e, with the same tree as the integrated snapshot. These locators do not establish a main push result.",
+          "ref": "tests/test_aoe_policy_receipt_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "Normal development tests are reproducible from the pinned public checkout; no independent external replication is claimed.",
+          "ref": "tests/test_aoe_policy_receipt_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "No acceptance or adoption of parent #355 is established.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "The direct host is the fixed two-node plan; this is not new coverage for unknown native cost or persisted reservations.",
+          "ref": "tests/test_aoe_policy_receipt_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 407,
+      "issue": 358,
+      "requires": [
+        389
+      ],
+      "control": "Compare 14 ordered arrivals against independent replay of old/current knowledge days and publication ABA, including an on-disk reader reopen with the receiver still alive.",
+      "negative": "A stale or mismatched arrival does not use current support; native handoff arguments, local disposition, and verified logical charge are checked separately.",
+      "excludes": [
+        "The direct temporal commit adapter from #400 is pinned by file at this integrated commit, not a row in this index. Reopening a reader is not restarting a receiver or persisting settlement.",
+        "Performance, measured resource evidence, and parent acceptance."
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "6bac459b36d7b956ce94ee6fddcb545667be2d90",
+      "integrated_commit": "e5676774d187d7515fb2baf0168652ea4bc192b8",
+      "files": {
+        "docs/commit-day-hme-live-spike.md": "681ea6c630bbf4311447592c6fbb1170bcf69670",
+        "reproduction/parent_temporal_commit_dev.py": "798e7e76d7db2cf40c53f25ef8d206d16ed73767",
+        "reproduction/snapshot_hme_receive_dev.py": "e7f28d5993e2a7ba49f975755d3cb4a617e41973",
+        "tests/test_commit_day_hme_live_spike.py": "4cc5c8664d05257f966a20af98f5717979f37b93"
+      },
+      "test_module": "tests.test_commit_day_hme_live_spike",
+      "pr_runs": {
+        "Reference CI": 49898597203,
+        "Research registry CI": 49898597021,
+        "Rust kernel CI": 49898597103
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "The fixed synthetic inputs and trust assumptions are specified in the pinned developer test and its supporting documentation.",
+          "ref": "tests/test_commit_day_hme_live_spike.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Logical limits or counters are not physical resource or performance measurements.",
+          "ref": "tests/test_commit_day_hme_live_spike.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "PR workflows are bound to the reviewed head; Reference job 153778853597 checked out 6082d1e06952d4eaa650d96fd37febbd8ec32afa, with the same tree as the integrated snapshot. These locators do not establish a main push result.",
+          "ref": "tests/test_commit_day_hme_live_spike.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "Normal development tests are reproducible from the pinned public checkout; no independent external replication is claimed. Wrapping the projection to observe calls is not a second projection route or a separate evidence row.",
+          "ref": "tests/test_commit_day_hme_live_spike.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "No acceptance or adoption of parent #358 is established.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "The direct temporal commit adapter from #400 is pinned by file at this integrated commit, not a row in this index. Reopening a reader is not restarting a receiver or persisting settlement.",
+          "ref": "tests/test_commit_day_hme_live_spike.py"
+        }
+      }
+    },
+    {
+      "pr": 408,
+      "issue": 355,
+      "requires": [
+        389
+      ],
+      "control": "On candidate-delivery gap, settle the known initial cost, then permit one independent strict fallback only under a new authorization in the synthetic controller and available reservation headroom.",
+      "negative": "Substituted old receipts and repeated arrivals produce no additional effect. The initial HME route's internal strict check is not the later strict fallback.",
+      "excludes": [
+        "This finite diagnostic does not establish general authorization, concurrent restart, or physical cost.",
+        "Performance, measured resource evidence, and parent acceptance."
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "6e80ba5da7409940c49f08b50d7e328c4cb005a8",
+      "integrated_commit": "8d32d8548efd5a65423e8d0b2ed2dfff1ae31e2f",
+      "files": {
+        "docs/snapshot-candidate-fallback-dev.md": "8360bd797bfea4af8bf0407ca05e133f6a4afbab",
+        "reproduction/hme_catchup_dev.py": "23f83d4267bf9e833ecf0267d035c286d1ac96c3",
+        "reproduction/snapshot_candidate_fallback_dev.py": "a9a9c25d1549b5a43ed345194002ff42b60ce917",
+        "reproduction/snapshot_hme_receive_dev.py": "e7f28d5993e2a7ba49f975755d3cb4a617e41973",
+        "tests/test_snapshot_candidate_fallback_dev.py": "b2f60ae2b279bbf978b558ab447aacfdb3580bf1"
+      },
+      "test_module": "tests.test_snapshot_candidate_fallback_dev",
+      "pr_runs": {
+        "Reference CI": 49900412581,
+        "Research registry CI": 49900412483,
+        "Rust kernel CI": 49900412761
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "The fixed synthetic inputs and trust assumptions are specified in the pinned developer test and its supporting documentation.",
+          "ref": "tests/test_snapshot_candidate_fallback_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Logical limits or counters are not physical resource or performance measurements.",
+          "ref": "tests/test_snapshot_candidate_fallback_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "PR workflows are bound to the reviewed head; Reference job 153785502098 checked out 273d8a176f5a9ced2f5b1c2b2d71eedeef27d0be, with the same tree as the integrated snapshot. These locators do not establish a main push result.",
+          "ref": "tests/test_snapshot_candidate_fallback_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "Normal development tests are reproducible from the pinned public checkout; no independent external replication is claimed. Wrapping the projection to observe calls is not a second projection route or a separate evidence row.",
+          "ref": "tests/test_snapshot_candidate_fallback_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "No acceptance or adoption of parent #355 is established.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "This finite diagnostic does not establish general authorization, concurrent restart, or physical cost.",
+          "ref": "tests/test_snapshot_candidate_fallback_dev.py"
+        }
+      }
+    },
+    {
+      "pr": 411,
+      "issue": 358,
+      "requires": [
+        389
+      ],
+      "control": "Under one trusted serial owner, distinguish five process termination positions from a normal RETIRED outcome. Only known logical charge and local handover are committed together in the receiver journal; unknown reservations survive reopen without reissue.",
+      "negative": "An empty journal rejects a changed publication or the same ID after rollback at a different epoch before any reservation or native call. No headroom produces no new row or native receive.",
+      "excludes": [
+        "Use the corrected reviewed v4 only. No external delivery, cross-database atomicity, authenticated recovery, concurrent writers, or production durability.",
+        "Performance, measured resource evidence, and parent acceptance."
+      ],
+      "record": "LIMITED_SYNTHETIC_DEVELOPMENT",
+      "parent_acceptance": "NOT_ESTABLISHED",
+      "performance": "NOT_EVALUATED",
+      "reviewed_head": "c339655df8a85077d14202a1d8ad73de7b5eb697",
+      "integrated_commit": "2e50fdc6dc4077bd18d26985807f9ecbe89b5bd7",
+      "files": {
+        "docs/receiver-journal-dev.md": "f3902e9be5707b7e4910844852c45e1adb501703",
+        "reproduction/receiver_journal_dev.py": "bba653ea7bed2e30cb4a8e7dfca99d6179921806",
+        "reproduction/snapshot_hme_receive_dev.py": "e7f28d5993e2a7ba49f975755d3cb4a617e41973",
+        "tests/test_receiver_journal_dev.py": "7a6357f5c05353a3a764e32760605010b5a2a5a1"
+      },
+      "test_module": "tests.test_receiver_journal_dev",
+      "pr_runs": {
+        "Reference CI": 49908177540,
+        "Research registry CI": 49908177703,
+        "Rust kernel CI": 49908177639
+      },
+      "aud10": {
+        "theory": {
+          "state": "ASSUMPTIONS_ONLY",
+          "note": "The fixed synthetic inputs and trust assumptions are specified in the pinned developer test and its supporting documentation.",
+          "ref": "tests/test_receiver_journal_dev.py"
+        },
+        "numerical": {
+          "state": "NO_PERFORMANCE_RECALCULATION",
+          "note": "Logical limits or counters are not physical resource or performance measurements.",
+          "ref": "tests/test_receiver_journal_dev.py"
+        },
+        "execution_evidence": {
+          "state": "REVIEWED_HEAD_RUN_LOCATORS",
+          "note": "PR workflows are bound to the reviewed head; Reference job 153813688860 checked out 5bd5750e8b78b6fc6240a945650e4f0999a08c13, with the same tree as the integrated snapshot. These locators do not establish a main push result.",
+          "ref": "tests/test_receiver_journal_dev.py"
+        },
+        "reproduction": {
+          "state": "NO_EXTERNAL_REPRODUCTION_CLAIM",
+          "note": "Normal development tests are reproducible from the pinned public checkout; no independent external replication is claimed.",
+          "ref": "tests/test_receiver_journal_dev.py"
+        },
+        "decision": {
+          "state": "NOT_ESTABLISHED",
+          "note": "No acceptance or adoption of parent #358 is established.",
+          "ref": null
+        },
+        "unverified": {
+          "state": "EXPLICIT_LIMITS",
+          "note": "Use the corrected reviewed v4 only. No external delivery, cross-database atomicity, authenticated recovery, concurrent writers, or production durability.",
+          "ref": "tests/test_receiver_journal_dev.py"
+        }
+      }
     }
   ]
 }

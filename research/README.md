@@ -252,5 +252,5 @@ are not entries.
 
 For the historical registry's separate selection of 33 claims, use the
 [opt-in AUD-10 claim query](../docs/registry-claim-audit.md). The 33 registered
-claims and the seven development-evidence entries above have different
+claims and the thirteen development-evidence entries above have different
 denominators and entry points; neither measures all claims in the paper.
