@@ -249,3 +249,8 @@ free-text descriptions support only the stated scope. Once the digest is
 updated, the offline check cannot detect a plausible but incorrect workflow
 ID or 40-digit pin, or a misleading claim in free text. Unintegrated changes
 are not entries.
+
+For the historical registry's separate selection of 33 claims, use the
+[opt-in AUD-10 claim query](../docs/registry-claim-audit.md). The 33 registered
+claims and the seven development-evidence entries above have different
+denominators and entry points; neither measures all claims in the paper.
