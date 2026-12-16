@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "paper_blob": "a79133a969f8e1928ab61ca099156b21e42951bb",
+  "registry_blob": "994becbe14b6b093af668f215424c8fa6ac83b86",
+  "items": [
+    {"id":"input-main","line":82,"status":"REGISTERED_REPORT","reason":"一つの二項関係。言語一般の優位性・独立追試の実行版は含まない。","related":[84],"reports":["E-INPUT"],"execution":{"kind":"REGISTERED_RESULT","path":"results/input-formats.json","commit":"b75d022758b0f5a85ea316444afb2d0322bc5895"},"report_role":"EXECUTION_BOUND_REPORT","assessment":"LIMITED_FORMAT_COUNTS_NOT_GENERAL"},
+    {"id":"input-supplement","line":84,"status":"SEPARATE_REPORT","reason":"同じ意味グラフ・端末、Datalog新規正例なし。E-INPUTは報告出典のみ。追加専用成果物と実行版は未確認。","related":[82],"reports":["E-INPUT"],"execution":{"kind":"UNRECORDED"},"report_role":"REPORT_ONLY","assessment":"ADDITIONAL_REPORT_ONLY"},
+    {"id":"delta-nonexpansive","line":318,"status":"LIMIT_ONLY","reason":"L320の二次元反例。共通入力の差分条件と状態ノルムを区別。旧命題の再証明ではない。","related":[320],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}},
+    {"id":"edit-block-start","line":484,"status":"LIMIT_ONLY","reason":"任意の直前チェックポイントではない。終端状態一件・密演算・係数既知の比較で、周辺資源とキャッシュの増加は別。","related":[476],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}},
+    {"id":"no-sequential-guarantee","line":737,"status":"LIMIT_ONLY","reason":"片側α配分だけで初期校正と後の監査の同時保証を主張しない。","related":[729,733,734,735],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}},
+    {"id":"gkr-cost-units","line":771,"status":"DEFINITION_ONLY","reason":"Qc_dのような総費用項で比較する簡略式。未知の単価を測定値と思わない。","related":[774],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}},
+    {"id":"state-size-scope","line":848,"status":"LIMIT_ONLY","reason":"系列長に対する式の比較であり全システムの実メモリ量ではない。N/Tを計測母数や同じ記号と推定しない。","related":[846],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}},
+    {"id":"calibration-ineligible","line":1099,"status":"LEGACY_REPORTED","reason":"4つのダッシュは0ではない。末尾は費用測定値ではなく理由。L1101の無棄権時の率は別条件。","related":[1092,1101],"reports":[],"execution":{"kind":"UNRECORDED"},"normalized_status":"NO_CALIBRATION_ELIGIBLE_SETTING","assessment":"INELIGIBLE_VALUES_ABSENT_NOT_ZERO"},
+    {"id":"alarm-vs-recertification","line":1147,"status":"LEGACY_REPORTED","reason":"警報は下限>10%、再認定は上限≤10%。下限約7.3%、上限20.7%。監査総数600と独立テスト4,000、addとschemaの対象を混ぜない。","related":[729,733,734,735,1138,1140,1144],"reports":[],"execution":{"kind":"UNRECORDED"},"classification":{"alarm":false,"recertified":false}},
+    {"id":"coverage-denominators","line":1699,"status":"DEFINITION_ONLY","reason":"A=0のriskは未定義、0に置かない。N=0の扱いは本文未規定。意味IRが誤りなら形式妥当性と別評価。","related":[],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}},
+    {"id":"unverified-citation","line":1741,"status":"LIMIT_ONLY","reason":"論文本文の制限を記録するのみ。参照資料の内容、真正性、権利は確認していない。","related":[1863,1892],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}},
+    {"id":"legacy-edits","line":1888,"status":"LEGACY_REPORTED","reason":"E-TRUTHの6ログ×400とは異なる。実数の条件付き命題、数値閾値反例、個々の実行版・再現性は未確認。","related":[1249,1253,1255],"reports":[],"execution":{"kind":"UNRECORDED"},"archive":{"snapshot":"03d96c035812c942ed95bb1895a62d5f20b19a09","path":"results/subspace_results.json","blob":"7bea67d78cc0fc155d7712c972bba3723d9a1afb","execution_commit":null}},
+    {"id":"publication-limits","line":1895,"status":"LIMIT_ONLY","reason":"第三者資料と引用の権利は個別条件。確認や許諾の成立を表さない。","related":[],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}},
+    {"id":"non-acceptance","line":1899,"status":"LIMIT_ONLY","reason":"初版の継承は新しい独立数学査読ではない。個別証拠と未検証範囲が残る。","related":[],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}},
+    {"id":"contraction-assumption-gap","line":369,"status":"LIMIT_ONLY","reason":"a<1との記述、対象となる境界、未確認の収縮条件を追跡する。数学的訂正・証明・採否は本監査に含めない。","related":[],"reports":[],"execution":{"kind":"NOT_APPLICABLE"}}
+  ],
+  "ranges": [
+    {"first":1,"last":154,"category":"INTRO_SCOPE","unresolved":"The selection, policy and small experiment are separate. General language advantage and full integration are untested."},
+    {"first":155,"last":742,"category":"CONDITIONAL_THEORY","unresolved":"The 19 propositions were retained, not reproved. Premises, proof sufficiency, fail cases and reference-implementation alignment still need individual checks."},
+    {"first":743,"last":878,"category":"DESIGN_AND_LIMITS","unresolved":"Planned design and conditions are not deployment, authorization or adoption. Cost equations do not measure implementation cost."},
+    {"first":879,"last":1329,"category":"LEGACY_RESULTS","unresolved":"Table and statement coordinates are reproducible; original execution revision, claimed equivalence, error thresholds and scope still require individual inspection. A saved blob is not an execution."},
+    {"first":1330,"last":1617,"category":"REGISTERED_RESULTS_AND_CONTEXT","unresolved":"The registry anchors are linkable. Reports and exact execution pins are separate; formal acceptance, adjoining statements and scope are not inherited."},
+    {"first":1618,"last":1899,"category":"PLANS_LIMITS_APPENDICES","unresolved":"Plans, nonclaims, old reports and bibliographic conditions must remain separate. Appendix B is historical; referenced external materials and citation rights were not verified."}
+  ],
+  "propositions": [
+    {"line":178,"number":1,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §4.2.1／§10.6・10.15の限定フレーム；一般パーサ/検索/乱数未検証"},
+    {"line":265,"number":2,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.1–10.4 想起対照；加算上界の実デルタへの適用不可"},
+    {"line":289,"number":3,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.2・10.5数値対照；α=1の非有界反例・標準GDN別"},
+    {"line":567,"number":4,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.7置換の同条件だけ、一般反復は未検証"},
+    {"line":589,"number":5,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.6有限グラフ；E-PHASE5は別の限定実装"},
+    {"line":603,"number":6,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.6・10.18/E-PHASE5は固定検査核だけ、世界真偽・意味写像なし"},
+    {"line":650,"number":7,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.15は命題14の別比較。入力全復元下限の実証ではない"},
+    {"line":251,"number":8,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.8行空間/交互作用条件のみ、独立乱数負例"},
+    {"line":337,"number":9,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.9–10.11相関/独立の対照、速度は探索測定"},
+    {"line":626,"number":10,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.10固定Horn縮約、一致と費用は別"},
+    {"line":696,"number":11,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.12–10.13固定IID校正、非IID保証なし"},
+    {"line":717,"number":12,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.14混合比・群内変更、条件付き不変を実環境と見なさない"},
+    {"line":408,"number":13,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.15比較Aの既知照会・障壁、実時計/上位ニューラル非対象"},
+    {"line":444,"number":14,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.15比較Bのペイロード条件、辞書/基底外を除く"},
+    {"line":455,"number":15,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.16共通基底の終端編集・別計上"},
+    {"line":490,"number":16,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.16実数上界の数値対照、丸め保証なし"},
+    {"line":516,"number":17,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.17局所基底・閾値反例、全体容量は別"},
+    {"line":534,"number":18,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.17局所欠損の数値対照、全木認証なし"},
+    {"line":545,"number":19,"status":"NOT_REASSESSED","current_claim_id":null,"reason":"保存命題。現行台帳の独立命題ID・再証明なし。隣接資料の境界: §10.17境界予算、逐次より遅い負例。途中点/有限精度非対象"}
+  ]
+}

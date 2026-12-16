@@ -61,7 +61,10 @@ REPLAY_UNKNOWN = Assessment(amc.Verdict.UNKNOWN, "bounded replay inconclusive")
 
 
 def _short(value):
-    return type(value) is str and 0 < len(value) <= MAX_TEXT
+    # ASCII JSON escapes a supplementary character and its two surrogate
+    # code points identically. Only admit scalar text before fingerprinting.
+    return (type(value) is str and 0 < len(value) <= MAX_TEXT
+            and not any(0xD800 <= ord(c) <= 0xDFFF for c in value))
 
 
 def _observation(row):

@@ -70,6 +70,38 @@ silently overwrite prior experimental results. Keep separately recorded source
 hashes, environments and commands in their reports; this initial registry
 does not yet normalize all such metadata or recompute their claims.
 
+### Optional local snapshot audit
+
+```sh
+python -m reproduction.audit_research_snapshots
+```
+
+Run this separately from the default registry check, from the existing trusted
+checkout. Without options it checks registered reports only, as before.
+
+To check the registered result artifacts as well, opt in:
+
+```sh
+python -m reproduction.audit_research_snapshots --check-results
+```
+
+Both modes compare paths, regular-file modes and exact Git blob IDs in the
+registered snapshot using local object metadata only. They do not check the
+artifact's execution commit, fetch objects or read blob contents, change Git
+settings or establish authenticity.
+Partial/promisor checkouts are refused, even if the particular objects happen
+to be present. A shallow checkout can only pass if it has every needed object.
+
+- **PASS (0):** every selected registration matches its snapshot tree and local
+  blob type. By default only reports are selected; `--check-results` also checks
+  result artifact paths and IDs.
+- **FAIL (1):** invalid registration, an absent or mismatching path
+  in a resolved tree, a non-regular file, or a confirmed wrong object type.
+- **INCOMPLETE (2):** local Git or a required commit, tree or blob object is
+  unavailable, or a command timed out. This does not count as a successful
+  audit or fall back to comparing only the working-tree file. Default shallow
+  CI is unchanged.
+
 ## Paper and acceptance contract
 
 Issue numbers are positive unique identifiers within each record; the offline
@@ -146,3 +178,38 @@ result is not a roadmap decision. Review alias or graph changes alongside
 this gate. Before recording a decision, separately review the frozen protocol,
 independent evidence, costs, negative results and mapped paper claim, then
 version the status contract. CI does not check live Issues or scientific truth.
+
+## Offline fixed-paper trace lookup
+
+The lookup reads the published v0.2 paper and registry only at baseline
+`1add21377c49443eccadb522a0708960841cb2b1`. Run it from the repository root:
+
+```sh
+python -m reproduction.paper_trace.audit_paper --line 1411
+python -m reproduction.paper_trace.audit_paper --line 1411 --atom L1411-C58-120
+python -m reproduction.paper_trace.audit_paper --line 1558 --column 8
+python -m reproduction.paper_trace.audit_paper --claim LS-VROWS
+python -m unittest discover -s reproduction/paper_trace -t . -v
+```
+
+Use only a trusted local checkout that is not being modified while the tool runs.
+The file checks do not provide a sandbox against concurrent changes by an
+untrusted process or an adversarial filesystem.
+
+The CLI defaults to this checkout. To inspect another local copy, supply
+the checkout path as its positional argument. The two inputs must be regular
+files at their prescribed relative paths with the exact Git blobs. Missing,
+different, or unsafe inputs are errors; the tool never fetches or rewrites them.
+The dedicated test suite requires the fixed inputs. Normal Reference discovery
+also runs that suite when its two inputs match; on another revision, the entry
+tests verify refusal instead of treating newer material as the historical input.
+
+Locations point to the original; the output does not reprint source or raw table
+values. Reasons are short notes about the selected span. Tests check coordinates,
+pinned revisions and known contrasts, not the meaning of every sentence. Check
+the cited passage and evidence before relying on a reason. Exit 0 means the
+query completed, including `UNMAPPED_ATOM`. Invalid
+locations or different inputs are errors. `--require-accepted` exits 3 for this
+not-yet-accepted audit. A static reference is not proof of a new run or scientific
+acceptance. The existing registry, generated-table and historical checks still
+apply. The [existing rights notice](../LICENSE) is unchanged.

@@ -1,6 +1,8 @@
 """Typed, finite #96 dev control. The expected text/IDs below are handwritten."""
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import date, timedelta
+from hashlib import sha256
+import json
 import unittest
 
 from logistream.core import amc, gkr, gkr_replay
@@ -89,6 +91,20 @@ class ConditionalReplayTests(unittest.TestCase):
         self.assertEqual(checked(original, *staged(original, INTACT)), dev.MATCH)
         self.assertEqual(tuple(original.log), RAW)
 
+    def test_active_reports_cannot_collapse_to_one_observation(self):
+        s = restored()
+        snap, job, claims = staged(s, INTACT)
+        self.assertEqual(checked(s, snap, job, claims), dev.MATCH)
+        # Both AMC items are Unknown. Keep the exact pin, conditions, origins
+        # and candidate; change only the typed states of the live reports.
+        self.assertEqual(tuple(i.epistemic for i in job.candidate.items), ("Unknown", "Unknown"))
+        a, b = claims.rows
+        for left, right in ((UNOBSERVED, UNOBSERVED), (NO_RESPONSE, NO_RESPONSE),
+                            (UNOBSERVED, NO_RESPONSE)):
+            with self.subTest(left=left, right=right):
+                rows = (replace(a, observation=left), replace(b, observation=right))
+                self.assertEqual(checked(s, snap, job, replace(claims, rows=rows)), dev.MISMATCH)
+
     def test_budget_abstention_is_not_withdrawn(self):
         s = restored((*RAW, W2, W4))
         args = staged(s, REMOVED)
@@ -133,6 +149,37 @@ class ConditionalReplayTests(unittest.TestCase):
         rebound = replace(old_live[2], snapshot=newest[0], history_digest=newest[2].history_digest)
         self.assertEqual(checked(edited, newest[0], old_live[1], rebound), dev.MISMATCH)
 
+    def test_json_escape_alias_cannot_rebind_active_or_withdrawn_evidence(self):
+        # Distinct Python strings, but identical bytes for the ASCII JSON
+        # encoding used by this profile. Only the first is Unicode scalar text.
+        source = "report:\U0001f4c4"
+        alias = "report:\ud83d\udcc4"
+        self.assertNotEqual(source, alias)
+        self.assertEqual(json.dumps(source), json.dumps(alias))
+        for suffix, expected in (((), INTACT), ((W2,), PARTIAL)):
+            with self.subTest(withdrawn=bool(suffix)):
+                good = restored((R1, replace(R2, evidence=source), R3, R4, *suffix))
+                snap, job, claims = staged(good, expected)
+                self.assertEqual(checked(good, snap, job, claims), dev.MATCH)
+                changed = restored((R1, replace(R2, evidence=alias), R3, R4, *suffix))
+                current = gkr_replay.pin(changed)
+                self.assertIsNotNone(current)
+                self.assertNotEqual(snap.contents, current.contents)
+                # Rebind only the pin: neither the candidate nor its claimed
+                # history changed. Even an inactive source must be in scope.
+                rebound = replace(claims, snapshot=current)
+                self.assertEqual(checked(changed, current, job, rebound), dev.SCOPE_UNKNOWN)
+                with self.assertRaises(ValueError):
+                    dev.origin(2, changed.log[1])
+
+    def test_surrogate_bounds_do_not_exclude_neighboring_scalar_values(self):
+        for code in (0xD7FF, 0xE000, 0x10FFFF):
+            row = replace(R2, evidence=chr(code))
+            self.assertEqual(dev.origin(2, row).rid, "r2")
+        for code in (0xD800, 0xDBFF, 0xDC00, 0xDFFF):
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                dev.origin(2, replace(R2, evidence=chr(code)))
+
     def test_typed_claims_and_full_query_are_bound_to_candidate(self):
         s = restored((*RAW, W2))
         snap, job, claims = staged(s, PARTIAL)
@@ -159,6 +206,40 @@ class ConditionalReplayTests(unittest.TestCase):
         self.assertEqual(checked(s, snap, wrong_job, wrong_claims), dev.MISMATCH)
         self.assertEqual(checked(s, snap, wrong_job, replace(wrong_claims, rows=claims.rows)),
                          dev.MISMATCH)  # correct typed origins cannot launder wrong AMC sources
+
+    def test_withdrawal_cannot_hide_an_unsupported_observation_pair(self):
+        # Neither answer cites withdrawn r2 directly. Its raw value and trust
+        # still have to be in scope, even when the active projection is unchanged.
+        good = restored((*RAW, W2))
+        snap, job, claims = staged(good, PARTIAL)
+        self.assertEqual(checked(good, snap, job, claims), dev.MATCH)
+        origins = [dev.origin(i, r) for i, r in enumerate(good.log, 1)]
+
+        # Candidate-side encoding, not dev.origin: supply a current digest even
+        # for a row the trusted profile cannot encode. No stale pin/hash shortcut.
+        def second_origin(row):
+            data = json.dumps((dev.PROFILE, "Fact", asdict(row)), sort_keys=True,
+                              separators=(",", ":"), default=date.isoformat)
+            return dev.Origin(2, "r2", sha256(data.encode("ascii")).hexdigest())
+
+        self.assertEqual(second_origin(R2), origins[1])
+        for value, trust in (("PENDING", "Unknown"), ("UNOBSERVED", "Observed")):
+            with self.subTest(value=value, trust=trust):
+                row = replace(R2, value=value, status=trust)
+                live = restored((R1, row))
+                result = gkr_replay.bind(live, gkr_replay.pin(live), B, 4).result
+                self.assertEqual((result.status, result.value, result.trust, result.deps),
+                                 (gkr.VALUE, value, trust, ("r2",)))
+                changed = restored((R1, row, R3, R4, W2))
+                current = gkr_replay.pin(changed)
+                for q in F:
+                    self.assertEqual(gkr_replay.bind(changed, current, q, 4).result,
+                                     gkr_replay.bind(good, snap, q, 4).result)
+                origins[1] = second_origin(row)
+                rebound = replace(claims, snapshot=current,
+                                  history_digest=dev.history_digest(origins))
+                self.assertNotEqual(rebound.history_digest, claims.history_digest)
+                self.assertEqual(checked(changed, current, job, rebound), dev.SCOPE_UNKNOWN)
 
     def test_no_witness_never_becomes_a_withdrawal_or_completed_observation(self):
         s = restored((R1, R3))
@@ -193,6 +274,48 @@ class ConditionalReplayTests(unittest.TestCase):
         self.assertEqual(checked(s, *args), dev.HISTORY_UNKNOWN)
         big = restored(tuple(replace(R1, rid=f"r{i}") for i in range(dev.MAX_ROWS + 1)))
         self.assertEqual(checked(big, *args), dev.SCOPE_UNKNOWN)
+
+    def test_conflict_resolution_keeps_the_withdrawal_as_evidence(self):
+        # B has two genuinely different observations, not just repeat reports.
+        # The same raw history and valid day remain fixed while known-day changes.
+        conflict = fact("opposed", B, NO_RESPONSE)
+        late = KNOWN + timedelta(days=1)
+        current_b = replace(B, t_known=late)
+
+        for target, state, survivor in (("opposed", UNOBSERVED, "r2"),
+                                        ("r2", NO_RESPONSE, "opposed")):
+            with self.subTest(withdrawn=target):
+                withdrawal = replace(W2, rid="late-withdrawal", target=target, known_at=late)
+                raw = (R1, R2, conflict, withdrawal)
+                s = restored(raw)
+
+                old = gkr.evaluate(s, B, 3)
+                self.assertEqual((old.status, old.value, old.deps), (gkr.UNKNOWN, None, ()))
+                self.assertIn("conflicting", old.reason)
+                # A self-consistent candidate already selects today's survivor,
+                # but cannot make the older conflicting knowledge cut resolvable.
+                old_candidate = staged(s, ((A, NO_RESPONSE, ("r1",)), (B, state, (survivor,))))
+                self.assertIs(old_candidate[1].validate(amc.Usage(1, 1, 0)).state,
+                              amc.State.VALIDATED)
+                self.assertEqual(checked(s, *old_candidate, budget=3), dev.SCOPE_UNKNOWN)
+
+                present = gkr.evaluate(s, current_b, 3)
+                self.assertEqual((present.status, present.value, present.trust, present.deps),
+                                 (gkr.VALUE, *state.value, (withdrawal.rid, survivor)))
+                queries = (A, current_b)
+                preserved = staged(s, ((A, NO_RESPONSE, ("r1",)),
+                                       (current_b, state, (withdrawal.rid, survivor))))
+                self.assertEqual(checked(s, *preserved, budget=2, queries=queries), dev.REPLAY_UNKNOWN)
+
+                # Keep the surviving value, its trust and its source identical;
+                # only remove the evidence explaining why the conflict is gone.
+                omitted = staged(s, ((A, NO_RESPONSE, ("r1",)), (current_b, state, (survivor,))))
+                self.assertIs(omitted[1].validate(amc.Usage(1, 1, 0)).state, amc.State.VALIDATED)
+                self.assertEqual(omitted[2].history_digest, preserved[2].history_digest)
+                self.assertEqual((checked(s, *preserved, budget=3, queries=queries),
+                                  checked(s, *omitted, budget=3, queries=queries)),
+                                 (dev.MATCH, dev.MISMATCH))
+                self.assertEqual(tuple(s.log), raw)
 
 
 if __name__ == "__main__":

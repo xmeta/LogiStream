@@ -26,7 +26,25 @@ INPUT_STATUSES = frozenset(STATUS_ORDER) | {"Refuted"}
 KINDS = ("BaseHistorical", "Event", "Derived", "DynamicObservation", "Predictive",
          "Rule", "Exception", "MaterializedView")
 NAME = re.compile("[a-z][a-z0-9_]{0,31}")
-TZ = re.compile(r"[A-Za-z_]+(/[A-Za-z_]+)*|UTC[+-]\d{2}:\d{2}")
+TZ = re.compile(r"[A-Za-z_]+(/[A-Za-z_]+)*|UTC[+-][0-9]{2}:[0-9]{2}")
+
+
+def _zone_offset_minutes(label, *, allow_symbolic=False, what="time zone"):
+    """Known UTC offset in minutes; None for opaque date-only zone labels."""
+    if type(label) is not str or not TZ.fullmatch(label):
+        raise ValueError("invalid " + what)
+    if label == "UTC":
+        return 0
+    if ":" not in label:
+        if allow_symbolic:
+            return None
+        raise ValueError("explicit UTC or fixed UTC offset required")
+    hours, minutes = map(int, label[4:].split(":"))
+    magnitude = 60 * hours + minutes
+    # UTC-00:00 does not assert a known fixed offset.
+    if minutes >= 60 or magnitude > 14 * 60 or label == "UTC-00:00":
+        raise ValueError("unsupported fixed offset")
+    return -magnitude if label[3] == "-" else magnitude
 
 
 def _date(value, what):
@@ -47,8 +65,7 @@ class Context:
     leap_birthday: str = "feb28"   # completed-years policy for 29 Feb births
 
     def __post_init__(self):
-        if type(self.tz) is not str or not TZ.fullmatch(self.tz):
-            raise ValueError("invalid time zone")
+        _zone_offset_minutes(self.tz, allow_symbolic=True)
         if self.calendar != "gregorian":
             raise ValueError("unsupported calendar")
         if self.leap_birthday not in ("feb28", "mar1"):
@@ -71,8 +88,7 @@ class Record:
         if type(self.entity) is not str or not self.entity:
             raise ValueError("invalid entity")
         _date(self.known_at, "known_at")
-        if type(self.tz) is not str or not TZ.fullmatch(self.tz):
-            raise ValueError("invalid record time zone")
+        _zone_offset_minutes(self.tz, allow_symbolic=True, what="record time zone")
         if type(self.evidence) is not str or not self.evidence:
             raise ValueError("every record cites evidence")
         if self.status not in INPUT_STATUSES:

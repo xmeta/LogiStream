@@ -42,6 +42,21 @@
    削除された記録、principal から見えない記録が含まれれば `UNKNOWN` を返す。これにより
    ロールバック後も撤回済みの事実が復活しない。版に無い事実は `NOT_IN_SNAPSHOT`
    （watermark 時点で導出されなかったという意味で、否定の証明ではない）。
+
+   読取時には、現在の tip まで検証した同じビューで、公開版の watermark に対応する
+   ハッシュ（0 件なら GENESIS）が manifest の raw tip と一致することも確認する。
+   正常な追記なら旧版を照会できる。復旧時に異なる原記録列が混在した場合や、
+   原記録が watermark に満たない場合は、本体が正常でもヒット・不在ともに
+   `UNKNOWN` とする。これは接頭部の整合性検査であり、外部 tip 自体の真正性は
+   引き続き呼出し側の前提である。
+
+   この有限プロファイルでは、支持に記録した原記録 ID が現在も有効かを照合する。
+   `ADMIT` イベントの世代までは照合しない。同じ原記録を明示的に再承認した場合、
+   他の条件を満たす旧版の回答は再び `VERIFIED` になり得る。これはロールバックが
+   撤回を取り消したことではない。#74 で承認世代を束縛した証明を扱うには、原記録 ID
+   と `ADMIT` イベントの組を別途束縛し、現在の承認世代に対して再検査する必要がある。
+   過去の公開受領票は、その再検査の結果ではない。
+
 5. **rebuild(snapshot, tip)**：派生本体が壊れた場合、原記録から再生して manifest の本体ハッシュと
    一致するときだけ書き戻す。逆方向（派生から原記録を直す）は行わない。
 
@@ -69,7 +84,7 @@
 | 本体の一時書込み後（stage） | 何も staged されない。現行版のまま | `test_torn_or_corrupt_candidate_rejected_and_rebuilt` |
 | ディスク不足（ENOSPC）を一時書込みで注入 | 現行版のまま。再試行で stage 可能 | `test_disk_full_leaves_state_unchanged` |
 | publish: BEGIN 直後 / 検査後 / snapshots 挿入後 / コミット直前 | 旧版のみ（例外とプロセス強制終了の両方） | `test_crash_at_each_publish_point_shows_old_or_new_only`、`test_process_kill_mid_publish` |
-| publish: コミット後 | 新版のみ。再実行は `already published` | 同上 |
+| publish: コミット後 | 新版のみ。再実行は `already published` | 例外: `test_crash_at_each_publish_point_shows_old_or_new_only`、プロセス終了: [`test_interrupted_publish_with_reader_and_competing_job`](../tests/test_snapshot_recovery.py#L54-L84) |
 | 本体の破損・切詰め | 公開拒否、公開後は `UNKNOWN`、rebuild で復旧 | `test_torn_or_corrupt_candidate_rejected_and_rebuilt` |
 | staging manifest 改変 | 公開拒否 | `test_manifest_tamper_rejected` |
 | 公開済み manifest の破損・別版への取り違え | 固定版の照会は `UNKNOWN`、ロールバック・再構築は拒否。ポインタ、履歴及び他版の本体は不変 | `tests.test_snapshot_committed_manifest_dev` |

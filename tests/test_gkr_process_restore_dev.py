@@ -1,21 +1,24 @@
 """The first process's derived state cannot supply the restored answers."""
+from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from reproduction import gkr_cold_rebuild_dev as cold, gkr_correction_routes_dev as routes
+from reproduction import gkr_process_restore_dev as restore_dev
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _worker(arm, archive, mode):
+def _worker(arm, archive, mode, *options):
     return subprocess.run(
         [sys.executable, "-B", "-m", "reproduction.gkr_process_restore_dev",
-         arm, str(archive), mode, *cold.CURRENT_IDS],
+         arm, str(archive), mode, *options, *cold.CURRENT_IDS],
         cwd=ROOT, capture_output=True, check=False, text=True, timeout=30,
     )
 
@@ -70,3 +73,66 @@ class ProcessRestore(unittest.TestCase):
                 self.assertNotEqual(missing.returncode, 0)
                 self.assertIn("archive rows do not match expected ordered ids", missing.stderr)
                 self.assertEqual(missing.stdout, "")
+
+    def test_same_raw_bytes_do_not_determine_same_day_commit_boundaries(self):
+        raw = b"\n".join(cold.RAW) + b"\n"
+        digest = sha256(raw).hexdigest()
+        for arm in routes.ROUTES:
+            with self.subTest(arm=arm), TemporaryDirectory() as root:
+                archive = Path(root) / "source.ndjson"
+                archive.write_bytes(raw)
+
+                def restore(ends, selected):
+                    proc = _worker(arm, archive, "restore-cut", digest, ends, str(selected))
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    result = json.loads(proc.stdout)
+                    self.assertEqual(result["raw_sha256"], digest)
+                    self.assertEqual(result["commit_ends"], list(map(int, ends.split(","))))
+                    self.assertEqual(result["restored_ids"], list(cold.CURRENT_IDS[:selected]))
+                    self.assertEqual(result["current"], result["reread"])
+                    return result
+
+                # The same-day withdrawal and replacement may be atomic or split.
+                atomic, split = restore("2,4", 4), restore("2,3,4", 4)
+                self.assertEqual((atomic["generation"], split["generation"]), (2, 3))
+                self.assertEqual(atomic["current"], split["current"])
+                self.assertEqual(atomic["current"]["value"], 25)
+                middle = restore("2,3,4", 3)
+                self.assertEqual(middle["generation"], 2)
+                self.assertEqual(middle["old"]["value"], 26)
+                now = middle["current"]
+                self.assertEqual((now["status"], now["value"], now["deps"], now["sources"]),
+                                 ("UNKNOWN", None, ["r", "u"], ["spec", "audit"]))
+
+                # An uncommitted prefix and an altered same-ID archive must not answer.
+                rejected = _worker(arm, archive, "restore-cut", digest, "2,4", "3")
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn("expected a committed archive cut", rejected.stderr)
+                self.assertEqual(rejected.stdout, "")
+                archive.write_bytes(raw.replace(b'"corrected"', b'"other source"'))
+                altered = _worker(arm, archive, "restore-cut", digest, "2,3,4", "4")
+                self.assertNotEqual(altered.returncode, 0)
+                self.assertIn("archive bytes differ", altered.stderr)
+                self.assertEqual(altered.stdout, "")
+
+    def test_reject_invalid_or_substituted_boundaries(self):
+        raw = b"\n".join(cold.RAW) + b"\n"
+        digest = sha256(raw).hexdigest()
+        with TemporaryDirectory() as root:
+            archive = Path(root) / "source.ndjson"
+            archive.write_bytes(raw)
+
+            for ends in ((2, 2, 4), (2, 3), (2, 4, 3, 4), (True, 2, 4), (2, 4.0), (3, 4)):
+                with self.subTest(ends=ends), self.assertRaises(ValueError):
+                    restore_dev.replay_archive("direct", archive, cold.CURRENT_IDS,
+                                               cut=(digest, ends, ends[-1]))
+            with self.assertRaises(ValueError):
+                restore_dev.main("direct", archive, "restore-cut", digest, "2,3,4", 3.5,
+                                 *cold.CURRENT_IDS)
+            # Same bytes, ID order, commit count and final answer; wrong first cut.
+            rows = tuple(map(cold._decode, cold.RAW))
+            substituted = (rows[:1], rows[1:2], rows[2:])
+            with patch.object(restore_dev, "_batches", return_value=substituted):
+                with self.assertRaisesRegex(RuntimeError, "restored commit boundaries"):
+                    restore_dev.replay_archive("direct", archive, cold.CURRENT_IDS,
+                                               cut=(digest, (2, 3, 4), 4))

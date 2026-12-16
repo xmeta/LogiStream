@@ -124,6 +124,42 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(res["properties"]["verdict"]["enum"], [v.value for v in Verdict] + [None])
 
 
+class CanonicalTextTests(unittest.TestCase):
+    def test_scalar_text_preserves_canonical_commitments(self):
+        # BMP, supplementary character, and decomposed accent. No normalization.
+        text = "資料\U0001f333e\u0301"
+        ids = (text, "r1")
+        base = BaseSnapshot.of(ids, 7)
+        self.assertEqual(base.snapshot_id, base_commitment(iter(ids), 7))
+        value = item(item_id="d-" + text, sources=ids, rationale="ref-" + text)
+        candidate = Candidate("a" * 64, (value,), ("old-" + text,))
+        # Pinned using the previous canonical encoder on these valid inputs.
+        self.assertEqual(base.snapshot_id,
+                         "bf505efde454c5dab7d40bffed3c6052b1c7973dc096f03f55e102c7c384781c")
+        self.assertEqual(candidate.digest(),
+                         "9400c617d3b28003e61789fc45c5cd0879777a9d3d0118f1c3b857e6f07a505f")
+        self.assertEqual(json.loads(candidate.canonical())["items"], [value.as_dict()])
+
+    def test_invalid_text_rejected_at_input(self):
+        for bad in ("", None, "\ud800", "a\ud800z", "\udbff", "\udc00", "\udfff"):
+            with self.subTest(bad=bad):
+                ids = ("r1", bad)
+                with self.assertRaisesRegex(ValueError, "invalid raw_ids"):
+                    base_commitment(iter(ids), 7)
+                with self.assertRaisesRegex(ValueError, "invalid raw_ids"):
+                    BaseSnapshot.of(ids, 7)
+                with self.assertRaisesRegex(ValueError, "invalid raw_ids"):
+                    BaseSnapshot(SNAP, 7, frozenset(ids))
+                with self.assertRaises(ValueError):
+                    item(item_id=bad)
+                with self.assertRaises(ValueError):
+                    item(sources=ids)
+                with self.assertRaises(ValueError):
+                    item(rationale=bad)
+                with self.assertRaises(ValueError):
+                    Candidate("a" * 64, (item(),), ("old", bad))
+
+
 class BaseTests(unittest.TestCase):
     def test_snapshot_id_commits_to_raw_ids(self):
         # Review P1-1: a base with the same id but extra raw ids is rejected.
@@ -224,6 +260,38 @@ class OperationTests(unittest.TestCase):
                 self.assertIs(rejected.state, State.REJECTED)
                 self.assertIs(rejected.verdict, Verdict.REJECT)
                 self.assertEqual(rejected.visible_items(), ())
+
+    def test_skill_audit_pass_does_not_identify_a_current_receipt(self):
+        skill = item(tier=Tier.SKILL, guarantee=Guarantee.APPROXIMATE, rationale="trace:only")
+        m = manifest(operation="skill-extraction")
+        prior_job = validated(m=m, items=(skill,))
+        prior = prior_job.commit(SNAP, prior_job.candidate.digest())
+        self.assertIs(prior.state, State.COMMITTED)
+        old_receipt = prior.result()["candidate_digest"]
+
+        for change in ({"operator_version": "op2"}, {"policy_version": "p2"}):
+            with self.subTest(change=change):
+                fresh = validated(m=replace(m, **change), items=(skill,))
+                receipt = fresh.candidate.digest()
+                self.assertNotEqual(old_receipt, receipt)
+                failed = fresh.commit(SNAP, old_receipt)
+                committed = fresh.commit(SNAP, receipt)
+                before, wrong, after = (j.result() for j in (fresh, failed, committed))
+
+                # The receipt changes the publication outcome, not the earlier verdict.
+                self.assertEqual((before["state"], wrong["state"], after["state"]),
+                                 ("Validated", "Failed", "Committed"))
+                self.assertEqual(tuple(r["verdict"] for r in (before, wrong, after)),
+                                 ("pass", "pass", "pass"))
+                self.assertIn("receipt", failed.reason)
+                self.assertEqual((before["candidate_digest"], wrong["candidate_digest"],
+                                  after["candidate_digest"]), (receipt, None, receipt))
+                self.assertEqual(before["mapping"], after["mapping"])
+                self.assertEqual(after["mapping"], prior.result()["mapping"])
+                self.assertEqual(after["mapping"][0]["epistemic"], "Unknown")
+                self.assertEqual(wrong["mapping"], [])
+                self.assertEqual((fresh.visible_items(), failed.visible_items(),
+                                  committed.visible_items()), ((), (), (skill,)))
 
     def test_retiring_raw_records_is_rejected(self):
         self.assertIs(validated(retires=("old-d1",)).state, State.VALIDATED)

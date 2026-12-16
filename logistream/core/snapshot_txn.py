@@ -12,7 +12,7 @@ import json
 import os
 from pathlib import Path
 
-from logistream.core.ledger import Ledger, Record, parse
+from logistream.core.ledger import GENESIS, Ledger, Record, parse
 
 OPERATOR = "ancestor-closure-v1"
 POLICY_KINDS = ("ACL", "RETENTION", "DELETE")
@@ -180,7 +180,9 @@ class SnapshotStore:
 
     def _body(self, body_digest):
         try:
-            data = (self.bodies / body_digest).read_bytes()
+            # Read one extra byte to distinguish an exact fit from over-limit data.
+            with (self.bodies / body_digest).open("rb") as file:
+                data = file.read(CANDIDATE_LIMIT + 1)
         except OSError:
             return None
         if len(data) > CANDIDATE_LIMIT or _digest(data) != body_digest:
@@ -318,6 +320,13 @@ class SnapshotStore:
             events, active, _ = self.ledger._load(tip)
         except ValueError:
             return Outcome("UNKNOWN", "raw tip or history unavailable; retry on a fresh reader", snapshot)
+        # The same read view pins every digest just checked by Ledger._load.
+        # A valid current history may not extend the retained version after mixed recovery.
+        watermark = manifest["watermark"]
+        prefix = (GENESIS,) if watermark == 0 else self.db.execute(
+            "SELECT digest FROM events WHERE n=?", (watermark,)).fetchone()
+        if prefix != (manifest["raw_tip"],):
+            return Outcome("UNKNOWN", "raw history does not extend snapshot", snapshot)
         withdrawn = {e.ref for e in events if e.status in ("RETRACT", "EXPIRE")} - set(active)
         deleted, acl = set(), {}
         for kind, raw, value in self.db.execute("SELECT kind, raw, value FROM policy ORDER BY seq"):

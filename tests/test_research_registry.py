@@ -306,6 +306,59 @@ class ResearchRegistryTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, name + ": required"):
                     check_decision_claims(claims)
 
+    def test_stage_d_requires_its_own_hypothesis_and_evidence(self):
+        for case in ("swap", "hypothesis", "both", "claim", "issue"):
+            data = deepcopy(self.data)
+            claims = {c["id"]: c for c in data["claims"]}
+            claim, other = claims["LS-DEEPEN"], claims["LS-FRONTIER"]
+            hyp = next(h for h in data["hypotheses"] if h["id"] == "H-DEEPEN")
+            if case == "swap":
+                self.assertEqual(claim["status"], other["status"])
+                self.assertEqual(claim["component"], other["component"])
+                for key in ("hypothesis", "evidence"):
+                    claim[key], other[key] = other[key], claim[key]
+            elif case == "hypothesis":
+                hyp["evidence"] = ["E-FRONTIER"]
+                claim["evidence"].append("E-FRONTIER")
+            elif case == "both":
+                hyp["evidence"] = claim["evidence"] = ["E-FRONTIER"]
+            elif case == "claim":
+                claim["evidence"] = ["E-FRONTIER"]
+            else:
+                hyp["issues"] = claim["issues"] = [44]
+            with self.subTest(case=case), self.assertRaisesRegex(ValueError, "LS-DEEPEN:"):
+                validate(ROOT, data)
+
+    def test_stage_d_retains_report_and_unrecorded_artifacts(self):
+        for case in ("report", "decision.json", "selection.json"):
+            data = deepcopy(self.data)
+            report = self.experiment(data, "E-STAGED")
+            if case == "report":
+                other = self.experiment(data, "E-FRONTIER")
+                for key in ("path", "blob_sha", "snapshot"):
+                    report[key], other[key] = other[key], report[key]
+            else:
+                report["artifacts"] = [a for a in report["artifacts"] if not a["path"].endswith(case)]
+            with self.subTest(case=case), self.assertRaisesRegex(ValueError, "required Stage D"):
+                validate(ROOT, data)
+
+    def test_stage_d_cannot_borrow_stage_b_decision(self):
+        report = self.experiment(self.data, "E-STAGED")
+        stage_b = self.experiment(self.data, "E-STAGEB")
+        path = stage_b["decision"]["artifact_path"]
+        report["artifacts"].append(next(a for a in stage_b["artifacts"] if a["path"] == path))
+        report["decision"] = {"hypothesis": "H-DEEPEN", "artifact_path": path}
+        with self.assertRaisesRegex(ValueError, "required Stage D"):
+            validate(ROOT, self.data)
+
+    def test_stage_d_allows_corroborating_citations(self):
+        claim = next(c for c in self.data["claims"] if c["id"] == "LS-DEEPEN")
+        hyp = next(h for h in self.data["hypotheses"] if h["id"] == "H-DEEPEN")
+        claim["evidence"].append("E-STAGEC")
+        validate(ROOT, self.data)
+        hyp["evidence"].append("E-STAGEC")
+        validate(ROOT, self.data)
+
     def test_decision_artifact_not_pinned(self):
         self.rejected(lambda d: self.experiment(d, "E-STAGEB")["decision"].update(artifact_path="results/transfer-v2.json"))
 

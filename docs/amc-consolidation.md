@@ -47,6 +47,8 @@
 
 **ベースの束縛。** `snapshot_id` は `base_commitment(raw_ids, watermark)`（ソート済み原記録 ID と watermark の正準 JSON の SHA-256）でなければならず、`BaseSnapshot` は構築時にこれを検査する。したがって manifest の `snapshot_id` はちょうど一つの原記録 ID 集合を指す。呼出側は #35 の履歴ストアの tip から `raw_ids` を得て `BaseSnapshot.of` で作る（tip ハッシュそのものとの対応付けは呼出側の責務）。`start` で受け取ったベースは `Job.base` に固定され、`validate` はベースを受け取らず固定されたベースで検査する。
 
+**正準化する文字列。** `raw_ids` の各要素、`item_id`、`sources` の各要素、`rationale`、`retires` の各要素は、Unicode スカラー値だけからなる空でない `str` とする。Python の構築時検査は JSON Schema の長さ制約だけに依存せず、サロゲート符号位置を含む文字列を正準化前に `ValueError` で拒否する。`base_commitment` 単独でも原記録 ID に同じ検査を行う。補助平面の文字は扱える。正規化や置換はせず、有効な入力の正準バイト列とダイジェストは変わらない。
+
 **予算。** `Job.spent` が累積使用量で、`stage(candidate, usage)` と `validate(cost)` の両方の費用をこれに加算して `Budget` と比べる。どちらかで超過したら `Blocked` にし、候補を保持しない（部分公開なし）。このとき `verdict` に明示的に `unknown` を記録する。`Usage` は呼出側の申告値であり、本モジュールは実測しない。
 
 外側の予算（#100）でも、正確な既消費量と追加費用を別々に `budget.admits(spent, extra)` に渡す。
@@ -57,6 +59,9 @@
 これは申告費用の判定であり、再試行制御や実資源の強制ではない。
 
 **出力。** `Job.result()` は #94 が求める出力をまとめた記録を返し、スキーマの `$defs/result` に従う：`candidate_digest`（候補スナップショット）、`mapping`（項目ごとの出典＝変換写像、保証、階層、`rationale`＝根拠／証明の参照、認識状態）、`diff`（`added`＝追加項目、`retired`＝`Candidate.retires` で置き換える派生項目。原記録 ID は退役できない）、`cost`（`spent`）、`verdict`（検証結果）、`failure_log`（理由付き遷移の記録）。
+
+構造検査を通過した後、別候補の受領 digest で `commit` に失敗すると、`state=Failed` でも構造検査を示す `verdict=pass` は残る。この場合、候補がなくなるため `candidate_digest=null`、`mapping` は空になる。一方、`Validated` と `Committed` は同じ候補の `candidate_digest` と `mapping` を返し得るが、`visible_items()` が項目を返すのはこのジョブが `Committed` のときだけである。
+同じ技能本体でも、演算子版や方針版が変わって新しい manifest に束縛し直せば候補 digest は異なるため、以前の受領は使えない。新たな受領が合っても `Unknown` の技能候補を独立に検査したことにはならず、`result()` やジョブ内の可視性は技能の採用・実行許可を表さない。
 
 ## 5. 状態機械
 

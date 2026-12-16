@@ -15,6 +15,7 @@ import re
 SCHEMA_VERSION = "amc-job/2"
 HEX64 = re.compile("[0-9a-f]{64}")
 NAME = re.compile("[a-z0-9][a-z0-9._-]{0,63}")
+_SURROGATE = re.compile(r"[\ud800-\udfff]")
 INT_MAX = 2**63 - 1
 MAX_ITEMS = 4096
 MAX_SOURCES = 256
@@ -117,9 +118,14 @@ def _hex(value, what):
         raise ValueError("invalid " + what)
 
 
+def _valid_text(value):
+    """Canonical commitments take nonempty strings of Unicode scalar values."""
+    return type(value) is str and bool(value) and _SURROGATE.search(value) is None
+
+
 def _ids(value, what, limit):
     if (type(value) is not tuple or len(value) > limit or
-            not all(type(s) is str and s for s in value) or len(set(value)) != len(value)):
+            not all(map(_valid_text, value)) or len(set(value)) != len(value)):
         raise ValueError("invalid " + what)
 
 
@@ -208,7 +214,11 @@ class JobManifest:
 
 def base_commitment(raw_ids, watermark):
     """snapshot_id of a base: canonical SHA-256 over the raw ids and watermark."""
-    return _hash({"raw_ids": sorted(raw_ids), "watermark": watermark})
+    ids = list(raw_ids)
+    if not all(map(_valid_text, ids)):
+        raise ValueError("invalid raw_ids")
+    ids.sort()
+    return _hash({"raw_ids": ids, "watermark": watermark})
 
 
 @dataclass(frozen=True)
@@ -223,7 +233,7 @@ class BaseSnapshot:
     def __post_init__(self):
         _hex(self.snapshot_id, "snapshot_id")
         _int(self.watermark, "watermark")
-        if type(self.raw_ids) is not frozenset or not all(type(r) is str and r for r in self.raw_ids):
+        if type(self.raw_ids) is not frozenset:
             raise ValueError("invalid raw_ids")
         if self.snapshot_id != base_commitment(self.raw_ids, self.watermark):
             raise ValueError("snapshot_id does not commit to raw_ids and watermark")
@@ -244,17 +254,17 @@ class DerivedItem:
     epistemic: str = "Unknown"
 
     def __post_init__(self):
-        if type(self.item_id) is not str or not self.item_id:
+        if not _valid_text(self.item_id):
             raise ValueError("invalid item_id")
         if type(self.tier) is not Tier or self.tier is Tier.RAW:
             raise ValueError("derived items cannot be raw")
         if (type(self.sources) is not tuple or not 0 < len(self.sources) <= MAX_SOURCES or
-                not all(type(s) is str and s for s in self.sources) or
+                not all(map(_valid_text, self.sources)) or
                 len(set(self.sources)) != len(self.sources)):
             raise ValueError("every derived item cites distinct raw sources")
         if type(self.guarantee) is not Guarantee:
             raise ValueError("invalid guarantee")
-        if type(self.rationale) is not str or not self.rationale:
+        if not _valid_text(self.rationale):
             raise ValueError("every derived item records a rationale")
         if self.epistemic not in EPISTEMIC:
             raise ValueError("consolidation cannot produce a certain state")

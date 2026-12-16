@@ -105,6 +105,92 @@ fn structured_and_controlled_agree_on_ordered_pairs() {
 }
 
 #[test]
+fn raw_atom_compilation_and_caller_proof_check_have_different_inputs() {
+    use Predicate::Prami;
+
+    let base = context(true, true);
+    let format = Format::ControlledLojban;
+    let forward = "la .a. prami la .b.";
+    let converse = "la .a. se prami la .b.";
+    let a = atom(Prami, "a", "b");
+    let b = atom(Prami, "b", "a");
+    // Both targets are facts in this synthetic context; the answer status
+    // alone cannot tell which target was selected.
+    let k = base
+        .revise(&[logistream_semantic_kernel::Edit::Add(b.clone())], 1)
+        .unwrap();
+
+    for (source, expected) in [(forward, &a), (converse, &b)] {
+        // Change only the complete positive atom's source.
+        let compiled = compile(&k, format, source, 100).unwrap();
+        assert_eq!((compiled.source(), compiled.format()), (source, format));
+        assert_eq!(compiled.atom(), expected);
+        let Answer::Verified(proof) = compiled.evaluate(&k, L, L) else {
+            panic!("both synthetic targets must be provable");
+        };
+        // Hold source and proof fixed; change only the caller's typed Atom.
+        // verify does not receive or parse the source.
+        for caller in [&a, &b] {
+            assert_eq!(k.verify(caller, &proof, L), caller == expected);
+        }
+    }
+
+    // This is not a question parser: adding the interrogative marker does
+    // not produce an Atom, even though the caller can check the bare Atom.
+    assert_eq!(
+        compile(&k, format, "xu la .a. prami la .b.", 100).unwrap_err(),
+        CompileError::Syntax
+    );
+}
+
+#[test]
+fn a_checked_premise_does_not_type_the_caller_or_its_rule() {
+    use logistream_semantic_kernel::typed::{check_lowering, GroundError};
+    use Predicate::{Likes, Prami};
+    use Sort::{Object, Person};
+
+    // Rename the two people in tests/test_faithfulness_attribution_dev.py
+    // to a and b. This compiler fixture accepts the premise, but Likes
+    // takes a Person and an Object here, not two people.
+    let k = context(true, true);
+    let p = compile(&k, Format::ControlledLojban, "la .a. prami la .b.", 100).unwrap();
+    assert_eq!(p.atom(), &atom(Prami, "a", "b"));
+    assert!(matches!(p.evaluate(&k, L, L), Answer::Verified(_)));
+    assert_eq!(
+        compile(&k, Format::Structured, "likes(a,b)", 100).unwrap_err(),
+        CompileError::TypeMismatch
+    );
+
+    // Isolate the one ground rule likes(a,b) <- prami(a,b). Change only
+    // the second sort of Likes; do not assume a cross-language mapping.
+    let domain = Domain::from([
+        ("a".into(), Person),
+        ("b".into(), Person),
+        ("o".into(), Object),
+    ]);
+    let schema = |s| Schema::from([(Prami, [Person; 2]), (Likes, [Person, s])]);
+    let pair = |predicate| Pattern {
+        predicate,
+        args: [Term::Constant("a".into()), Term::Constant("b".into())],
+    };
+    let rule = [Template {
+        source_id: 1,
+        variables: vec![],
+        head: pair(Likes),
+        body: vec![pair(Prami)],
+    }];
+    let lowered = ground(&schema(Person), &domain, &rule, G).unwrap();
+    assert_eq!(lowered.rules.len(), 1);
+    let check = |s| check_lowering(&schema(s), &domain, &rule, &lowered, G);
+    assert_eq!(check(Person), Ok(()));
+    assert_eq!(check(Object), Err(GroundError::Invalid));
+    assert_eq!(
+        ground(&schema(Object), &domain, &rule, G),
+        Err(GroundError::Invalid)
+    );
+}
+
+#[test]
 fn strict_rejection_and_byte_boundaries() {
     let k = context(true, true);
     use CompileError::{

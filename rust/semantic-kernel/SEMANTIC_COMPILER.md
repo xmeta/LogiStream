@@ -41,6 +41,33 @@ the admitted knowledge, Nonderived means absent from the finite least model,
 Unknown is stale context, exhaustion or rejected candidate. Negative answers
 are not certificates of explicit negation.
 
+### Caller-supplied atoms
+
+`Atom::new` checks token syntax, not the typed context's signatures, constants
+or sorts. `derive(k.snapshot(), &atom, limits)` is the ground entry point: it
+can return `Nonderived` even for an atom that is not valid in the typed
+context. `TypedKnowledge::verify` checks one proof against the exact caller
+atom and context. Its `false` means the proof was not accepted, not that the
+atom was shown to be nonderivable.
+
+For a typed answer to a caller-selected atom, use
+`compile(k, Format::Structured, &atom.as_text(), cap)` before `evaluate`.
+Keep compile errors separate from `Nonderived` and `Unknown`. This checks the
+supplied atom; it does not tie it to any original utterance.
+
+For example, fix `Prami: [Person, Person]`, `a,b: Person`, `o: Object`, no
+constant `z`, the single Prami fact `prami(a,b)`, and no rules deriving Prami:
+
+| Complete source | Caller atom (Structured) | Typed result |
+|---|---|---|
+| `la .b. prami la .a.` | `prami(b,a)` | `Nonderived` with sufficient budget |
+| `la .b. prami la .z.` | `prami(b,z)` | `CompileError::UnknownConstant` |
+| `la .b. prami la .o.` | `prami(b,o)` | `CompileError::TypeMismatch` |
+
+Direct ground search returns `Nonderived` for all three callers. Prefixing
+the first source with `xu ` returns `CompileError::Syntax`; separately supplying
+`prami(b,a)` does not make that source parse.
+
 ## External interface inventory (not adoption)
 
 Fixed main README/manifests inspected 2026-12-12:

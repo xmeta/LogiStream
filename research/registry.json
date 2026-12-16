@@ -1089,7 +1089,7 @@
       "id": "E-TRUTH",
       "path": "docs/external-truth.md",
       "blob_sha": "d2b0f10faa2722009b914a7dfa78f6e5fab3a9d4",
-      "snapshot": "9c31a8f3592775aa6b6d0b518c644511530f9a06",
+      "snapshot": "9601b4a0d15a50a44b7c2aa6fc874250215ae4bc",
       "scope": "external true/false generator logs; executions 46523f3 and e2b5263",
       "kind": "RESULT_REPORT",
       "artifacts": [

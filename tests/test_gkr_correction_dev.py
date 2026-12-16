@@ -17,6 +17,17 @@ EXPECTED = {
 }
 
 
+def expected_answer(label, valid):
+    value, deps, sources = EXPECTED[label]
+    missing = value is None
+    field = "age" if label == "rule-out" else "birth_date"
+    reason = f"no {field} known for 2025-01-{valid:02}" if missing else ""
+    return dict(value=value, deps=deps, sources=sources, reason=reason,
+                status="UNKNOWN" if missing else "VALUE", assumptions=(),
+                trust="Unknown" if missing else "Inferred", kind="Derived",
+                rule=() if label == "rule-out" else ("r", 1))
+
+
 class CorrectionGate(unittest.TestCase):
     def test_replay(self):
         report = run()
@@ -29,14 +40,5 @@ class CorrectionGate(unittest.TestCase):
         self.assertEqual(sum(r["actual"]["status"] == "UNKNOWN" for r in rows), 8)
         for row in rows:
             with self.subTest(row=row):
-                label = row["audit"]
-                value, deps, sources = EXPECTED[label]
-                missing = value is None
-                field = "age" if label == "rule-out" else "birth_date"
-                reason = f"no {field} known for 2025-01-{row['valid']:02}" if missing else ""
-                self.assertEqual(row["expected"], dict(
-                    value=value, deps=deps, sources=sources, reason=reason,
-                    status="UNKNOWN" if missing else "VALUE", assumptions=(),
-                    trust="Unknown" if missing else "Inferred", kind="Derived",
-                    rule=() if label == "rule-out" else ("r", 1)))
+                self.assertEqual(row["expected"], expected_answer(row["audit"], row["valid"]))
                 self.assertEqual(row["actual"], row["expected"])
