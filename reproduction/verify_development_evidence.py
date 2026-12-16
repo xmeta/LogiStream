@@ -5,8 +5,9 @@ import re
 from pathlib import PurePosixPath
 
 PATH = "research/development_evidence.json"
-PIN = "62b536102ab1abd085b9839aa355c967344c0e5f97760da506f6b0d4384b61dc"
-ISSUES = {360: 358, 367: 355, 375: 358, 380: 355, 381: 358, 384: 355, 385: 358}
+PIN = "2c029c5a4e5723ae3432bf92d81a2eaa36844224c7e4ce0e1bd5c350ed29eaef"
+ISSUES = {360: 358, 367: 355, 375: 358, 380: 355, 381: 358, 384: 355, 385: 358,
+          389: 358, 393: 358, 396: 355, 407: 358, 408: 355, 411: 358}
 WORKFLOWS = {"Reference CI", "Research registry CI", "Rust kernel CI"}
 FIELDS = {"pr", "issue", "requires", "control", "negative", "excludes", "record",
           "parent_acceptance", "performance", "reviewed_head", "integrated_commit",
