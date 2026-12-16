@@ -205,7 +205,10 @@ also runs that suite when its two inputs match; on another revision, the entry
 tests verify refusal instead of treating newer material as the historical input.
 
 Locations point to the original; the output does not reprint source or raw table
-values. Exit 0 means the query completed, including `UNMAPPED_ATOM`. Invalid
+values. Reasons are short notes about the selected span. Tests check coordinates,
+pinned revisions and known contrasts, not the meaning of every sentence. Check
+the cited passage and evidence before relying on a reason. Exit 0 means the
+query completed, including `UNMAPPED_ATOM`. Invalid
 locations or different inputs are errors. `--require-accepted` exits 3 for this
 not-yet-accepted audit. A static reference is not proof of a new run or scientific
 acceptance. The existing registry, generated-table and historical checks still

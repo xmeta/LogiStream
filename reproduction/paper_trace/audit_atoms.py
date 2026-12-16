@@ -1,7 +1,7 @@
 """Pinned claim-atom display; scope links do not establish a scientific result."""
 import re
 
-ATOM_HASH="6972e0f6c1a85e283c85e0b08f61d2884445a7004ab884f7dc33fb408b04bf3a"
+ATOM_HASH="9052ea709e32d1ac56118b6da5583b228ed680b4b2d372e29bc1aca9b486ef0b"
 SHAPE=["key","line","span","column","status","ref","reason"]
 KINDS={
  "BLOB":r"[a-f0-9]{40}","HISTORICAL_PROPOSITION":r"P-(?:[1-9]|1[0-9])",

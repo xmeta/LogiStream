@@ -147,6 +147,144 @@ class PinnedSourceChecks(unittest.TestCase):
         self.assertIsNone(repair["matched"]["source_role"]["execution_commit"])
         self.assertNotIn("record",repair["matched"]["source_role"])
 
+    def test_adjacent_plan_conditions_keep_their_own_meaning(self):
+        cases = (
+            (1654, "L1654-C0-43", "規則テンプレート", "L1654-C43-66", "テストの正解IR"),
+            (1654, "L1654-C66-146", "人手確認IR", "L1654-C146-179", "別計上"),
+            (1672, "L1672-C0-74", "熟達度", "L1672-C74-100", "除外"),
+            (1672, "L1672-C100-158", "非劣性と費用改善", "L1672-C158-194", "確認できない"),
+            (1682, "L1682-C45-110", "10,000回", "L1682-C110-144", "事後ルール変更"),
+            (1710, "L1710-C4-41", "1軸で厳密", "L1710-C41-67", "適格性"),
+        )
+        for n, a, ta, b, tb in cases:
+            with self.subTest(a=a, b=b):
+                left = self.a.lookup(n, atom=a)["atom_scope"]["matched"]
+                right = self.a.lookup(n, atom=b)["atom_scope"]["matched"]
+                self.assertIn(ta, left["reason"])
+                self.assertIn(tb, right["reason"])
+                self.assertNotIn(ta, right["reason"])
+                self.assertNotIn(tb, left["reason"])
+                mutated = copy.deepcopy(self.a.atom_payload)
+                rows = {r[0]: r for r in mutated["records"]}
+                rows[a][6], rows[b][6] = rows[b][6], rows[a][6]
+                with self.assertRaisesRegex(ValueError, "ATOM_FROZEN_RECORD_DRIFT"):
+                    load_atoms(self.a, mutated, normalized_sha)
+        for n, k, phrase in (
+            (1624, "L1624-C22-98", "状態容量"),
+            (1640, "L1640-C60-118", "同じ証明検査器"),
+            (1663, "L1663-C146-178", "判定閾値"),
+            (1676, "L1676-C0-64", "125M級以上"),
+            (1682, "L1682-C0-45", "最低5シード"),
+            (1699, "L1699-C174-256", "別の失敗分類"),
+            (1699, "L1699-C256-284", "実コンパイラ"),
+            (1703, "L1703-LINE", "同一の定義"),
+            (1710, "L1710-C67-126", "非支配を確定"),
+        ):
+            with self.subTest(atom=k):
+                self.assertIn(phrase, self.a.lookup(n, atom=k)["atom_scope"]["matched"]["reason"])
+
+    def test_scope_boundaries_are_not_following_paragraphs(self):
+        pairs = (
+            (1714, "L1714-C107-177", "通常DB", "L1714-C177-216", "強制採用"),
+            (1733, "L1733-C0-35", "正しい意味IR", "L1733-C35-74", "有限精度"),
+            (1733, "L1733-C74-110", "分布の仮定", "L1733-C110-142", "既定採用"),
+            (1863, "L1863-C378-464", "evidence_pilot_results.json", "L1863-C464-508", "6,000"),
+            (98, "L98-C0-126", "固定境界", "L98-C222-333", "経路選択"),
+            (752, "L752-C119-146", "観測事実の確率", "L752-C146-212", "自動昇格"),
+        )
+        for n, a, ta, b, tb in pairs:
+            with self.subTest(a=a, b=b):
+                left = self.a.lookup(n, atom=a)["atom_scope"]["matched"]
+                right = self.a.lookup(n, atom=b)["atom_scope"]["matched"]
+                self.assertIn(ta, left["reason"])
+                self.assertIn(tb, right["reason"])
+                self.assertNotIn(ta, right["reason"])
+                self.assertNotIn(tb, left["reason"])
+                mutated = copy.deepcopy(self.a.atom_payload)
+                rows = {r[0]: r for r in mutated["records"]}
+                rows[a][6], rows[b][6] = rows[b][6], rows[a][6]
+                with self.assertRaisesRegex(ValueError, "ATOM_FROZEN_RECORD_DRIFT"):
+                    load_atoms(self.a, mutated, normalized_sha)
+        # The independent anchors below are read from the pinned source, not the catalogue.
+        for key, cue in (
+            ("L1654-C0-43", "グラフ構造"), ("L1654-C66-146", "人手確認IR"),
+            ("L1672-C0-74", "熟達度"), ("L1672-C100-158", "非劣性"),
+            ("L1682-C45-110", "Holm"), ("L1710-C4-41", "支配"),
+            ("L1714-C107-177", "通常DB"), ("L1733-C0-35", "検査器"),
+            ("L1733-C74-110", "分布仮定"), ("L1863-C378-464", "evidence_pilot_results.json"),
+            ("L694-C77-154", "H,V,x"), ("L694-C154-228", "回答率"),
+            ("L694-C261-282", "校正標本"), ("L867-C0-70", "独立監査"),
+        ):
+            with self.subTest(source_atom=key):
+                n, coordinates = key[1:].split("-C")
+                a, b = map(int, coordinates.split("-"))
+                excerpt = self.a.lines[int(n)-1].strip()[a:b]
+                self.assertIn(cue, excerpt)
+                atom = self.a.atoms[key]
+                self.assertEqual((atom["line"], atom["span"]), (int(n), [a, b]))
+        for n, key, part in (
+            (22, "L22-C0-242", "型付き意味コンパイル"),
+            (75, "L75-C0-175", "唯一性や性能優位を示さない"),
+            (84, "L84-C187-255", "意味グラフと端末は共通"),
+            (369, "L369-C51-109", "特異値を増やし"),
+            (694, "L694-C77-154", "正解yを渡さず"),
+            (694, "L694-C154-228", "条件付き誤り率"),
+            (694, "L694-C261-282", "校正標本"),
+            (843, "L843-C0-65", "トークン当たり"),
+            (867, "L867-C0-70", "独立監査していない"),
+            (1029, "L1029-C74-118", "ゼロ予測を超えない"),
+            (1046, "L1046-C227-303", "2.26e−14"),
+            (1074, "L1074-C66-109", "全資源軸での支配を結論しない"),
+            (1103, "L1103-C0-98", "ゼロでなく未定義"),
+            (1124, "L1124-C281-363", "otherは不適格"),
+            (1418, "L1418-C94-135", "因果証明ではない"),
+            (1737, "L1737-C139-199", "これらの比較は未了"),
+        ):
+            with self.subTest(atom=key):
+                self.assertIn(part, self.a.lookup(n, atom=key)["atom_scope"]["matched"]["reason"])
+
+    def test_column_context_does_not_establish_selected_cell_conditions(self):
+        machine, human = (self.a.lookup(n, column=2) for n in (1668, 1670))
+        self.assertIn("同一推論核", self.a.lines[1667])
+        self.assertNotIn("同意", self.a.lines[1667])
+        self.assertIn("同意", self.a.lines[1669])
+        self.assertNotEqual(machine["table"]["source_locator"], human["table"]["source_locator"])
+        self.assertEqual(machine["table_scope"], human["table_scope"])
+        for result in (machine, human):
+            scope = result["table_scope"]
+            self.assertEqual(scope["applies_to"], "TABLE_AND_COLUMN_CONTEXT_ONLY")
+            self.assertIn("not the selected cell", scope["scope_boundary"])
+            self.assertEqual(scope["reference_category"], "EXPERIMENT_PLAN_ONLY")
+            self.assertEqual(scope["exact_evidence_ids"], [])
+            self.assertEqual(result["atom_scope"]["status"], "UNMAPPED_ATOM")
+            self.assertEqual(result["scientific_acceptance"], "NOT_ESTABLISHED")
+
+    def test_historical_numbers_remain_in_their_own_denominator(self):
+        for line, key, witnesses in (
+            (1029, "L1029-C0-74", ("NMSE", "2.0010", "1.9474")),
+            (1074, "L1074-C0-66", ("34.69", "5.66")),
+            (1103, "L1103-C143-210", ("1,600", "623", "38.94%", "6.10%")),
+            (1863, "L1863-C508-563", ("hourglass_results.json",)),
+            (1863, "L1863-C563-613", ("13", "環境文字列", "許容差")),
+            (1103, "L1103-C0-98", ("614/614", "22", "451/454", "32", "197/352", "29", "0/180")),
+            (1103, "L1103-C98-129", ("14.72%", "10%")),
+            (1124, "L1124-C149-250", ("36", "6,000", "0.05/36")),
+            (1418, "L1418-C0-94", ("-0.64", "dev")),
+        ):
+            with self.subTest(atom=key):
+                match = self.a.lookup(line, atom=key)["atom_scope"]["matched"]
+                a, b = match["span"]
+                excerpt = self.a.lines[line - 1].strip()[a:b]
+                reason = match["reason"].replace("−", "-")
+                for token in witnesses:
+                    self.assertIn(token, excerpt)
+                    self.assertIn(token, reason)
+        self.assertEqual(self.a.lookup(98, atom="L98-C0-126")["atom_scope"]["status"], "DESIGN_SCOPE")
+        d = self.a.lookup(1418, atom="L1418-C0-94")["atom_scope"]["matched"]["reason"]
+        self.assertIn("両経路とも", d)
+        self.assertIn("同じ総予算", d)
+        self.assertIn("上回った", self.a.lookup(1103, atom="L1103-C98-129")["atom_scope"]["matched"]["reason"])
+
     def test_overlay_free_text_does_not_override_approved_scope(self):
         q=copy.deepcopy(self.a.atom_payload)
         x=next(r for r in q["records"] if r[0]=="L1411-C58-120")

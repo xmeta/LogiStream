@@ -96,6 +96,8 @@ def table_scope(audit,h,column=None):
     cols=audit.tables[h]
     role_view=[{"column":i+1,"role":labels[role]} for i,(q,role) in enumerate(zip(cols,item["roles"]))]
     return {"header_line":h,"scope_note":item["context"],"condition_lines":item["condition_lines"],
+            "applies_to":"TABLE_AND_COLUMN_CONTEXT_ONLY",
+            "scope_boundary":"A table note describes the whole table. A column role describes a column, not the selected cell. Neither establishes that a condition applies to that cell or that the cell has direct evidence. Inspect the cited row and any separately mapped cell.",
             "columns":role_view if column is None else role_view[column-1:column],
             "reference_category":item["evidence_kind"],"exact_evidence_ids":item["exact_evidence_ids"],"not_implied":item["do_not_infer"],
             "audit_state":"PAPER_TABLE_SCOPE_ONLY","independent_measurement_check":False}
