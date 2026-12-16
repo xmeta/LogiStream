@@ -2,10 +2,12 @@
 
 from copy import deepcopy
 import io
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -13,10 +15,12 @@ from unittest.mock import patch
 from reproduction import audit_research_snapshots as audit
 
 
-def manifest(snapshot, blob, path="report.md"):
+def manifest(snapshot, blob, path="report.md", artifacts=None):
+    if artifacts is None:
+        artifacts = [{"path": "never-read.json"}]
     return {"experiments": [{"id": "E-FIXTURE", "snapshot": snapshot,
                              "path": path, "blob_sha": blob,
-                             "artifacts": [{"path": "never-read.json"}]}]}
+                             "artifacts": list(artifacts)}]}
 
 
 @unittest.skipUnless(shutil.which("git"), "local Git required for tree fixtures")
@@ -73,6 +77,117 @@ class LocalHistoryTests(unittest.TestCase):
         self.assertEqual(audit.audit(self.root, manifest(self.new, self.new_blob)), 1)
         with self.assertRaisesRegex(audit.Incomplete, "local report blob unavailable"):
             audit.audit(self.root, manifest(self.old, self.old_blob))
+
+    def result_history(self):
+        path = "results/probe.json"
+        (self.root / "results").mkdir()
+        (self.root / path).write_bytes(b'{"result":"registered"}\n')
+        self.git("add", "--", path)
+        self.git("commit", "--quiet", "-m", "synthetic result")
+        old = self.git("rev-parse", "HEAD")
+        old_blob = self.git("rev-parse", "HEAD:" + path)
+        (self.root / path).write_bytes(b'{"result":"different"}\n')
+        self.git("add", "--", path)
+        self.git("commit", "--quiet", "-m", "changed result, same report")
+        new = self.git("rev-parse", "HEAD")
+        new_blob = self.git("rev-parse", "HEAD:" + path)
+        self.assertNotEqual(old_blob, new_blob)
+        self.assertEqual(self.git("rev-parse", "HEAD:report.md"), self.new_blob)
+        return path, old, old_blob, new, new_blob
+
+    def cli(self, data, *, check_results=True):
+        (self.root / "research").mkdir(exist_ok=True)
+        (self.root / audit.REGISTRY).write_text(json.dumps(data), encoding="utf-8")
+        # Use the same entry and registry loader with an isolated repository root.
+        run = ("from pathlib import Path; import sys; "
+               "from reproduction import audit_research_snapshots as audit; "
+               "audit.ROOT = Path(sys.argv[1]); raise SystemExit(audit.main(sys.argv[2:]))")
+        args = ["--check-results"] if check_results else []
+        return subprocess.run(
+            [sys.executable, "-B", "-E", "-S", "-c", run, str(self.root), *args],
+            cwd=Path(audit.__file__).resolve().parents[1], capture_output=True,
+            text=True, timeout=20,
+        )
+
+    def test_default_cli_ignores_results_and_preserves_report_status_and_stdout(self):
+        path, old, _, _, new_blob = self.result_history()
+        item = {"path": path, "blob_sha": new_blob}
+        normal = manifest(old, self.new_blob, artifacts=(item,))
+        plan = manifest(old, self.new_blob, artifacts=())
+        plan["experiments"][0]["kind"] = "PLAN"
+        report_only = "research snapshot audit PASS: 1 registered report blobs\n"
+        for data, expected, out in (
+            (normal, 0, report_only),
+            (plan, 0, report_only),
+            (manifest(old, self.old_blob, artifacts=(item,)), 1, ""),
+            (manifest("f" * 40, self.new_blob, artifacts=(item,)), 2, ""),
+        ):
+            proc = self.cli(data, check_results=False)
+            self.assertEqual((proc.returncode, proc.stdout), (expected, out), proc.stderr)
+        self.assertEqual(self.cli(normal).returncode, 1)
+        proc = self.cli(plan)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("0 registered result blobs", proc.stdout)
+
+    def test_result_blob_belongs_to_registered_tree_not_worktree_or_execution_commit(self):
+        path, old, old_blob, new, new_blob = self.result_history()
+        for snapshot, result, expected in ((old, old_blob, 0), (old, new_blob, 1), (new, new_blob, 0)):
+            with self.subTest(snapshot=snapshot, result=result):
+                item = {"path": path, "blob_sha": result, "execution_commit": new, "version_source": "REPORT"}
+                proc = self.cli(manifest(snapshot, self.new_blob, artifacts=(item,)))
+                self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
+                if expected:
+                    self.assertIn("result is not the pinned regular blob in snapshot", proc.stderr)
+                    self.assertEqual(proc.stdout, "")
+                else:
+                    self.assertIn("1 registered result blobs", proc.stdout)
+        self.assertEqual(self.git("rev-parse", "HEAD"), new)
+        self.assertEqual(self.git("rev-parse", "HEAD:" + path), new_blob)
+
+    def test_result_absent_nonregular_and_missing_object_remain_distinct(self):
+        path, old, old_blob, _, new_blob = self.result_history()
+        item = {"path": path, "blob_sha": old_blob}
+        proc = self.cli(manifest(self.new, self.new_blob, artifacts=(item,)))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("result path absent in snapshot", proc.stderr)
+
+        self.git("update-index", "--cacheinfo", f"120000,{new_blob},{path}")
+        self.git("commit", "--quiet", "-m", "synthetic symlink tree entry")
+        symlink = self.git("rev-parse", "HEAD")
+        proc = self.cli(manifest(symlink, self.new_blob,
+                                 artifacts=({"path": path, "blob_sha": new_blob},)))
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("result is not the pinned regular blob", proc.stderr)
+
+        loose_blob = self.root / ".git" / "objects" / old_blob[:2] / old_blob[2:]
+        loose_blob.unlink()  # Only this disposable fixture's result object.
+        self.assertIn(old_blob, self.git("ls-tree", old, "--", path))
+        proc = self.cli(manifest(old, self.new_blob, artifacts=(item,)))
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("local result blob unavailable", proc.stderr)
+
+    def test_report_errors_take_priority_and_unsafe_results_are_not_probed(self):
+        path, old, old_blob, _, _ = self.result_history()
+        item = {"path": path, "blob_sha": old_blob}
+        malformed = (item, {"path": "results/../escape.json", "blob_sha": old_blob})
+        with self.assertRaisesRegex(audit.Incomplete, "snapshot commit unavailable"):
+            audit.audit(self.root, manifest("f" * 40, self.new_blob, artifacts=malformed),
+                        check_results=True)
+        with self.assertRaisesRegex(ValueError, "report is not the pinned regular blob"):
+            audit.audit(self.root, manifest(old, self.old_blob, artifacts=malformed),
+                        check_results=True)
+        for bad in (malformed, (item, item), ({"path": path, "blob_sha": "--help"},), (None,)):
+            with self.subTest(bad=bad), patch.object(audit.subprocess, "run",
+                                                     wraps=subprocess.run) as runner:
+                with self.assertRaisesRegex(ValueError, "invalid .*result"):
+                    audit.audit(self.root, manifest(old, self.new_blob, artifacts=bad),
+                                check_results=True)
+                self.assertEqual([c.args[0][2] for c in runner.call_args_list],
+                                 ["rev-parse", "config", "rev-parse", "ls-tree", "cat-file"])
+                for c in runner.call_args_list:
+                    self.assertEqual(c.kwargs["env"]["GIT_ALLOW_PROTOCOL"], "")
+                    self.assertEqual(c.kwargs["env"]["GIT_NO_LAZY_FETCH"], "1")
+                    self.assertFalse(c.kwargs["shell"])
 
     def test_promisor_blocks_object_resolution_even_on_missing_commit(self):
         self.git("config", "--local", "remote.origin.promisor", "true")
