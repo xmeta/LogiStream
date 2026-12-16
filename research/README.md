@@ -213,3 +213,39 @@ locations or different inputs are errors. `--require-accepted` exits 3 for this
 not-yet-accepted audit. A static reference is not proof of a new run or scientific
 acceptance. The existing registry, generated-table and historical checks still
 apply. The [existing rights notice](../LICENSE) is unchanged.
+
+
+## Limited development evidence (#104, #355, #358)
+
+`development_evidence.json` indexes integrated synthetic controls by existing
+PR number, not new research identifiers. Each entry separates the reviewed
+HEAD from the squash snapshot and pins the corresponding source Git blobs,
+normal test entry, and PR workflow locators. For a historical source, use
+`https://github.com/xmeta/LogiStream/blob/<integrated_commit>/<file>`.
+A PR workflow locator is not a claim about a main push or a fresh rerun.
+
+The six `aud10` fields distinguish stated assumptions, lack of performance
+recalculation, execution and evidence locators, no external reproduction claim,
+parent acceptance not established, and the declared unresolved scope. Examples
+are finite developer controls. Neither scientific correctness, official
+acceptance of #355/#358, product readiness, novel resource measurements, nor
+external replication follows from these records. Do not create results for
+pending work, change existing evidence or decisions, or use this as a
+substitute for the full-paper independent review.
+
+The existing offline registry entry calls the structural tracker check; the
+normal `tests/` discovery also covers it. It checks a reviewed index, not a
+live GitHub state or scientific proof. A historic blob pin remains owned by its
+integrated commit, even if a later working copy has a newer file. The normal
+check verifies the reviewed JSON digest and structure, not the checked-out
+historical files; the optional `validate(data, root=...)` compares file bytes
+against their blob pins at the supplied root, not their GitHub provenance.
+
+Before changing the digest, a reviewer must cross-check each changed locator
+against GitHub: the merged PR, exact reviewed HEAD and independent approval,
+actual squash commit, evidence blob at the stated revision, and the workflow
+ID, name, event, tested HEAD and outcome. Check that the cited test and the
+free-text descriptions support only the stated scope. Once the digest is
+updated, the offline check cannot detect a plausible but incorrect workflow
+ID or 40-digit pin, or a misleading claim in free text. Unintegrated changes
+are not entries.

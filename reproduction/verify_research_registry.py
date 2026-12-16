@@ -8,8 +8,10 @@ import sys
 
 if __package__:
     from .verify_issue_relationships import validate as validate_graph
+    from .verify_development_evidence import check as check_development_evidence
 else:  # Direct script invocation.
     from verify_issue_relationships import validate as validate_graph
+    from verify_development_evidence import check as check_development_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "research/registry.json"
@@ -418,6 +420,7 @@ def main():
     try:
         data = load(args.root)
         validate(args.root, data)
+        check_development_evidence(args.root)
     except (ValueError, TypeError, KeyError, OSError, RecursionError) as error:
         print(f"research registry FAIL: {error}", file=sys.stderr)
         return 1
