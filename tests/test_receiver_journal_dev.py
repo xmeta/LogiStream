@@ -187,6 +187,59 @@ class JournalRestart(unittest.TestCase):
             self.assertEqual(durable_source(source), baseline)
             source.close()
 
+    def test_empty_journal_preserves_full_lifecycle_scope(self):
+        for initial_mode in ("initialize", "resume"):
+            for change in ("none", "publish", "rollback"):
+                with self.subTest(initial_mode=initial_mode, change=change), TemporaryDirectory() as area:
+                    root = Path(area)
+                    source = SnapshotStore(root / "source.sqlite")
+                    path = root / "receiver.sqlite"
+                    self.assertEqual(source.append(GENESIS, ROWS), TIP)
+                    self.assertEqual(source.stage("first", TIP).status, "STAGED")
+                    self.assertEqual(source.publish("first", TIP).status, "COMMITTED")
+                    old = source.current()
+                    receiver = ReceiverJournal(path, source, TIP, OWNER, mode="initialize")
+                    if initial_mode == "resume":
+                        receiver.close()
+                        receiver = ReceiverJournal(path, source, TIP, OWNER, mode="resume")
+                    lifecycle = receiver.db.execute("SELECT * FROM lifecycle").fetchall()
+                    self.assertEqual(journal_rows(root), [])
+                    if change != "none":
+                        self.assertEqual(source.stage("second", TIP).status, "STAGED")
+                        self.assertEqual(source.publish("second", TIP).status, "COMMITTED")
+                        updated = source.current()
+                        self.assertNotEqual(updated[0], old[0])
+                        if change == "rollback":
+                            self.assertEqual(source.rollback(updated[0], old[0]).status, "COMMITTED")
+                            self.assertEqual(source.current()[0], old[0])
+                        self.assertNotEqual(source.current()[1], old[1])
+                    baseline = durable_source(source)
+                    if change == "none":
+                        self.assertEqual(receiver.attempt("first"), "PROJECTED")
+                    else:
+                        with patch.object(CatchupSnapshotHandoff, "call",
+                                          side_effect=AssertionError("native call on stale scope")) as call:
+                            self.assertEqual(receiver.attempt("first"), "UNBOUND")
+                            call.assert_not_called()
+                        self.assertEqual(receiver.observe("first"), ("ABSENT", None, 0, 0))
+                        self.assertEqual(journal_rows(root), [])
+                    self.assertEqual(receiver.db.execute("SELECT * FROM lifecycle").fetchall(), lifecycle)
+                    self.assertEqual(durable_source(source), baseline)
+                    receiver.close()
+                    source.close()
+                    source = SnapshotStore(root / "source.sqlite")
+                    if change == "none":
+                        receiver = ReceiverJournal(path, source, TIP, OWNER, mode="resume")
+                        self.assertEqual(receiver.observe("first"), ("PROJECTED", 2, 0, 1))
+                        self.assertEqual(receiver.attempt("first"), "DUPLICATE")
+                        receiver.close()
+                    else:
+                        with self.assertRaisesRegex(ValueError, "trusted scope"):
+                            ReceiverJournal(path, source, TIP, OWNER, mode="resume")
+                        self.assertEqual(journal_rows(root), [])
+                    self.assertEqual(durable_source(source), baseline)
+                    source.close()
+
 
 if __name__ == "__main__":
     if len(sys.argv) == 3:

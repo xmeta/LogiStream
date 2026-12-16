@@ -54,6 +54,7 @@ class ReceiverJournal:
             info = self.db.execute("SELECT id,profile,scope FROM lifecycle").fetchall()
             if info != [(1, "synthetic-receiver-journal/2", scope)]:
                 raise ValueError("journal lifecycle or trusted scope mismatch")
+            self._lifecycle_scope = scope
             self.db.execute("SELECT request,scope,allowance,disposition,spent,handed FROM journal LIMIT 0")
             self.db.execute("PRAGMA synchronous=FULL")
         except (sqlite3.Error, ValueError) as e:
@@ -86,7 +87,7 @@ class ReceiverJournal:
         if row is None:
             return "ABSENT", None, 0, 0
         scope, allowance, status, spent, handed = row
-        if scope != self._scope():
+        if scope != self._lifecycle_scope or scope != self._scope():
             return "UNBOUND", None, allowance if status is None else 0, 0
         return (status, spent, 0, handed) if status else ("HELD", None, allowance, 0)
 
@@ -96,7 +97,7 @@ class ReceiverJournal:
         # Reserve durably before calling any native route. The unique ID stays
         # occupied even if current source or owner later cannot be reconciled.
         scope = self._scope()
-        if scope is None:
+        if scope != self._lifecycle_scope:
             return "UNBOUND"
         allowance = 4
         # This fixed synthetic receiver has a total journal ceiling of 8.
