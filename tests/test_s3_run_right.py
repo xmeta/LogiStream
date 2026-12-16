@@ -177,11 +177,12 @@ class Guards(unittest.TestCase):
             with self.subTest(right=right), self.assertRaisesRegex(ValueError, "run right"):
                 panel("test", "id", right)
 
-    def test_activation_is_not_committed_with_the_mechanism(self):
-        # Activation (responsible, environment) is a separate owner decision.
-        self.assertFalse((ROOT / rr.AUTHORIZATION).exists())
-        with self.assertRaisesRegex(rr.RunRightError, "no committed authorization"):
-            rr.load_authorization(ROOT)
+    def test_committed_authorization_is_the_approved_one(self):
+        # Owner decision recorded in #376 and docs/s3-run-right.md.
+        auth = rr.load_authorization(ROOT)
+        self.assertEqual(auth["responsible"], "xmeta")
+        self.assertEqual(auth["environment"], {"python": "CPython 3.13.18", "numpy": "2.5.3",
+                                               "system": "Linux", "machine": "x86_64"})
 
     def test_push_flags(self):
         ref = f"refs/tags/{rr.TAG}:refs/tags/{rr.TAG}"

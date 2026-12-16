@@ -34,6 +34,40 @@
    （GitHub のタグのルールセット）を設けるかどうか。設けない場合、一回性は
    「書込み権限を持つ者がタグを消さない限り」という条件付きになる。
 
+## 承認の記録（#376）
+
+所有者は 2026-12-16 に次を承認し、`reproduction/s3_run_authorization.json` に固定した。
+
+1. **責任者:** `xmeta`。
+2. **唯一の実行環境:** CPython 3.13.18、NumPy 2.5.3、Linux、x86_64。CI の固定版
+   （NumPy 2.3.5）とは異なる。結果は、この環境で得たものとして報告する。
+3. **タグの保護:** 設ける。公式評価は、下の規則が有効であることを確かめてから実行する。
+
+### タグのルールセット（所有者が設定する）
+
+GitHub の画面では、リポジトリの Settings → Rules → Rulesets → New ruleset →
+New tag ruleset を開き、次のとおりにして Create を押す。
+
+- Ruleset name: `S3 run tags`
+- Enforcement status: Active
+- Bypass list: 空のまま（誰も規則を迂回できない）
+- Target tags: Add target → Include by pattern → `run/*`
+- Rules: Restrict updates、Restrict deletions、Block force pushes にチェックする。
+  Restrict creations にはチェックしない（実行権の消費はタグの新規作成なので）。
+
+同じ設定は `gh` でも作れる。
+
+```
+gh api -X POST repos/xmeta/LogiStream/rulesets --input - <<'JSON'
+{"name": "S3 run tags", "target": "tag", "enforcement": "active",
+ "conditions": {"ref_name": {"include": ["refs/tags/run/*"], "exclude": []}},
+ "rules": [{"type": "update"}, {"type": "deletion"}, {"type": "non_fast_forward"}]}
+JSON
+```
+
+設定の確認は `gh api repos/xmeta/LogiStream/rulesets` で、`S3 run tags`（target `tag`、
+enforcement `active`）があることを見る。実行器はこの確認を自動では行わない。
+
 ## 信頼の境界
 
 これは、この実行器を使う協力的な運用者の間で、誤った二度目の実行と評価集合の
