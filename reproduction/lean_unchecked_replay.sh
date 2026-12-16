@@ -53,9 +53,11 @@ out="$(run lean --run "$VERIFY" "$INITS" 200 $M Proofs.Forged Proofs.q Chk.check
 echo "recheck: $(echo "$out" | tr '\n' ' ')"
 grep -q '^ERROR import closure' <<<"$out" || { echo "FAIL: import Lean not refused"; exit 1; }
 if run leanchecker $M Proofs.Forged; then
-  echo "FAIL: leanchecker accepted the forged declaration"; exit 1
+  echo "FAIL: L17.replay accepted (rc=0)"; exit 1
+else
+  l17_replay_status=$?
 fi
-echo "replay: rejected (as required)"
+echo "L17.replay rc=$l17_replay_status"
 
 # L22: forged module outside the closure, imported by an innocent artifact.
 mkdir -p "$W/Evil"
