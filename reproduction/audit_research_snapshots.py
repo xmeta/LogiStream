@@ -15,6 +15,7 @@ _GIT_TIMEOUT = 5
 _SHA = re.compile(r"[0-9a-f]{40}")
 _ID = re.compile(r"E-[A-Z0-9-]+")
 _PATH = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9._-]*/)*[A-Za-z0-9][A-Za-z0-9._-]*\.md")
+_RESULT_PATH = re.compile(r"results/(?:[A-Za-z0-9][A-Za-z0-9._-]*/)*[A-Za-z0-9][A-Za-z0-9._-]*")
 _PROMISOR = r"^(extensions\.partialclone|remote\..*\.promisor)$"
 
 
@@ -39,6 +40,24 @@ def _reports(data):
             raise ValueError("invalid or duplicate report identity, snapshot, path or blob")
         seen.add(ident)
         yield ident, snapshot, path, blob
+
+
+def _results(data):
+    for row in data["experiments"]:  # Report registrations have already been validated.
+        ident, snapshot = row["id"], row["snapshot"]
+        artifacts = row.get("artifacts")
+        if type(artifacts) is not list:
+            raise ValueError(f"{ident}: invalid registered results")
+        seen = set()
+        for artifact in artifacts:
+            if type(artifact) is not dict:
+                raise ValueError(f"{ident}: invalid registered result")
+            path, blob = artifact.get("path"), artifact.get("blob_sha")
+            if (type(path) is not str or _RESULT_PATH.fullmatch(path) is None or path in seen
+                    or type(blob) is not str or _SHA.fullmatch(blob) is None):
+                raise ValueError(f"{ident}: invalid or duplicate result path or blob")
+            seen.add(path)
+            yield ident, snapshot, path, blob
 
 
 def _git(root, *args):
@@ -75,8 +94,26 @@ def _require_local_repo(root):
         raise Incomplete("cannot establish ordinary local Git configuration")
 
 
-def audit(root, data):
-    """Check report paths and object types without requesting blob contents."""
+def _verify_blob(root, ident, snapshot, path, blob, kind):
+    tree = _git(root, "ls-tree", "--full-tree", "-z", snapshot, "--", path)
+    if tree.returncode:
+        raise Incomplete(f"{ident}: local snapshot tree unavailable")
+    if not tree.stdout:
+        raise ValueError(f"{ident}: {kind} path absent in snapshot")
+    expected = b" blob " + blob.encode("ascii") + b"\t" + path.encode("ascii") + b"\0"
+    if tree.stdout not in (b"100644" + expected, b"100755" + expected):
+        raise ValueError(f"{ident}: {kind} is not the pinned regular blob in snapshot")
+    # ls-tree reports the mode and OID, not whether the object is present.
+    # Only query the already matched OID; -t returns metadata, not contents.
+    obj = _git(root, "cat-file", "-t", "--", blob)
+    if obj.returncode:
+        raise Incomplete(f"{ident}: local {kind} blob unavailable")
+    if obj.stdout != b"blob\n":
+        raise ValueError(f"{ident}: pinned {kind} object is not a blob")
+
+
+def audit(root, data, *, check_results=False):
+    """Check registered reports, optionally results, using Git metadata only."""
     rows = tuple(_reports(data))
     root = root.resolve(strict=True)
     _require_local_repo(root)
@@ -90,21 +127,12 @@ def audit(root, data):
             if commit.stdout != snapshot.encode("ascii") + b"\n":
                 raise ValueError(f"{ident}: snapshot is not the exact commit")
             commits.add(snapshot)
-        tree = _git(root, "ls-tree", "--full-tree", "-z", snapshot, "--", path)
-        if tree.returncode:
-            raise Incomplete(f"{ident}: local snapshot tree unavailable")
-        if not tree.stdout:
-            raise ValueError(f"{ident}: report path absent in snapshot")
-        expected = b" blob " + blob.encode("ascii") + b"\t" + path.encode("ascii") + b"\0"
-        if tree.stdout not in (b"100644" + expected, b"100755" + expected):
-            raise ValueError(f"{ident}: report is not the pinned regular blob in snapshot")
-        # ls-tree reports the mode and OID, not whether the object is present.
-        # Only query the already matched OID; -t returns metadata, not contents.
-        obj = _git(root, "cat-file", "-t", "--", blob)
-        if obj.returncode:
-            raise Incomplete(f"{ident}: local report blob unavailable")
-        if obj.stdout != b"blob\n":
-            raise ValueError(f"{ident}: pinned report object is not a blob")
+        _verify_blob(root, ident, snapshot, path, blob, "report")
+    if check_results:
+        # Keep report failure priority, and validate all result registrations
+        # before issuing any result Git probes.
+        for ident, snapshot, path, blob in tuple(_results(data)):
+            _verify_blob(root, f"{ident} [{path}]", snapshot, path, blob, "result")
     return len(rows)
 
 
@@ -114,16 +142,24 @@ def _load_registry():
 
 
 def main(argv=None):
-    argparse.ArgumentParser(description=__doc__).parse_args(argv)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-results", action="store_true",
+                        help="also check registered result blobs in the same snapshot trees")
+    args = parser.parse_args(argv)
     try:
-        count = audit(ROOT, _load_registry())
+        data = _load_registry()
+        count = audit(ROOT, data, check_results=args.check_results)
     except (Incomplete, OSError) as error:
         print(f"research snapshot audit INCOMPLETE: {error}", file=sys.stderr)
         return 2
     except (ValueError, TypeError, RecursionError) as error:
         print(f"research snapshot audit FAIL: {error}", file=sys.stderr)
         return 1
-    print(f"research snapshot audit PASS: {count} registered report blobs")
+    message = f"research snapshot audit PASS: {count} registered report blobs"
+    if args.check_results:
+        results = sum(len(row["artifacts"]) for row in data["experiments"])
+        message += f", {results} registered result blobs"
+    print(message)
     return 0
 
 
