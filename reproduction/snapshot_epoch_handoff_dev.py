@@ -11,7 +11,8 @@ class SnapshotHandoff:
         if type(store) is not SnapshotStore:
             raise TypeError("expected the fixture store")
         self._store = store
-        self._parent = DirectParent(Coordinator(store.ledger, tip), ceiling)
+        self._co = Coordinator(store.ledger, tip)
+        self._parent = DirectParent(self._co, ceiling)
         self._waiting = None
         self._publication = None
         self._reply = None
@@ -38,9 +39,15 @@ class SnapshotHandoff:
         return self._reply
 
     def receive(self, key, reply):
-        if key is not self._waiting or reply is not self._reply or reply is None:
+        if not self._matches(key, reply):
             return "REJECTED", None
-        if self._store.current() != self._publication:
+        return self._finish(key, reply, retire=self._store.current() != self._publication)
+
+    def _matches(self, key, reply):
+        return key is self._waiting and reply is not None and reply is self._reply
+
+    def _finish(self, key, reply, *, retire):
+        if retire:
             self._parent.retire(key)
         result = self._parent.receive(key, reply)
         self._waiting, self._publication, self._reply = None, None, None
