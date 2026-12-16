@@ -1,0 +1,410 @@
+{
+  "LS-POLICY": {
+    "scope": "所有者の選択規準であり採用・性能結果ではない。",
+    "limit": "世界最良・採用済みの証拠ではない。",
+    "locator": []
+  },
+  "LS-DIRECT": {
+    "scope": "固定パネル73問の判定一致、うち41は棄権。初回の単件再生45/60が誤差許容外、形状を揃えた対照の60/60は別走行。普遍的な安定性を示さない。",
+    "limit": "外部再現、無条件の数値安定性、任意文法・製品品質ではない。",
+    "locator": [
+      {
+        "evidence": "E-PHASE5",
+        "first_line": 23,
+        "last_line": 32
+      }
+    ]
+  },
+  "LS-CENTRAL": {
+    "scope": "限定の負荷すべてで一律優位という仮説の反証と、一般の中心仮説の未決を分離。Phase 5の有限な既定受入は背景のみ。",
+    "limit": "局所比較の反証・既定経路の受入を、統合全体の支持や反証に移さない。",
+    "locator": [
+      {
+        "evidence": "E-FRONTIER",
+        "first_line": 26,
+        "last_line": 36
+      },
+      {
+        "evidence": "E-FRONTIER",
+        "first_line": 59,
+        "last_line": 64
+      },
+      {
+        "evidence": "E-PHASE5",
+        "first_line": 23,
+        "last_line": 32
+      }
+    ]
+  },
+  "LS-FRONTIER": {
+    "scope": "同品質とは独立行列採点で全判定一致かつ誤受理0。負荷別の時間中央値と最大Python heap＋固定テンソルが非支配の2軸。初回は単発・始点変更で最短、反復・撤回で再利用。一方、別担当の再利用追試の始点変更比1.163が事前上限1.10を超え既定採用見送り。RSSや時間上限の強制とは別。",
+    "limit": "普遍優位のみ限定反証。学習・起動別会計、訓練済み他モデルに外挿不可。",
+    "locator": [
+      {
+        "evidence": "E-FRONTIER",
+        "first_line": 16,
+        "last_line": 36
+      },
+      {
+        "evidence": "E-FRONTIER",
+        "first_line": 59,
+        "last_line": 64
+      }
+    ]
+  },
+  "LS-ROLE": {
+    "scope": "両キー区間下限>+2ptに加え未知組・長系列の平均>2pt悪化なし。初回反転対照と追試最小干渉32書込を分離。",
+    "limit": "一次と追試の比較対象や指標を混ぜない。L1369表は後者。初期異容量は役割の単独効果にならず、役割表現一般の反証ではない。",
+    "locator": [
+      {
+        "evidence": "E-ROLE",
+        "first_line": 28,
+        "last_line": 39
+      },
+      {
+        "evidence": "E-ROLE",
+        "first_line": 48,
+        "last_line": 70
+      }
+    ]
+  },
+  "LS-STAGEA": {
+    "scope": "事前5/6・下限>0、観測6/6・差0.247・区間[.232,.262]、誤VERIFIED/NONDERIVED0。探索通過のみ。",
+    "limit": "確証・採用でなくStage Bを進めるためのゲート。実行commitは登録なし。",
+    "locator": [
+      {
+        "evidence": "E-STAGEA",
+        "first_line": 145,
+        "last_line": 160
+      },
+      {
+        "evidence": "E-STAGEA",
+        "first_line": 199,
+        "last_line": 202
+      }
+    ]
+  },
+  "LS-CD": {
+    "scope": "G/H/I肯定261/241/245、報告値+0.97の区間上端1.89<+3。効果ゼロとはいわない。",
+    "limit": "差がゼロとはいわない。較正済み一般モデル性能ではなく事前閾値の限定反証。実行commit登録なし。",
+    "locator": [
+      {
+        "evidence": "E-STAGEB",
+        "first_line": 185,
+        "last_line": 194
+      },
+      {
+        "evidence": "E-STAGEB",
+        "first_line": 207,
+        "last_line": 219
+      }
+    ]
+  },
+  "LS-DEPTH": {
+    "scope": "主判定は論理MAC費用比の区間上側.843が事前上限.90未満、精度差の下側−1.09ポイントは−1に届かずUNRESOLVED。論理MACと実時間の測定は別。",
+    "limit": "保存版と実行版を区別、artifact実行版UNRECORDED。Stage DのDC devの0.808とは別条件。時間/RSSの改善ではなくUNRESOLVED。",
+    "locator": [
+      {
+        "evidence": "E-STAGEC",
+        "first_line": 201,
+        "last_line": 224
+      }
+    ]
+  },
+  "LS-DEEPEN": {
+    "scope": "同予算60 dev、2経路未達・test未生成、0.808はdev値。因果確定なし。",
+    "limit": "Stage Cの校正済み停止testの費用比0.808とは別。実行コードeaefe70は報告引用で、artifact登録UNRECORDEDの置換禁止。予算差と整合することは因果証明でない。",
+    "locator": [
+      {
+        "evidence": "E-STAGED",
+        "first_line": 159,
+        "last_line": 179
+      }
+    ]
+  },
+  "LS-PGEM": {
+    "scope": "提案。Leanの部分チェックはProvenCert一般でない。",
+    "limit": "一部検査経路の実装は統合PGEMやProvenCertの成立ではない。",
+    "locator": []
+  },
+  "LS-GKR": {
+    "scope": "提案。有限時間導出APIは一般永続性でない。",
+    "limit": "現存する限定APIから汎用GKR・永続知識境界を保証しない。",
+    "locator": []
+  },
+  "LS-AMC": {
+    "scope": "提案。局所意味保存は取り込み/自律技能採用でない。",
+    "limit": "有限の意味保存試験は自律技能・運用採用の根拠ではない。",
+    "locator": []
+  },
+  "LS-TRANSFER": {
+    "scope": "追試内の同じ600問と同じ末尾照合で旧文法32→拡張497。初回走行からの時系列比較ではない。重複があっても分母に残す計画で、開発・初回とのquestion/query完全一致は実際0。抽出外の入力解釈妥当性は別。",
+    "limit": "自然言語一般、実データ、モデル学習の改善率ではない。",
+    "locator": [
+      {
+        "evidence": "E-TRANSFER",
+        "first_line": 68,
+        "last_line": 78
+      },
+      {
+        "evidence": "E-TRANSFER",
+        "first_line": 82,
+        "last_line": 105
+      }
+    ]
+  },
+  "LS-ENVO": {
+    "scope": "4版射影、衝突余剰499–512、分割0と索引半減未達は別。Python割当とRSS別。",
+    "limit": "台帳はREPORT。総体で分割0を他の版・別体系に外挿しない。",
+    "locator": [
+      {
+        "evidence": "E-ENVO",
+        "first_line": 49,
+        "last_line": 61
+      },
+      {
+        "evidence": "E-ENVO",
+        "first_line": 73,
+        "last_line": 96
+      }
+    ]
+  },
+  "LS-REVISION": {
+    "scope": "初回固定始点有望、別担当追試の1条件4/6で事前5/6を再現しない。外部独立研究者の再現でない。",
+    "limit": "正答/証人の正しさと速度支持は別。一般優位なし。",
+    "locator": [
+      {
+        "evidence": "E-REVISION",
+        "first_line": 58,
+        "last_line": 98
+      }
+    ]
+  },
+  "LS-POINT": {
+    "scope": "初回の全域一様6/6と2領域固定始点4.38–4.84倍（最速対照比）は別条件。初回・追試とも1方式1反復12,288問、3反復36,864回答。乱択で異議に直接当たった例は0で異議の単体対照とは別。",
+    "limit": "循環の正長、信頼済み単一書込みの範囲。旧橋で刈れない例、既定変更・不在証明・RSSではない。",
+    "locator": [
+      {
+        "evidence": "E-POINT",
+        "first_line": 24,
+        "last_line": 48
+      },
+      {
+        "evidence": "E-POINT",
+        "first_line": 55,
+        "last_line": 83
+      }
+    ]
+  },
+  "LS-CUTS": {
+    "scope": "初回2領域1/6、追試6/6。8領域は追試2/6で複合ゲート未達。1領域自己ループ、一般優位でない。",
+    "limit": "一意辺を必要条件とする。一般の動的グラフ・実運用速度優位は未証明。",
+    "locator": [
+      {
+        "evidence": "E-CUTS",
+        "first_line": 48,
+        "last_line": 59
+      },
+      {
+        "evidence": "E-CUTS",
+        "first_line": 85,
+        "last_line": 105
+      }
+    ]
+  },
+  "LS-ROWS": {
+    "scope": "主条件PATOの共有方式は同一反復の最速対照から半減が必要5/6に対し0/6。別走行のPython heapは索引比1.362で上限2以内。ENVOの全問分母207,476は主判定に使わない。外部受信者の再照合は計時外、順序を変えた反復は独立標本でない。",
+    "limit": "順序違い6反復は独立標本6でない。発行時間に受信者の再検査なし。Python heapでRSSではない。",
+    "locator": [
+      {
+        "evidence": "E-ROWS",
+        "first_line": 19,
+        "last_line": 32
+      },
+      {
+        "evidence": "E-ROWS",
+        "first_line": 55,
+        "last_line": 68
+      }
+    ]
+  },
+  "LS-HME": {
+    "scope": "転記は一次資料との独立照合なし。計画・評価条件でありmanifestなし・結果なし・採否保留。",
+    "limit": "E-HMEはPLAN、manifest結果なし、採用や実測を支えない。",
+    "locator": [
+      {
+        "evidence": "E-HME",
+        "first_line": 39,
+        "last_line": 47
+      },
+      {
+        "evidence": "E-HME",
+        "first_line": 57,
+        "last_line": 60
+      }
+    ]
+  },
+  "LS-HME-E": {
+    "scope": "共有容量・退避等の計画。予備比較や採用に上げない。",
+    "limit": "計画から容量有利・実用メモリ上限を導かない。",
+    "locator": [
+      {
+        "evidence": "E-HME",
+        "first_line": 48,
+        "last_line": 48
+      }
+    ]
+  },
+  "LS-HME-ROUTER": {
+    "scope": "型・版適格性と実経路利益は別、低費用の観測でない。",
+    "limit": "適格性を通したというだけで実行系・費用最適化の結果ではない。",
+    "locator": [
+      {
+        "evidence": "E-HME",
+        "first_line": 49,
+        "last_line": 49
+      }
+    ]
+  },
+  "LS-HME-R": {
+    "scope": "未知組転移仮説、既知文法/事後補正の結果を移さない。",
+    "limit": "既知文法や構文補正の結果を未知の意味組への転移の証拠にしない。",
+    "locator": [
+      {
+        "evidence": "E-HME",
+        "first_line": 50,
+        "last_line": 50
+      }
+    ]
+  },
+  "LS-HME-A": {
+    "scope": "順序検査計画、実数式と有限精度・資源は別。",
+    "limit": "実数の式と有限精度・永続資源の成立は別。",
+    "locator": [
+      {
+        "evidence": "E-HME",
+        "first_line": 51,
+        "last_line": 51
+      }
+    ]
+  },
+  "LS-HME-W": {
+    "scope": "不変共有を読む反復の費用仮説、優位・実費なし。",
+    "limit": "既定採用・反復優位・論理費用と実時間の同値を主張しない。",
+    "locator": [
+      {
+        "evidence": "E-HME",
+        "first_line": 52,
+        "last_line": 52
+      }
+    ]
+  },
+  "LS-LOJBAN-SELECTION": {
+    "scope": "任意/第一研究候補、形式保証は共通IRと検査器だけ。",
+    "limit": "形式保証を人間入力やフロントエンドに広げない。",
+    "locator": []
+  },
+  "LS-INPUT-EQUIVALENCE": {
+    "scope": "各形式76/76は正しい入力判定であり12負例は棄権、正しいIR64/64と下流照会192/192は別分母。LS48-Aの448入力・576照会は同端末・同意味グラフの別担当報告で混算しない。Datalogの独立追加正例なし。",
+    "limit": "448入力/576照会は別の報告のみ、ここに足さない。ロジバン一般の効用を決めない。",
+    "locator": [
+      {
+        "evidence": "E-INPUT",
+        "first_line": 17,
+        "last_line": 29
+      },
+      {
+        "evidence": "E-INPUT",
+        "first_line": 33,
+        "last_line": 47
+      }
+    ]
+  },
+  "LS-LOJBAN-EFFECT": {
+    "scope": "限定一致で一般意味・対話・学習・推論効率や長期管理は未決。",
+    "limit": "対話・学習・効率は未評価。非差から一般無効としない。",
+    "locator": [
+      {
+        "evidence": "E-INPUT",
+        "first_line": 44,
+        "last_line": 50
+      }
+    ]
+  },
+  "LS-VROWS": {
+    "scope": "固定32始点で毎改訂行破棄＋索引逐次更新対照、時間半減0/6、事前5/6＋先頭seedヒープ≤2。全再構築は別。",
+    "limit": "初回全再構築との探索的比較や別の逐次版差分追試と混同しない。永続性・復旧・RSSを測っていない。",
+    "locator": [
+      {
+        "evidence": "E-VROWS",
+        "first_line": 25,
+        "last_line": 34
+      },
+      {
+        "evidence": "E-VROWS",
+        "first_line": 59,
+        "last_line": 66
+      }
+    ]
+  },
+  "LS-ADMIT": {
+    "scope": "選択保持 vs FIFO、交替ENVO2/6・PATO1/6、時間条件は5/6＋heap≤FIFO。一般の無効性なし。",
+    "limit": "初回取り回しの限定反証、ルータ一般の無効性ではない。",
+    "locator": [
+      {
+        "evidence": "E-VROWS",
+        "first_line": 25,
+        "last_line": 34
+      },
+      {
+        "evidence": "E-VROWS",
+        "first_line": 59,
+        "last_line": 66
+      }
+    ]
+  },
+  "LS-DELTA": {
+    "scope": "追試、ENVO387/PATO229変更。各変更32問で逐次/一括とも118,272問/方式/反復、肯定は逐次2,757と一括3,042。逐次の軽量版対全再構築は各体系6/6が時間比≤1/3、先頭seedのPython heap≤1.25倍。一括は両体系全6列で時間比>1.25。",
+    "limit": "分母は同じでも異なる版状態で正解が変わり速度方向も逆。行数上限が非対称、重複管理の軽量化単独の効果や採用ではない。",
+    "locator": [
+      {
+        "evidence": "E-VROWS",
+        "first_line": 68,
+        "last_line": 107
+      }
+    ]
+  },
+  "LS-BINDING": {
+    "scope": "位置 vs ID・既知構文の未見対、+0.983/区間[.693,1.300]。+5未達、反復は新母集団でない。",
+    "limit": "閾値+5 pt超を反証。高い基準線と同じ例の反復、外部意味注釈・一般化ではない。",
+    "locator": [
+      {
+        "evidence": "E-BINDING",
+        "first_line": 18,
+        "last_line": 39
+      }
+    ]
+  },
+  "LS-ORDER": {
+    "scope": "位置方式が逆順受動で全件棄権から事後補正で全回復。人物ID方式は未補正181/7,360、補正後も130棄権。同じ例を見た後の修正であり未使用構文の追試でない。",
+    "limit": "同じ問題を見た後、未使用構文の独立再現ではない。",
+    "locator": [
+      {
+        "evidence": "E-BINDING",
+        "first_line": 35,
+        "last_line": 49
+      }
+    ]
+  },
+  "LS-ORDER-REP": {
+    "scope": "初回とは別の一つの関係対分割。位置方式のH1/H2はそれぞれ異なる除外構文で補正後各7,360/7,360（保存区間[1,1]、下限.95ゲート）。位置方式の未学習受動対照Nは0/14,720。人物ID方式と規則方式は別対照。",
+    "limit": "同一著者・生成器での限定追試。区間は保存表示で再計算せず、一般日本語・未知の意味構造・外部再現を示さない。",
+    "locator": [
+      {
+        "evidence": "E-BINDREP",
+        "first_line": 3,
+        "last_line": 42
+      }
+    ]
+  }
+}
