@@ -288,6 +288,41 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(evaluate(self.s, hidden), baseline)
         self.assertEqual(tuple(self.s.log), original_rows + (override,))
 
+    def test_explicit_observation_date_does_not_change_the_reading(self):
+        sample = "synthetic_report"
+        reading = Fact("reading", sample, D, "UTC", "fixture; observed=2024-03-01",
+                       "Observed", "reading", 7, D, kind="DynamicObservation")
+        value_query = replace(self.q, entity=sample, attribute="reading", t_known=NEXT)
+        day_query = replace(value_query, attribute="observed_on")
+        old_day_query = replace(day_query, t_known=D)
+        expected_value = Result(VALUE, 7, deps=("reading",), trust="Observed",
+                                kind="DynamicObservation")
+
+        # The fixture registers two separate facts; no date is read from evidence.
+        for observed_day, by_deadline in ((D, True), (NEXT, False)):
+            with self.subTest(observed_day=observed_day):
+                store = Store()
+                store.append(reading)
+                self.assertEqual(evaluate(store, value_query), expected_value)
+                self.assertEqual(evaluate(store, day_query).status, UNKNOWN)
+
+                observation = Fact("observation", sample, NEXT, "UTC", "dated fixture",
+                                   "Observed", "observed_on", observed_day, D)
+                store.append(observation)
+                snap = pin(store)
+                self.assertIsNotNone(snap)
+                self.assertEqual(evaluate(store, value_query), expected_value)
+                old = evaluate(store, old_day_query)
+                self.assertEqual((old.status, old.value, old.deps), (UNKNOWN, None, ()))
+                bound = bind(store, snap, day_query, 20)
+                self.assertIsNotNone(bound)
+                result = replay(store, snap, day_query, 20, bound)
+                self.assertEqual(result, Result(VALUE, observed_day, deps=("observation",),
+                                                trust="Observed", kind="BaseHistorical"))
+                self.assertIs(type(result.value), date)
+                self.assertEqual(result.value <= D, by_deadline)
+                self.assertEqual(store.log, [reading, observation])
+
     def test_deferral_and_unsupported(self):
         b = bind(self.s, self.snap, self.q, 0)
         self.assertEqual(replay(self.s, self.snap, self.q, 0, b).status, "UNKNOWN")
