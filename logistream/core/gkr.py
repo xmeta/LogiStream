@@ -352,6 +352,27 @@ def _scan(env, records, relevant=None):
         yield r
 
 
+_UNSUPPORTED_FACT_KEY = object()
+# CPython's lowest nonzero decimal conversion limit is 640 digits.
+# Keep ordinary version messages byte-identical and use a bounded, stable
+# diagnostic above that fixed boundary, regardless of process settings.
+_SMALL_DECIMAL_VERSION = 10**640
+
+
+def _fact_key(value, depth=0):
+    """Type-sensitive equality for the local immutable replay value subset."""
+    if depth > 8:
+        return _UNSUPPORTED_FACT_KEY
+    typ = type(value)
+    if any(typ is allowed for allowed in (str, bool, int, date, type(None))):
+        return typ, value
+    if typ is tuple:
+        items = tuple(_fact_key(item, depth + 1) for item in value)
+        if all(item is not _UNSUPPORTED_FACT_KEY for item in items):
+            return typ, items
+    return _UNSUPPORTED_FACT_KEY
+
+
 def _fact(env, attribute, at=None):
     """Single base value valid at `at` (default t_valid). Conflict -> UNKNOWN."""
     at = env.q.t_valid if at is None else at
@@ -359,7 +380,15 @@ def _fact(env, attribute, at=None):
     rows = list(_scan(env, rows, lambda r: r.valid_from <= at and (r.valid_to is None or at < r.valid_to)))
     if not rows:
         raise _Stop("no %s known for %s" % (attribute, at.isoformat()))
-    if len({repr(r.value) for r in rows}) > 1:
+    keys = [_fact_key(r.value) for r in rows]
+    if any(key is _UNSUPPORTED_FACT_KEY for key in keys):
+        # Preserve the existing comparison for other local Python values
+        # while a failed display must not produce a value or escape Eval.
+        try:
+            keys = [repr(r.value) for r in rows]
+        except (ValueError, RecursionError):
+            raise _Stop("cannot compare fact values for " + attribute) from None
+    if len(set(keys)) > 1:
         raise _Stop("conflicting %s: %s" % (attribute, ", ".join(sorted(r.rid for r in rows))))
     for r in rows:
         env.use(r)
@@ -519,7 +548,9 @@ def _rule(env):
     top = max(r.version for r in live)
     chosen = [r for r in live if r.version == top]
     if len(chosen) != 1:
-        raise _Stop("ambiguous rule version %d" % top)
+        if top < _SMALL_DECIMAL_VERSION:
+            raise _Stop("ambiguous rule version %d" % top)
+        raise _Stop("ambiguous large rule version: " + ", ".join(sorted(r.rid for r in chosen)))
     return chosen[0], True
 
 
