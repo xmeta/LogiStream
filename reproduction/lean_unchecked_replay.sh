@@ -63,8 +63,9 @@ mkdir -p "$W/Evil"
 # comes from the closure rule alone, whatever the extra module contains.
 printf 'import %s\naxiom Evil.ax : %s.ancestor .c_a .c_b\ntheorem Evil.q : %s.ancestor .c_a .c_b := Evil.ax\n' "$M" "$M" "$M" > "$W/Evil/M.lean"
 printf 'import %s\nimport Evil.M\ntheorem Proofs.q : %s.ancestor .c_a .c_b := Evil.q\n' "$M" "$M" > "$W/Proofs/Extra.lean"
-run lean -o Evil/M.olean Evil/M.lean
-run lean -o Proofs/Extra.olean Proofs/Extra.lean
+# Keep separate call sites so Bash can identify each L22 compile by line number.
+(cd "$W" && env -i PATH="$T/bin" LEAN_PATH="$W:$T/lib/lean" lean -o Evil/M.olean Evil/M.lean)
+(cd "$W" && env -i PATH="$T/bin" LEAN_PATH="$W:$T/lib/lean" lean -o Proofs/Extra.olean Proofs/Extra.lean)
 run leanchecker $M Proofs.Extra
 echo "replay of prelude and artifact only: ok (Evil.M is not replayed)"
 out="$(run lean --run "$VERIFY" "$INITS" 200 $M Proofs.Extra Proofs.q Chk.check ancestor c_a c_b)"
