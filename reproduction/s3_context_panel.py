@@ -205,8 +205,9 @@ def pair_group(rng, people, group):
 
 
 def _consumed(right):
-    # Duck-typed so the generator imports nothing from the checker side; see
-    # reproduction/s3_run_right.py for how the run right is consumed.
+    # A guard against generating the test split by accident, not access control:
+    # it is duck-typed so the generator imports nothing from the checker side.
+    # The one-time guarantee rests on the central tag (reproduction/s3_run_right.py).
     return (type(right).__name__ == "RunRight" and getattr(right, "consumed", False) is True
             and getattr(right, "experiment_id", None) == "s3-context-v1")
 

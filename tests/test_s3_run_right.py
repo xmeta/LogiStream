@@ -97,6 +97,34 @@ class CentralRunRight(unittest.TestCase):
         with self.assertRaisesRegex(rr.RunRightError, "already consumed|local run tag"):
             self._official(self.a)
 
+    def test_identical_attempts_from_two_clones_create_one_ref(self):
+        # Both clones pass preflight before either pushes, and build byte-identical
+        # tag objects (same commit, tagger, time and nonce). Only one may consume.
+        pre = [rr.preflight(rr.OFFICIAL, "tester", r, remote_is_central=lambda u: True) for r in (self.a, self.b)]
+        fixed = dict(now="2026-12-16T00:00:00+00:00")
+        with mock.patch.object(rr, "_nonce", return_value="0" * 32), \
+                mock.patch.dict("os.environ", GIT_COMMITTER_DATE="2026-12-16T00:00:00+00:00"):
+            first = rr.consume(*pre[0], self.a, **fixed)
+            with self.assertRaisesRegex(rr.RunRightError, "no new ref was created"):
+                rr.consume(*pre[1], self.b, **fixed)
+        self.assertEqual(git(self.b, "rev-parse", f"refs/tags/{rr.TAG}"), first.tag_object)  # identical object
+        self.assertTrue(self._remote_tag().startswith(first.tag_object))
+
+    def test_nonce_makes_attempts_distinct(self):
+        self.assertNotEqual(rr._nonce(), rr._nonce())
+
+    def test_push_url_must_be_the_single_central_url(self):
+        other = Path(self.tmp.name) / "other.git"
+        git(self.tmp.name, "init", "-q", "--bare", str(other))
+        git(self.a, "remote", "set-url", "--push", "origin", str(other))
+        with self.assertRaisesRegex(rr.RunRightError, "exactly one fetch and push URL"):
+            self._official(self.a)
+        git(self.a, "config", "--unset", "remote.origin.pushurl")
+        git(self.a, "remote", "set-url", "--add", "origin", str(other))
+        with self.assertRaisesRegex(rr.RunRightError, "exactly one fetch and push URL"):
+            self._official(self.a)
+        self.assertEqual(self._remote_tag(), "")
+
     def test_preconditions_refuse_before_consuming(self):
         cases = {
             "only official output": dict(out="results/other.json"),
@@ -108,7 +136,7 @@ class CentralRunRight(unittest.TestCase):
         with mock.patch.object(rr, "environment", return_value={"python": "other"}), \
                 self.assertRaisesRegex(rr.RunRightError, "environment differs"):
             self._official(self.a)
-        with self.assertRaisesRegex(rr.RunRightError, "is not xmeta/logistream"):
+        with self.assertRaisesRegex(rr.RunRightError, "exactly one fetch and push URL, both xmeta/logistream"):
             official(rr.OFFICIAL, "tester", root=self.a, score=stub_score([]))
         (self.a / "stray.txt").write_text("x")
         with self.assertRaisesRegex(rr.RunRightError, "clean"):
@@ -149,11 +177,17 @@ class Guards(unittest.TestCase):
             with self.subTest(right=right), self.assertRaisesRegex(ValueError, "run right"):
                 panel("test", "id", right)
 
-    def test_committed_authorization_is_well_formed(self):
-        auth = rr.load_authorization(ROOT)
-        self.assertEqual((auth["experiment_id"], auth["result"], auth["tag"]),
-                         (rr.EXPERIMENT_ID, rr.OFFICIAL, rr.TAG))
-        self.assertEqual(set(auth["environment"]), rr.ENV_KEYS)
+    def test_activation_is_not_committed_with_the_mechanism(self):
+        # Activation (responsible, environment) is a separate owner decision.
+        self.assertFalse((ROOT / rr.AUTHORIZATION).exists())
+        with self.assertRaisesRegex(rr.RunRightError, "no committed authorization"):
+            rr.load_authorization(ROOT)
+
+    def test_push_flags(self):
+        ref = f"refs/tags/{rr.TAG}:refs/tags/{rr.TAG}"
+        self.assertEqual(rr.push_flags(f"To /x\n*\t{ref}\t[new tag]\nDone\n"), ["*"])
+        self.assertEqual(rr.push_flags(f"To /x\n=\t{ref}\t[up to date]\nDone\n"), ["="])
+        self.assertEqual(rr.push_flags("Done\n"), [])
 
     def test_github_slug(self):
         for url in ("https://github.com/xmeta/LogiStream", "https://github.com/xmeta/LogiStream.git",

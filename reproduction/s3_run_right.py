@@ -1,11 +1,16 @@
 """Central one-shot run right for the S3 (#127) official evaluation.
 
-The right is consumed by pushing the annotated tag ``run/s3-context-v1`` to the
-central remote without force. A remote that already holds that tag rejects the
-push, so across worktrees and clones only one consumption can succeed. The tag
-points at the canonical commit (HEAD equal to the fetched ``origin/main`` tip)
-and its message records the experiment ID, the single execution environment and
-the responsible person from the committed authorization file.
+The right is consumed by creating the annotated tag ``run/s3-context-v1`` on the
+central remote without force. Consumption counts only when the push reports the
+creation of a new ref (porcelain flag ``*``) and the remote then holds this
+attempt's own tag object. Each attempt's tag body carries a random nonce, so two
+attempts never produce the same object; a push that finds the ref already there
+reports ``=`` (up to date) or a rejection and is refused.
+
+Trust boundary: this is a cooperative guard among operators who use this runner.
+It does not authenticate the responsible person, and anyone with write access can
+delete a remote tag unless the owner protects ``run/*`` tags with a server-side
+rule. See docs/s3-run-right.md.
 
 Every precondition is checked before the push; nothing after a successful push
 is ever retried, because the tag stays on the remote.
@@ -16,6 +21,7 @@ import json
 from pathlib import Path
 import platform
 import re
+import secrets
 import subprocess
 import sys
 
@@ -64,6 +70,10 @@ def github_slug(url):
     return m.group(1).lower() if m else None
 
 
+def _nonce():
+    return secrets.token_hex(16)
+
+
 def _git(root, *args, check=True):
     p = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
     if check and p.returncode != 0:
@@ -91,10 +101,12 @@ def preflight(out, responsible, root, remote="origin", remote_is_central=None):
         raise RunRightError("the caller is not the responsible person named in the authorization")
     if environment() != auth["environment"]:
         raise RunRightError(f"environment differs from the authorized one: {environment()}")
-    url = _git(root, "remote", "get-url", remote).stdout.strip()
+    fetch = _git(root, "remote", "get-url", "--all", remote).stdout.split()
+    push = _git(root, "remote", "get-url", "--push", "--all", remote).stdout.split()
     central = remote_is_central or (lambda u: github_slug(u) == REPOSITORY)
-    if not central(url):
-        raise RunRightError(f"{remote} is not {REPOSITORY}")
+    # get-url expands insteadOf/pushInsteadOf, so rewrites show up here.
+    if len(fetch) != 1 or push != fetch or not central(fetch[0]):
+        raise RunRightError(f"{remote} must have exactly one fetch and push URL, both {REPOSITORY}")
     _git(root, "fetch", "-q", remote, "refs/heads/main")
     commit = _git(root, "rev-parse", "--verify", "HEAD").stdout.strip()
     if commit != _git(root, "rev-parse", "--verify", "FETCH_HEAD").stdout.strip():
@@ -120,22 +132,33 @@ def consume(auth, commit, root, remote="origin", now=None):
 
     root = Path(root).resolve()
     body = dict(experiment_id=EXPERIMENT_ID, canonical_commit=commit, responsible=auth["responsible"],
-                environment=auth["environment"], consumed_at=now or datetime.now(timezone.utc).isoformat())
+                environment=auth["environment"], consumed_at=now or datetime.now(timezone.utc).isoformat(),
+                attempt=_nonce())
     message = f"S3 official evaluation run right\n\n{json.dumps(body, sort_keys=True, ensure_ascii=False)}\n"
     _git(root, "-c", "tag.gpgSign=false", "tag", "-a", TAG, commit, "-m", message)
     tag_object = _git(root, "rev-parse", f"refs/tags/{TAG}").stdout.strip()
     push = _git(root, "push", "--porcelain", remote, f"refs/tags/{TAG}:refs/tags/{TAG}", check=False)
-    if push.returncode != 0:
-        raise RunRightError("central consumption refused (already consumed or remote error): do not retry\n"
-                            + push.stderr.strip())
+    if push.returncode != 0 or push_flags(push.stdout) != ["*"]:
+        raise RunRightError("central consumption refused (no new ref was created): do not retry\n"
+                            + (push.stdout + push.stderr).strip())
     seen = _git(root, "ls-remote", "--tags", remote, f"refs/tags/{TAG}").stdout.split()
     if not seen or seen[0] != tag_object:
         raise RunRightError("central tag does not match this consumption: stop, record the incident")
     return RunRight(EXPERIMENT_ID, commit, tag_object, auth["responsible"], dict(auth["environment"]))
 
 
+def push_flags(porcelain):
+    """Porcelain flags reported for the run tag ref ('*' new, '=' up to date, '!' rejected, ...)."""
+    flags = []
+    for line in porcelain.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[1].endswith(f":refs/tags/{TAG}"):
+            flags.append(parts[0])
+    return flags
+
+
 def is_consumed(right):
-    """Duck-typed check used by the panel, which must not import the checker side."""
+    """A guard against accidental use, not access control: the panel checks the same shape."""
     return isinstance(right, RunRight) and right.consumed and right.experiment_id == EXPERIMENT_ID
 
 
