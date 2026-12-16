@@ -111,6 +111,8 @@ class ReceiverJournal:
             self.db.execute("INSERT INTO journal(request,scope,allowance) VALUES (?,?,?)",
                             (request, scope, allowance))
         stop("reserved")
+        if self._scope() != scope:
+            return "HELD"  # The durable reservation exists; no native cost was observed.
         native = CatchupSnapshotHandoff(self.store, self.tip, 8)
         if deliver:
             _, rows, tip = self.store.ledger.read(self.tip)
@@ -129,10 +131,12 @@ class ReceiverJournal:
         before = native.balance()
         disposition = native.receive(key, reply)
         after = native.balance()
-        if (self._scope() != scope or before != (0, 4, 4) or after != (2, 0, 6)
+        if (before != (0, 4, 4) or after != (2, 0, 6)
                 or disposition not in ("PROJECTED", "RETIRED")):
             return "HELD"
         stop("verified_in_ram")
+        if self._scope() != scope:
+            disposition = "RETIRED"
         # Only this journal-local handover counts as received. Native projection
         # computed above is pure and may disappear before this transaction.
         with self.db:
@@ -143,5 +147,13 @@ class ReceiverJournal:
             if cur.rowcount != 1:
                 raise RuntimeError("synthetic ownership assumption violated")
             stop("inside_commit")
+            if disposition == "PROJECTED" and self._scope() != scope:
+                # The old-scope handover is still tentative. Preserve the
+                # verified charge but remove the handover before this TX commits.
+                self.db.execute("UPDATE journal SET disposition='RETIRED',handed=0 "
+                                "WHERE request=? AND scope=?", (request, scope))
+                disposition = "RETIRED"
         stop("committed")
-        return disposition
+        # A later generation invalidates the live response, not the old row
+        # that was already committed while its scope was current.
+        return disposition if self._scope() == scope else "UNBOUND"
