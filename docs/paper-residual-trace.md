@@ -28,3 +28,24 @@ before producing results. No network access is needed.
 
 Exit 0 means the query completed, including an unmapped atom (residual null).
 For L1099/C2–C6, both saved selections are null; no test field is bound.
+
+For a cell, `role` describes what it does in the paper, separately from
+`evidence_state`. Use these fields to distinguish comparator background,
+citations, research design, falsification conditions and next policy from
+prior reports. If a cell has more than one role, `components` lists the
+individual roles and their evidence limits. A legacy counterexample is
+a report, not a new run or a current adoption decision.
+
+Citation numbers are scoped to the printed cell and are not independent
+verification of the cited source. Mixed clauses give a component ID and a
+half-open Unicode span in the trimmed cell. A null evidence ID is intentional;
+a listed exclusion warns against borrowing evidence from a different setting.
+
+The short component descriptions and source spans are checked as one
+fixed mapping; this guards against copying a neighbouring description, not
+against errors in the scientific content of the paper.
+
+Selected non-table corrections return typed reference roles. Reported setup,
+observations and design are not interchangeable, and these heading references
+stay in the section that contains the claim. A theory or bibliography link
+does not validate an implementation or attest an inaccessible original.
