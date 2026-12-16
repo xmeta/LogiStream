@@ -275,6 +275,48 @@ class ConditionalReplayTests(unittest.TestCase):
         big = restored(tuple(replace(R1, rid=f"r{i}") for i in range(dev.MAX_ROWS + 1)))
         self.assertEqual(checked(big, *args), dev.SCOPE_UNKNOWN)
 
+    def test_conflict_resolution_keeps_the_withdrawal_as_evidence(self):
+        # B has two genuinely different observations, not just repeat reports.
+        # The same raw history and valid day remain fixed while known-day changes.
+        conflict = fact("opposed", B, NO_RESPONSE)
+        late = KNOWN + timedelta(days=1)
+        current_b = replace(B, t_known=late)
+
+        for target, state, survivor in (("opposed", UNOBSERVED, "r2"),
+                                        ("r2", NO_RESPONSE, "opposed")):
+            with self.subTest(withdrawn=target):
+                withdrawal = replace(W2, rid="late-withdrawal", target=target, known_at=late)
+                raw = (R1, R2, conflict, withdrawal)
+                s = restored(raw)
+
+                old = gkr.evaluate(s, B, 3)
+                self.assertEqual((old.status, old.value, old.deps), (gkr.UNKNOWN, None, ()))
+                self.assertIn("conflicting", old.reason)
+                # A self-consistent candidate already selects today's survivor,
+                # but cannot make the older conflicting knowledge cut resolvable.
+                old_candidate = staged(s, ((A, NO_RESPONSE, ("r1",)), (B, state, (survivor,))))
+                self.assertIs(old_candidate[1].validate(amc.Usage(1, 1, 0)).state,
+                              amc.State.VALIDATED)
+                self.assertEqual(checked(s, *old_candidate, budget=3), dev.SCOPE_UNKNOWN)
+
+                present = gkr.evaluate(s, current_b, 3)
+                self.assertEqual((present.status, present.value, present.trust, present.deps),
+                                 (gkr.VALUE, *state.value, (withdrawal.rid, survivor)))
+                queries = (A, current_b)
+                preserved = staged(s, ((A, NO_RESPONSE, ("r1",)),
+                                       (current_b, state, (withdrawal.rid, survivor))))
+                self.assertEqual(checked(s, *preserved, budget=2, queries=queries), dev.REPLAY_UNKNOWN)
+
+                # Keep the surviving value, its trust and its source identical;
+                # only remove the evidence explaining why the conflict is gone.
+                omitted = staged(s, ((A, NO_RESPONSE, ("r1",)), (current_b, state, (survivor,))))
+                self.assertIs(omitted[1].validate(amc.Usage(1, 1, 0)).state, amc.State.VALIDATED)
+                self.assertEqual(omitted[2].history_digest, preserved[2].history_digest)
+                self.assertEqual((checked(s, *preserved, budget=3, queries=queries),
+                                  checked(s, *omitted, budget=3, queries=queries)),
+                                 (dev.MATCH, dev.MISMATCH))
+                self.assertEqual(tuple(s.log), raw)
+
 
 if __name__ == "__main__":
     unittest.main()
