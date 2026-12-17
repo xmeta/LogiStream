@@ -1,4 +1,5 @@
 """Fixed hand-derived state trace; no second owner or external delivery."""
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -23,9 +24,11 @@ class CancelCrossTest(TestCase):
         self.trace(catchup_before_receive=True)
 
     def trace(self, *, catchup_before_receive):
-        with TemporaryDirectory() as d, patch.object(ground, "project", wraps=ground.project) as project:
-            s = SnapshotStore(Path(d) / "trace.sqlite")
-            self.addCleanup(s.close)
+        with (
+            TemporaryDirectory() as d,
+            patch.object(ground, "project", wraps=ground.project) as project,
+            closing(SnapshotStore(Path(d) / "trace.sqlite")) as s,
+        ):
             t0 = s.append(GENESIS, RAW[:4])
             self.assertEqual(s.stage("a", t0).status, "STAGED")
             a = s.publish("a", t0).snapshot
