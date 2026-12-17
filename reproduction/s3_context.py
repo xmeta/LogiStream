@@ -1,22 +1,11 @@
-"""S3 (#127): dev diagnostics, and the one official evaluation behind the central run right.
-
-Official use, once, from the repository root on the authorized environment:
-
-    python -m reproduction.s3_context results/s3-context-v1.json --responsible <login>
-
-See docs/s3-run-right.md. Without the committed authorization this refuses before
-anything is generated.
-"""
+"""S3 (#127): train/dev diagnostics. Official evaluation is disabled."""
 
 from argparse import ArgumentParser
-from hashlib import sha256
-import json
-from pathlib import Path
 
 import numpy as np
 
 from logistream.experiments.s3_context import base_snapshot, check_scope, run, train_ranker
-from reproduction.s3_context_panel import CELLS, PERSONS, panel
+from reproduction.s3_context_panel import CELLS, PERSONS, panel, require_diagnostic_split
 
 METHODS = ("strict", "rule", "learned", "full")
 BUDGETS = (1, 2, 4, 8, 16, None)
@@ -26,17 +15,14 @@ ADOPT_LB, ENUM_PRACTICAL = 0.02, 16
 SOUND = ("rule", "learned", "full")
 
 
-ROOT = Path(__file__).resolve().parents[1]
-HASHED = ("docs/s3-context-protocol.md", "reproduction/s3_context_panel.py",
-          "logistream/experiments/s3_context.py", "reproduction/s3_context.py")
-RIGHT_FILES = ("reproduction/s3_run_right.py", "reproduction/s3_run_authorization.json", "docs/s3-run-right.md")
-TEST_CELLS = ("id", "length", "load", "pair")
+DIAGNOSTIC_CELLS = ("id", "length", "load", "pair")
 
 
-def run_cell(split, cell, ranker, right=None):
+def run_cell(split, cell, ranker):
+    require_diagnostic_split(split)
     base = base_snapshot(PERSONS)
     rows = []
-    for i, it in enumerate(panel(split, cell, right)):
+    for i, it in enumerate(panel(split, cell)):
         for method in METHODS:
             for budget in ((None,) if method in ("strict", "full") else BUDGETS):
                 row = run(it, method, budget, base, ranker)
@@ -45,9 +31,10 @@ def run_cell(split, cell, ranker, right=None):
     return rows
 
 
-def run_scope(split, right=None):
+def run_scope(split):
+    require_diagnostic_split(split)
     rows = []
-    for i, it in enumerate(panel(split, "scope", right)):
+    for i, it in enumerate(panel(split, "scope")):
         got = check_scope(it)
         rows.append(dict(split=split, cell="scope", item=i, readings=sorted(got), gold=sorted(it["gold"]),
                          status="UNIQUE" if len(got) == 1 else "AMBIGUOUS" if got else "NO_READING",
@@ -151,11 +138,12 @@ def decision(rows, scope_rows):
                                                           r["outcome"] == "unfaithful_accept" for r in pairs)))
 
 
-def evaluate(split, right=None):
-    """Score the preregistered cells of one split. The test split needs the consumed right."""
+def evaluate(split):
+    """Score only the preregistered diagnostic cells."""
+    require_diagnostic_split(split)
     ranker = train_ranker(panel("train", "id"))
-    rows = [r for cell in TEST_CELLS if (split, cell) in CELLS for r in run_cell(split, cell, ranker, right)]
-    scope_rows = run_scope(split, right)
+    rows = [r for cell in DIAGNOSTIC_CELLS if (split, cell) in CELLS for r in run_cell(split, cell, ranker)]
+    scope_rows = run_scope(split)
     by_cell = {}
     for r in rows:
         by_cell.setdefault(r["cell"], []).append(r)
@@ -169,33 +157,18 @@ def evaluate(split, right=None):
                                    and r["budget"] in PRIMARY_BUDGETS])
 
 
-def official(out, responsible, root=ROOT, remote="origin", remote_is_central=None, score=evaluate):
-    """Preflight, consume the central run right once, reserve the output, score, write.
-
-    Nothing after the consumption is retried. A failure after it leaves the tag and
-    any partial output in place; record the incident instead of rerunning.
-    """
-    from reproduction import s3_run_right as rr
-
-    root = Path(root).resolve()
-    auth, commit = rr.preflight(out, responsible, root, remote, remote_is_central)
-    right = rr.consume(auth, commit, root, remote)
-    path = root / rr.OFFICIAL
-    path.parent.mkdir(exist_ok=True)
-    with path.open("x", encoding="utf-8", newline="\n") as stream:
-        result = score("test", right)
-        result.update(experiment_id=rr.EXPERIMENT_ID, commit=commit, run_tag=rr.TAG,
-                      run_tag_object=right.tag_object, responsible=right.responsible,
-                      environment=right.environment,
-                      sha256={n: sha256((root / n).read_bytes()).hexdigest() for n in HASHED + RIGHT_FILES})
-        stream.write(json.dumps(result, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
-    return result
+def official(out, responsible):
+    """Stay closed until official authority and a trusted execution binding exist."""
+    raise SystemExit("S3 official evaluation disabled: trusted execution and separate release required")
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("out")
     parser.add_argument("--responsible", required=True)
-    args = parser.parse_args()
-    res = official(args.out, args.responsible)
-    print(res["decision"]["status"], res["decision"].get("reason", ""))
+    args = parser.parse_args(argv)
+    official(args.out, args.responsible)
+
+
+if __name__ == "__main__":
+    main()

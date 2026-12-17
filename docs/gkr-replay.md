@@ -34,3 +34,27 @@ checked = replay(store, snapshot, query, 50, candidate)
   [#73](lean-admission-contract.md) の証明書発行や信頼昇格を行わない。
 
 `python3 -B -m unittest tests.test_gkr_replay -v`
+
+## #87 月精度を保った訂正の対照
+
+月精度用の照会と票（`gkr_month_age`）を使い、日付版の入口や票とは
+区別する。合成の同一 Store に 2000 年 2 月の出生記録を入れ、翌知識日に
+取り消して 2000 年 3 月の記録を登録する。5 有効日 × 閏日方針 2 種 ×
+知識日 2 日 × 追記前後の 2 履歴で、40 照会の期待を候補日ごとの独立計算
+（1,180 件）と照合する。未出生の候補が一つでもあれば年齢は返さず、
+全候補が未出生の場合と、一部だけ未出生の場合を区別する。
+
+2100 年 3 月末の可能年齢は両方とも `(100,)` だが、訂正後の照会では
+撤回と新記録が根拠に含まれる。追記前の票の pin だけを現行の pin に
+置き換えた場合も、現行の票の依存入力だけを旧入力に置き換えた場合も、
+照合は拒否する。新しい pin で訂正前の知識日を再照会することはできる。
+日付版には月精度の回答を持ち込まず、厳密な日付からの年齢は
+引き続き整数を返す。
+
+`python3 -B -m unittest tests.test_gkr_month_correction_dev -v`
+
+[月から日への訂正](https://github.com/xmeta/LogiStream/pull/359)、
+[別プロセスでの復元](https://github.com/xmeta/LogiStream/pull/361)、
+[固定時計規則の切替え](gkr-clock-month-restart-dev.md)とは別の対照。
+UTC 日粒度の固定合成履歴だけを扱い、永続化・時区変換・法的年齢・
+性能や #87 全体の受入は示さない。

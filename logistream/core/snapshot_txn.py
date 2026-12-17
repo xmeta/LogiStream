@@ -115,6 +115,40 @@ class SnapshotStore:
         events, active, digest = self.ledger._load(tip, watermark)
         return events, active, digest
 
+    def _staged(self, job):
+        """Read and verify the local job binding without SQLite TEXT auto-decoding."""
+        row = self.db.execute(
+            "SELECT typeof(manifest), CAST(manifest AS BLOB), "
+            "typeof(snapshot), CAST(snapshot AS BLOB) FROM staged WHERE job=?",
+            (job,)).fetchone()
+        if row is None:
+            return None, None, None, None
+        kind, payload, id_kind, id_payload = row
+        if (kind != "text" or type(payload) is not bytes
+                or id_kind != "text" or type(id_payload) is not bytes):
+            return None, None, None, "manifest tampered"
+        encoding = self.db.execute("PRAGMA encoding").fetchone()[0]
+        codec = {"UTF-8": "utf-8", "UTF-16le": "utf-16-le", "UTF-16be": "utf-16-be"}[encoding]
+        try:
+            manifest_text = payload.decode(codec, "strict")
+            snapshot = id_payload.decode(codec, "strict")
+            manifest = json.loads(manifest_text)
+            if type(manifest) is not dict or _digest(_canon(manifest).encode()) != snapshot:
+                return None, None, None, "manifest tampered"
+        except (ValueError, RecursionError):
+            return None, None, None, "manifest tampered"
+        if manifest.get("job") != job:
+            return None, None, None, "staged manifest belongs to another job"
+        return manifest, snapshot, manifest_text, None
+
+    def _resume_staged(self, job):
+        _, snapshot, _, reason = self._staged(job)
+        if reason is not None:
+            return Outcome("REJECTED", reason)
+        if snapshot is not None:
+            return Outcome("STAGED", "resumed", snapshot)
+        return None
+
     # candidate side
     def stage(self, job, tip, budget=10_000):
         """Build and stage an immutable candidate from a pinned base and watermark.
@@ -124,9 +158,9 @@ class SnapshotStore:
         """
         if type(job) is not str or not job or len(job) > 64:
             raise ValueError("bad job id")
-        row = self.db.execute("SELECT snapshot FROM staged WHERE job=?", (job,)).fetchone()
-        if row:
-            return Outcome("STAGED", "resumed", row[0])
+        resumed = self._resume_staged(job)
+        if resumed is not None:
+            return resumed
         base, _ = self.current()
         events, active, digest = self.ledger._load(tip)
         payload = closure(active, budget)
@@ -147,9 +181,9 @@ class SnapshotStore:
         snapshot = _digest(_canon(manifest).encode())
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
-            row = self.db.execute("SELECT snapshot FROM staged WHERE job=?", (job,)).fetchone()
-            if row:
-                return Outcome("STAGED", "resumed", row[0])
+            resumed = self._resume_staged(job)
+            if resumed is not None:
+                return resumed
             self.db.execute("INSERT INTO staged VALUES (?,?,?)", (job, _canon(manifest), snapshot))
         return Outcome("STAGED", "", snapshot)
 
@@ -194,12 +228,9 @@ class SnapshotStore:
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             self._hook("after_begin")
-            row = self.db.execute("SELECT manifest, snapshot FROM staged WHERE job=?", (job,)).fetchone()
-            if row is None:
-                return Outcome("REJECTED", "not staged")
-            manifest, snapshot = json.loads(row[0]), row[1]
-            if _digest(_canon(manifest).encode()) != snapshot:
-                return Outcome("REJECTED", "manifest tampered")
+            manifest, snapshot, manifest_text, reason = self._staged(job)
+            if manifest is None:
+                return Outcome("REJECTED", reason or "not staged")
             if self.db.execute("SELECT 1 FROM snapshots WHERE id=?", (snapshot,)).fetchone():
                 return Outcome("COMMITTED", "already published", snapshot)
             current, epoch = self.db.execute("SELECT current, epoch FROM pointer").fetchone()
@@ -225,7 +256,7 @@ class SnapshotStore:
             if not self._check(manifest, tip, body):
                 return Outcome("REJECTED", "replay check failed at publish")
             self._hook("after_checks")
-            self.db.execute("INSERT INTO snapshots VALUES (?,?,?)", (snapshot, row[0], epoch + 1))
+            self.db.execute("INSERT INTO snapshots VALUES (?,?,?)", (snapshot, manifest_text, epoch + 1))
             self._hook("after_snapshot_insert")
             self._swap(current, snapshot, epoch, "publish " + job)
             self._hook("before_commit")

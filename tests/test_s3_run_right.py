@@ -3,6 +3,7 @@
 Consumption is exercised against a temporary bare repository standing in for the
 central remote, with a stub in place of the scorer.
 """
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import subprocess
@@ -10,9 +11,9 @@ import tempfile
 import unittest
 from unittest import mock
 
+from reproduction import s3_context as s3
+from reproduction import s3_context_panel as panels
 from reproduction import s3_run_right as rr
-from reproduction.s3_context import official
-from reproduction.s3_context_panel import panel
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -66,19 +67,24 @@ class CentralRunRight(unittest.TestCase):
         self._identity(path)
         return path
 
-    def _official(self, root, responsible="tester", out=rr.OFFICIAL, score=None):
-        return official(out, responsible, root=root, remote_is_central=lambda u: True,
-                        score=score or stub_score([]))
+    def _simulate(self, root, responsible="tester", out=rr.OFFICIAL, score=None):
+        """Exercise only the cooperative state machine against this temporary repository."""
+        auth, commit = rr.preflight(out, responsible, root, remote_is_central=lambda u: True)
+        right = rr.consume(auth, commit, root)
+        with (root / rr.OFFICIAL).open("x", encoding="utf-8") as stream:
+            result = (score or stub_score([]))("synthetic", right)
+            result.update(commit=commit, run_tag_object=right.tag_object, responsible=right.responsible)
+            json.dump(result, stream)
+        return result
 
     def _remote_tag(self):
         return git(self.a, "ls-remote", "--tags", "origin", f"refs/tags/{rr.TAG}")
 
     def test_one_consumption_across_clones(self):
         calls = []
-        res = self._official(self.a, score=stub_score(calls))
-        self.assertEqual(calls, [("test", True)])
+        res = self._simulate(self.a, score=stub_score(calls))
+        self.assertEqual(calls, [("synthetic", True)])
         self.assertEqual(res["commit"], git(self.a, "rev-parse", "HEAD"))
-        self.assertIn(rr.AUTHORIZATION, res["sha256"])
         saved = json.loads((self.a / rr.OFFICIAL).read_text())
         self.assertEqual((saved["run_tag_object"], saved["responsible"]), (res["run_tag_object"], "tester"))
         self.assertTrue(self._remote_tag().startswith(res["run_tag_object"]))
@@ -87,7 +93,7 @@ class CentralRunRight(unittest.TestCase):
         self.assertEqual((body["canonical_commit"], body["environment"]), (res["commit"], rr.environment()))
         # Another clone, before and after its own preflight, cannot consume again.
         with self.assertRaisesRegex(rr.RunRightError, "already consumed"):
-            self._official(self.b)
+            self._simulate(self.b)
         auth = rr.load_authorization(self.b)
         with self.assertRaisesRegex(rr.RunRightError, "central consumption refused"):
             rr.consume(auth, git(self.b, "rev-parse", "HEAD"), self.b)
@@ -95,7 +101,7 @@ class CentralRunRight(unittest.TestCase):
         # The same clone refuses too, even after the result file is removed.
         (self.a / rr.OFFICIAL).unlink()
         with self.assertRaisesRegex(rr.RunRightError, "already consumed|local run tag"):
-            self._official(self.a)
+            self._simulate(self.a)
 
     def test_identical_attempts_from_two_clones_create_one_ref(self):
         # Both clones pass preflight before either pushes, and build byte-identical
@@ -118,11 +124,11 @@ class CentralRunRight(unittest.TestCase):
         git(self.tmp.name, "init", "-q", "--bare", str(other))
         git(self.a, "remote", "set-url", "--push", "origin", str(other))
         with self.assertRaisesRegex(rr.RunRightError, "exactly one fetch and push URL"):
-            self._official(self.a)
+            self._simulate(self.a)
         git(self.a, "config", "--unset", "remote.origin.pushurl")
         git(self.a, "remote", "set-url", "--add", "origin", str(other))
         with self.assertRaisesRegex(rr.RunRightError, "exactly one fetch and push URL"):
-            self._official(self.a)
+            self._simulate(self.a)
         self.assertEqual(self._remote_tag(), "")
 
     def test_preconditions_refuse_before_consuming(self):
@@ -132,21 +138,21 @@ class CentralRunRight(unittest.TestCase):
         }
         for why, kw in cases.items():
             with self.subTest(why), self.assertRaisesRegex(rr.RunRightError, why):
-                self._official(self.a, **kw)
+                self._simulate(self.a, **kw)
         with mock.patch.object(rr, "environment", return_value={"python": "other"}), \
                 self.assertRaisesRegex(rr.RunRightError, "environment differs"):
-            self._official(self.a)
+            self._simulate(self.a)
         with self.assertRaisesRegex(rr.RunRightError, "exactly one fetch and push URL, both xmeta/logistream"):
-            official(rr.OFFICIAL, "tester", root=self.a, score=stub_score([]))
+            rr.preflight(rr.OFFICIAL, "tester", self.a)
         (self.a / "stray.txt").write_text("x")
         with self.assertRaisesRegex(rr.RunRightError, "clean"):
-            self._official(self.a)
+            self._simulate(self.a)
         (self.a / "stray.txt").unlink()
         (self.b / "extra.txt").write_text("x")
         git(self.b, "add", "extra.txt")
         git(self.b, "commit", "-q", "-m", "local only")
         with self.assertRaisesRegex(rr.RunRightError, "fetched main tip"):
-            self._official(self.b)
+            self._simulate(self.b)
         self.assertEqual(self._remote_tag(), "")
         self.assertFalse((self.a / rr.OFFICIAL).exists())
 
@@ -155,27 +161,79 @@ class CentralRunRight(unittest.TestCase):
         git(self.a, "commit", "-q", "-m", "drop authorization")
         git(self.a, "push", "-q", "origin", "main")
         with self.assertRaisesRegex(rr.RunRightError, "no committed authorization"):
-            self._official(self.a)
+            self._simulate(self.a)
         self.assertEqual(self._remote_tag(), "")
 
     def test_failure_after_consumption_is_not_retried(self):
         def broken(split, right):
             raise RuntimeError("scoring failed")
         with self.assertRaisesRegex(RuntimeError, "scoring failed"):
-            self._official(self.a, score=broken)
+            self._simulate(self.a, score=broken)
         self.assertTrue((self.a / rr.OFFICIAL).exists())  # reserved file is kept
         self.assertNotEqual(self._remote_tag(), "")
         with self.assertRaisesRegex(rr.RunRightError, "do not rerun"):
-            self._official(self.b)
+            self._simulate(self.b)
 
 
 class Guards(unittest.TestCase):
-    def test_test_split_needs_the_consumed_right(self):
-        class RunRight:  # same name, not consumed
-            consumed, experiment_id = False, rr.EXPERIMENT_ID
-        for right in (None, object(), RunRight()):
-            with self.subTest(right=right), self.assertRaisesRegex(ValueError, "run right"):
-                panel("test", "id", right)
+    def test_official_and_cli_stop_before_side_effects(self):
+        with ExitStack() as stack:
+            untouched = [
+                stack.enter_context(mock.patch.object(module, name))
+                for module, names in (
+                    (rr, ("_git", "preflight", "consume")),
+                    (s3, ("evaluate", "panel", "train_ranker", "run", "check_scope")),
+                    (Path, ("mkdir", "open")),
+                )
+                for name in names
+            ]
+            for entry, args in (
+                (s3.official, (rr.OFFICIAL, "xmeta")),
+                (s3.main, ([rr.OFFICIAL, "--responsible", "xmeta"],)),
+            ):
+                with self.subTest(entry=entry.__name__), self.assertRaisesRegex(SystemExit, "official evaluation disabled"):
+                    entry(*args)
+            for operation in untouched:
+                operation.assert_not_called()
+
+    def test_test_split_stops_before_sampling_or_scoring(self):
+        with mock.patch.object(panels, "Random") as random:
+            with self.assertRaisesRegex(ValueError, "train/dev only"):
+                panels.panel("test", "id")
+            random.assert_not_called()
+
+        with ExitStack() as stack:
+            untouched = [
+                stack.enter_context(mock.patch.object(s3, name))
+                for name in ("panel", "base_snapshot", "train_ranker", "run", "check_scope")
+            ]
+            for entry, args in (
+                (s3.run_cell, ("test", "id", object())),
+                (s3.run_scope, ("test",)),
+                (s3.evaluate, ("test",)),
+            ):
+                with self.subTest(entry=entry.__name__), self.assertRaisesRegex(ValueError, "train/dev only"):
+                    entry(*args)
+            for operation in untouched:
+                operation.assert_not_called()
+
+    def test_dev_diagnostics_reach_only_diagnostic_panels_with_stubs(self):
+        with (
+            mock.patch.object(s3, "panel", return_value=[]) as panel,
+            mock.patch.object(s3, "base_snapshot"),
+            mock.patch.object(s3, "train_ranker") as train,
+            mock.patch.object(s3, "decision", return_value={}),
+            mock.patch.object(s3, "run") as run,
+            mock.patch.object(s3, "check_scope") as check_scope,
+        ):
+            train.return_value.weights = []
+            self.assertEqual(s3.evaluate("dev")["split"], "dev")
+            self.assertEqual(panel.call_args_list, [
+                mock.call("train", "id"), mock.call("dev", "id"), mock.call("dev", "load"),
+                mock.call("dev", "pair"), mock.call("dev", "scope"),
+            ])
+            run.assert_not_called()
+            check_scope.assert_not_called()
 
     def test_activation_is_not_committed_with_the_mechanism(self):
         # Activation (responsible, environment) is a separate owner decision.

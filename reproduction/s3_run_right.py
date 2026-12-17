@@ -1,11 +1,13 @@
-"""Central one-shot run right for the S3 (#127) official evaluation.
+"""Cooperative one-shot state machine for S3 (#127); not official authorization.
+
+The official entry point does not call this module.
 
 The right is consumed by creating the annotated tag ``run/s3-context-v1`` on the
 central remote without force. Consumption counts only when the push reports the
 creation of a new ref (porcelain flag ``*``) and the remote then holds this
-attempt's own tag object. Each attempt's tag body carries a random nonce, so two
-attempts never produce the same object; a push that finds the ref already there
-reports ``=`` (up to date) or a rejection and is refused.
+attempt's own tag object. The nonce identifies an attempt, but this state machine
+does not assume distinct objects. An identical resend is not a new creation:
+``=`` (up to date) and rejected updates are both refused.
 
 Trust boundary: this is a cooperative guard among operators who use this runner.
 It does not authenticate the responsible person, and anyone with write access can
@@ -158,7 +160,7 @@ def push_flags(porcelain):
 
 
 def is_consumed(right):
-    """A guard against accidental use, not access control: the panel checks the same shape."""
+    """Identify the state-machine result in diagnostics, not an official credential."""
     return isinstance(right, RunRight) and right.consumed and right.experiment_id == EXPERIMENT_ID
 
 
