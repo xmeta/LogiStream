@@ -1,5 +1,6 @@
 import unittest
 from dataclasses import replace
+from contextlib import closing
 import json
 
 from logistream.core.ledger import GENESIS, Ledger, Record, encode
@@ -144,3 +145,54 @@ class RawScopeDiagnostic(unittest.TestCase):
                     self.assertEqual(ledger.read(tip), original)
         finally:
             ledger.close()
+
+
+    def test_scalar_labels_round_trip_without_normalization_or_new_bytes(self):
+        from hashlib import sha256
+
+        record = Record("parent(a,b)", "fixture", 1)
+        with closing(Ledger(":memory:")) as ledger:
+            tip = ledger.append(GENESIS, (record,))
+            encoded, digest = encode(GENESIS, record)
+            raw = encoded.encode("utf-8")
+            for codec in CODECS:
+                for a, b in (("A", "keep"), ("\U0001f642", "\U0010ffff"),
+                             ("\ud7ff\ue000", "e\u0301"), ("é", "keep")):
+                    with self.subTest(codec=codec, acl=a, retention=b):
+                        cache = DerivedReferences(ledger, tip, ((1, a, b),), codec)
+                        cache.publish(1)
+                        expected = json.dumps({
+                            "id": [1, digest], "schema": "dev-parents-v1",
+                            "acl": a, "retention": b, "content_sha256": sha256(raw).hexdigest(),
+                        }, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode("ascii")
+                        self.assertEqual(cache.observe(1, LIMIT), (expected, raw))
+                        values = json.loads(expected)
+                        self.assertEqual((values["acl"], values["retention"]), (a, b))
+                for field in (0, 1):
+                    scopes = []
+                    for spelling in ("é", "e\u0301"):
+                        labels = ["A", "keep"]
+                        labels[field] = spelling
+                        cache = DerivedReferences(ledger, tip, ((1, *labels),), codec)
+                        cache.publish(1)
+                        scopes.append(cache)
+                    left, right = scopes
+                    key = left.refs[1][0]
+                    other = right.refs[1][0]
+                    self.assertEqual(key[2:], other[2:])
+                    self.assertNotEqual(key[:2], other[:2])
+                    original = left.observe(1, LIMIT)
+                    self.assertNotEqual(original[0], right.observe(1, LIMIT)[0])
+                    left.blocks[key] = right.blocks[other]
+                    self.assertIsNone(left.observe(1, LIMIT))
+
+    def test_surrogates_in_either_label_are_refused(self):
+        with closing(Ledger(":memory:")) as ledger:
+            tip = ledger.append(GENESIS, (Record("parent(a,b)", "fixture", 1),))
+            for codec in CODECS:
+                for bad in ("\ud83d\ude42", "x\ud800", "\udbff", "\udc00", "\udfff"):
+                    for a, b in ((bad, "keep"), ("A", bad)):
+                        with self.subTest(codec=codec, acl=a, retention=b):
+                            with self.assertRaisesRegex(ValueError, "Unicode scalar"):
+                                DerivedReferences(ledger, tip, ((1, a, b),), codec)
+            self.assertEqual(ledger.read(tip)[2], tip)
