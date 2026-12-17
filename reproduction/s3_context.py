@@ -1,12 +1,11 @@
-"""S3 (#127) preregistration: dev diagnostics only."""
+"""S3 (#127): train/dev diagnostics. Official evaluation is disabled."""
 
-if __name__ == "__main__":
-    raise SystemExit("S3 official evaluation disabled: preregistration only")
+from argparse import ArgumentParser
 
 import numpy as np
 
-from logistream.experiments.s3_context import base_snapshot, check_scope, run
-from reproduction.s3_context_panel import PERSONS, panel
+from logistream.experiments.s3_context import base_snapshot, check_scope, run, train_ranker
+from reproduction.s3_context_panel import CELLS, PERSONS, panel, require_diagnostic_split
 
 METHODS = ("strict", "rule", "learned", "full")
 BUDGETS = (1, 2, 4, 8, 16, None)
@@ -16,7 +15,11 @@ ADOPT_LB, ENUM_PRACTICAL = 0.02, 16
 SOUND = ("rule", "learned", "full")
 
 
+DIAGNOSTIC_CELLS = ("id", "length", "load", "pair")
+
+
 def run_cell(split, cell, ranker):
+    require_diagnostic_split(split)
     base = base_snapshot(PERSONS)
     rows = []
     for i, it in enumerate(panel(split, cell)):
@@ -29,6 +32,7 @@ def run_cell(split, cell, ranker):
 
 
 def run_scope(split):
+    require_diagnostic_split(split)
     rows = []
     for i, it in enumerate(panel(split, "scope")):
         got = check_scope(it)
@@ -132,3 +136,39 @@ def decision(rows, scope_rows):
                                without_anasubj=primary_difference(rows, only=False),
                                pair_strict_unfaithful=sum(r["method"] == "strict" and
                                                           r["outcome"] == "unfaithful_accept" for r in pairs)))
+
+
+def evaluate(split):
+    """Score only the preregistered diagnostic cells."""
+    require_diagnostic_split(split)
+    ranker = train_ranker(panel("train", "id"))
+    rows = [r for cell in DIAGNOSTIC_CELLS if (split, cell) in CELLS for r in run_cell(split, cell, ranker)]
+    scope_rows = run_scope(split)
+    by_cell = {}
+    for r in rows:
+        by_cell.setdefault(r["cell"], []).append(r)
+    return dict(split=split, decision=decision(rows, scope_rows),
+                weights=[float(w) for w in ranker.weights],
+                summary={c: summarize(v) for c, v in by_cell.items()},
+                items={c: len({r["item"] for r in v}) for c, v in by_cell.items()},
+                scope=dict(n=len(scope_rows), match=sum(r["match"] for r in scope_rows)),
+                load_primary_rows=[{k: r[k] for k in ("item", "method", "budget", "resolved", "held_out")}
+                                   for r in rows if r["cell"] == "load" and r["method"] in ("rule", "learned")
+                                   and r["budget"] in PRIMARY_BUDGETS])
+
+
+def official(out, responsible):
+    """Stay closed until official authority and a trusted execution binding exist."""
+    raise SystemExit("S3 official evaluation disabled: trusted execution and separate release required")
+
+
+def main(argv=None):
+    parser = ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("out")
+    parser.add_argument("--responsible", required=True)
+    args = parser.parse_args(argv)
+    official(args.out, args.responsible)
+
+
+if __name__ == "__main__":
+    main()

@@ -204,9 +204,14 @@ def pair_group(rng, people, group):
     ]
 
 
+def require_diagnostic_split(split):
+    if type(split) is not str or split not in ("train", "dev"):
+        raise ValueError("S3 diagnostics permit train/dev only")
+
+
 def panel(split, cell):
-    if split not in ("train", "dev"):
-        raise ValueError("S3 preregistration permits train/dev only")
+    """Generate a diagnostic cell without enabling the protected test split."""
+    require_diagnostic_split(split)
     n, lengths, seed = CELLS[(split, cell)]
     rng = Random(seed)
     people = list(GROUPS[split])
