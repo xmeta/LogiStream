@@ -22,6 +22,8 @@ def _positive_id(rid):
 def _label(label):
     if type(label) is not str or not label.strip():
         raise ValueError("invalid synthetic scope label")
+    if any(0xD800 <= ord(char) <= 0xDFFF for char in label):
+        raise ValueError("synthetic scope label requires Unicode scalar values")
 
 
 class DerivedReferences:
