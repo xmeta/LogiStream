@@ -179,6 +179,21 @@ this gate. Before recording a decision, separately review the frozen protocol,
 independent evidence, costs, negative results and mapped paper claim, then
 version the status contract. CI does not check live Issues or scientific truth.
 
+R01 (#77): [the pinned #203 report](https://github.com/xmeta/LogiStream/blob/eada1f060cea53d81fd3bef06dc9bef313a21866/docs/faithfulness-eval.md#L9-L48)
+(`e4e3bf68d3379ff91db731963d03ae91aa01b844`) and
+[its saved result](https://github.com/xmeta/LogiStream/blob/eada1f060cea53d81fd3bef06dc9bef313a21866/results/faithfulness-eval-v1.json)
+(`4ff9159552437cc3581c61159b97849b82bf48ba`) support only the acceptance-gate
+contract for positive ground `prami`. The report records 0/480 unfaithful
+accepts among frontend rows, 432/432 rejected corrupted records, and
+72/72 premise-refutation checks that preserved the proof state while
+changing `grounded` to false. These are separate denominators. The report
+cites `75aa956` as the execution version (resolved to
+`75aa95693c04c05ed5e9e0559dfdcd17036ea4eb`); the archive commit is not the
+execution commit. The version citation and the archive pin do not prove
+independent execution or exactly one run. General natural-language fidelity
+and independent human annotations remain unverified. R01 and #77 remain
+unresolved; there is no new adoption or paper decision.
+
 ## Offline fixed-paper trace lookup
 
 The lookup reads the published v0.2 paper and registry only at baseline
