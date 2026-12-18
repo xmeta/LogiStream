@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+pub mod ancestor_closure_v1;
 pub mod bounded;
 pub mod compiler;
 pub mod epistemic;
