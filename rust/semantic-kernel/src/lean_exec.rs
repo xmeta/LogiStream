@@ -14,7 +14,7 @@
 //! Every Lean process runs in a [`Sandbox`] (bubblewrap): new user, PID,
 //! network, IPC and UTS namespaces, no nested user namespaces, no
 //! capabilities, an empty environment except `LEAN_PATH` and `PATH`, and a
-//! read-only filesystem that holds only the host `/usr`, the manifest files
+//! read-only filesystem (`/` and `/dev` remounted read-only) that holds only the host `/usr`, the manifest files
 //! of the toolchain (at `/lean`) and the work directories of that step. So
 //! the files any step can load from the toolchain are exactly the manifest
 //! files; a compile can write only its own flat output directory (and a
@@ -316,7 +316,8 @@ impl Sandbox {
         }
         // Last mount operation: the sandbox root and everything not bound
         // writable becomes read-only.
-        c.args(["--remount-ro", "/", "--chdir", cwd, "--", program])
+        c.args(["--remount-ro", "/", "--remount-ro", "/dev"])
+            .args(["--chdir", cwd, "--", program])
             .args(args);
         c
     }
@@ -340,8 +341,11 @@ impl LeanTools {
     /// with `InvalidData` if any manifest file is missing or differs.
     pub fn locate(root: &Path) -> io::Result<Self> {
         let root = &fs::canonicalize(root)?;
-        if root.starts_with("/usr") {
-            // The sandbox binds all of `/usr`, which would show the whole toolchain.
+        if ["/usr", "/bin", "/lib", "/lib64", "/sbin"]
+            .iter()
+            .any(|d| root.starts_with(d))
+        {
+            // The sandbox binds these whole, which would show the whole toolchain.
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
                 "a toolchain under /usr cannot be limited to its manifest files",
@@ -471,13 +475,56 @@ struct Limits {
     heartbeats: u64,
 }
 
-/// Work directory removed on drop.
+/// Work directory removed on drop, after [`reclaim`], so modes set from
+/// inside the sandbox cannot keep it.
 struct Work(PathBuf);
 
 impl Drop for Work {
     fn drop(&mut self) {
+        reclaim(&self.0);
         let _ = fs::remove_dir_all(&self.0);
     }
+}
+
+/// Inside the sandbox the step's user maps to this process's user, so code
+/// there can change the modes of what it may write (`chmod 000`, a setuid
+/// bit). Reset them, without following links: directories to `0o700`,
+/// everything else that is not a link to `0o600`. Errors are ignored; a
+/// later read or removal reports them.
+fn reclaim(dir: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut todo = vec![dir.to_path_buf()];
+        while let Some(d) = todo.pop() {
+            let _ = fs::set_permissions(&d, fs::Permissions::from_mode(0o700));
+            let Ok(entries) = fs::read_dir(&d) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let Ok(kind) = entry.file_type() else {
+                    continue;
+                };
+                if kind.is_dir() {
+                    todo.push(entry.path());
+                } else if !kind.is_symlink() {
+                    let mode = fs::Permissions::from_mode(0o600);
+                    let _ = fs::set_permissions(entry.path(), mode);
+                }
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = dir;
+}
+
+/// Creates a directory only this user can enter (`0o700`), so nothing left
+/// in it during a run is reachable by other users.
+fn private_dir(path: &Path) -> io::Result<()> {
+    let mut b = fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
+    b.create(path)
 }
 
 fn work_dir() -> io::Result<Work> {
@@ -490,7 +537,7 @@ fn work_dir() -> io::Result<Work> {
         std::process::id(),
         N.fetch_add(1, Ordering::Relaxed)
     ));
-    fs::create_dir(&dir)?;
+    private_dir(&dir)?;
     let work = Work(dir);
     // Each compile sees only its own source: a module whose `.lean` is on
     // the search path resolves there, so the prelude source must not be.
@@ -821,28 +868,30 @@ fn compile_mounts(work: &Path, artifact: bool) -> Vec<Mount> {
 /// (not a link, FIFO or device) of at most [`MAX_OLEAN_BYTES`]. Every
 /// process of the step has ended, so nothing changes it meanwhile.
 fn read_output(path: &Path) -> io::Result<Result<Vec<u8>, String>> {
-    let meta = match fs::symlink_metadata(path) {
-        Ok(m) => m,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            return Ok(Err("no .olean written".into()))
+    if let Some(dir) = path.parent() {
+        reclaim(dir);
+    }
+    // Any failure here comes from what the step left behind: a verdict, not
+    // an error of the executor.
+    let read = || -> io::Result<Result<Vec<u8>, String>> {
+        let meta = fs::symlink_metadata(path)?;
+        if !meta.is_file() {
+            return Ok(Err("the .olean is not a regular file".into()));
         }
-        Err(e) => return Err(e),
+        if meta.len() > MAX_OLEAN_BYTES {
+            return Ok(Err(format!("the .olean is over {MAX_OLEAN_BYTES} bytes")));
+        }
+        let mut bytes = Vec::new();
+        io::Read::read_to_end(
+            &mut io::Read::take(fs::File::open(path)?, MAX_OLEAN_BYTES + 1),
+            &mut bytes,
+        )?;
+        if bytes.len() as u64 > MAX_OLEAN_BYTES {
+            return Ok(Err(format!("the .olean is over {MAX_OLEAN_BYTES} bytes")));
+        }
+        Ok(Ok(bytes))
     };
-    if !meta.is_file() {
-        return Ok(Err("the .olean is not a regular file".into()));
-    }
-    if meta.len() > MAX_OLEAN_BYTES {
-        return Ok(Err(format!("the .olean is over {MAX_OLEAN_BYTES} bytes")));
-    }
-    let mut bytes = Vec::new();
-    io::Read::read_to_end(
-        &mut io::Read::take(fs::File::open(path)?, MAX_OLEAN_BYTES + 1),
-        &mut bytes,
-    )?;
-    if bytes.len() as u64 > MAX_OLEAN_BYTES {
-        return Ok(Err(format!("the .olean is over {MAX_OLEAN_BYTES} bytes")));
-    }
-    Ok(Ok(bytes))
+    Ok(read().unwrap_or_else(|e| Err(format!("the .olean cannot be read ({:?})", e.kind()))))
 }
 
 /// Runs steps 1-4 for an envelope that already passed [`check_envelope`].
@@ -1195,6 +1244,9 @@ mod tests {
             {{ echo x > /w/ro/f; }} 2>/dev/null && echo FAIL write ro
             {{ echo x > /usr/x; }} 2>/dev/null && echo FAIL write usr
             {{ echo x > /planted; }} 2>/dev/null && echo FAIL write root
+            {{ echo x > /dev/planted; }} 2>/dev/null && echo FAIL write dev
+            {{ echo x > /dev/shm/planted; }} 2>/dev/null && echo FAIL write dev/shm
+            echo x > /dev/null || echo FAIL dev/null
             unshare -U true 2>/dev/null && echo FAIL nested user namespace
             echo ok > /w/out/ok || echo FAIL write out
             test -e '{host}' && echo FAIL host work dir visible
@@ -1252,6 +1304,45 @@ mod tests {
         assert_eq!(s.outcome, Outcome::Timeout, "{}", s.output);
         std::thread::sleep(Duration::from_secs(3));
         assert!(!out.join("leak").exists());
+    }
+
+    /// Modes set inside the sandbox (`chmod 000`, a setuid bit) neither turn
+    /// the read-back into an executor error nor keep the work directory.
+    #[cfg(unix)]
+    #[test]
+    fn modes_set_in_the_sandbox_are_reclaimed() {
+        use std::os::unix::fs::PermissionsExt;
+        let work = work_dir().unwrap();
+        let root = work.0.clone();
+        assert_eq!(
+            fs::metadata(&root).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        let out = work.0.join("out-artifact");
+        let Some(sb) = sandbox(Vec::new()) else {
+            return;
+        };
+        let script = "mkdir /w/out/d && echo x > /w/out/d/f && cp /bin/true /w/out/s \
+            && chmod 4755 /w/out/s && chmod 000 /w/out/d && echo x > /w/out/artifact.olean \
+            && chmod 000 /w/out/artifact.olean && chmod 000 /w/out && echo done";
+        let cmd = sb.command(
+            "/bin/sh",
+            &["-c", script],
+            &[],
+            &[Mount::rw(&out, SANDBOX_OUT)],
+            "/",
+        );
+        let s = run("modes", cmd, &work.0, &long_limits()).unwrap();
+        assert_eq!((s.outcome, s.output.trim()), (Outcome::Ok, "done"));
+        assert_eq!(
+            read_output(&out.join("artifact.olean")).unwrap().unwrap(),
+            b"x\n"
+        );
+        let mode = fs::metadata(out.join("s")).unwrap().permissions().mode();
+        assert_eq!(mode & 0o7777, 0o600, "setuid bit removed");
+        assert!(read_output(&out.join("d")).unwrap().is_err());
+        drop(work);
+        assert!(!root.exists());
     }
 
     #[cfg(unix)]
