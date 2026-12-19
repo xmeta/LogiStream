@@ -1,23 +1,28 @@
-//! Lean admission, stage 2a (#73, docs/lean-admission-contract.md): run the
-//! pinned toolchain on an envelope that [`check_envelope`] accepted, and judge
-//! the report this module produced itself. The result is still only an
-//! [`AuditVerdict`]; issuing a `ProvenCert` is stage 2b and needs an
-//! independent review of this executor first.
+//! Lean admission, stage 2a and the isolation of stage 2b
+//! (#73, docs/lean-admission-contract.md): run the pinned toolchain on an
+//! envelope that [`check_envelope`] accepted, and judge the report this
+//! module produced itself. The result is still only an [`AuditVerdict`];
+//! issuing a `ProvenCert` is a later part of stage 2b.
 //!
 //! The toolchain is located once with every file of the pinned manifest
 //! checked by SHA-256 (binaries, every `lib/lean/*.so`, and for `Init`,
-//! `Lean` and `Std` every `.olean`, `.olean.server`, `.olean.private`,
-//! `.ir` and `.ir.sig`); before and after each run their size, times, device
-//! and inode are checked again. The recheck reports, for the prelude and the
-//! artifact only, the path that the same module search resolves, which must
-//! be the frozen copy; the frozen directory must hold nothing else after the
-//! run. Which files `Init` and the recheck's own `import Lean` actually
-//! loaded is not checked (stage 2b); they are pinned only through the
-//! manifest checks above.
+//! `Lean` and `Std` every file: `.olean`, `.olean.server`, `.olean.private`,
+//! `.ilean`, `.ir` and `.ir.sig`); before and after each run their size,
+//! times, device and inode are checked again, and the `Init`, `Lean` and
+//! `Std` trees must hold no file outside the manifest.
 //!
-//! Steps, each in a fresh process with a wall-clock limit, an output cap,
-//! `-M` (memory, MB) and `maxHeartbeats`, an empty environment except
-//! `LEAN_PATH`, and a throwaway work directory:
+//! Every Lean process runs in a [`Sandbox`] (bubblewrap): new user, PID,
+//! network, IPC and UTS namespaces, no capabilities, an empty environment
+//! except `LEAN_PATH` and `PATH`, and a filesystem that holds only the host
+//! `/usr` (read-only), the manifest files of the toolchain (read-only, at
+//! `/lean`) and the work directories of that step. So the files any step can
+//! load from the toolchain are exactly the manifest files, the artifact's
+//! compile can write only its own source directory (the prelude `.olean`
+//! there is read-only), and every process of a step, also one that called
+//! `setsid`, ends with the step.
+//!
+//! Steps, each in a fresh sandbox with a wall-clock limit, an output cap,
+//! `-M` (memory, MB) and `maxHeartbeats`, and a throwaway work directory:
 //!
 //! 1. compile the generated prelude and the artifact to `.olean`;
 //! 2. replay every constant of the prelude and of the artifact through the
@@ -31,10 +36,10 @@
 //!    and recomputes the axioms by walking types and bodies;
 //! 4. write the report and pass it to [`judge`].
 //!
-//! Not isolation: compiling the artifact runs its elaboration-time code
-//! (`#eval`, macros) with this process's user rights. There is no network or
-//! filesystem sandbox here, so stage 2a is only for artifacts run in a
-//! disposable environment such as CI.
+//! Not covered: the host `/usr` (system libraries, bubblewrap itself) is
+//! trusted and not pinned, `leanchecker` has no memory limit, and processes
+//! outside the sandbox that can write the toolchain or the work directory
+//! are outside the threat model.
 //!
 //! [`check_envelope`]: crate::lean::check_envelope
 use crate::lean::{constant, judge, predicate, sha256_hex, AuditVerdict, Checked, LeanReject};
@@ -151,19 +156,160 @@ fn manifest_entries() -> impl Iterator<Item = (&'static str, &'static str)> {
     })
 }
 
+/// Toolchain trees bound into the sandbox as whole directories. Every file
+/// in them must be a manifest file ([`unpinned`]); the other manifest files
+/// are bound one by one, so nothing else of the toolchain is visible.
+const BOUND_TREES: [&str; 3] = ["lib/lean/Init", "lib/lean/Lean", "lib/lean/Std"];
+
+/// The toolchain directory as seen inside the sandbox.
+const SANDBOX_ROOT: &str = "/lean";
+/// The step's work directories as seen inside the sandbox.
+const SANDBOX_SRC: &str = "/w/src";
+const SANDBOX_CHECK: &str = "/w/check";
+const SANDBOX_TOOL: &str = "/w/tool";
+
+/// Entries under [`BOUND_TREES`] that are not regular manifest files:
+/// files the manifest does not list, symbolic links, and anything else
+/// that is neither a file nor a directory.
+fn unpinned(root: &Path, pinned: &std::collections::BTreeSet<&str>) -> io::Result<Vec<String>> {
+    let mut extra = Vec::new();
+    let mut todo: Vec<PathBuf> = BOUND_TREES.iter().map(|t| root.join(t)).collect();
+    while let Some(dir) = todo.pop() {
+        for entry in fs::read_dir(&dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let kind = entry.file_type()?;
+            let rel = path.strip_prefix(root).unwrap_or(&path).to_string_lossy();
+            if kind.is_dir() {
+                todo.push(path);
+            } else if !kind.is_file() || !pinned.contains(rel.as_ref()) {
+                extra.push(rel.into_owned());
+            }
+        }
+    }
+    extra.sort();
+    Ok(extra)
+}
+
+/// One bind mount: host path, path inside the sandbox, writable or not.
+#[derive(Clone, Debug)]
+struct Mount {
+    host: PathBuf,
+    inside: String,
+    writable: bool,
+}
+
+impl Mount {
+    fn ro(host: impl Into<PathBuf>, inside: impl Into<String>) -> Self {
+        Self {
+            host: host.into(),
+            inside: inside.into(),
+            writable: false,
+        }
+    }
+    fn rw(host: impl Into<PathBuf>, inside: impl Into<String>) -> Self {
+        Self {
+            writable: true,
+            ..Self::ro(host, inside)
+        }
+    }
+}
+
+/// bubblewrap, at a fixed host path (part of the trusted host, like `/usr`).
+const BWRAP: &str = "/usr/bin/bwrap";
+/// Unprivileged user inside the sandbox (`nobody`).
+const SANDBOX_ID: &str = "65534";
+
+/// Runs a program with no network, its own PID namespace (every process of
+/// a step ends with the step, also after `setsid`), no capabilities, an
+/// empty environment except the given variables, and a filesystem of only
+/// `/usr` (read-only), the toolchain view and the step's own mounts.
+#[derive(Clone, Debug)]
+struct Sandbox {
+    view: Vec<Mount>,
+}
+
+impl Sandbox {
+    /// Fails with `Unsupported` when bubblewrap is not installed: there is
+    /// no unisolated fallback.
+    fn new(view: Vec<Mount>) -> io::Result<Self> {
+        if !Path::new(BWRAP).is_file() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                format!("{BWRAP} not found: Lean steps run only inside the sandbox"),
+            ));
+        }
+        Ok(Self { view })
+    }
+
+    fn command(
+        &self,
+        program: &str,
+        args: &[&str],
+        env: &[(&str, &str)],
+        mounts: &[Mount],
+        cwd: &str,
+    ) -> Command {
+        let mut c = Command::new(BWRAP);
+        c.env_clear();
+        c.args([
+            "--unshare-all",
+            "--unshare-user",
+            "--uid",
+            SANDBOX_ID,
+            "--gid",
+            SANDBOX_ID,
+            "--cap-drop",
+            "ALL",
+            "--die-with-parent",
+            "--new-session",
+            "--clearenv",
+            "--proc",
+            "/proc",
+            "--dev",
+            "/dev",
+            "--tmpfs",
+            "/tmp",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+        ]);
+        // Merged-/usr hosts link these into /usr; otherwise bind them read-only.
+        for dir in ["/bin", "/lib", "/lib64", "/sbin"] {
+            match fs::read_link(dir) {
+                Ok(target) => {
+                    c.arg("--symlink").arg(target).arg(dir);
+                }
+                Err(_) if Path::new(dir).is_dir() => {
+                    c.args(["--ro-bind", dir, dir]);
+                }
+                Err(_) => {}
+            }
+        }
+        for m in self.view.iter().chain(mounts) {
+            c.arg(if m.writable { "--bind" } else { "--ro-bind" })
+                .arg(&m.host)
+                .arg(&m.inside);
+        }
+        for (k, v) in env {
+            c.args(["--setenv", k, v]);
+        }
+        c.args(["--chdir", cwd, "--", program]).args(args);
+        c
+    }
+}
+
 /// A located toolchain whose every [`MANIFEST`] file matched its pinned
 /// SHA-256 when located. Afterwards only each file's [`Stamp`] is rechecked
 /// (cheap), around every run.
 #[derive(Clone, Debug)]
 pub struct LeanTools {
-    bin: PathBuf,
-    lean: PathBuf,
-    leanchecker: PathBuf,
     libdir: PathBuf,
     root: PathBuf,
     version: String,
     fingerprint: String,
     pinned: Vec<Pinned>,
+    sandbox: Sandbox,
 }
 
 impl LeanTools {
@@ -171,10 +317,12 @@ impl LeanTools {
     /// with `InvalidData` if any manifest file is missing or differs.
     pub fn locate(root: &Path) -> io::Result<Self> {
         let root = &fs::canonicalize(root)?;
-        let lean = root.join("bin/lean");
-        let leanchecker = root.join("bin/leanchecker");
         let libdir = root.join("lib/lean");
         let mut pinned = Vec::new();
+        let mut view = Vec::new();
+        for tree in BOUND_TREES {
+            view.push(Mount::ro(root.join(tree), format!("{SANDBOX_ROOT}/{tree}")));
+        }
         for (hash, rel) in manifest_entries() {
             let path = root.join(rel);
             let meta = fs::symlink_metadata(&path)?;
@@ -184,25 +332,54 @@ impl LeanTools {
                     format!("toolchain file differs from the manifest: {rel}"),
                 ));
             }
+            if !BOUND_TREES
+                .iter()
+                .any(|t| rel.starts_with(&format!("{t}/")))
+            {
+                view.push(Mount::ro(&path, format!("{SANDBOX_ROOT}/{rel}")));
+            }
             pinned.push(Pinned {
                 rel: rel.to_string(),
                 stamp: stamp(&meta),
             });
         }
-        let out = Command::new(&lean).arg("--version").env_clear().output()?;
-        let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        Ok(Self {
-            bin: root.join("bin"),
-            lean,
-            leanchecker,
+        let mut tools = Self {
             libdir,
             root: root.to_path_buf(),
-            version,
+            version: String::new(),
             fingerprint: manifest_sha256(),
             pinned,
-        })
+            sandbox: Sandbox::new(view)?,
+        };
+        let extra = tools.unpinned()?;
+        if !extra.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("toolchain files outside the manifest: {extra:?}"),
+            ));
+        }
+        // Read inside the sandbox, which also shows that the sandbox works.
+        let lean = format!("{SANDBOX_ROOT}/bin/lean");
+        let out = tools
+            .sandbox
+            .command(&lean, &["--version"], &[], &[], "/")
+            .stdin(Stdio::null())
+            .output()?;
+        if !out.status.success() {
+            return Err(io::Error::other(format!(
+                "lean --version failed in the sandbox: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            )));
+        }
+        tools.version = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        Ok(tools)
+    }
+    fn unpinned(&self) -> io::Result<Vec<String>> {
+        let rels = self.pinned.iter().map(|p| p.rel.as_str()).collect();
+        unpinned(&self.root, &rels)
     }
     /// Every pinned file still has the [`Stamp`] it had when verified.
+    /// The bound trees still hold only manifest files.
     fn unchanged(&self) -> io::Result<bool> {
         for p in &self.pinned {
             let meta = fs::symlink_metadata(self.root.join(&p.rel))?;
@@ -210,7 +387,7 @@ impl LeanTools {
                 return Ok(false);
             }
         }
-        Ok(true)
+        Ok(self.unpinned()?.is_empty())
     }
     /// First line of `lean --version`.
     pub fn version(&self) -> &str {
@@ -587,6 +764,19 @@ fn finish_recheck(
     None
 }
 
+/// Mounts of a compile step: the source directory, writable. For the
+/// artifact, the compiled prelude `.olean` is bound read-only on top, so the
+/// artifact's elaboration-time code cannot replace it.
+fn compile_mounts(src: &Path, prelude: &str, artifact: bool) -> Vec<Mount> {
+    let mut mounts = vec![Mount::rw(src, SANDBOX_SRC)];
+    if artifact {
+        let host = source_path(src, prelude).with_extension("olean");
+        let inside = source_path(Path::new(SANDBOX_SRC), prelude).with_extension("olean");
+        mounts.push(Mount::ro(host, inside.display().to_string()));
+    }
+    mounts
+}
+
 /// Runs steps 1-4 for an envelope that already passed [`check_envelope`].
 /// `Err(Mismatch)` before anything runs if the artifact bytes, the toolchain
 /// version or the toolchain fingerprint differ from the checked envelope and
@@ -619,23 +809,25 @@ pub fn execute(
     let work = work_dir()?;
     let src = work.0.join("src");
     let checked_dir = work.0.join("check");
-    let lib = tools.libdir.display();
-    let compile_path = format!("{}:{lib}", src.display());
-    let check_path = format!("{}:{lib}", checked_dir.display());
+    let tool_dir = work.0.join("tool");
+    // Paths below are the sandbox's, except where a host path is named.
+    let lib = format!("{SANDBOX_ROOT}/lib/lean");
+    let bin = format!("{SANDBOX_ROOT}/bin");
+    let compile_path = format!("{SANDBOX_SRC}:{lib}");
+    let check_path = format!("{SANDBOX_CHECK}:{lib}");
     // The prelude is generated here, so the profile's heartbeat limit is
     // applied to the artifact and the recheck only.
-    let lean = |args: &[&str], heartbeats: bool, path: &str, dir: &Path| {
-        let mut c = Command::new(&tools.lean);
-        c.env_clear()
-            .env("LEAN_PATH", path)
-            .env("PATH", &tools.bin)
-            .current_dir(dir)
-            .arg(format!("-M{}", limits.memory_mb));
+    let lean = |args: &[&str], heartbeats: bool, path: &str, mounts: &[Mount], dir: &str| {
+        let mut all = vec![format!("-M{}", limits.memory_mb)];
         if heartbeats {
-            c.arg(format!("-DmaxHeartbeats={}", limits.heartbeats));
+            all.push(format!("-DmaxHeartbeats={}", limits.heartbeats));
         }
-        c.args(args);
-        c
+        all.extend(args.iter().map(|a| a.to_string()));
+        let all: Vec<&str> = all.iter().map(String::as_str).collect();
+        let env = [("LEAN_PATH", path), ("PATH", bin.as_str())];
+        tools
+            .sandbox
+            .command(&format!("{bin}/lean"), &all, &env, mounts, dir)
     };
     let g = &checked.generated;
     let module_names = [g.module(), checked.artifact_module.as_str()];
@@ -650,8 +842,19 @@ pub fn execute(
         fs::create_dir_all(path.parent().unwrap_or(&src))?;
         fs::write(&path, bytes)?;
         let olean = path.with_extension("olean");
-        let (p, o) = (path.display().to_string(), olean.display().to_string());
-        let cmd = lean(&["-o", &o, &p], name == "artifact", &compile_path, &src);
+        let inside = source_path(Path::new(SANDBOX_SRC), module);
+        let (p, o) = (
+            inside.display().to_string(),
+            inside.with_extension("olean").display().to_string(),
+        );
+        let mounts = compile_mounts(&src, module_names[0], name == "artifact");
+        let cmd = lean(
+            &["-o", &o, &p],
+            name == "artifact",
+            &compile_path,
+            &mounts,
+            SANDBOX_SRC,
+        );
         steps.push(run(name, cmd, &work.0, &limits)?);
         if steps.last().is_some_and(|s| s.outcome != Outcome::Ok) {
             break;
@@ -700,25 +903,24 @@ pub fn execute(
         Ok(true)
     };
     if steps.len() == 3 && steps.iter().all(|s| s.outcome == Outcome::Ok) {
-        let mut c = Command::new(&tools.leanchecker);
-        c.env_clear()
-            .env("LEAN_PATH", &check_path)
-            .env("PATH", &tools.bin)
-            .current_dir(&checked_dir)
-            .args(module_names);
+        let c = tools.sandbox.command(
+            &format!("{bin}/leanchecker"),
+            &module_names,
+            &[("LEAN_PATH", &check_path), ("PATH", &bin)],
+            &[Mount::ro(&checked_dir, SANDBOX_CHECK)],
+            SANDBOX_CHECK,
+        );
         steps.push(run("replay", c, &work.0, &limits)?);
     }
     let mut axioms = Vec::new();
     let mut verified = false;
     if steps.len() == 4 && steps[3].outcome == Outcome::Ok && unchanged(&frozen)? {
-        let script = work.0.join("tool/verify.lean");
-        fs::write(&script, VERIFY)?;
-        let init_list = work.0.join("tool/init-modules.txt");
-        fs::write(&init_list, init_modules().join("\n"))?;
+        fs::write(tool_dir.join("verify.lean"), VERIFY)?;
+        fs::write(tool_dir.join("init-modules.txt"), init_modules().join("\n"))?;
         let mut args = vec![
             "--run".to_string(),
-            script.display().to_string(),
-            init_list.display().to_string(),
+            format!("{SANDBOX_TOOL}/verify.lean"),
+            format!("{SANDBOX_TOOL}/init-modules.txt"),
             limits.heartbeats.to_string(),
             g.module().to_string(),
             checked.artifact_module.clone(),
@@ -731,12 +933,17 @@ pub fn execute(
             args.push(constant(&a.args[1]));
         }
         let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        let cmd = lean(&refs, false, &check_path, &checked_dir);
+        let mounts = [
+            Mount::ro(&checked_dir, SANDBOX_CHECK),
+            Mount::ro(&tool_dir, SANDBOX_TOOL),
+        ];
+        let cmd = lean(&refs, false, &check_path, &mounts, SANDBOX_CHECK);
         let mut step = run("verify", cmd, &work.0, &limits)?;
         if let Some(report) = finish_recheck(&mut step, unchanged(&frozen), tools.unchanged()) {
             let only_copies = frozen_only(&checked_dir, &frozen)?;
-            if let Err(e) = provenance(&report.loaded, &module_names, &checked_dir, &tools.libdir)
-                .and(only_copies)
+            let (frozen_at, lib_at) = (Path::new(SANDBOX_CHECK), Path::new(&lib));
+            if let Err(e) =
+                provenance(&report.loaded, &module_names, frozen_at, lib_at).and(only_copies)
             {
                 fail_integrity(&mut step, &format!("provenance: {e}"));
             } else {
@@ -831,6 +1038,181 @@ mod tests {
         extra.push("Init.Evil /t/lib/lean/Init/Evil.olean".into());
         assert!(provenance(&extra, &audited, frozen, lib).is_err());
         assert!(provenance(&good[..2], &audited, frozen, lib).is_err());
+    }
+
+    /// bubblewrap is required where Lean is (`LOGISTREAM_LEAN_REQUIRED=1`);
+    /// elsewhere the sandbox tests are skipped when it is missing or cannot
+    /// create its namespaces on this host.
+    fn sandbox(view: Vec<Mount>) -> Option<Sandbox> {
+        let probe = |s: &Sandbox| {
+            let out = s.command("/bin/true", &[], &[], &[], "/").output()?;
+            if out.status.success() {
+                Ok(())
+            } else {
+                Err(io::Error::other(format!(
+                    "the sandbox does not start here: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                )))
+            }
+        };
+        match Sandbox::new(view).and_then(|s| probe(&s).map(|()| s)) {
+            Ok(s) => Some(s),
+            Err(e) => {
+                assert!(
+                    std::env::var("LOGISTREAM_LEAN_REQUIRED").as_deref() != Ok("1"),
+                    "{e}"
+                );
+                eprintln!("skipped: {e}");
+                None
+            }
+        }
+    }
+
+    fn long_limits() -> Limits {
+        Limits {
+            wall: Duration::from_secs(60),
+            output: 1 << 20,
+            memory_mb: 1024,
+            heartbeats: 200_000,
+        }
+    }
+
+    #[test]
+    fn unpinned_finds_files_links_and_other_entries_outside_the_manifest() {
+        let work = work_dir().unwrap();
+        let root = &work.0;
+        for t in BOUND_TREES {
+            fs::create_dir_all(root.join(t).join("Sub")).unwrap();
+        }
+        fs::write(root.join("lib/lean/Init/Prelude.olean"), b"").unwrap();
+        fs::write(root.join("lib/lean/Lean/Sub/A.ilean"), b"").unwrap();
+        let pinned: std::collections::BTreeSet<&str> =
+            ["lib/lean/Init/Prelude.olean", "lib/lean/Lean/Sub/A.ilean"].into();
+        assert!(unpinned(root, &pinned).unwrap().is_empty());
+        fs::write(root.join("lib/lean/Std/Sub/libEvil.so"), b"").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("Prelude.olean", root.join("lib/lean/Init/Link.olean")).unwrap();
+        let mut expected = vec!["lib/lean/Std/Sub/libEvil.so".to_string()];
+        #[cfg(unix)]
+        expected.insert(0, "lib/lean/Init/Link.olean".to_string());
+        assert_eq!(unpinned(root, &pinned).unwrap(), expected);
+    }
+
+    /// The sandbox itself, with a shell: read-only mounts, no host files, no
+    /// network, an unprivileged user, and no process outliving the step.
+    #[cfg(unix)]
+    #[test]
+    fn sandbox_contains_writes_network_and_escaped_processes() {
+        let work = work_dir().unwrap();
+        let (out, ro) = (work.0.join("src"), work.0.join("check"));
+        fs::write(ro.join("f"), b"orig").unwrap();
+        let Some(sb) = sandbox(vec![Mount::ro(&ro, "/view")]) else {
+            return;
+        };
+        let host = work.0.display().to_string();
+        let script = format!(
+            r#"set -u
+            {{ echo x > /view/f; }} 2>/dev/null && echo FAIL write view
+            {{ echo x > /w/ro/f; }} 2>/dev/null && echo FAIL write ro
+            {{ echo x > /usr/x; }} 2>/dev/null && echo FAIL write usr
+            echo ok > /w/out/ok || echo FAIL write out
+            test -e '{host}' && echo FAIL host work dir visible
+            test -e /home && echo FAIL home visible
+            test -e /root/.elan && echo FAIL elan visible
+            test "$(id -u)" = 65534 || echo FAIL uid
+            test -z "${{HOME:-}}" || echo FAIL env
+            ifaces=$(tail -n +3 /proc/net/dev | cut -d: -f1 | tr -d ' ')
+            test "$ifaces" = lo || echo "FAIL network $ifaces"
+            setsid sh -c 'sleep 2; echo leaked > /w/out/leak' &
+            echo done"#
+        );
+        let cmd = sb.command(
+            "/bin/sh",
+            &["-c", &script],
+            &[],
+            &[Mount::rw(&out, "/w/out"), Mount::ro(&ro, "/w/ro")],
+            "/",
+        );
+        let s = run("sandbox", cmd, &work.0, &long_limits()).unwrap();
+        assert_eq!(s.outcome, Outcome::Ok, "{}", s.output);
+        assert!(!s.output.contains("FAIL"), "{}", s.output);
+        assert_eq!(s.output.trim(), "done");
+        assert_eq!(fs::read(out.join("ok")).unwrap(), b"ok\n");
+        assert_eq!(fs::read(ro.join("f")).unwrap(), b"orig");
+        // The `setsid` process left the process group, but not the PID
+        // namespace: it ended with the step and never wrote.
+        std::thread::sleep(Duration::from_secs(3));
+        assert!(!out.join("leak").exists());
+    }
+
+    /// Elaboration-time code of an artifact, compiled with the same mounts
+    /// as the artifact step of [`execute`] (the envelope check would refuse
+    /// `#eval`, so the compile is run directly): it cannot write the
+    /// toolchain or the prelude `.olean`, cannot see the host, and a process
+    /// it starts with `setsid` ends with the step.
+    #[cfg(unix)]
+    #[test]
+    fn artifact_code_is_contained_by_the_compile_sandbox() {
+        let Some(root) = std::env::var_os("LOGISTREAM_LEAN_TOOLCHAIN") else {
+            assert!(
+                std::env::var("LOGISTREAM_LEAN_REQUIRED").as_deref() != Ok("1"),
+                "LOGISTREAM_LEAN_TOOLCHAIN is required"
+            );
+            eprintln!("skipped: LOGISTREAM_LEAN_TOOLCHAIN is not set");
+            return;
+        };
+        let tools = LeanTools::locate(Path::new(&root)).unwrap();
+        let work = work_dir().unwrap();
+        let src = work.0.join("src");
+        let prelude = "LogiStream.T1.Upre";
+        let pre = source_path(&src, prelude).with_extension("olean");
+        fs::create_dir_all(pre.parent().unwrap()).unwrap();
+        fs::write(&pre, b"PRE").unwrap();
+        let pre_in = source_path(Path::new(SANDBOX_SRC), prelude).with_extension("olean");
+        let host = work.0.display().to_string();
+        let lean_src = format!(
+            r#"def attempt (what : String) (act : IO Unit) : IO Unit := do
+  try act; IO.println s!"FAIL {{what}}" catch _ => IO.println s!"refused {{what}}"
+#eval show IO Unit from do
+  attempt "toolchain" (IO.FS.writeFile "{SANDBOX_ROOT}/lib/lean/Init/Evil.olean" "")
+  attempt "prelude" (IO.FS.writeFile "{pre}" "")
+  attempt "host" (IO.FS.writeFile "{host}/check/x" "")
+  if ← System.FilePath.pathExists "{host}" then IO.println "FAIL host visible"
+  if ← System.FilePath.pathExists "{SANDBOX_ROOT}/lib/lean/Lake.olean" then IO.println "FAIL unpinned file visible"
+  let _ ← IO.Process.spawn {{ cmd := "/usr/bin/setsid", args := #["sh", "-c", "sleep 2; echo leaked > {SANDBOX_SRC}/leak"] }}
+  IO.println "done"
+"#,
+            pre = pre_in.display(),
+        );
+        fs::write(src.join("Evil.lean"), lean_src).unwrap();
+        let bin = format!("{SANDBOX_ROOT}/bin");
+        let path = format!("{SANDBOX_SRC}:{SANDBOX_ROOT}/lib/lean");
+        let cmd = tools.sandbox.command(
+            &format!("{bin}/lean"),
+            &["-o", "/w/src/Evil.olean", "/w/src/Evil.lean"],
+            &[("LEAN_PATH", &path), ("PATH", &bin)],
+            &compile_mounts(&src, prelude, true),
+            SANDBOX_SRC,
+        );
+        let s = run("artifact", cmd, &work.0, &long_limits()).unwrap();
+        assert_eq!(s.outcome, Outcome::Ok, "{}", s.output);
+        for what in ["toolchain", "prelude", "host"] {
+            assert!(
+                s.output.contains(&format!("refused {what}")),
+                "{}",
+                s.output
+            );
+        }
+        assert!(!s.output.contains("FAIL"), "{}", s.output);
+        assert!(s.output.contains("done"), "{}", s.output);
+        assert!(
+            src.join("Evil.olean").exists(),
+            "the source directory stays writable"
+        );
+        assert_eq!(fs::read(&pre).unwrap(), b"PRE");
+        assert!(tools.unchanged().unwrap());
+        std::thread::sleep(Duration::from_secs(3));
+        assert!(!src.join("leak").exists());
     }
 
     #[cfg(unix)]
