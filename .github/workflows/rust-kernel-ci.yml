@@ -56,7 +56,10 @@ jobs:
           sudo apt-get install -y -q bubblewrap
           # Ubuntu 24.04 denies unprivileged user namespaces to unconfined
           # programs by default; the sandbox needs one (disposable runner).
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          # (Kernels without this AppArmor setting need nothing.)
+          if sysctl -n kernel.apparmor_restrict_unprivileged_userns >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
           bwrap --version
           bwrap --unshare-all --unshare-user --ro-bind /usr /usr --symlink usr/lib64 /lib64 \
             --symlink usr/lib /lib --symlink usr/bin /bin -- /bin/true

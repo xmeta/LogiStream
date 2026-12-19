@@ -12,14 +12,15 @@
 //! `Std` trees must hold no file outside the manifest.
 //!
 //! Every Lean process runs in a [`Sandbox`] (bubblewrap): new user, PID,
-//! network, IPC and UTS namespaces, no capabilities, an empty environment
-//! except `LEAN_PATH` and `PATH`, and a filesystem that holds only the host
-//! `/usr` (read-only), the manifest files of the toolchain (read-only, at
-//! `/lean`) and the work directories of that step. So the files any step can
-//! load from the toolchain are exactly the manifest files, the artifact's
-//! compile can write only its own source directory (the prelude `.olean`
-//! there is read-only), and every process of a step, also one that called
-//! `setsid`, ends with the step.
+//! network, IPC and UTS namespaces, no nested user namespaces, no
+//! capabilities, an empty environment except `LEAN_PATH` and `PATH`, and a
+//! read-only filesystem that holds only the host `/usr`, the manifest files
+//! of the toolchain (at `/lean`) and the work directories of that step. So
+//! the files any step can load from the toolchain are exactly the manifest
+//! files; a compile can write only its own flat output directory (and a
+//! small `/tmp`), and the host reads back from it only a bounded regular
+//! file; the replay and the recheck can write only `/tmp`; and every process
+//! of a step, also one that called `setsid`, ends with the step.
 //!
 //! Steps, each in a fresh sandbox with a wall-clock limit, an output cap,
 //! `-M` (memory, MB) and `maxHeartbeats`, and a throwaway work directory:
@@ -36,10 +37,13 @@
 //!    and recomputes the axioms by walking types and bodies;
 //! 4. write the report and pass it to [`judge`].
 //!
-//! Not covered: the host `/usr` (system libraries, bubblewrap itself) is
-//! trusted and not pinned, `leanchecker` has no memory limit, and processes
-//! outside the sandbox that can write the toolchain or the work directory
-//! are outside the threat model.
+//! Not covered: the host `/usr` (system libraries, bubblewrap itself) and
+//! the kernel are trusted (no seccomp filter); there is no limit on the
+//! number of processes, on memory beyond `-M` of the main Lean process, or
+//! on what a compile writes to its output directory; the sandbox can read
+//! host paths from `/proc/self/mountinfo`; and processes outside the
+//! sandbox that can write the toolchain or the work directory are outside
+//! the threat model.
 //!
 //! [`check_envelope`]: crate::lean::check_envelope
 use crate::lean::{constant, judge, predicate, sha256_hex, AuditVerdict, Checked, LeanReject};
@@ -84,7 +88,8 @@ fn init_modules() -> Vec<String> {
 
 /// `.olean` files under the toolchain's `Init` tree that the manifest does
 /// not list (a module added there would otherwise be trusted as `Init`),
-/// and any symbolic link in that tree.
+/// and any symbolic link in that tree. [`unpinned`] covers this and more;
+/// this narrower check is kept as its own freeze diagnostic.
 fn extra_init_oleans(libdir: &Path, known: &[String]) -> io::Result<Vec<String>> {
     let mut extra = Vec::new();
     let mut todo = vec![libdir.join("Init")];
@@ -167,6 +172,16 @@ const SANDBOX_ROOT: &str = "/lean";
 const SANDBOX_SRC: &str = "/w/src";
 const SANDBOX_CHECK: &str = "/w/check";
 const SANDBOX_TOOL: &str = "/w/tool";
+/// The compiled prelude, written by the host only, seen read-only by the
+/// artifact's compile.
+const SANDBOX_PRE: &str = "/w/pre";
+/// The only writable directory of a compile step. A mount point cannot be
+/// renamed, and the `.olean` is read from a fixed name in it.
+const SANDBOX_OUT: &str = "/w/out";
+/// Size of the sandbox's `/tmp` (a tmpfs, in memory).
+const SANDBOX_TMP_BYTES: &str = "16777216";
+/// Largest `.olean` the host reads back from a compile step.
+const MAX_OLEAN_BYTES: u64 = 64 << 20;
 
 /// Entries under [`BOUND_TREES`] that are not regular manifest files:
 /// files the manifest does not list, symbolic links, and anything else
@@ -221,9 +236,11 @@ const BWRAP: &str = "/usr/bin/bwrap";
 const SANDBOX_ID: &str = "65534";
 
 /// Runs a program with no network, its own PID namespace (every process of
-/// a step ends with the step, also after `setsid`), no capabilities, an
-/// empty environment except the given variables, and a filesystem of only
-/// `/usr` (read-only), the toolchain view and the step's own mounts.
+/// a step ends with the step, also after `setsid`), no capabilities, no
+/// nested user namespaces, an empty environment except the given
+/// variables, and a read-only filesystem of only `/usr`, the toolchain view
+/// and the step's own mounts; writable are only the step's writable mounts
+/// and a 16 MiB `/tmp`.
 #[derive(Clone, Debug)]
 struct Sandbox {
     view: Vec<Mount>,
@@ -255,6 +272,7 @@ impl Sandbox {
         c.args([
             "--unshare-all",
             "--unshare-user",
+            "--disable-userns",
             "--uid",
             SANDBOX_ID,
             "--gid",
@@ -268,6 +286,8 @@ impl Sandbox {
             "/proc",
             "--dev",
             "/dev",
+            "--size",
+            SANDBOX_TMP_BYTES,
             "--tmpfs",
             "/tmp",
             "--ro-bind",
@@ -294,7 +314,10 @@ impl Sandbox {
         for (k, v) in env {
             c.args(["--setenv", k, v]);
         }
-        c.args(["--chdir", cwd, "--", program]).args(args);
+        // Last mount operation: the sandbox root and everything not bound
+        // writable becomes read-only.
+        c.args(["--remount-ro", "/", "--chdir", cwd, "--", program])
+            .args(args);
         c
     }
 }
@@ -317,6 +340,13 @@ impl LeanTools {
     /// with `InvalidData` if any manifest file is missing or differs.
     pub fn locate(root: &Path) -> io::Result<Self> {
         let root = &fs::canonicalize(root)?;
+        if root.starts_with("/usr") {
+            // The sandbox binds all of `/usr`, which would show the whole toolchain.
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "a toolchain under /usr cannot be limited to its manifest files",
+            ));
+        }
         let libdir = root.join("lib/lean");
         let mut pinned = Vec::new();
         let mut view = Vec::new();
@@ -462,9 +492,15 @@ fn work_dir() -> io::Result<Work> {
     ));
     fs::create_dir(&dir)?;
     let work = Work(dir);
-    fs::create_dir(work.0.join("src"))?;
+    // Each compile sees only its own source: a module whose `.lean` is on
+    // the search path resolves there, so the prelude source must not be.
+    fs::create_dir(work.0.join("src-prelude"))?;
+    fs::create_dir(work.0.join("src-artifact"))?;
     fs::create_dir(work.0.join("tool"))?;
     fs::create_dir(work.0.join("check"))?;
+    fs::create_dir(work.0.join("pre"))?;
+    fs::create_dir(work.0.join("out-prelude"))?;
+    fs::create_dir(work.0.join("out-artifact"))?;
     Ok(work)
 }
 
@@ -533,8 +569,8 @@ fn run(name: &'static str, mut cmd: Command, work: &Path, limits: &Limits) -> io
 }
 
 /// Stops every process left in the step's process group. A process that
-/// left the group (for example with `setsid`) is not reached; containing
-/// those needs the sandbox of stage 2b.
+/// left the group (for example with `setsid`) is not reached here; the
+/// sandbox's PID namespace ends it with the step.
 fn kill_group(pid: u32) {
     #[cfg(unix)]
     let _ = Command::new("kill")
@@ -764,17 +800,49 @@ fn finish_recheck(
     None
 }
 
-/// Mounts of a compile step: the source directory, writable. For the
-/// artifact, the compiled prelude `.olean` is bound read-only on top, so the
-/// artifact's elaboration-time code cannot replace it.
-fn compile_mounts(src: &Path, prelude: &str, artifact: bool) -> Vec<Mount> {
-    let mut mounts = vec![Mount::rw(src, SANDBOX_SRC)];
+/// Mounts of a compile step: the sources read-only, and only the step's
+/// own flat output directory writable. The artifact's compile also sees the
+/// compiled prelude, which the host copied out of the prelude step's output,
+/// read-only. Nothing the artifact's code does in the sandbox can move or
+/// replace a file the host reads afterwards except its own output.
+fn compile_mounts(work: &Path, artifact: bool) -> Vec<Mount> {
+    let name = if artifact { "artifact" } else { "prelude" };
+    let mut mounts = vec![
+        Mount::ro(work.join(format!("src-{name}")), SANDBOX_SRC),
+        Mount::rw(work.join(format!("out-{name}")), SANDBOX_OUT),
+    ];
     if artifact {
-        let host = source_path(src, prelude).with_extension("olean");
-        let inside = source_path(Path::new(SANDBOX_SRC), prelude).with_extension("olean");
-        mounts.push(Mount::ro(host, inside.display().to_string()));
+        mounts.push(Mount::ro(work.join("pre"), SANDBOX_PRE));
     }
     mounts
+}
+
+/// The `.olean` a compile step wrote, read only if it is a regular file
+/// (not a link, FIFO or device) of at most [`MAX_OLEAN_BYTES`]. Every
+/// process of the step has ended, so nothing changes it meanwhile.
+fn read_output(path: &Path) -> io::Result<Result<Vec<u8>, String>> {
+    let meta = match fs::symlink_metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            return Ok(Err("no .olean written".into()))
+        }
+        Err(e) => return Err(e),
+    };
+    if !meta.is_file() {
+        return Ok(Err("the .olean is not a regular file".into()));
+    }
+    if meta.len() > MAX_OLEAN_BYTES {
+        return Ok(Err(format!("the .olean is over {MAX_OLEAN_BYTES} bytes")));
+    }
+    let mut bytes = Vec::new();
+    io::Read::read_to_end(
+        &mut io::Read::take(fs::File::open(path)?, MAX_OLEAN_BYTES + 1),
+        &mut bytes,
+    )?;
+    if bytes.len() as u64 > MAX_OLEAN_BYTES {
+        return Ok(Err(format!("the .olean is over {MAX_OLEAN_BYTES} bytes")));
+    }
+    Ok(Ok(bytes))
 }
 
 /// Runs steps 1-4 for an envelope that already passed [`check_envelope`].
@@ -807,13 +875,12 @@ pub fn execute(
         heartbeats: l.heartbeats,
     };
     let work = work_dir()?;
-    let src = work.0.join("src");
     let checked_dir = work.0.join("check");
     let tool_dir = work.0.join("tool");
     // Paths below are the sandbox's, except where a host path is named.
     let lib = format!("{SANDBOX_ROOT}/lib/lean");
     let bin = format!("{SANDBOX_ROOT}/bin");
-    let compile_path = format!("{SANDBOX_SRC}:{lib}");
+    let compile_path = format!("{SANDBOX_SRC}:{SANDBOX_PRE}:{lib}");
     let check_path = format!("{SANDBOX_CHECK}:{lib}");
     // The prelude is generated here, so the profile's heartbeat limit is
     // applied to the artifact and the recheck only.
@@ -832,52 +899,64 @@ pub fn execute(
     let g = &checked.generated;
     let module_names = [g.module(), checked.artifact_module.as_str()];
     let mut steps = Vec::new();
-    // SHA-256 of the prelude `.olean`, taken before any artifact code runs.
-    let mut prelude_olean = String::new();
+    // The prelude `.olean` bytes, read before any artifact code runs, and
+    // the artifact's.
+    let mut compiled: Vec<Vec<u8>> = Vec::new();
     for (name, module, bytes) in [
         ("prelude", module_names[0], g.prelude().as_bytes()),
         ("artifact", module_names[1], artifact),
     ] {
+        let src = work.0.join(format!("src-{name}"));
         let path = source_path(&src, module);
         fs::create_dir_all(path.parent().unwrap_or(&src))?;
         fs::write(&path, bytes)?;
-        let olean = path.with_extension("olean");
-        let inside = source_path(Path::new(SANDBOX_SRC), module);
-        let (p, o) = (
-            inside.display().to_string(),
-            inside.with_extension("olean").display().to_string(),
-        );
-        let mounts = compile_mounts(&src, module_names[0], name == "artifact");
+        let p = source_path(Path::new(SANDBOX_SRC), module)
+            .display()
+            .to_string();
+        let o = format!("{SANDBOX_OUT}/{name}.olean");
+        let artifact_step = name == "artifact";
+        let mounts = compile_mounts(&work.0, artifact_step);
         let cmd = lean(
             &["-o", &o, &p],
-            name == "artifact",
+            artifact_step,
             &compile_path,
             &mounts,
             SANDBOX_SRC,
         );
-        steps.push(run(name, cmd, &work.0, &limits)?);
-        if steps.last().is_some_and(|s| s.outcome != Outcome::Ok) {
+        let mut step = run(name, cmd, &work.0, &limits)?;
+        if step.outcome == Outcome::Ok {
+            match read_output(&work.0.join(format!("out-{name}/{name}.olean")))? {
+                Ok(bytes) => compiled.push(bytes),
+                Err(e) => fail_integrity(&mut step, &e),
+            }
+        }
+        let ok = step.outcome == Outcome::Ok;
+        steps.push(step);
+        if !ok {
             break;
         }
-        if name == "prelude" {
-            prelude_olean = sha256_hex(&fs::read(&olean)?);
+        if !artifact_step {
+            // Only the host writes here; the artifact's compile sees it read-only.
+            let to = source_path(&work.0.join("pre"), module).with_extension("olean");
+            fs::create_dir_all(to.parent().unwrap_or(&work.0))?;
+            fs::write(&to, &compiled[0])?;
         }
     }
     // Replay and recheck read copies in a directory the artifact's compile
-    // never saw. The prelude copy must be the bytes compiled before the
-    // artifact ran; the artifact copy is fixed here and rechecked below.
+    // never saw: the prelude bytes read before the artifact ran, and the
+    // artifact's output, fixed here and rechecked below.
     let mut frozen = Vec::new();
     if steps.len() == 2 && steps.iter().all(|s| s.outcome == Outcome::Ok) {
         let mut out = String::new();
-        for module in module_names {
+        for (module, bytes) in module_names.iter().zip(&compiled) {
             let to = source_path(&checked_dir, module).with_extension("olean");
             fs::create_dir_all(to.parent().unwrap_or(&checked_dir))?;
-            let bytes = fs::read(source_path(&src, module).with_extension("olean"))?;
-            fs::write(&to, &bytes)?;
-            frozen.push((to, sha256_hex(&bytes)));
+            fs::write(&to, bytes)?;
+            frozen.push((to, sha256_hex(bytes)));
         }
+        let pre = source_path(&work.0.join("pre"), module_names[0]).with_extension("olean");
         let extra = extra_init_oleans(&tools.libdir, &init_modules())?;
-        let outcome = if frozen[0].1 != prelude_olean {
+        let outcome = if sha256_hex(&fs::read(pre)?) != frozen[0].1 {
             out.push_str("prelude .olean changed after the artifact ran");
             Outcome::Failed
         } else if !extra.is_empty() {
@@ -1104,7 +1183,7 @@ mod tests {
     #[test]
     fn sandbox_contains_writes_network_and_escaped_processes() {
         let work = work_dir().unwrap();
-        let (out, ro) = (work.0.join("src"), work.0.join("check"));
+        let (out, ro) = (work.0.join("out-prelude"), work.0.join("check"));
         fs::write(ro.join("f"), b"orig").unwrap();
         let Some(sb) = sandbox(vec![Mount::ro(&ro, "/view")]) else {
             return;
@@ -1115,6 +1194,8 @@ mod tests {
             {{ echo x > /view/f; }} 2>/dev/null && echo FAIL write view
             {{ echo x > /w/ro/f; }} 2>/dev/null && echo FAIL write ro
             {{ echo x > /usr/x; }} 2>/dev/null && echo FAIL write usr
+            {{ echo x > /planted; }} 2>/dev/null && echo FAIL write root
+            unshare -U true 2>/dev/null && echo FAIL nested user namespace
             echo ok > /w/out/ok || echo FAIL write out
             test -e '{host}' && echo FAIL host work dir visible
             test -e /home && echo FAIL home visible
@@ -1145,11 +1226,65 @@ mod tests {
         assert!(!out.join("leak").exists());
     }
 
+    /// A step killed at the wall clock: the outer bubblewrap is killed, and
+    /// a process that left the process group still ends with the sandbox.
+    #[cfg(unix)]
+    #[test]
+    fn sandbox_contains_escaped_processes_after_a_timeout() {
+        let work = work_dir().unwrap();
+        let out = work.0.join("out-prelude");
+        let Some(sb) = sandbox(Vec::new()) else {
+            return;
+        };
+        let script = "setsid sh -c 'sleep 2; echo leaked > /w/out/leak' & sleep 100";
+        let cmd = sb.command(
+            "/bin/sh",
+            &["-c", script],
+            &[],
+            &[Mount::rw(&out, SANDBOX_OUT)],
+            "/",
+        );
+        let limits = Limits {
+            wall: Duration::from_millis(500),
+            ..long_limits()
+        };
+        let s = run("slow", cmd, &work.0, &limits).unwrap();
+        assert_eq!(s.outcome, Outcome::Timeout, "{}", s.output);
+        std::thread::sleep(Duration::from_secs(3));
+        assert!(!out.join("leak").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn compile_output_is_read_only_from_a_bounded_regular_file() {
+        let work = work_dir().unwrap();
+        let dir = work.0.join("out-artifact");
+        let f = dir.join("artifact.olean");
+        assert!(read_output(&f).unwrap().is_err(), "missing");
+        fs::write(&f, b"olean").unwrap();
+        assert_eq!(read_output(&f).unwrap().unwrap(), b"olean");
+        fs::remove_file(&f).unwrap();
+        std::os::unix::fs::symlink("/dev/zero", &f).unwrap();
+        assert!(read_output(&f).unwrap().is_err(), "link");
+        fs::remove_file(&f).unwrap();
+        let made = Command::new("mkfifo").arg(&f).status().unwrap();
+        assert!(made.success());
+        assert!(read_output(&f).unwrap().is_err(), "FIFO");
+        fs::remove_file(&f).unwrap();
+        fs::File::create(&f)
+            .unwrap()
+            .set_len(MAX_OLEAN_BYTES + 1)
+            .unwrap();
+        assert!(read_output(&f).unwrap().is_err(), "too large");
+    }
+
     /// Elaboration-time code of an artifact, compiled with the same mounts
     /// as the artifact step of [`execute`] (the envelope check would refuse
-    /// `#eval`, so the compile is run directly): it cannot write the
-    /// toolchain or the prelude `.olean`, cannot see the host, and a process
-    /// it starts with `setsid` ends with the step.
+    /// `#eval`, so the compile is run directly): it cannot write anything
+    /// but its output directory (not the sources, the prelude, the
+    /// toolchain or the sandbox root), cannot move the directories the host
+    /// reads, cannot see the host, cannot nest a user namespace, and a
+    /// process it starts with `setsid` ends with the step.
     #[cfg(unix)]
     #[test]
     fn artifact_code_is_contained_by_the_compile_sandbox() {
@@ -1163,56 +1298,76 @@ mod tests {
         };
         let tools = LeanTools::locate(Path::new(&root)).unwrap();
         let work = work_dir().unwrap();
-        let src = work.0.join("src");
         let prelude = "LogiStream.T1.Upre";
-        let pre = source_path(&src, prelude).with_extension("olean");
+        let pre = source_path(&work.0.join("pre"), prelude).with_extension("olean");
         fs::create_dir_all(pre.parent().unwrap()).unwrap();
         fs::write(&pre, b"PRE").unwrap();
-        let pre_in = source_path(Path::new(SANDBOX_SRC), prelude).with_extension("olean");
+        let pre_in = source_path(Path::new(SANDBOX_PRE), prelude).with_extension("olean");
         let host = work.0.display().to_string();
         let lean_src = format!(
             r#"def attempt (what : String) (act : IO Unit) : IO Unit := do
   try act; IO.println s!"FAIL {{what}}" catch _ => IO.println s!"refused {{what}}"
 #eval show IO Unit from do
   attempt "toolchain" (IO.FS.writeFile "{SANDBOX_ROOT}/lib/lean/Init/Evil.olean" "")
+  attempt "toolchain-dir" (IO.FS.writeFile "{SANDBOX_ROOT}/lib/lean/Planted.olean" "")
+  attempt "root" (IO.FS.writeFile "/planted" "")
   attempt "prelude" (IO.FS.writeFile "{pre}" "")
+  attempt "rename-pre" (IO.FS.rename "{SANDBOX_PRE}/LogiStream" "{SANDBOX_PRE}/Moved")
+  attempt "rename-src" (IO.FS.rename "{SANDBOX_SRC}/Proofs" "{SANDBOX_SRC}/Moved")
+  attempt "sources" (IO.FS.writeFile "{SANDBOX_SRC}/x" "")
+  attempt "rename-out" (IO.FS.rename "{SANDBOX_OUT}" "/w/moved")
   attempt "host" (IO.FS.writeFile "{host}/check/x" "")
   if ← System.FilePath.pathExists "{host}" then IO.println "FAIL host visible"
   if ← System.FilePath.pathExists "{SANDBOX_ROOT}/lib/lean/Lake.olean" then IO.println "FAIL unpinned file visible"
-  let _ ← IO.Process.spawn {{ cmd := "/usr/bin/setsid", args := #["sh", "-c", "sleep 2; echo leaked > {SANDBOX_SRC}/leak"] }}
+  let nested ← IO.Process.output {{ cmd := "/usr/bin/unshare", args := #["-U", "true"] }}
+  if nested.exitCode == 0 then IO.println "FAIL nested user namespace"
+  IO.FS.writeFile "{SANDBOX_OUT}/scratch" "ok"
+  let _ ← IO.Process.spawn {{ cmd := "/usr/bin/setsid", args := #["sh", "-c", "sleep 2; echo leaked > {SANDBOX_OUT}/leak"] }}
   IO.println "done"
 "#,
             pre = pre_in.display(),
         );
-        fs::write(src.join("Evil.lean"), lean_src).unwrap();
+        let src = work.0.join("src-artifact/Proofs/Evil.lean");
+        fs::create_dir_all(src.parent().unwrap()).unwrap();
+        fs::write(&src, lean_src).unwrap();
         let bin = format!("{SANDBOX_ROOT}/bin");
-        let path = format!("{SANDBOX_SRC}:{SANDBOX_ROOT}/lib/lean");
+        let path = format!("{SANDBOX_SRC}:{SANDBOX_PRE}:{SANDBOX_ROOT}/lib/lean");
+        let o = format!("{SANDBOX_OUT}/artifact.olean");
         let cmd = tools.sandbox.command(
             &format!("{bin}/lean"),
-            &["-o", "/w/src/Evil.olean", "/w/src/Evil.lean"],
+            &["-o", &o, "/w/src/Proofs/Evil.lean"],
             &[("LEAN_PATH", &path), ("PATH", &bin)],
-            &compile_mounts(&src, prelude, true),
+            &compile_mounts(&work.0, true),
             SANDBOX_SRC,
         );
         let s = run("artifact", cmd, &work.0, &long_limits()).unwrap();
         assert_eq!(s.outcome, Outcome::Ok, "{}", s.output);
-        for what in ["toolchain", "prelude", "host"] {
+        for what in [
+            "toolchain",
+            "toolchain-dir",
+            "root",
+            "prelude",
+            "rename-pre",
+            "rename-src",
+            "sources",
+            "rename-out",
+            "host",
+        ] {
             assert!(
-                s.output.contains(&format!("refused {what}")),
+                s.output.contains(&format!("refused {what}\n")),
                 "{}",
                 s.output
             );
         }
         assert!(!s.output.contains("FAIL"), "{}", s.output);
         assert!(s.output.contains("done"), "{}", s.output);
-        assert!(
-            src.join("Evil.olean").exists(),
-            "the source directory stays writable"
-        );
+        let out = work.0.join("out-artifact");
+        assert!(read_output(&out.join("artifact.olean")).unwrap().is_ok());
+        assert_eq!(fs::read(out.join("scratch")).unwrap(), b"ok");
         assert_eq!(fs::read(&pre).unwrap(), b"PRE");
         assert!(tools.unchanged().unwrap());
         std::thread::sleep(Duration::from_secs(3));
-        assert!(!src.join("leak").exists());
+        assert!(!out.join("leak").exists());
     }
 
     #[cfg(unix)]
