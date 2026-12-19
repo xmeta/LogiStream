@@ -113,7 +113,7 @@ SHA-256）、許可する依存（名前、git rev、内容ハッシュ。既定
     結果は引き続き `AuditVerdict` だけで、`ProvenCert` は発行しない。
   - **段階2b**: 段階2aの実行器の独立再確認と隔離の強化の後、`admit_lean` と
     `ProvenCert` の発行。次の3つに分ける。
-    - **段階2b-1（実装済み、下記「段階2b-1の実装状況」）**: Lean の全工程の隔離と、読み込める
+    - **段階2b-1（実装済み、下記「段階2b-1の実装状況」）**: Rust 実行器の四工程の隔離と、読み込める
       ファイル閉包を目録に限ること。結果は引き続き `AuditVerdict` だけ。
     - **段階2b-2（未着手）**: 属性の許可リスト化（語の列挙による拒否の置き換え）。
     - **段階2b-3（未着手）**: 2b-1・2b-2 の独立査読の後、`admit_lean` と `ProvenCert` の発行。
@@ -311,7 +311,8 @@ CI の `lean-stage2` ジョブは、ハッシュを固定した elan 導入ス�
   `--new-session`、`--die-with-parent`、環境変数は `LEAN_PATH` と `PATH` だけ。最後に `--remount-ro /` と
   `--remount-ro /dev` で隔離のルートと `/dev` を読み取り専用にする（`/dev/null` 等の装置には書ける）。bubblewrap がなければ `LeanTools::locate` が `Unsupported` で失敗し、
   隔離なしで実行する経路は持たない。`/usr`・`/bin`・`/lib`・`/lib64`・`/sbin` の下のツールチェーンも、そのディレクトリごと見えてしまうので拒否する。
-  `lean --version` も隔離内で読み、隔離が動くことの確認を兼ねる。
+  `lean --version` も隔離内で読み、隔離が動くことの確認を兼ねる。CI の既存 `reproduction/lean_unchecked_replay.sh` の
+  別呼出は、この四工程の隔離の対象外である。
 - **見えるファイル**: ホストの `/usr`（`/bin`・`/lib`・`/lib64`・`/sbin` はホストと同じリンクか bind）、
   `/proc`、`/dev`、16 MiB の空の `/tmp`、ツールチェーンの目録ファイル（`/lean` の下）、その工程の作業
   ディレクトリだけ。`/tmp` と下記の出力ディレクトリ以外はすべて読み取り専用。ホームディレクトリ、作業領域の
@@ -360,5 +361,5 @@ CI の `lean-stage2` ジョブは、ハッシュを固定した elan 導入ス�
   ことは脅威の外に置く（実行前後のメタデータ照合と CI の目録再照合で検出を試みるだけ。工程中に足して
   消された目録外のファイルは検出しない。ファイル単位の bind はパスで行い、開いた fd には固定しない）。
   `leanchecker` にメモリ上限はない。属性の許可リスト化（2b-2）と `ProvenCert`（2b-3）は未着手。CI（Ubuntu 24.04）
-  では、非特権の user 名前空間を許すため `kernel.apparmor_restrict_unprivileged_userns=0` を設定する
-  （使い捨ての実行環境に限る）。
+  では、該当キーを読み取れる場合に限り、非特権の user 名前空間を許すため
+  `kernel.apparmor_restrict_unprivileged_userns=0` を設定する。この設定は使い捨て CI runner 全体に適用され、工程単位ではない。
