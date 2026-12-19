@@ -348,7 +348,7 @@ impl LeanTools {
             // The sandbox binds these whole, which would show the whole toolchain.
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "a toolchain under /usr cannot be limited to its manifest files",
+                "a toolchain under /usr, /bin, /lib, /lib64 or /sbin cannot be limited to its manifest files",
             ));
         }
         let libdir = root.join("lib/lean");
@@ -482,7 +482,17 @@ struct Work(PathBuf);
 impl Drop for Work {
     fn drop(&mut self) {
         reclaim(&self.0);
-        let _ = fs::remove_dir_all(&self.0);
+        if fs::remove_dir_all(&self.0).is_err() {
+            // A tree deeper than PATH_MAX defeats `reclaim`'s absolute paths;
+            // `chmod -R` walks relatively and does not follow links.
+            let _ = Command::new("chmod")
+                .args(["-R", "u+rwx", "--"])
+                .arg(&self.0)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            let _ = fs::remove_dir_all(&self.0);
+        }
     }
 }
 
@@ -874,7 +884,12 @@ fn read_output(path: &Path) -> io::Result<Result<Vec<u8>, String>> {
     // Any failure here comes from what the step left behind: a verdict, not
     // an error of the executor.
     let read = || -> io::Result<Result<Vec<u8>, String>> {
-        let meta = fs::symlink_metadata(path)?;
+        let meta = match fs::symlink_metadata(path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                return Ok(Err("no .olean written".into()))
+            }
+            m => m?,
+        };
         if !meta.is_file() {
             return Ok(Err("the .olean is not a regular file".into()));
         }
