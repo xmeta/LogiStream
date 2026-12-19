@@ -25,6 +25,29 @@ are not external replication. The script does not rerun or measure anything,
 or independently rederive the reported intervals. It attaches no fresh
 numeric or external-reproduction verification to other rows.
 
+### LS-POINT: separate saved-aggregate check
+
+This read-only reaggregation is not an AUD-10 output. It matched 84 displayed
+total-time, p95 and Python-heap cells from the [initial](../results/point-reachability-v1.json)
+(`97630ee63fdd82e3096cb7936c8847fa4a56cdbc`) and [filter follow-up](../results/point-filter-v1.json)
+(`d661869faee2d488f36e91913652b2d007631be6`) Git blobs. Each artifact has six
+seeds and four `(split, fixed)` conditions, with 512 query slots per seed and
+condition. Each `(seed, split, fixed, method)` has three recorded timing triples.
+That is 12,288 queries per method per repeat and 36,864 responses per method over
+three repeats on the same inputs, not independent samples.
+
+The initial full-graph, uniform-start gate passed in 6/6 seeds; for two regions
+and a fixed start, bidirectional search took 4.38–4.84 times the fastest control's
+total time. The filtered follow-up met its gates against plain bidirectional
+search in all four conditions (6/6 each). For two regions and a fixed start it
+took 1.05–1.26 times the retaining route's total time in all six seeds.
+
+The saved aggregates do not independently verify per-query answers, refusals of
+old evidence, batch timings behind p95, or actual execution checkouts. The run
+commits attributed in the report are not execution receipts. `OBSERVED` and the
+unchanged default stand; this check is neither a benchmark rerun nor a scientific
+or production acceptance decision.
+
 Update scope notes against the corresponding report and the exact registry.
 The offline pin and selector checks catch input substitution, not misleading
 human prose. The source registry, reports, saved results, CI and existing
