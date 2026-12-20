@@ -1,7 +1,9 @@
 from dataclasses import replace
 import unittest
+from unittest.mock import patch
 from logistream.core import amc
 from reproduction import skill_heldout_applicability_dev as d
+from reproduction.skill_heldout_counts_dev import assess_with_counts
 
 
 def fixture():
@@ -98,6 +100,46 @@ class Heldout(unittest.TestCase):
         for bad in variants:
             with self.subTest(bad=bad),self.assertRaises(ValueError):
                 d.assess(self.job,bad,())
+
+
+class HeldoutCountsTests(unittest.TestCase):
+    def test_count_fixed_plan_and_keep_original_result(self):
+        _, job, plan = fixture()
+        before = job.result()
+        base, missing, out_of_scope = (plan.cases[i] for i in (2, 4, 5))
+        cases = (base, replace(base, slot="same-content"),
+                 replace(base, slot="different-limit", limit=4), missing, out_of_scope)
+        plan = replace(plan, cases=cases, heldout=tuple(c.slot for c in cases))
+        observed = tuple(receipt(job, plan, i, v) for i, v in enumerate((3, 3, 2)))
+        expected = d.assess(job, plan, observed)
+        with patch.object(d, "assess", wraps=d.assess) as called:
+            actual, counts = assess_with_counts(job, plan, observed)
+            called.assert_called_once_with(job, plan, observed)
+        self.assertEqual(actual, expected)
+        self.assertEqual(counts, {
+            "planned_slots": 5, "compared_slots": 3,
+            "planned_declared_units": 4, "compared_declared_units": 2,
+            "slot_status_counts": {"QUALIFIED_LOCAL_CASE": 2, "FAIL_POSTCONDITION": 1,
+                                   "UNKNOWN_NOT_OBSERVED": 1, "NOT_APPLICABLE": 1},
+        })
+        self.assertEqual(job.result(), before)
+
+    def test_same_slot_old_cohort_observation_is_not_compared(self):
+        _, job, plan = fixture()
+        case = plan.cases[2]
+        old = replace(plan, cases=(case,), heldout=(case.slot,))
+        new = replace(old, cases=(replace(case, limit=4),))
+        observed = (receipt(job, old, 0, 3),)
+        self.assertEqual(d.assess(job, old, observed).comparisons, 1)
+        expected = d.assess(job, new, observed)
+        actual, counts = assess_with_counts(job, new, observed)
+        self.assertEqual(actual, expected)
+        self.assertEqual(actual.rows, ((case.slot, "UNKNOWN_EVIDENCE_BINDING"),))
+        self.assertEqual(counts, {
+            "planned_slots": 1, "compared_slots": 0,
+            "planned_declared_units": 1, "compared_declared_units": 0,
+            "slot_status_counts": {"UNKNOWN_EVIDENCE_BINDING": 1},
+        })
 
 
 if __name__=="__main__":

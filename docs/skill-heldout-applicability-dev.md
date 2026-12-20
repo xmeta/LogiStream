@@ -19,6 +19,17 @@ reject the evaluation instead of increasing its denominator. The fixed example
 retains nine planned slots, with two bound postcondition comparisons and one
 local qualification.
 
+For a pure read-side count report, call `assess_with_counts(job, plan, observed)`.
+It calls the existing `assess` once on that same frozen plan and returns its
+unchanged assessment alongside counts. Planned slots retain all statuses,
+including non-comparisons. Compared slots are only those reaching the local
+postcondition comparison (both pass and fail). Declared units deduplicate
+the exact frozen key `(source, family, n, limit, expected)`, separately among
+planned slots and among compared slots. No receipt claim supplies that key.
+Neither slot nor declared-unit counts measure independent samples or accuracy,
+and neither says anything about skill execution or learning effects. The
+existing assessor, result API and scoring remain unchanged.
+
 Run the usual targeted offline discovery from the checkout root:
 ```
 python3.12 -B -m unittest discover -s tests -p 'test_skill_heldout_applicability_dev.py'
