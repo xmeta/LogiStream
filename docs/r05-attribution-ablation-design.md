@@ -75,6 +75,16 @@ difference, unavailable trusted labels or broken evaluation custody blocks an
 efficacy claim; no silent substitutions, matching after seeing outcomes, or
 dropping discrepant pairs.
 
+### Synthetic boundary fixture
+
+Run `python3 -B reproduction/r05_attribution_preflight_dev.py`. Both observations
+enter the same checker. Alongside comparing the two arms, this checker pins a
+hand-authored, arm-independent two-slot expected roster and grid. The fixture
+rejects common reordering, loss of a slot, or an ignore-bit change even when the
+arms still match after masking the allowed C1 teacher-label position. It does not
+consume real collation output, verify a tokenizer, packed minibatches or actual
+objective dtypes, or establish custody or any training result.
+
 ## Keep the denominator fixed
 
 Report useful independently verified repairs and inappropriate determinate outputs
