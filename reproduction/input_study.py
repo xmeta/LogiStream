@@ -73,6 +73,8 @@ def summary(rows):
                                             abstain=0, correct=0, queries_correct=0, sizes=[], times=[]))
         cell["total"] += 1
         actual = row["actual"]
+        if actual is None and row.get("answers") != []:
+            raise ValueError("unexpected proof statuses for unevaluated input")
         cell["abstain"] += int(actual is None)
         cell["wrong_accept"] += int(actual is not None and actual != row["expected"])
         if expected is None:
