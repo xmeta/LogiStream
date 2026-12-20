@@ -106,7 +106,8 @@ def run():
             for policy in ("periodic", "threshold"):
                 with closing(SnapshotStore(Path(tmp) / f"{policy}-{width}")) as store:
                     reports.append(_compare(store, policy, width))
-    if len({tuple(r["tips"]) for r in reports}) != 1:
+    timelines = {tuple(r["tips"]) for r in reports}
+    if len(timelines) != 1 or len(next(iter(timelines))) != 5:
         raise ValueError("input history mismatch")
     return reports
 

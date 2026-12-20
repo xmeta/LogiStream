@@ -67,6 +67,13 @@ class ScheduleTests(unittest.TestCase):
                 query=(4 + 4 + 5 + 7 + 7 - online) * r["width"] + online,
                 rebuild=7 * len(published), retention=7 * 5))
 
+    def test_same_truncated_schedule_cannot_shrink_all_denominators(self):
+        batches = tuple(dev.batches())
+        self.assertEqual((len(batches), batches[-1]), (5, ()))
+        with patch.object(dev, "batches", side_effect=lambda: iter(batches[:-1])):
+            with self.assertRaisesRegex(ValueError, "input history mismatch"):
+                dev.run()
+
     def test_deferrals_remain_in_denominator(self):
         with patch.object(dev, "_online", side_effect=ValueError):
             reports = dev.run()
