@@ -2,6 +2,7 @@
 from collections import Counter
 from dataclasses import dataclass, replace
 from hashlib import sha256
+from itertools import islice
 
 from logistream.core import faithfulness as fa
 
@@ -51,8 +52,17 @@ def score(plan, receipts, base, persons, abstentions):
         raise ValueError("empty or duplicate plan")
     if type(abstentions) is not frozenset or not abstentions <= set(index):
         raise ValueError("arm policy outside plan")
+    # Snapshot a stream only through the first excess row; never score a prefix.
+    streamed = type(receipts) not in (tuple, list)
+    if streamed:
+        receipts = tuple(islice(receipts, len(index) + 1))
+    elif type(receipts) is list:
+        # An already materialized finite list keeps its full diagnostics.
+        receipts = tuple(receipts)
     if any(type(r) is not Receipt for r in receipts):
         raise ValueError("unexpected receipt type")
+    if streamed and len(receipts) > len(index):
+        return {"state": "INCOMPLETE", "planned": len(plan), "reason": "receipt limit exceeded"}
     seen = Counter(r.trial for r in receipts)
     if set(seen) != set(index) or any(n != 1 for n in seen.values()):
         return {"state": "INCOMPLETE", "planned": len(plan),
