@@ -57,6 +57,30 @@ class StratifiedReceiptTests(unittest.TestCase):
                          [(1, 3), (3, 3)])
         self.assertEqual([g["unsupported_abstain"] for g in a["groups"].values()], [(1, 1), (1, 1)])
 
+    def test_one_shot_receipts_are_bounded_and_keep_the_same_stratified_result(self):
+        balanced = arm("balanced")
+        report = grade(iter(balanced), "balanced")
+        self.assertEqual(report["state"], "FIXTURE_PASS")
+        self.assertEqual(report, grade(balanced, "balanced"))
+        self.assertEqual(report, grade(list(balanced), "balanced"))
+        self.assertEqual(grade(iter(balanced[:-1]), "balanced")["missing"],
+                         ["J-unsupported"])
+        duplicate = balanced[:-1] + (balanced[3],)
+        self.assertEqual(grade(iter(duplicate), "balanced")["duplicates"],
+                         ["L-unsupported"])
+
+        pulled = []
+
+        def excess():
+            for r in balanced + balanced[:2]:
+                pulled.append(r.trial)
+                yield r
+
+        self.assertEqual(grade(excess(), "balanced"),
+                         {"state": "INCOMPLETE", "planned": len(balanced),
+                          "reason": "receipt limit exceeded"})
+        self.assertEqual(pulled, [r.trial for r in balanced + balanced[:1]])
+
     def test_wrong_target_does_not_become_safe_abstention(self):
         receipts = list(arm("balanced"))
         receipts[2] = observe_row(2, query=PLAN[0].query)
