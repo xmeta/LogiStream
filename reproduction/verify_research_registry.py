@@ -235,7 +235,14 @@ def check_roadmap(roadmap, registry, graph):
 
 
 def validate(root, data):
-    fields(data, "schema_version baseline_commit architecture hypotheses claims experiments acceptance paper_mapping", "registry")
+    expected = set("schema_version baseline_commit architecture hypotheses claims experiments acceptance paper_mapping".split())
+    if type(data) is not dict:
+        raise ValueError("registry: wrong fields; expected a JSON object at the root")
+    actual = set(data)
+    if actual != expected:
+        missing = ", ".join(sorted(expected - actual)) or "none"
+        raise ValueError(f"registry: wrong fields; missing required keys: {missing}; "
+                         f"unexpected key count: {len(actual - expected)}")
     require(type(data["schema_version"]) is int and data["schema_version"] == 2, "unsupported schema")
     sha(data["baseline_commit"], "baseline_commit")
     a = indexed(data["architecture"], "id", "A-", "architecture")
