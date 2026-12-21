@@ -1,11 +1,36 @@
 """Negative controls for the registry gate (no repository mutations)."""
+from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
+from io import StringIO
 import json
+from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from reproduction.verify_research_registry import (
-    ROOT, load, validate, unique_object, check_report_execution, check_hme, check_decision_claims, check_roadmap,
+    ROOT, load, main, validate, unique_object, check_report_execution, check_hme, check_decision_claims, check_roadmap,
 )
+
+
+class RootDiagnosticsTests(unittest.TestCase):
+    def test_root_shape_failure_names_only_known_schema_keys(self):
+        cases = (
+            (["synthetic note"], "expected a JSON object at the root"),
+            ({"schema_version": 2, "baseline_commit": None, "architecture": [],
+              "hypotheses": [], "experiments": [], "acceptance": [], "paper_mapping": [],
+              "extra_note": "synthetic note"},
+             "missing required keys: claims; unexpected key count: 1"),
+        )
+        for value, expected in cases:
+            with self.subTest(expected=expected):
+                with patch("sys.argv", ["verify_research_registry"]), patch.object(
+                    Path, "read_text", autospec=True, return_value=json.dumps(value)
+                ) as read, redirect_stdout(StringIO()) as output, redirect_stderr(StringIO()) as err:
+                    self.assertEqual(main(), 1)
+                read.assert_called_once_with(ROOT / "research/registry.json", encoding="utf-8")
+                self.assertEqual(output.getvalue(), "")
+                self.assertEqual(err.getvalue(),
+                                 f"research registry FAIL: registry: wrong fields; {expected}\n")
 
 
 class RoadmapTests(unittest.TestCase):
