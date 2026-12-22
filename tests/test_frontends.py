@@ -61,6 +61,30 @@ class InputStudy(unittest.TestCase):
         self.assertEqual((incorrect["correct"], incorrect["wrong_accept"]), (11, 1))
         self.assertEqual(target["answers"], ["VERIFIED", "NONDERIVED", "NONDERIVED"])
 
+    def test_evaluated_row_requires_known_proof_statuses(self):
+        rows = [
+            dict(kind=kind, raw=text, expected=list(expected) if expected else None,
+                 ns=[0] * 10, actual=None, answers=[])
+            for kind, text, expected in panel()
+        ]
+        target = next(row for row in rows if row["kind"] == "english" and
+                      row["expected"] and row["expected"][1] != row["expected"][2])
+        expected = tuple(target["expected"])
+        actual = propose("english", target["raw"].encode(), PERSONS)
+        target.update(actual=list(actual), answers=evaluate(actual, expected))
+        self.assertEqual(target["answers"], ["VERIFIED", "NONDERIVED", "NONDERIVED"])
+        clean = summary(rows)["english"]
+        self.assertEqual((clean["total"], clean["supported"], clean["correct"],
+                          clean["queries_correct"]), (76, 64, 13, 3))
+
+        target["answers"][0] = "UNKNOWN"
+        pending = summary(rows)["english"]
+        self.assertEqual(pending, dict(clean, correct=12, queries_correct=2))
+
+        target["answers"][0] = "VALUE"
+        with self.assertRaisesRegex(ValueError, "^invalid proof status for evaluated input$"):
+            summary(rows)
+
     def test_reversal_and_checker_failure(self):
         a = ("prami", "alis", "bob")
         b = ("prami", "bob", "alis")
