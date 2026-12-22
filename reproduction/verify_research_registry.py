@@ -410,15 +410,27 @@ def validate(root, data):
         expected = [k for k, row in maps.items() if local_file(root, row["path"]) == p]
         require(sorted(actual) == sorted(expected), f"{p}: unmapped or duplicate claim anchor")
 
-    def metadata(name):
-        return json.loads(local_file(root, "research/" + name).read_text(encoding="utf-8"),
-                          object_pairs_hook=unique_object)
+    _check_metadata(root, data)
 
-    check_roadmap(metadata("roadmap.json"), data, metadata("issue_relationships.json"))
+
+def _load_json(path, label):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{label}: invalid JSON at line {error.lineno}, column {error.colno}") from None
+
+
+def _check_metadata(root, data):
+    def metadata(label):
+        return _load_json(local_file(root, label), label)
+
+    check_roadmap(metadata("research/roadmap.json"), data,
+                  metadata("research/issue_relationships.json"))
 
 
 def load(root):
-    return json.loads((root / REGISTRY).read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    return _load_json(root / REGISTRY, REGISTRY)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
