@@ -40,7 +40,12 @@ def main(argv=None):
         default=os.getenv("LOGISTREAM_SKIP_TIMING") == "1",
     )
     parser.add_argument("--run-id", help="write to a new directory under reproduced/")
+    parser.add_argument(
+        "--fail-fast", action="store_true", help="verify each explicitly named job before starting the next"
+    )
     args = parser.parse_args(argv)
+    if args.fail_fast and (args.list or args.names == ["all"]):
+        parser.error("--fail-fast requires explicitly named jobs")
     if args.list:
         for job in JOBS:
             print(f"{job.name:24} {job.module}  {job.baseline or '(timing)'}")
@@ -74,6 +79,8 @@ def main(argv=None):
     env = dict(os.environ, OPENBLAS_NUM_THREADS="1", PYTHONIOENCODING="utf-8")
     for job in jobs:
         run_job(job, folder, env)
+        if args.fail_fast:
+            verify(job, folder)
     if full:
         subprocess.run(
             [
@@ -91,8 +98,9 @@ def main(argv=None):
             env=env,
             check=True,
         )
-    for job in jobs:
-        verify(job, folder)
+    if not args.fail_fast:
+        for job in jobs:
+            verify(job, folder)
 
 
 if __name__ == "__main__":

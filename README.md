@@ -20,6 +20,8 @@ python -m reproduction.run routing budget --run-id trial-01
 
 最後のコマンドはルーティング関連の2件だけを実行し、`reproduced/trial-01/` の出力を `results/` と照合します。差異があれば終了コードは非ゼロになり、調査用に出力が残ります。別の試行には新しい ID を使ってください。ID を省略すると従来どおり `reproduced/` 直下の対象ファイルを更新します。
 
+明示したジョブを参照実験一覧の登録順（引数順ではない）で実行し、比較に失敗した時点で後続ジョブを起動しない場合は、上の例に `--fail-fast` を加えます。すでに生成した出力は残り、失敗時の終了コードは非ゼロです。`all` と `--list` には使えません。
+
 | 作業 | 参照先 |
 |---|---|
 | 共通のアルゴリズムを変更する | [core](logistream/core/) と [単体テスト](tests/)。例として[特徴量と費用](logistream/core/routing_features.py)を[予算ルーター](logistream/core/budget_router.py)と[校正実験](logistream/experiments/routing_experiment.py)で共有しています。 |
