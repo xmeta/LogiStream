@@ -560,6 +560,17 @@ fn artifacts_that_run_code_while_compiled_are_refused() {
         "initialize pure ()",
         "notation \"x\" => True",
         "-- #eval inside a comment is refused too",
+        // No separator is needed before or after these tokens.
+        "#evalIO.println \"x\"",
+        "def n := 1macro \"x\" : term => `(True)",
+        // The option of `decide +native`, set by position.
+        "theorem Proofs.r : True := by decide (config := ⟨false, true, false, false⟩)",
+        // Other commands that extend the syntax or run code.
+        "binder_predicate x \" ≻ \" y:term => `($x > $y)",
+        "simproc f (_ + _) := fun _ => pure .continue",
+        "theorem Proofs.r : True := by run_tac pure ()",
+        "def s := include_str \"/etc/passwd\"",
+        "def s := by_elab pure (Lean.mkNatLit 0)",
     ] {
         let art = format!("import {m}\n\n{body}\ntheorem Proofs.q : True := trivial\n");
         let env = envelope(&t, &q, &[], &art);
@@ -573,6 +584,65 @@ fn artifacts_that_run_code_while_compiled_are_refused() {
     let art = format!("import {m}\n\ntheorem Proofs.macros_ok : True := trivial\ntheorem Proofs.q : True := trivial\n");
     let env = envelope(&t, &q, &[], &art);
     assert!(check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).is_ok());
+}
+
+#[test]
+fn attributes_are_limited_to_the_allow_list() {
+    let t = theory();
+    let p = profile(&t, &[]);
+    let q = ancestor("a", "b");
+    let m = module(&t, &[]);
+    let check = |body: &str| {
+        let art = format!("import {m}\n\n{body}\ntheorem Proofs.q : True := trivial\n");
+        let env = envelope(&t, &q, &[], &art);
+        check_envelope(&t, &p, &q, &[], &env, art.as_bytes()).err()
+    };
+    for body in [
+        "@[simp] theorem Proofs.r : True := trivial",
+        "@[ local simp , reducible ] def Proofs.r : Nat := 0",
+        "@[scoped simp] theorem Proofs.r : True := trivial",
+        "attribute [simp] Proofs.r",
+        "attribute\n  [local simp, irreducible] Proofs.r",
+        "theorem Proofs.attribute_ok : True := trivial",
+    ] {
+        assert_eq!(check(body), None, "{body}");
+    }
+    for body in [
+        // Attributes that change compiled code, syntax or tactics.
+        "@[implemented_by f] def g : Nat := 0",
+        "@[extern \"f\"] def g : Nat := 0",
+        "@[csimp] theorem h : @f = @g := rfl",
+        "@[export f] def g : Nat := 0",
+        "@[init f] opaque g : Nat",
+        "@[term_elab x] def g : Nat := 0",
+        "@[tactic x] def g : Nat := 0",
+        "@[app_unexpander f] def g : Nat := 0",
+        "@[inline] def g : Nat := 0",
+        // One the toolchain does not know, and one in second place.
+        "@[no_such_attribute] def g : Nat := 0",
+        "@[simp, csimp] theorem h : @f = @g := rfl",
+        // Forms outside the strict grammar: arguments, erasure, comments,
+        // nested brackets, escapes, an empty or unclosed list.
+        "@[simp high] theorem h : True := trivial",
+        "@[simp ←] theorem h : True := trivial",
+        "@[local] theorem h : True := trivial",
+        "@[local scoped simp] theorem h : True := trivial",
+        "@[/- ] -/ csimp] theorem h : True := trivial",
+        "@[«simp»] theorem h : True := trivial",
+        "@[simp,] theorem h : True := trivial",
+        "@[] theorem h : True := trivial",
+        "-- @[simp",
+        "attribute [-simp] f",
+        "attribute [csimp] f",
+        "attribute [simp, csimp] f",
+        "attribute /- -/ [simp] f",
+        "def n := 1attribute [csimp] f",
+        // Commands that set an attribute without the attribute syntax.
+        "seal f",
+        "unif_hint (a b : Nat) where |- a ≟ b",
+    ] {
+        assert_eq!(check(body), Some(LeanReject::Mismatch), "{body}");
+    }
 }
 
 #[test]

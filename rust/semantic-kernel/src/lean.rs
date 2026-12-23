@@ -427,56 +427,272 @@ fn imports(source: &str) -> Option<Vec<&str>> {
     Some(out)
 }
 
-/// Commands, attributes and options that run or install code while the
-/// artifact is compiled, change how later text parses, or change limits
-/// (`set_option`). Defense in depth only: an enumeration can miss a route
-/// (`decide +native` was found in review), so the executor still has to
-/// contain what slips through. Matched as whole words anywhere, comments
-/// and strings included, so it over-rejects.
-const RUNS_CODE: [&str; 33] = [
-    "#eval",
-    "#exit",
-    "run_cmd",
-    "run_elab",
-    "run_meta",
-    "run_tac",
-    "initialize",
-    "builtin_initialize",
-    "native_decide",
-    "native",
-    "reduceBool",
-    "ofReduceBool",
-    "#reduce",
-    "#guard",
-    "set_option",
-    "app_unexpander",
-    "delab",
-    "command_elab",
-    "implemented_by",
-    "extern",
-    "unsafe",
-    "macro",
-    "macro_rules",
-    "syntax",
-    "elab",
-    "elab_rules",
-    "notation",
-    "infix",
-    "infixl",
-    "infixr",
-    "prefix",
-    "postfix",
-    "declare_syntax_cat",
+/// Every reserved token with a letter, and every word that starts a tactic,
+/// in an environment that imports only `Init`: generated from the pinned
+/// toolchain by `lean/vocabulary.lean` and compared with it in
+/// `tests/lean_exec.rs`. Lines are `token <text>` or `tactic <word>`.
+const VOCABULARY: &str = include_str!("../lean/vocabulary-v4.36.0.txt");
+
+/// The part of [`VOCABULARY`] an artifact may use. Everything else in it is
+/// refused: commands that run code (`#eval`, `run_cmd`, `initialize`), extend
+/// the syntax or add attributes by another route (`macro`, `simproc`,
+/// `unif_hint`, `seal`), change options, or are not needed for a proof.
+const ALLOWED_WORDS: [&str; 171] = [
+    "Prop",
+    "Sort",
+    "Type",
+    "abbrev",
+    "ac_nf",
+    "ac_rfl",
+    "all_goals",
+    "and_intros",
+    "any_goals",
+    "apply",
+    "apply_assumption",
+    "apply_mod_cast",
+    "apply_rfl",
+    "apply_rules",
+    "assumption",
+    "assumption_mod_cast",
+    "at",
+    "attribute",
+    "axiom",
+    "bif",
+    "break",
+    "by",
+    "by_cases",
+    "calc",
+    "case",
+    "case'",
+    "cases",
+    "catch",
+    "change",
+    "class",
+    "classical",
+    "clear",
+    "clear_value",
+    "congr",
+    "constructor",
+    "continue",
+    "contradiction",
+    "decide",
+    "decreasing_by",
+    "def",
+    "delta",
+    "do",
+    "done",
+    "dsimp",
+    "else",
+    "end",
+    "eq_refl",
+    "erw",
+    "exact",
+    "exact_mod_cast",
+    "example",
+    "exfalso",
+    "exists",
+    "ext",
+    "ext1",
+    "extends",
+    "fail_if_success",
+    "false_or_by_contra",
+    "finally",
+    "first",
+    "focus",
+    "for",
+    "forall",
+    "from",
+    "fun",
+    "fun_cases",
+    "fun_induction",
+    "funext",
+    "generalize",
+    "generalizing",
+    "have",
+    "have'",
+    "haveI",
+    "hiding",
+    "if",
+    "import",
+    "in",
+    "include",
+    "induction",
+    "inductive",
+    "inferInstanceAs",
+    "infer_instance",
+    "injection",
+    "injections",
+    "instance",
+    "intro",
+    "intros",
+    "iterate",
+    "left",
+    "let",
+    "let'",
+    "letI",
+    "local",
+    "match",
+    "matches",
+    "mod_cast",
+    "mut",
+    "mutual",
+    "namespace",
+    "next",
+    "nofun",
+    "nomatch",
+    "noncomputable",
+    "nonrec",
+    "norm_cast",
+    "obtain",
+    "omega",
+    "omit",
+    "opaque",
+    "open",
+    "order",
+    "private",
+    "protected",
+    "public",
+    "push_cast",
+    "rcases",
+    "refine",
+    "refine'",
+    "rename",
+    "rename_i",
+    "renaming",
+    "repeat",
+    "repeat'",
+    "replace",
+    "return",
+    "revert",
+    "rewrite",
+    "rfl",
+    "rfl'",
+    "right",
+    "rintro",
+    "rotate_left",
+    "rotate_right",
+    "rw",
+    "rw_mod_cast",
+    "rwa",
+    "scoped",
+    "section",
+    "show",
+    "simp",
+    "simp_all",
+    "simp_arith",
+    "simpa",
+    "skip",
+    "solve",
+    "solve_by_elim",
+    "sorry",
+    "specialize",
+    "split",
+    "stop",
+    "structure",
+    "subst",
+    "subst_eqs",
+    "subst_vars",
+    "suffices",
+    "symm",
+    "termination_by",
+    "then",
+    "theorem",
+    "trivial",
+    "try",
+    "unfold",
+    "universe",
+    "unless",
+    "until",
+    "using",
+    "variable",
+    "where",
+    "while",
+    "with",
+    "with_reducible",
 ];
 
-fn runs_code(source: &str) -> bool {
-    let ident = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '#');
-    RUNS_CODE.iter().any(|word| {
-        source.match_indices(word).any(|(i, _)| {
-            !ident(source[..i].chars().next_back())
-                && !ident(source[i + word.len()..].chars().next())
+/// Attributes an artifact may set, each without arguments and optionally
+/// after `local` or `scoped`. They only tag a declaration for `simp` or for
+/// unfolding. Any other attribute, known or not, is refused.
+const ALLOWED_ATTRIBUTES: [&str; 3] = ["irreducible", "reducible", "simp"];
+
+/// Plain names (so not in [`VOCABULARY`]) that reach compiled code from an
+/// allowed tactic or term: `decide +native`, the general `(config := e)`
+/// form that can set the same option by position, and the constants behind it.
+/// This is still an enumeration, kept as defense in depth.
+const REFUSED_NAMES: [&str; 7] = [
+    "config",
+    "native",
+    "ofReduceBool",
+    "ofReduceNat",
+    "reduceBool",
+    "reduceNat",
+    "trustCompiler",
+];
+
+/// ASCII part of Lean's `isIdRest`. Other characters count as separators
+/// here, which can only refuse more (`λmacro` is `λ` and then `macro`).
+fn ident_rest(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || matches!(b, b'_' | b'\'' | b'!' | b'?')
+}
+
+/// Byte offsets at which `word` could be read as a token of its own. Text is
+/// taken as is, comments and strings included, so this over-approximates.
+/// A word that starts like an identifier is part of a longer one if the
+/// characters around it say so; a run that starts with a digit or a quote is
+/// not an identifier (`1macro` is `1` and then `macro`). Any other token
+/// (`#eval`) needs no separator at all.
+fn occurrences<'a>(source: &'a str, word: &'a str) -> impl Iterator<Item = usize> + 'a {
+    let (s, w) = (source.as_bytes(), word.as_bytes());
+    let first = |b: u8| b.is_ascii_alphabetic() || b == b'_';
+    source
+        .match_indices(word)
+        .map(|(i, _)| i)
+        .filter(move |&i| {
+            if !first(w[0]) {
+                return true;
+            }
+            let run = s[..i].iter().rev().take_while(|b| ident_rest(**b)).count();
+            let inside = run > 0 && first(s[i - run]);
+            let longer =
+                ident_rest(w[w.len() - 1]) && s.get(i + w.len()).is_some_and(|b| ident_rest(*b));
+            !inside && !longer
+        })
+}
+
+/// `text` starts with a non-empty attribute list up to the first `]`, and
+/// every entry is exactly an allowed one. Arguments, nested brackets,
+/// comments and erasure (`-simp`) do not match and are refused.
+fn allowed_attributes(text: &str) -> bool {
+    text.split_once(']').is_some_and(|(list, _)| {
+        list.split(',').all(|entry| {
+            let words: Vec<&str> = entry.split_ascii_whitespace().collect();
+            matches!(words[..], [name] | ["local" | "scoped", name] if ALLOWED_ATTRIBUTES.contains(&name))
         })
     })
+}
+
+/// Allow-list check of the artifact source (#73 stage 2b-2). The syntax is
+/// fixed by the pinned toolchain, since an artifact cannot extend it without a
+/// refused word, so the attribute syntax is reachable only through `@[` and
+/// the command `attribute`. Defense in depth: the sandbox contains whatever
+/// slips through, and the kernel replay decides.
+fn allowed_source(source: &str) -> bool {
+    let vocabulary = VOCABULARY
+        .lines()
+        .filter_map(|l| l.split_once(' ').map(|(_, word)| word))
+        .filter(|word| !ALLOWED_WORDS.contains(word));
+    let mut refused = vocabulary.chain(REFUSED_NAMES);
+    !refused.any(|word| occurrences(source, word).next().is_some())
+        && source
+            .match_indices("@[")
+            .all(|(i, at)| allowed_attributes(&source[i + at.len()..]))
+        && occurrences(source, "attribute").all(|i| {
+            source[i + "attribute".len()..]
+                .trim_start()
+                .strip_prefix('[')
+                .is_some_and(allowed_attributes)
+        })
 }
 
 /// Textual stage-1 guard: no namespace beginning with the prelude root and no
@@ -604,7 +820,7 @@ pub fn check_envelope<'a>(
         && imports(source).is_some_and(|i| i.iter().all(|m| allowed.contains(m)))
         // L16, stage 1 only: a textual guard. Stage 2 replays declarations.
         && !declares_in_prelude(source)
-        && !runs_code(source);
+        && allowed_source(source);
     if !ok {
         return Err(LeanReject::Mismatch);
     }
@@ -933,4 +1149,59 @@ pub fn sha256_hex(data: &[u8]) -> String {
         let _ = write!(out, "{x:08x}");
         out
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn allowed_words_are_in_the_vocabulary_and_names_are_not() {
+        let words: BTreeSet<&str> = VOCABULARY
+            .lines()
+            .map(|l| l.split_once(' ').unwrap().1)
+            .collect();
+        for w in ALLOWED_WORDS {
+            assert!(words.contains(w), "{w}");
+        }
+        for w in REFUSED_NAMES {
+            assert!(!words.contains(w), "{w}");
+        }
+        // The check depends on these two being the attribute syntax.
+        assert!(words.contains("attribute") && ALLOWED_WORDS.contains(&"attribute"));
+    }
+
+    #[test]
+    fn occurrences_follow_lean_tokens() {
+        let hit = |s, w| occurrences(s, w).next().is_some();
+        for s in [
+            "macro",
+            "(macro)",
+            "1macro",
+            "0x1macro",
+            "'a'macro",
+            "x.macro",
+            "x.1macro",
+            "λmacro",
+            "«a»macro",
+            "\"s\"macro",
+            "macro\"",
+            "macroα",
+        ] {
+            assert!(hit(s, "macro"), "{s}");
+        }
+        for s in [
+            "macros",
+            "macro_rules",
+            "macro'",
+            "my_macro",
+            "x1macro",
+            "h'macro",
+        ] {
+            assert!(!hit(s, "macro"), "{s}");
+        }
+        assert!(hit("#evalx", "#eval") && hit("x#eval", "#eval"));
+        assert!(hit("binop%x", "binop%") && hit("s!\"\"", "s!"));
+        assert!(!hit("s!x", "s!") && !hit("refine'", "refine"));
+    }
 }

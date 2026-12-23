@@ -582,7 +582,8 @@ const ATTEMPTS: u32 = 3;
 #[derive(Clone, Copy, Debug)]
 struct Exit {
     success: bool,
-    /// Terminated by a signal (no exit code).
+    /// Terminated by a signal: directly (no exit code), or inside the
+    /// sandbox, where bubblewrap exits with 128 plus the signal number.
     signaled: bool,
 }
 
@@ -690,7 +691,7 @@ fn run_once(
     .any(|m| output.contains(m));
     let exit = status.map(|s| Exit {
         success: s.success(),
-        signaled: s.code().is_none(),
+        signaled: s.code().is_none_or(|c| (129..=192).contains(&c)),
     });
     let (outcome, crashed) = classify(
         exit,
@@ -1320,6 +1321,36 @@ mod tests {
         assert_eq!(s.outcome, Outcome::Timeout, "{}", s.output);
         std::thread::sleep(Duration::from_secs(3));
         assert!(!out.join("leak").exists());
+    }
+
+    /// bubblewrap reports a signal inside the sandbox as exit code 128 plus
+    /// the signal, so the crash of a sandboxed step must still be retried; an
+    /// ordinary failure must not.
+    #[cfg(unix)]
+    #[test]
+    fn a_crash_in_the_sandbox_is_retried() {
+        let work = work_dir().unwrap();
+        let out = work.0.join("out-prelude");
+        let Some(sb) = sandbox(Vec::new()) else {
+            return;
+        };
+        let step = |script: &str| {
+            let cmd = sb.command(
+                "/bin/sh",
+                &["-c", script],
+                &[],
+                &[Mount::rw(&out, SANDBOX_OUT)],
+                "/",
+            );
+            run("crash", cmd, &work.0, &long_limits()).unwrap()
+        };
+        let s = step("kill -SEGV $$");
+        assert_eq!((s.outcome, s.attempts), (Outcome::Failed, ATTEMPTS));
+        // Crashes once, then succeeds.
+        let s = step("test -e /w/out/again || { : > /w/out/again; kill -SEGV $$; }");
+        assert_eq!((s.outcome, s.attempts), (Outcome::Ok, 2));
+        let s = step("exit 1");
+        assert_eq!((s.outcome, s.attempts), (Outcome::Failed, 1));
     }
 
     /// Modes set inside the sandbox (`chmod 000`, a setuid bit) neither turn

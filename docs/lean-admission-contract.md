@@ -115,7 +115,8 @@ SHA-256）、許可する依存（名前、git rev、内容ハッシュ。既定
     `ProvenCert` の発行。次の3つに分ける。
     - **段階2b-1（実装済み、下記「段階2b-1の実装状況」）**: Rust 実行器の四工程の隔離と、読み込める
       ファイル閉包を目録に限ること。結果は引き続き `AuditVerdict` だけ。
-    - **段階2b-2（未着手）**: 属性の許可リスト化（語の列挙による拒否の置き換え）。
+    - **段階2b-2（実装済み、下記「段階2b-2の実装状況」）**: 属性・予約語・タクティクの許可リスト化
+      （語の列挙による拒否の置き換え）。結果は引き続き `AuditVerdict` だけ。
     - **段階2b-3（未着手）**: 2b-1・2b-2 の独立査読の後、`admit_lean` と `ProvenCert` の発行。
 
 ## 交換（保留）
@@ -204,7 +205,7 @@ CI の `lean-stage2` ジョブは、ハッシュを固定した elan 導入ス�
   後続の構文を変えるコマンド・属性（`#eval`、`run_cmd` 系、`initialize`、`native_decide`、
   `implemented_by`、`extern`、`unsafe`、`macro`・`syntax`・`elab`・`notation` 系など）を語として
   含む成果物は、コメント内を含めて `Mismatch` で拒否する。`decide +native`（`native`）、
-  `reduceBool`・`ofReduceBool`、`#reduce`、`#guard`、`set_option`（上限の上書きを含む）、属性 `app_unexpander`・`delab`・`command_elab` も拒否する。属性は語の列挙では網羅できない（許可リスト化は段階2bで検討）。
+  `reduceBool`・`ofReduceBool`、`#reduce`、`#guard`、`set_option`（上限の上書きを含む）、属性 `app_unexpander`・`delab`・`command_elab` も拒否する。属性は語の列挙では網羅できない（段階2b-2で許可リストに置き換えた。下記）。
   列挙による拒否は漏れうる（`decide +native` は再査読で見つかった）ので、多層防御の一つに
   すぎず、隔離の代わりにはならない。
 - **ツールチェーンの特定**: `LeanTools::locate` が目録の全ファイルを SHA-256 で照合し、一つでも
@@ -362,6 +363,38 @@ CI の `lean-stage2` ジョブは、ハッシュを固定した elan 導入ス�
   隔離の外のプロセス（同じホストの別の利用者・プロセス）がツールチェーンや作業ディレクトリを書き換える
   ことは脅威の外に置く（実行前後のメタデータ照合と CI の目録再照合で検出を試みるだけ。工程中に足して
   消された目録外のファイルは検出しない。ファイル単位の bind はパスで行い、開いた fd には固定しない）。
-  `leanchecker` にメモリ上限はない。属性の許可リスト化（2b-2）と `ProvenCert`（2b-3）は未着手。CI（Ubuntu 24.04）
+  `leanchecker` にメモリ上限はない。`ProvenCert`（2b-3）は未着手。CI（Ubuntu 24.04）
   では、該当キーを読み取れる場合に限り、非特権の user 名前空間を許すため
   `kernel.apparmor_restrict_unprivileged_userns=0` を設定する。この設定は使い捨て CI runner 全体に適用され、工程単位ではない。
+
+## 段階2b-2の実装状況（成果物ソースの許可リスト）
+
+`rust/semantic-kernel/src/lean.rs`（`allowed_source`）、`lean/vocabulary.lean`、
+`lean/vocabulary-v4.36.0.txt`。封筒照合で成果物を拒否する語の列挙を、許可リストに置き換えた。
+外れたものは実行前に `Mismatch`。結果は引き続き `AuditVerdict` だけで、`ProvenCert` は発行しない。
+
+- **置き換えた理由**: 旧方式は固定ツールチェーンで次の三つを通した（手動で確認）。`#evalIO.println "x"`
+  （`#eval` の後に区切りは要らず、コンパイル中に実行される）、`1macro "x" : term => …`（数字の直後の語は
+  別の語になる）、`decide (config := ⟨false, true, false, false⟩)`（`native` と書かずに `+native` と同じ設定になる）。
+  属性 `csimp` や、`binder_predicate` などの構文を足すコマンドも列挙から漏れていた。
+- **属性**: 許可するのは `simp`・`reducible`・`irreducible` だけ。前に `local`・`scoped` を一つ付けられる。
+  引数、`-simp`、コメント、入れ子の括弧、引用符付きの名前、空の項目は拒否する。`@[` の全出現と、コマンド
+  `attribute` の全出現に適用する。知らない属性も拒否するので、属性の一覧を保守する必要はない。
+- **予約語とタクティク**: `Init` だけを import した環境で、英字を含む予約語と、タクティクの先頭になる語を
+  固定ツールチェーンから書き出し（`open` で有効になる構文も含む）、記録した。このうち許可した171語以外は拒否する。構文を足す語、属性を別の経路で付ける
+  コマンド（`seal`、`simproc`、`unif_hint` など）、コードを実行する語、`set_option`、`deriving`、
+  補間文字列、`conv`・`grind`・`bv_decide` などは許可していない。成果物は構文を足せないので、
+  使える予約語はこの記録で尽きる。記録がツールチェーンの出力と一致することは CI の試験で確かめる。
+- **語の切り出し**: コメントと文字列も区別せず、生のテキストで調べる。Lean の識別子の一部である場合だけ
+  見逃し、数字・引用符・ASCII 以外の文字の直後は別の語とみなす。このため、拒否する語をコメントや名前
+  （`x.macro` など）に使う正しい証明も拒否する。
+- **残す制限**: 予約語でない名前 `native`・`config`・`reduceBool`・`ofReduceBool`・`reduceNat`・
+  `ofReduceNat`・`trustCompiler` の拒否は、今も列挙である。許可したタクティクの設定項目
+  （`simp (decide := e)` など）に書いた式は、elaboration 時に評価されうる。`abbrev`・`instance`・`class` は
+  対応する属性を暗黙に付ける。この検査は多層防御の一つで、すり抜けたコードは隔離が封じ込め、
+  受理は再生と再検査だけが決める。
+
+あわせて、隔離の導入（2b-1）で効かなくなっていた再試行を直した。bubblewrap は中のプロセスがシグナルで
+落ちると終了コード 128＋シグナル番号で終わるため、実行器がクラッシュと認識せず、`leanchecker` の
+まれな SIGSEGV が一度で `Invalid` になっていた（PR #473 の CI で終了コード 139 を観測）。この範囲の
+終了コードもシグナルとみなし、上限3回の再試行の対象にする。受理の条件（全工程が終了コード0）は変わらない。
