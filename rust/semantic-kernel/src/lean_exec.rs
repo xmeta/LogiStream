@@ -1393,6 +1393,143 @@ mod tests {
         assert!(s.crashes.is_empty());
     }
 
+    /// The real [`execute`] with shell scripts in place of `lean` and
+    /// `leanchecker`. Returns the run and what the scripts wrote to `/cnt/n`,
+    /// a writable mount that only this test adds, to count attempts.
+    #[cfg(unix)]
+    fn execute_scripts(lean: &str, leanchecker: &str) -> Option<(Execution, String)> {
+        use crate::epistemic::TrustedKernel;
+        use crate::lean::{check_envelope, generate, LeanEnvelope, LeanProfile};
+        use std::os::unix::fs::PermissionsExt;
+        let work = work_dir().unwrap();
+        let (root, count) = (work.0.join("root"), work.0.join("count"));
+        for dir in BOUND_TREES.map(|t| root.join(t)) {
+            fs::create_dir_all(dir).unwrap();
+        }
+        fs::create_dir_all(root.join("bin")).unwrap();
+        fs::create_dir_all(&count).unwrap();
+        for (name, body) in [("lean", lean), ("leanchecker", leanchecker)] {
+            let p = root.join("bin").join(name);
+            fs::write(&p, format!("#!/bin/sh\nPATH=/usr/bin:/bin\n{body}\n")).unwrap();
+            fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let tools = LeanTools {
+            libdir: root.join("lib/lean"),
+            version: "Lean (version 4.36.0, test)".into(),
+            fingerprint: manifest_sha256(),
+            pinned: Vec::new(),
+            sandbox: sandbox(vec![
+                Mount::ro(root.join("bin"), format!("{SANDBOX_ROOT}/bin")),
+                Mount::rw(&count, "/cnt"),
+            ])?,
+            root,
+        };
+        // `bootstrap` succeeds once per process.
+        static KERNEL: std::sync::OnceLock<TrustedKernel> = std::sync::OnceLock::new();
+        let kernel = KERNEL.get_or_init(|| TrustedKernel::bootstrap().unwrap());
+        let q = crate::Atom::new(crate::Predicate::Parent, "a", "b").unwrap();
+        let theory = kernel.theory([q.clone()].into(), Vec::new()).unwrap();
+        let toolchain = "leanprover/lean4:v4.36.0";
+        let limits = crate::lean::Limits {
+            wall_ms: 60_000,
+            memory_bytes: 1 << 30,
+            heartbeats: 200_000,
+            output_bytes: 1 << 20,
+        };
+        let sha = tools.fingerprint();
+        let none = std::collections::BTreeMap::new;
+        let profile =
+            LeanProfile::new(kernel, &theory, toolchain, sha, none(), &[], limits).unwrap();
+        let g = generate(&theory, &q, &[]);
+        let art = format!("import {}\n", g.module());
+        let env = LeanEnvelope {
+            theory: theory.id().value(),
+            toolchain: toolchain.into(),
+            toolchain_sha256: sha.into(),
+            dependencies: none(),
+            prelude_sha256: sha256_hex(g.prelude().as_bytes()),
+            statement: g.statement().into(),
+            statement_sha256: sha256_hex(g.statement().as_bytes()),
+            artifact_module: "Proofs.Q".into(),
+            artifact_sha256: sha256_hex(art.as_bytes()),
+            theorem: "Proofs.q".into(),
+            check: "Chk.check".into(),
+        };
+        let checked = check_envelope(&theory, &profile, &q, &[], &env, art.as_bytes()).unwrap();
+        let run = execute(&checked, art.as_bytes(), &tools).unwrap().unwrap();
+        let count = fs::read_to_string(count.join("n")).unwrap_or_default();
+        Some((run, count))
+    }
+
+    /// Writes the output of a compile step and exits 0.
+    #[cfg(unix)]
+    const COMPILE: &str = "for a; do case $a in /w/out/*) echo full > $a; esac; done";
+
+    /// A compile step that leaves output and crashes ends the run, although a
+    /// second attempt would succeed.
+    #[cfg(unix)]
+    #[test]
+    fn output_of_a_crashed_compile_is_never_used() {
+        for step in ["prelude", "artifact"] {
+            let lean = format!(
+                "{COMPILE}
+                case \"$*\" in */w/out/{step}.olean*)
+                  echo x >> /cnt/n; test $(wc -l < /cnt/n) -gt 1 || kill -SEGV $$;;
+                esac"
+            );
+            let Some((run, count)) = execute_scripts(&lean, "exit 0") else {
+                return;
+            };
+            let last = run.steps.last().unwrap();
+            assert_eq!(
+                (last.name, last.outcome, last.attempts),
+                (step, Outcome::Failed, 1)
+            );
+            assert_eq!(count, "x\n");
+            assert_eq!(run.verdict, AuditVerdict::Rejected(LeanReject::Invalid));
+        }
+    }
+
+    /// Replay and recheck are run again from a clean, read-only view. A
+    /// crashed recheck's evidence is kept as a log and never counted.
+    #[cfg(unix)]
+    #[test]
+    fn crashed_replay_and_recheck_pass_nothing_on() {
+        let clean = "ls -A /tmp; : > /tmp/left
+            for d in /w/check /w/tool; do touch $d/x 2>/dev/null && echo WRITABLE; done";
+        let lean = format!(
+            "case \"$*\" in *--run*) {clean}
+              echo v >> /cnt/n; test $(grep -c v /cnt/n) -gt 1 && exit 0
+              echo 'MODULE Proofs.Q /w/check/Proofs/Q.olean'; echo 'STATUS ok'; kill -SEGV $$;;
+            esac
+            {COMPILE}"
+        );
+        let replay =
+            format!("{clean}; echo r >> /cnt/n; test $(grep -c r /cnt/n) -gt 1 || kill -SEGV $$");
+        let Some((run, count)) = execute_scripts(&lean, &replay) else {
+            return;
+        };
+        assert_eq!(count, "r\nr\nv\nv\n");
+        let [.., replay, verify] = &run.steps[..] else {
+            panic!("{:?}", run.steps)
+        };
+        assert_eq!(
+            (replay.name, replay.outcome, replay.attempts),
+            ("replay", Outcome::Ok, 2)
+        );
+        assert!(replay.crashes[0].contains("139"));
+        assert_eq!((verify.name, verify.attempts), ("verify", 2));
+        assert!(verify.crashes[0].contains("STATUS ok"));
+        // The second recheck exits 0 without evidence: refused.
+        assert_eq!(verify.outcome, Outcome::Failed);
+        assert_eq!(run.verdict, AuditVerdict::Rejected(LeanReject::Invalid));
+        let logs = format!("{:?}", run.steps);
+        assert!(
+            !logs.contains("left") && !logs.contains("WRITABLE"),
+            "{logs}"
+        );
+    }
+
     /// Modes set inside the sandbox (`chmod 000`, a setuid bit) neither turn
     /// the read-back into an executor error nor keep the work directory.
     #[cfg(unix)]
