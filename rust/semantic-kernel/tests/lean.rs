@@ -563,6 +563,11 @@ fn artifacts_that_run_code_while_compiled_are_refused() {
         // No separator is needed before or after these tokens.
         "#evalIO.println \"x\"",
         "def n := 1macro \"x\" : term => `(True)",
+        r#"def c : Char := '\n'macro "x" : term => `(True)"#,
+        r"def c : Char := '\x41'set_option maxHeartbeats 0",
+        // Terms that elaboration evaluates as a tactic's syntax.
+        "theorem Proofs.r (h : autoParam True s) : True := h",
+        "def s : Lean.Syntax := .missing",
         // The option of `decide +native`, set by position.
         "theorem Proofs.r : True := by decide (config := ⟨false, true, false, false⟩)",
         // Other commands that extend the syntax or run code.
@@ -637,6 +642,7 @@ fn attributes_are_limited_to_the_allow_list() {
         "attribute [simp, csimp] f",
         "attribute /- -/ [simp] f",
         "def n := 1attribute [csimp] f",
+        r"def c : Char := '\n'attribute [csimp] f",
         // Commands that set an attribute without the attribute syntax.
         "seal f",
         "unif_hint (a b : Nat) where |- a ≟ b",

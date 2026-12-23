@@ -578,12 +578,17 @@ fn source_path(root: &Path, module: &str) -> PathBuf {
 /// final and never retried (see [`classify`]).
 const ATTEMPTS: u32 = 3;
 
+/// bubblewrap exits with 128 plus the signal number of the process inside.
+/// Only SIGSEGV, the crash seen from `leanchecker`, is retried; a stack
+/// overflow (SIGABRT) or an out-of-memory kill would only repeat.
+const SANDBOXED_SEGV: i32 = 128 + 11;
+
 /// How a process ended, when it ended by itself.
 #[derive(Clone, Copy, Debug)]
 struct Exit {
     success: bool,
-    /// Terminated by a signal: directly (no exit code), or inside the
-    /// sandbox, where bubblewrap exits with 128 plus the signal number.
+    /// Terminated by a signal: directly (no exit code), or by SIGSEGV inside
+    /// the sandbox (see [`SANDBOXED_SEGV`]).
     signaled: bool,
 }
 
@@ -691,7 +696,7 @@ fn run_once(
     .any(|m| output.contains(m));
     let exit = status.map(|s| Exit {
         success: s.success(),
-        signaled: s.code().is_none_or(|c| (129..=192).contains(&c)),
+        signaled: s.code().is_none_or(|c| c == SANDBOXED_SEGV),
     });
     let (outcome, crashed) = classify(
         exit,
@@ -1349,8 +1354,10 @@ mod tests {
         // Crashes once, then succeeds.
         let s = step("test -e /w/out/again || { : > /w/out/again; kill -SEGV $$; }");
         assert_eq!((s.outcome, s.attempts), (Outcome::Ok, 2));
-        let s = step("exit 1");
-        assert_eq!((s.outcome, s.attempts), (Outcome::Failed, 1));
+        for once in ["exit 1", "kill -ABRT $$", "kill -KILL $$"] {
+            let s = step(once);
+            assert_eq!((s.outcome, s.attempts), (Outcome::Failed, 1), "{once}");
+        }
     }
 
     /// Modes set inside the sandbox (`chmod 000`, a setuid bit) neither turn

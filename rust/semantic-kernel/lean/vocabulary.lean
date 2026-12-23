@@ -4,6 +4,8 @@ stage 2b-2 (docs/lean-admission-contract.md). Prints, for an environment that
 imports only `Init` (all a prelude or an artifact can import), every reserved
 token that contains an ASCII letter and every word that can start a tactic.
 Scoped syntax is activated for all namespaces, because `open` can activate it.
+Other parser categories are covered only through their reserved tokens; their
+non-reserved words (`&"..."`) are not listed.
 The output is kept in `vocabulary-v4.36.0.txt`; a test compares the two, so a
 toolchain change cannot add a keyword or tactic unnoticed.
 Usage: lean --run vocabulary.lean

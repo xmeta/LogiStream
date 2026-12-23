@@ -618,10 +618,16 @@ const ALLOWED_ATTRIBUTES: [&str; 3] = ["irreducible", "reducible", "simp"];
 
 /// Plain names (so not in [`VOCABULARY`]) that reach compiled code from an
 /// allowed tactic or term: `decide +native`, the general `(config := e)`
-/// form that can set the same option by position, and the constants behind it.
-/// This is still an enumeration, kept as defense in depth.
-const REFUSED_NAMES: [&str; 7] = [
+/// form that can set the same option by position, and the constants behind it;
+/// and `autoParam`, which evaluates an artifact term as a tactic's syntax,
+/// with the names used to build one. This is still an enumeration, kept as
+/// defense in depth.
+const REFUSED_NAMES: [&str; 11] = [
+    "Syntax",
+    "TSyntax",
+    "autoParam",
     "config",
+    "mkIdent",
     "native",
     "ofReduceBool",
     "ofReduceNat",
@@ -640,7 +646,8 @@ fn ident_rest(b: u8) -> bool {
 /// taken as is, comments and strings included, so this over-approximates.
 /// A word that starts like an identifier is part of a longer one if the
 /// characters around it say so; a run that starts with a digit or a quote is
-/// not an identifier (`1macro` is `1` and then `macro`). Any other token
+/// not an identifier (`1macro` is `1` and then `macro`), nor is one that may
+/// begin inside a character or number literal. Any other token
 /// (`#eval`) needs no separator at all.
 fn occurrences<'a>(source: &'a str, word: &'a str) -> impl Iterator<Item = usize> + 'a {
     let (s, w) = (source.as_bytes(), word.as_bytes());
@@ -653,7 +660,11 @@ fn occurrences<'a>(source: &'a str, word: &'a str) -> impl Iterator<Item = usize
                 return true;
             }
             let run = s[..i].iter().rev().take_while(|b| ident_rest(**b)).count();
-            let inside = run > 0 && first(s[i - run]);
+            let start = i - run;
+            // The run may begin inside a literal: `'\n'macro`, `1.e5macro`.
+            let literal = s[start..i].contains(&b'\'')
+                || (start >= 2 && s[start - 1] == b'.' && s[start - 2].is_ascii_digit());
+            let inside = run > 0 && first(s[start]) && !literal;
             let longer =
                 ident_rest(w[w.len() - 1]) && s.get(i + w.len()).is_some_and(|b| ident_rest(*b));
             !inside && !longer
@@ -672,10 +683,10 @@ fn allowed_attributes(text: &str) -> bool {
     })
 }
 
-/// Allow-list check of the artifact source (#73 stage 2b-2). The syntax is
-/// fixed by the pinned toolchain, since an artifact cannot extend it without a
-/// refused word, so the attribute syntax is reachable only through `@[` and
-/// the command `attribute`. Defense in depth: the sandbox contains whatever
+/// Allow-list check of the artifact source (#73 stage 2b-2). Source text can
+/// extend the syntax only with a refused word, so attribute syntax is written
+/// only with `@[` and the command `attribute`. Terms that elaboration
+/// evaluates are not covered beyond [`REFUSED_NAMES`]. Defense in depth: the sandbox contains whatever
 /// slips through, and the kernel replay decides.
 fn allowed_source(source: &str) -> bool {
     let vocabulary = VOCABULARY
@@ -1185,19 +1196,18 @@ mod tests {
             "λmacro",
             "«a»macro",
             "\"s\"macro",
+            r"'\n'macro",
+            r"'\x41'macro",
+            r"'\u0041'macro",
+            r"'\n'1macro",
+            "1.e5macro",
+            "h'macro",
             "macro\"",
             "macroα",
         ] {
             assert!(hit(s, "macro"), "{s}");
         }
-        for s in [
-            "macros",
-            "macro_rules",
-            "macro'",
-            "my_macro",
-            "x1macro",
-            "h'macro",
-        ] {
+        for s in ["macros", "macro_rules", "macro'", "my_macro", "x1macro"] {
             assert!(!hit(s, "macro"), "{s}");
         }
         assert!(hit("#evalx", "#eval") && hit("x#eval", "#eval"));
