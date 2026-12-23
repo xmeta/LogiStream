@@ -125,10 +125,12 @@ fn try_case(
     let run = execute(&checked, art.as_bytes(), tools).expect("io")?;
     for s in &run.steps {
         eprintln!(
-            "{} {:?} {} ms {}",
+            "{} {:?} {} ms, attempts {}, crashes {:?} {}",
             s.name,
             s.outcome,
             s.millis,
+            s.attempts,
+            s.crashes,
             s.output.trim()
         );
     }

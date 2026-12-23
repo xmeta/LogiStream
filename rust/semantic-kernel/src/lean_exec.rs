@@ -457,6 +457,9 @@ pub struct Step {
     pub output: String,
     /// Runs of this step; above 1 only after a crash (see [`ATTEMPTS`]).
     pub attempts: u32,
+    /// Output and exit status of every earlier attempt that crashed and was
+    /// run again, in order. The other fields describe the last attempt only.
+    pub crashes: Vec<String>,
 }
 
 /// Everything one execution produced. `report` is the JSON given to
@@ -571,11 +574,11 @@ fn source_path(root: &Path, module: &str) -> PathBuf {
     p
 }
 
-/// A step whose process was killed by a signal without any resource limit
-/// being reached (a crash, not a verdict; seen rarely from `leanchecker`) is
-/// run again, at most [`ATTEMPTS`] times in all. A step that still crashes
-/// stays `Failed`, so the result is `Invalid`. `Timeout` and `Limit` are
-/// final and never retried (see [`classify`]).
+/// A replay or recheck whose process was killed by a signal without any
+/// resource limit being reached (a crash, not a verdict; seen rarely from
+/// `leanchecker`) is run again, at most [`ATTEMPTS`] times in all (see
+/// [`run_retrying`]). A step that still crashes stays `Failed`, so the result
+/// is `Invalid`. `Timeout` and `Limit` are final (see [`classify`]).
 const ATTEMPTS: u32 = 3;
 
 /// bubblewrap exits with 128 plus the signal number of the process inside.
@@ -620,15 +623,30 @@ fn classify(exit: Option<Exit>, seen: Observed) -> (Outcome, bool) {
     (outcome, retry)
 }
 
+/// Runs a step once. The compile steps use this: their output directory is
+/// writable, so a second attempt could read what a crashed one left there.
 fn run(name: &'static str, mut cmd: Command, work: &Path, limits: &Limits) -> io::Result<Step> {
-    let mut attempts = 1;
+    Ok(run_once(name, &mut cmd, work, limits)?.0)
+}
+
+/// Runs a step again after a crash. Only for commands whose sandbox has no
+/// writable host mount: each attempt starts a new sandbox with an empty
+/// `/tmp`, so nothing passes from one attempt to the next.
+fn run_retrying(
+    name: &'static str,
+    mut cmd: Command,
+    work: &Path,
+    limits: &Limits,
+) -> io::Result<Step> {
+    let mut crashes = Vec::new();
     loop {
         let (mut step, crashed) = run_once(name, &mut cmd, work, limits)?;
-        step.attempts = attempts;
-        if !crashed || attempts == ATTEMPTS {
+        step.attempts = crashes.len() as u32 + 1;
+        if !crashed || step.attempts == ATTEMPTS {
+            step.crashes = crashes;
             return Ok(step);
         }
-        attempts += 1;
+        crashes.push(step.output);
     }
 }
 
@@ -715,6 +733,7 @@ fn run_once(
         millis,
         output,
         attempts: 1,
+        crashes: Vec::new(),
     };
     Ok((step, crashed))
 }
@@ -1042,6 +1061,7 @@ pub fn execute(
             millis: 0,
             output: out,
             attempts: 1,
+            crashes: Vec::new(),
         });
     }
     let unchanged = |frozen: &[(PathBuf, String)]| -> io::Result<bool> {
@@ -1060,7 +1080,7 @@ pub fn execute(
             &[Mount::ro(&checked_dir, SANDBOX_CHECK)],
             SANDBOX_CHECK,
         );
-        steps.push(run("replay", c, &work.0, &limits)?);
+        steps.push(run_retrying("replay", c, &work.0, &limits)?);
     }
     let mut axioms = Vec::new();
     let mut verified = false;
@@ -1088,7 +1108,7 @@ pub fn execute(
             Mount::ro(&tool_dir, SANDBOX_TOOL),
         ];
         let cmd = lean(&refs, false, &check_path, &mounts, SANDBOX_CHECK);
-        let mut step = run("verify", cmd, &work.0, &limits)?;
+        let mut step = run_retrying("verify", cmd, &work.0, &limits)?;
         if let Some(report) = finish_recheck(&mut step, unchanged(&frozen), tools.unchanged()) {
             let only_copies = frozen_only(&checked_dir, &frozen)?;
             let (frozen_at, lib_at) = (Path::new(SANDBOX_CHECK), Path::new(&lib));
@@ -1329,35 +1349,48 @@ mod tests {
     }
 
     /// bubblewrap reports a signal inside the sandbox as exit code 128 plus
-    /// the signal, so the crash of a sandboxed step must still be retried; an
-    /// ordinary failure must not.
+    /// the signal, so a sandboxed replay that crashes must still be retried,
+    /// with every crash kept and nothing passed on to the next attempt.
     #[cfg(unix)]
     #[test]
-    fn a_crash_in_the_sandbox_is_retried() {
+    fn a_crash_in_the_sandbox_is_retried_from_a_clean_state() {
         let work = work_dir().unwrap();
-        let out = work.0.join("out-prelude");
+        let out = work.0.join("out-artifact");
         let Some(sb) = sandbox(Vec::new()) else {
             return;
         };
-        let step = |script: &str| {
-            let cmd = sb.command(
-                "/bin/sh",
-                &["-c", script],
-                &[],
-                &[Mount::rw(&out, SANDBOX_OUT)],
-                "/",
-            );
-            run("crash", cmd, &work.0, &long_limits()).unwrap()
+        let sh = |script: &str, mounts: &[Mount]| {
+            sb.command("/bin/sh", &["-c", script], &[], mounts, "/")
         };
-        let s = step("kill -SEGV $$");
+        let retrying = |cmd| run_retrying("crash", cmd, &work.0, &long_limits()).unwrap();
+        let s = retrying(sh(
+            "test -e /tmp/left && echo LEFT; : > /tmp/left; echo try; kill -SEGV $$",
+            &[],
+        ));
         assert_eq!((s.outcome, s.attempts), (Outcome::Failed, ATTEMPTS));
-        // Crashes once, then succeeds.
-        let s = step("test -e /w/out/again || { : > /w/out/again; kill -SEGV $$; }");
-        assert_eq!((s.outcome, s.attempts), (Outcome::Ok, 2));
+        assert_eq!(s.crashes.len(), 2);
+        for log in s.crashes.iter().chain([&s.output]) {
+            assert!(log.starts_with("try\n") && log.contains("139"), "{log}");
+        }
         for once in ["exit 1", "kill -ABRT $$", "kill -KILL $$"] {
-            let s = step(once);
+            let s = retrying(sh(once, &[]));
             assert_eq!((s.outcome, s.attempts), (Outcome::Failed, 1), "{once}");
         }
+        // Crashes once, then succeeds: the first failure stays in the record.
+        // (Only this test gives a retried command a writable mount, to count.)
+        let rw = [Mount::rw(&out, SANDBOX_OUT)];
+        let s = retrying(sh(
+            "test -e /w/out/again || { : > /w/out/again; echo first; kill -SEGV $$; }",
+            &rw,
+        ));
+        assert_eq!((s.outcome, s.attempts), (Outcome::Ok, 2));
+        assert!(s.crashes.len() == 1 && s.crashes[0].starts_with("first\n"));
+        // A compile step that crashes after writing output is not run again,
+        // and `execute` reads the output of a step only when it is `Ok`.
+        let cmd = sh("echo partial > /w/out/artifact.olean; kill -SEGV $$", &rw);
+        let s = run("artifact", cmd, &work.0, &long_limits()).unwrap();
+        assert_eq!((s.outcome, s.attempts), (Outcome::Failed, 1));
+        assert!(s.crashes.is_empty());
     }
 
     /// Modes set inside the sandbox (`chmod 000`, a setuid bit) neither turn
@@ -1612,6 +1645,7 @@ mod tests {
             millis: 7,
             output: output.into(),
             attempts: 1,
+            crashes: Vec::new(),
         }
     }
 
