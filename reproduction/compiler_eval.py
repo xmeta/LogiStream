@@ -276,6 +276,7 @@ def main():
     parser.add_argument("--cases", type=Path)
     parser.add_argument("--manifest", type=Path)
     args = parser.parse_args()
+    require(__debug__, "compiler evaluation requires assertions; disable Python optimization")
     self_test()
     self_test_input_guards()
     dev, dev_hash, dev_keys, dev_groups = load_cases(ROOT / "reproduction/fixtures/compiler_eval_dev.json")
