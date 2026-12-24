@@ -27,7 +27,7 @@ def audit(folder=LOGS):
         for kind, weight in data["weights"].items():
             rows = [json.loads(line) for line in (folder / (kind + ".jsonl")).read_bytes().splitlines()]
             if [r["weights"] for r in rows if r["seed"] == 11 and not r["lm"]] != [weight]:
-                raise ValueError("model mismatch")
+                raise ValueError(f"{name}: model mismatch")
         for row in data["rows"]:
             events, text = scenario(row["seed"])
             snap, tip = reconstruct(events)
@@ -36,11 +36,11 @@ def audit(folder=LOGS):
             if (row["tip"] != tip or row["identity"] != snap.identity or
                     row["expected"] != expected or row["status"] != expected or
                     row["checked"] is not positive):
-                raise ValueError("invalid answer")
+                raise ValueError(f"{name}: invalid answer")
         failures = sum(t["error"] > 1e-6 for t in data["replay"])
         if name == "integration-first.json":
             if failures != 45:
-                raise ValueError("historical failure changed")
+                raise ValueError(f"{name}: historical failure changed")
         else:
             summary(data["rows"], data["replay"])
         print(name, len(data["rows"]), "answers,", failures, "replay failures")
