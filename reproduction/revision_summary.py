@@ -21,7 +21,8 @@ def summarize(rows):
             if (tuple(runs) != ORDERS[r["seed"] - 101] or
                     sum(r["labels"].values()) != r["length"] * r["count"] or
                     runs["fresh"]["builds"] != r["length"] * r["count"] or
-                    len({m["history_bytes"] for m in runs.values()}) != 1):
+                    len({m["history_bytes"] for m in runs.values()}) != 1 or
+                    any(type(m["ns"]) is not int or m["ns"] <= 0 for m in runs.values())):
                 raise ValueError("incomplete or inconsistent run")
             totals.update(r["labels"])
         ratios = [r["runs"]["retain"]["ns"] / r["runs"]["flush"]["ns"] for r in group]
