@@ -19,7 +19,13 @@ class Index:
                     visits+=1
                     if p not in atoms: atoms.add(p); todo.append(p)
         return atoms,sorted(selected),visits
-    def evaluate(self,q,mode='demand',max_rules=None):
+    def evaluate(self,q,mode='demand',max_rules=None,*,stop_after_proof=False):
+        """Optionally stop forward visits after the first proof of this query.
+
+        Slice, seed, and max_rules accounting still run as before. The
+        forward_body_visits and fired counters report work actually done,
+        not the work required to saturate when stopped early.
+        """
         if not valid(q): raise ValueError('invalid query')
         s=self.snap
         if mode=='demand':
@@ -38,12 +44,13 @@ class Index:
         for i in ids:
             b=s.rules[i][1]; remaining[i]=len(b)
             for a in b: wait[a].append(i)
-        while todo:
+        while todo and not (stop_after_proof and q in seen):
             a=todo.popleft()
             for i in wait.get(a,()):
                 metrics['forward_body_visits']+=1; remaining[i]-=1
                 if remaining[i]==0:
                     h,b=s.rules[i]; metrics['fired']+=1; add(h,i,tuple(seen[p] for p in b))
+                    if stop_after_proof and h==q: break
         if q not in seen: return 'NONDERIVED',(),metrics
         # Extract dependency DAG of query only, in topological order.
         keep={seen[q]}; todo=[seen[q]]
@@ -53,8 +60,11 @@ class Index:
         ordered=sorted(keep); remap={i:j for j,i in enumerate(ordered)}
         proof=tuple((nodes[i][0],nodes[i][1],tuple(remap[j] for j in nodes[i][2])) for i in ordered)
         return 'PROVED',proof,metrics
-    def checked(self,q,mode='demand',max_rules=None):
-        status,proof,metrics=self.evaluate(q,mode,max_rules)
+    def checked(self,q,mode='demand',max_rules=None,*,stop_after_proof=False):
+        if stop_after_proof:
+            status,proof,metrics=self.evaluate(q,mode,max_rules,stop_after_proof=True)
+        else:
+            status,proof,metrics=self.evaluate(q,mode,max_rules)
         if status=='PROVED' and not verify(self.snap,self.identity,q,proof): return 'UNKNOWN',(),metrics
         # NONDERIVED is an evaluator report, not a verified negative proof.
         return status,proof,metrics
