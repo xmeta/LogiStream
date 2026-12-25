@@ -36,3 +36,31 @@ class Gate(SparseSupports):
             self.direct += 1
         q = root, target
         return Evidence(self.tip, q, path, self._objections.get(q))
+
+
+class RowFirst(Gate):
+    """Use a certified row until the next update, then try local witnesses."""
+
+    def ask(self, root, target):
+        # SparseSupports uses flush: every update clears trees, even if only
+        # a duplicate support changed. No cross-version reuse is allowed.
+        paths = self.trees.get(root)
+        if paths is not None:
+            path = paths.get(target, ())
+        elif target not in self.incoming:
+            self.empty += 1
+            path = ()
+        else:
+            n = self._edges.get(root, {}).get(target)
+            if n is not None:
+                self.direct += 1
+                path = (n,)
+            else:
+                paths = self._build(root)
+                self.builds += 1
+                if len(self.trees) == self.LIMIT:
+                    self.trees.popitem(last=False)
+                self.trees[root] = paths
+                path = paths.get(target, ())
+        q = root, target
+        return Evidence(self.tip, q, path, self._objections.get(q))
