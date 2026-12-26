@@ -112,3 +112,54 @@ out="$(run lean --run "$VERIFY" "$INITS" 200 $M Proofs.Twice Proofs.q Chk.check 
 echo "recheck: $(echo "$out" | tr '\n' ' ')"
 grep -q '^ERROR constants: duplicate' <<<"$out" || { echo "FAIL: duplicate constant not refused"; exit 1; }
 echo "recheck: disguised axiom and duplicate constant refused (as required)"
+
+# L22: a well-formed `.olean` whose terms store wrong cached data. The type of
+# `Proofs.U` claims to have no level parameters, so the kernel never
+# instantiates it, `Type : Type` follows, and `False` is proved with no axiom.
+# leanchecker maps the same file and accepts it; the recheck must rebuild.
+sed "s/PRELUDE/$M/g" > "$W/flag.lean" <<'LEAN'
+import Lean
+import PRELUDE
+open Lean
+unsafe inductive Fake | a | b | c | sort (u : Level) (d : UInt64)
+unsafe def forge (l : Level) : Expr :=
+  let e := mkSort l
+  unsafeCast (Fake.sort l ((show UInt64 from e.data) &&& (~~~ ((1:UInt64) <<< 43))))
+@[implemented_by forge] opaque forged (l : Level) : Expr := mkSort l
+run_cmd
+  let w := mkLevelParam `w
+  let ty := forged (.succ (.succ w))
+  let d := Declaration.defnDecl { name := `Proofs.U, levelParams := [`w], type := ty, value := mkSort (.succ w), hints := .abbrev, safety := .safe }
+  match (← getEnv).addDeclCore 0 0 d none with
+  | .ok e => setEnv e
+  | .error e => throwError e.toMessageData {}
+set_option autoImplicit false
+universe w
+abbrev Proofs.V : Type (w+1) := Proofs.U.{w+1}
+inductive Proofs.Tree : Type (w+1)
+  | mk (α : Proofs.V.{w}) (f : α → Proofs.Tree) : Proofs.Tree
+def Proofs.t : Proofs.Tree.{w} := .mk Proofs.Tree.{w} (fun x => x)
+theorem Proofs.irr (x : Proofs.Tree.{w}) : x = Proofs.t.{w} → False :=
+  Proofs.Tree.rec (motive := fun x => x = Proofs.t.{w} → False)
+    (fun α f ih h =>
+      have k : Proofs.Tree.rec (motive := fun _ => Prop) (fun α f _ => ∃ a, f a = Proofs.t.{w}) (Proofs.Tree.mk α f) :=
+        Eq.mpr (congrArg (fun z => Proofs.Tree.rec (motive := fun _ => Prop) (fun α f _ => ∃ a, f a = Proofs.t.{w}) z) h) 
+          (show ∃ a : Proofs.Tree.{w}, a = Proofs.t.{w} from ⟨Proofs.t.{w}, rfl⟩)
+      match (show ∃ a, f a = Proofs.t.{w} from k) with
+      | ⟨a, e⟩ => ih a e) x
+theorem Proofs.q : PRELUDE.ancestor .c_b .c_a := (Proofs.irr.{0} Proofs.t.{0} rfl).elim
+run_cmd
+  let env ← getEnv
+  let cs := env.constants.map₂.toList.filter fun (n, c) => (`Proofs).isPrefixOf n && !c.isUnsafe && !c.isPartial
+  let cs := cs.toArray
+  saveModuleData "Proofs/Flag.olean" `Proofs.Flag
+    { isModule := false, imports := #[{ module := `Init }, { module := `PRELUDE }],
+      constNames := cs.map (·.1), constants := cs.map (·.2), extraConstNames := #[], entries := #[] }
+LEAN
+run lean flag.lean
+run leanchecker $M Proofs.Flag
+echo "replay: ok (the kernel trusts the stored data)"
+out="$(run lean --run "$VERIFY" "$INITS" 200000 $M Proofs.Flag Proofs.q Chk.check ancestor c_b c_a)"
+echo "recheck: $(echo "$out" | tr '\n' ' ')"
+grep -q '^ERROR stored data: does not match' <<<"$out" || { echo "FAIL: forged stored data not refused"; exit 1; }
+echo "recheck: forged stored data refused (as required)"

@@ -113,6 +113,103 @@ def distinct (env : Environment) (modules : List Name) : Except String Unit := d
         throw "constants: duplicate or misnamed constant"
       seen := seen.insert n
 
+/-! Names, levels and expressions store data computed from their parts (hash,
+free variables, level parameters). An `.olean` is mapped as it is, and the
+kernel trusts that stored data: a type whose "has level parameters" bit was
+cleared is never instantiated, which proves `False`. So every node is built
+again from its parts and must store the same data. The builders are not
+inlined, or the compiler could return the original node. -/
+@[noinline] def buildStr (p : Name) (s : String) : Name := .str p s
+@[noinline] def buildNum (p : Name) (i : Nat) : Name := .num p i
+@[noinline] def buildLevel : Level → Level → Level → Level
+  | .zero, _, _ => .zero
+  | .succ _, a, _ => .succ a
+  | .max _ _, a, b => .max a b
+  | .imax _ _, a, b => .imax a b
+  | .param n, _, _ => .param n
+  | .mvar m, _, _ => .mvar m
+
+/-- Nodes already checked, by address. The mapped file never moves. -/
+abbrev Check := StateRefT (Std.HashSet USize) (ExceptT String BaseIO)
+
+/-- Run `check` once per node. A node counts as checked only after its parts,
+so a cyclic one never does. -/
+@[inline] unsafe def once {α : Type} (a : α) (check : Check Unit) : Check Unit := do
+  let p := ptrAddrUnsafe a
+  unless (← get).contains p do
+    check
+    modify (·.insert p)
+
+def same (ok : Bool) : Check Unit :=
+  unless ok do throw "stored data: does not match the term"
+
+/-- Numbers and strings in the only form the runtime builds: comparisons of
+any other form can call equal values different. -/
+def checkNat (i : Nat) : Check Unit := same (i.repr.toNat? == some i)
+def checkString (s : String) : Check Unit := do
+  let t := String.ofList s.toList
+  same (s == t && s.length == t.length)
+
+unsafe def checkName (n : Name) : Check Unit := once n do
+  match n with
+  | .anonymous => pure ()
+  | .str p s => do
+    checkName p; checkString s
+    same (n.hash == (buildStr p s).hash)
+  | .num p i => do
+    checkName p; checkNat i
+    same (n.hash == (buildNum p i).hash)
+
+unsafe def checkLevel (l : Level) : Check Unit := once l do
+  let rebuilt ← match l with
+    | .zero => pure (buildLevel l l l)
+    | .succ a => do checkLevel a; pure (buildLevel l a a)
+    | .max a b | .imax a b => do checkLevel a; checkLevel b; pure (buildLevel l a b)
+    | .param n => do checkName n; pure (buildLevel l l l)
+    | .mvar _ => throw "stored data: metavariable"
+  same (l.data == rebuilt.data)
+
+unsafe def checkExpr (e : Expr) : Check Unit := once e do
+  let rebuilt ← match e with
+    | .bvar i => do checkNat i; pure (mkBVar i)
+    | .fvar _ | .mvar _ => throw "stored data: free variable"
+    | .sort l => do checkLevel l; pure (mkSort l)
+    | .const n ls => do checkName n; ls.forM checkLevel; pure (mkConst n ls)
+    | .app f a => do checkExpr f; checkExpr a; pure (mkApp f a)
+    | .lam n t b i => do checkName n; checkExpr t; checkExpr b; pure (mkLambda n i t b)
+    | .forallE n t b i => do checkName n; checkExpr t; checkExpr b; pure (mkForall n i t b)
+    | .letE n t v b d => do
+      checkName n; checkExpr t; checkExpr v; checkExpr b; pure (mkLet n t v b d)
+    | .lit (.natVal i) => do checkNat i; pure (mkRawNatLit i)
+    | .lit (.strVal s) => do checkString s; pure (mkStrLit s)
+    | .mdata d b => do checkExpr b; pure (mkMData d b)
+    | .proj n i b => do checkName n; checkNat i; checkExpr b; pure (mkProj n i b)
+  same (e.data == rebuilt.data)
+
+unsafe def checkConstant (n : Name) (ci : ConstantInfo) : Check Unit := do
+  checkName n; checkName ci.name
+  ci.levelParams.forM checkName
+  (parts ci).forM checkExpr
+  match ci with
+  | .inductInfo v => v.all.forM checkName; v.ctors.forM checkName
+  | .ctorInfo v => checkName v.induct
+  | .recInfo v =>
+    v.all.forM checkName
+    for r in v.rules do checkName r.ctor; checkExpr r.rhs
+  | .defnInfo v => v.all.forM checkName
+  | .thmInfo v => v.all.forM checkName
+  | .opaqueInfo v => v.all.forM checkName
+  | _ => pure ()
+
+unsafe def storedData (env : Environment) (modules : List Name) : BaseIO (Except String Unit) :=
+  let h := env.header
+  let check : Check Unit := do
+    for i in [0:h.moduleNames.size] do
+      unless modules.contains h.moduleNames[i]! do continue
+      let some data := h.moduleData[i]? | throw "stored data: no data"
+      for n in data.constNames, c in data.constants do checkConstant n c
+  (check.run' {}).run
+
 /-- Which of the three allowed places declares `n`. -/
 def origin (env : Environment) (isInit : Name → Bool) (prelude artifact n : Name) :
     Option String := do
@@ -126,7 +223,7 @@ def kernelStatus : Kernel.Exception → String
   | .deterministicTimeout | .excessiveMemory | .deepRecursion | .interrupted => "limit"
   | _ => "error"
 
-def main (args : List String) : IO UInt32 := do
+unsafe def main (args : List String) : IO UInt32 := do
   let fail (status msg : String) : IO UInt32 := do
     IO.println s!"STATUS {status}"
     IO.println s!"ERROR {msg.replace "\n" " "}"
@@ -143,6 +240,7 @@ def main (args : List String) : IO UInt32 := do
   let env ← importModules #[{ module := pm }, { module := artifact.toName }] {}
   if let .error e := closure env isInit pm artifact.toName then return ← fail "error" e
   if let .error e := distinct env [pm, artifact.toName] then return ← fail "error" e
+  if let .error e ← storedData env [pm, artifact.toName] then return ← fail "error" e
   -- Provenance: the path the same module search resolves for each module
   -- that is not `Init` (the prelude and the artifact), for the caller to
   -- check against the frozen copies.
