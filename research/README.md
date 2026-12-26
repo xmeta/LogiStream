@@ -7,6 +7,8 @@ cross-reference changes atomic. JSON avoids adding a YAML parser dependency.
 The historical paper and results are not rewritten. The Japanese [integrated v0.2 draft](../docs/LogiStream_Paper_v02_ja.md)
 is now the mapped document; the earlier [status supplement](../docs/LogiStream_Research_Status.md) is a historical bridge. Neither is a formally accepted or independently peer-reviewed paper.
 
+Architecture version records (separate from research acceptance): [architecture versions](architecture_versions/README.md).
+
 Run from the repository root, with Python 3.13 and no third-party dependencies:
 
 ```sh
