@@ -41,26 +41,27 @@ def find_cycle(pairs):
         graph.setdefault(a, set()).add(b)
     active, stack, done = {}, [], set()
 
-    def visit(node):
-        if node in active:
-            return stack[active[node]:] + [node]
-        if node in done:
-            return None
-        active[node] = len(stack)
-        stack.append(node)
-        for other in sorted(graph.get(node, ())):
-            cycle = visit(other)
-            if cycle is not None:
-                return cycle
-        stack.pop()
-        del active[node]
-        done.add(node)
-        return None
-
-    for node in sorted(graph):
-        cycle = visit(node)
-        if cycle is not None:
-            return cycle
+    for root in sorted(graph):
+        if root in done:
+            continue
+        active[root] = 0
+        stack.append(root)
+        children = [iter(sorted(graph[root]))]
+        while children:
+            try:
+                other = next(children[-1])
+            except StopIteration:
+                children.pop()
+                node = stack.pop()
+                del active[node]
+                done.add(node)
+                continue
+            if other in active:
+                return stack[active[other]:] + [other]
+            if other not in done:
+                active[other] = len(stack)
+                stack.append(other)
+                children.append(iter(sorted(graph.get(other, ()))))
     return None
 
 
