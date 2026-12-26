@@ -269,3 +269,31 @@ For the historical registry's separate selection of 33 claims, use the
 [opt-in AUD-10 claim query](../docs/registry-claim-audit.md). The 33 registered
 claims and the thirteen development-evidence entries above have different
 denominators and entry points; neither measures all claims in the paper.
+
+## 開発成果・能力マップ・全文書の索引 (#500, #501, #502)
+
+`findings.json` は、事前登録の無い開発実験の成果と、能力ごとの整理を持つ。仮説の判定・受入・採用は
+引き続き `registry.json` だけで決める。`documents.json` は `docs/` の全 Markdown の領域と種別を持つ。
+これらと `registry.json`・`development_evidence.json` から [能力と研究成果](../docs/research-map.md) と [全文書の索引](../docs/document-index.md) を生成する。
+
+```sh
+python -m reproduction.render_research_map --write   # 生成
+python -m reproduction.render_research_map           # CI と同じ検査
+python -m unittest tests.test_research_map -v
+```
+
+**文書を追加するとき**　`documents.json` の `documents` に `"docs/名前.md": ["領域", "種別"]` を1行加え、`--write` を実行する。
+
+**開発実験の成果を追加するとき**　`findings.json` に1件加え、いずれかの能力の `findings` に ID を入れる。
+
+- `result` と反例の数値は、`quote` に写した報告の原文に現れるものだけを使う。条件は `condition` に書く。
+- 退行・反例（`counterexamples`）と、確かめていないこと（`limits`）は必須。
+- 同じ報告の追試が反例に対処した場合は、その反例に `followup` を加える。後の報告が対処した場合は、後の成果の
+  `relations` に `ADDRESSES` を加える。どちらも元の反例は消さない。
+- 正しさを「限定範囲で照合済み」とするには、種類が `AGREEMENT` の記録が要る。報告に無ければ試験コードを `source` に指定する。
+- 報告がリンクする保存結果はすべて `results` に入れる。
+- 報告を直すと `blob_sha` が合わなくなる。成果の記述を見直してから固定値を更新する。
+- 採用・一般化・独立再現・事前登録の状態は、ここでは変更できない。昇格の手順は #504 で定める。
+
+検査が確かめるのは、参照、固定した内容、引用した数字の有無、一覧の漏れである。`condition` や `now` の文章、
+数値の解釈、報告の科学的な正しさは確かめないため、査読で原文と照合する。
