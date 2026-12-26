@@ -68,17 +68,44 @@ Git の事前確認より前に停止する。診断入口と生成器は `train
 - **消費の前の確認**（`consume` ジョブ、`contents: write`）: 承認ファイルが対象コミットにあること、
   ランナーの環境4項目が承認ファイルと一致すること、チェックアウトが起動時のコミットで清浄であること、
   そのコミットがまだ main の先端であること、公式結果ファイルと中央の `run/s3-context-v1` がないこと、
-  サーバー側の保護（#515 の次の PR）。どれかを確かめられなければ消費しない。
+  サーバー側の保護（下記）。どれかを確かめられなければ消費しない。API が応答しない場合
+  （接続断・時間切れ）は「確かめられない」として扱う。
+- **保護の読み戻し**: 有効な（`active`）タグのルールセットのうち、対象に `refs/tags/run/s3-context-v1`
+  を確実に含み（GitHub の照合では `*` が `/` を越えないので、対象は `refs/tags/run/*`・
+  `refs/tags/run/s3-context-v1`・`~ALL` のどれかに限り、ほかの型は認めない）、除外が空で、更新・削除・強制更新の禁止（`update`・`deletion`・
+  `non_fast_forward`）を持つものが1つあり、その迂回者リストが空であること。作成の制限（`creation`）が
+  あれば受領が拒否されるので止まる。迂回者リストは管理権限のある呼び出しにしか返らないので、
+  所有者の読み取り専用トークン（下記）で読む。リストが見えなければ確認できないとして止まる。
+  あわせて Environment `s3-official` の必須の承認者に責任者がいること、配備できるのが main だけであること、
+  この実行を責任者が `s3-official` について承認した記録があることを確かめる。
 - **消費と受領**: 実験・正本SHA・責任者・利用者ID・環境・実行ID・試行回数・ワークフロー・nonce を
-  本文に束縛した注釈付きタグを API で作り、参照 `refs/tags/run/s3-context-v1` を作成する。
+  本文に束縛した注釈付きタグを API で作り、参照を作る直前に main の先端をもう一度読む。動いていれば
+  参照を作らずに止まる（参照のないタグオブジェクトは消費ではない）。そのうえで参照
+  `refs/tags/run/s3-context-v1` を作成する。この再読と作成の間に main が進む余地は残るので、
+  正本SHAは「参照作成の直前に読んだ main の先端」と定め、採点ジョブはそれが main に含まれること
+  （比較が `identical` か `ahead`）を確かめる。
   参照の作成に対する `201 Created` だけを中央の新規作成の受領とする。`422`（既存）は消費の拒否、
-  それ以外の応答は結果不明として記録し、どちらも再試行しない。
+  それ以外の応答（応答なしを含む）は結果不明として記録し、どちらも再試行しない。
 - **採点の前の確認**（`score` ジョブ、`contents: read`）: 中央の参照がこの実行の受領のタグオブジェクトを指し、
   その本文がこの実行（同じ実行ID・1回目の試行・同じ起動者と環境・同じコミット）に束縛されていることを
   読み戻してから進む。失敗した実行の再実行は `run_attempt` が2以上になるので拒否され、
   新しい起動は既存の参照で止まる。
 - **入口**: `ENTRY_OPEN` が偽の間は、どのジョブも API を呼ぶ前に止まる。入口は承認ファイルとともに
   別の解禁 PR でだけ開け、その後も公式評価の起動は所有者の別の明示的な解禁判断を待つ。
+
+### 所有者の設定（公式評価の前に1回。Claude は設定しない）
+
+1. **タグのルールセット**: Settings → Rules → Rulesets → New ruleset → New tag ruleset。
+   Enforcement status を Active、Bypass list は空のまま、Target tags に `run/*` を追加、
+   Restrict updates・Restrict deletions・Block force pushes を有効にする。Restrict creations は有効にしない。
+2. **Environment**: Settings → Environments → New environment で `s3-official` を作る。
+   Required reviewers に `xmeta`、Deployment branches and tags を Selected branches and tags にして
+   ブランチ `main` だけを追加する。自分で承認するので Prevent self-review は有効にしない。
+3. **ルールセット読み取り用のトークン**: 迂回者リストを読むための fine-grained personal access token を、
+   対象リポジトリ `xmeta/LogiStream` だけ、権限 Administration: Read-only、短い有効期限で作り、
+   Environment `s3-official` のシークレット `S3_RULESET_READ_TOKEN` に登録する。承認後のこのジョブだけが読める。
+   読み取り専用でリストが返らないときは、確認できないとして消費前に止まる（その場合の扱いは別に決める）。
+   トークンの作成と登録は所有者のアカウントの操作で、作らなければ公式評価は消費前に止まるだけである。
 
 **限界**: 個人リポジトリでは、所有者自身がルールセットを外したり、タグを消したりできる。
 所有者はこの限界を受け入れた（2026-12-26）。一回性は、所有者が保護を外さず、

@@ -18,9 +18,12 @@ proceeds only when they carry this run's own receipt on its first attempt.
 A failed run is never retried: a re-run has ``run_attempt`` 2 or more and is
 refused, and a new dispatch finds the ref already created.
 
-Until the separate unlock PR sets ``ENTRY_OPEN``, every entry stops before any
-API call. ``check_protection`` is implemented by the next PR of #515; until then
-it refuses, so opening the entry alone cannot consume. See docs/s3-run-right.md.
+Before consuming, ``check_protection`` reads back an active tag ruleset that forbids
+updating, deleting and force-pushing the run tag with no bypass, and the
+``s3-official`` environment (the responsible person as required reviewer, main
+only) with the responsible person's approval of this run. The main tip is read
+again just before the ref is created. Until the separate unlock PR sets
+``ENTRY_OPEN``, every entry stops before any API call. See docs/s3-run-right.md.
 """
 
 from argparse import ArgumentParser
@@ -64,6 +67,8 @@ class GitHubAPI:
                 status, raw = resp.status, resp.read()
         except urllib.error.HTTPError as err:
             status, raw = err.code, err.read()
+        except (OSError, ValueError) as err:  # URLError, timeouts, resets: the answer is unknown
+            return 0, {"message": f"no answer: {type(err).__name__}"}
         try:
             return status, json.loads(raw) if raw else None
         except ValueError:
@@ -135,12 +140,83 @@ def check_central(api, ctx):
         raise ActionsRunError("run right already consumed on the central repository (or unknown): do not rerun")
 
 
-def check_protection(api, auth, ctx):
-    """Server-side tag protection and environment approval; implemented by the next PR of #515."""
-    raise ActionsRunError("tag protection and environment approval are not verified yet: do not consume")
+# GitHub matches ref patterns with fnmatch's FNM_PATHNAME ("*" stops at "/"), which Python's
+# fnmatch does not do. Rather than emulate it, accept only patterns whose meaning is certain.
+COVERING = frozenset({"~ALL", "refs/tags/run/*", TAG_REF})
 
 
-def preflight(api, root, ctx):
+def _covers(names):
+    """The ruleset's ref_name condition certainly includes the run tag and excludes nothing."""
+    include, exclude = names.get("include"), names.get("exclude", [])
+    return isinstance(include, list) and any(p in COVERING for p in include) and exclude == []
+
+
+def check_tag_ruleset(api):
+    """An active tag ruleset covers the run tag, forbids update, deletion and force push, has no bypass.
+
+    ``bypass_actors`` is returned only to a caller that can administer the ruleset, so this read
+    needs the owner's read-only token; a ruleset whose bypass list is not visible is not confirmed.
+    """
+    status, listed = api.request("GET", "rulesets?includes_parents=true&targets=tag&per_page=100")
+    if status != 200 or not isinstance(listed, list):
+        raise ActionsRunError(f"tag rulesets could not be read ({status}): do not consume")
+    for item in listed:
+        if item.get("target") != "tag" or item.get("enforcement") != "active":
+            continue
+        status, rs = api.request("GET", f"rulesets/{item.get('id')}")
+        if status != 200 or not isinstance(rs, dict):
+            continue
+        if rs.get("target") != "tag" or rs.get("enforcement") != "active":
+            continue
+        if not _covers((rs.get("conditions") or {}).get("ref_name") or {}):
+            continue
+        kinds = {r.get("type") for r in rs.get("rules", [])}
+        if not {"update", "deletion", "non_fast_forward"} <= kinds:
+            continue
+        if "creation" in kinds:
+            raise ActionsRunError("a tag ruleset restricts creating the run tag: the receipt would be refused")
+        if "bypass_actors" not in rs:
+            raise ActionsRunError("the tag ruleset's bypass list is not visible: set the read-only ruleset token")
+        if rs["bypass_actors"] != []:
+            raise ActionsRunError("the tag ruleset allows bypass: do not consume")
+        return rs["id"]
+    raise ActionsRunError("no active tag ruleset forbids updating and deleting the run tag: do not consume")
+
+
+def check_environment(api, auth, ctx):
+    """The s3-official environment requires the responsible person's approval, on main only,
+    and the responsible person approved this run for it."""
+    who = auth["responsible"].lower()
+    status, env = api.request("GET", f"environments/{ENVIRONMENT}")
+    if status != 200 or not isinstance(env, dict):
+        raise ActionsRunError(f"environment {ENVIRONMENT} could not be read ({status}): do not consume")
+    reviewers = [r for rule in env.get("protection_rules", []) if rule.get("type") == "required_reviewers"
+                 for r in rule.get("reviewers", [])]
+    if not any(r.get("type") == "User" and (r.get("reviewer") or {}).get("login", "").lower() == who
+               for r in reviewers):
+        raise ActionsRunError(f"environment {ENVIRONMENT} must require the responsible person's approval")
+    policy = env.get("deployment_branch_policy") or {}
+    if policy.get("custom_branch_policies") is not True or policy.get("protected_branches") is not False:
+        raise ActionsRunError(f"environment {ENVIRONMENT} must allow only selected branches")
+    status, got = api.request("GET", f"environments/{ENVIRONMENT}/deployment-branch-policies?per_page=100")
+    branches = [(b.get("name"), b.get("type", "branch")) for b in (got or {}).get("branch_policies", [])] \
+        if status == 200 and isinstance(got, dict) else None
+    if branches != [("main", "branch")]:
+        raise ActionsRunError(f"environment {ENVIRONMENT} must deploy from main only")
+    status, approvals = api.request("GET", f"actions/runs/{ctx['run_id']}/approvals")
+    if status != 200 or not isinstance(approvals, list) or not any(
+            a.get("state") == "approved" and (a.get("user") or {}).get("login", "").lower() == who and
+            any(e.get("name") == ENVIRONMENT for e in a.get("environments", [])) for a in approvals):
+        raise ActionsRunError("the responsible person has not approved this run for the environment")
+
+
+def check_protection(api, auth, ctx, ruleset_api=None):
+    """Server-side tag protection and the environment approval, read back before consuming."""
+    check_tag_ruleset(ruleset_api or api)
+    check_environment(api, auth, ctx)
+
+
+def preflight(api, root, ctx, ruleset_api=None):
     """Everything checked before consumption. Returns the authorization."""
     check_entry_open()
     auth = rr.load_authorization(root)
@@ -148,7 +224,7 @@ def preflight(api, root, ctx):
     check_runner(auth)
     check_checkout(root, ctx)
     check_central(api, ctx)
-    check_protection(api, auth, ctx)
+    check_protection(api, auth, ctx, ruleset_api)
     return auth
 
 
@@ -183,6 +259,7 @@ def consume(api, auth, ctx):
     if status != 201 or not tag or tag.get("object", {}).get("sha") != ctx["sha"] or tag.get("tag") != rr.TAG:
         raise ActionsRunError(f"could not create the run tag object ({status}); nothing consumed")
     tag_object = tag["sha"]
+    check_central(api, ctx)  # main may have moved meanwhile; an unreferenced tag object consumes nothing
     status, ref = api.request("POST", "git/refs", dict(ref=TAG_REF, sha=tag_object))
     if status == 422:
         raise ActionsRunError("central consumption refused: the run tag already exists; do not retry")
@@ -212,6 +289,9 @@ def verify_receipt(api, root, ctx, tag_object):
     bound = parse_message(tag.get("message", ""))
     if bound != binding(auth, ctx, bound["attempt"]):
         raise ActionsRunError("central run tag was consumed by another attempt: do not score")
+    status, cmp = api.request("GET", f"compare/{ctx['sha']}...main")
+    if status != 200 or (cmp or {}).get("status") not in ("identical", "ahead"):
+        raise ActionsRunError("the canonical commit is no longer on main: stop, record the incident")
     return dict(bound, tag=rr.TAG, tag_object=tag_object)
 
 
@@ -232,7 +312,9 @@ def main(argv=None):
     check_entry_open()  # before reading any token or calling the API
     api, root, ctx = GitHubAPI(os.environ["GITHUB_TOKEN"]), Path.cwd(), run_context()
     if args.step == "consume":
-        receipt = consume(api, preflight(api, root, ctx), ctx)
+        token = os.environ.get("S3_RULESET_TOKEN", "")
+        ruleset_api = GitHubAPI(token) if token else None
+        receipt = consume(api, preflight(api, root, ctx, ruleset_api), ctx)
         _output("tag_object", receipt["tag_object"])
         json.dump(receipt, sys.stdout, sort_keys=True)
         print()

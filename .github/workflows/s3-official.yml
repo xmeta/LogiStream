@@ -33,6 +33,9 @@ jobs:
         run: python -B -m reproduction.s3_actions consume
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # Read-only (Administration: Read) token of the owner, an environment secret of s3-official,
+          # used only to read the tag ruleset's bypass list. Without it nothing is consumed.
+          S3_RULESET_TOKEN: ${{ secrets.S3_RULESET_READ_TOKEN }}
   score:
     needs: consume
     runs-on: ubuntu-24.04
