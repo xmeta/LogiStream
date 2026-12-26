@@ -87,11 +87,6 @@ class ResearchMapTests(unittest.TestCase):
         self.reject(lambda d, f: f["F-ROW-FIRST"]["tests"].append("README.md"), "not a test file")
         self.reject(lambda d, f: f["F-ROW-FIRST"]["status"].update(adoption=[]), "F-ROW-FIRST: adoption")
 
-    def test_registered_report_is_not_a_development_finding(self):
-        def change(d, f):
-            f["F-ROW-FIRST"]["report"]["path"] = "docs/versioned-rows.md"
-        self.reject(change, "already decided")
-
     def test_relations(self):
         rel = {"type": "BUILDS_ON", "to": "F-BRANCH-SUFFIX"}
         self.reject(lambda d, f: f["F-REACH-GATE"]["relations"].append({"type": "BUILDS_ON", "to": "F-ABSENT"}),

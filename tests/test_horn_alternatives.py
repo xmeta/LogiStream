@@ -1,4 +1,6 @@
 from itertools import product
+import json
+from pathlib import Path
 import unittest
 
 from reproduction.horn_alternatives import A, B, RULES, Alternatives, trial, CASES
@@ -43,3 +45,14 @@ class AlternativeTests(unittest.TestCase):
         self.assertEqual(cache.ask((), 256)[0], "NONDERIVED")
         self.assertEqual(cache.ask((8,), 256)[0], "VERIFIED")
         self.assertEqual(cache.ask((), 256)[0], "NONDERIVED")
+
+    def test_saved_results_are_recomputed(self):
+        path = Path(__file__).resolve().parents[1] / "results/horn-alternatives-dev.jsonl"
+        saved = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(saved, [dict(case=name, cap=cap, capacity=capacity, **trial(pattern, capacity, cap))
+                                 for name, pattern in CASES.items() for cap in (64, 256) for capacity in (0, 1, 2)])
+
+    def test_three_bases_defeat_two_kept_proofs(self):
+        pattern = (A, (9,), B)
+        self.assertEqual([(t["ticks"], t["hits"]) for t in (trial(pattern, c, 256) for c in (0, 2, 3))],
+                         [(3936, 0), (4503, 0), (1217, 93)])

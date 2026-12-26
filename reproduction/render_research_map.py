@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import sys
 
+from reproduction.promotions import CONDITIONS, DECISIONS, PROMOTIONS, check_reviews, check_stages
 from reproduction.verify_research_registry import (
     REGISTRY, ROOT, _load_json, blob_sha, fields, indexed, issues, local_file, refs, require, sha, string)
 
@@ -67,7 +68,6 @@ def check_findings(root, data, registry):
     string(data["scope"], "findings")
     findings = indexed(data["findings"], "id", "F-", "findings")
     evidence = {r["id"] for r in registry["experiments"]}
-    registered = {r["path"] for r in registry["experiments"]}
     counterexamples, reports = {}, set()
     for k, row in findings.items():
         fields(row, "id title problem issues pull_request integrated_commit report implementation tests results "
@@ -80,7 +80,6 @@ def check_findings(root, data, registry):
         fields(row["report"], "path blob_sha", k)
         path = row["report"]["path"]
         report = local_file(root, path)
-        require(path not in registered, f"{k}: report already decided in the registry: {path}")
         require(path not in reports, f"{k}: duplicate report: {path}")
         reports.add(path)
         require(blob_sha(report) == row["report"]["blob_sha"],
@@ -235,7 +234,7 @@ def notice(sources):
             + " を直してから python -m reproduction.render_research_map --write を実行する。 -->")
 
 
-def render_map(data, registry, documents):
+def render_map(data, registry, documents, reviews):
     findings = {r["id"]: r for r in data["findings"]}
     claims = {r["id"]: r for r in registry["claims"]}
     papers = {r["claim"]: r for r in registry["paper_mapping"]}
@@ -245,7 +244,7 @@ def render_map(data, registry, documents):
     def finding_link(k):
         return f"[{findings[k]['title']}](#{k.lower()})"
 
-    out = ["# LogiStream の能力と研究成果", "", notice([FINDINGS, REGISTRY, DOCUMENTS]), "",
+    out = ["# LogiStream の能力と研究成果", "", notice([FINDINGS, REGISTRY, DOCUMENTS, PROMOTIONS]), "",
            "何ができ、どこまで確かめ、何が未解決かをまとめる。判定と採否の正本は[研究台帳](../research/README.md)で、"
            "このページは判定を追加しない。文書の一覧は[全文書の索引](document-index.md)にある。", "",
            "「開発成果」は事前登録の無い探索的な実験で、限られた条件の観察を示す。"
@@ -279,6 +278,15 @@ def render_map(data, registry, documents):
     out += table(["成果"] + [label for label, _ in AXES.values()], [
         [finding_link(k)] + [allowed[row["status"][axis]] for axis, (_, allowed) in AXES.items()]
         for k, row in findings.items()])
+
+    out += ["", "## 限定成果への昇格の審査", "",
+            f"開発成果 {len(findings)} 件のうち {len(reviews)} 件を[昇格の手順](promotion.md)で審査した。"
+            "昇格しても採用や仮説の判定にはならない。", ""]
+    if reviews:
+        out += table(["成果", "結論", "満たさない条件", "理由", "再審査の条件"], [
+            [finding_link(k), DECISIONS[row["decision"]],
+             "、".join(CONDITIONS[c] for c, item in row["conditions"].items() if not item["met"]) or "なし",
+             cell(row["reason"]), cell(row["next"])] for k, row in reviews.items()])
 
     out += ["", "## 成果どうしの関係", "",
             "矢印は土台から発展先へ向かう。点線は考え方だけの拡張を示す。"
@@ -332,23 +340,33 @@ def render_map(data, registry, documents):
     return "\n".join(out) + "\n"
 
 
-def render_index(documents, catalogue, data, registry, development):
+def render_index(root, documents, catalogue, data, registry, development):
     finding = {r["report"]["path"]: r["id"] for r in data["findings"]}
     evidence = {r["path"]: r["id"] for r in registry["experiments"]}
     boundary = {name for row in development["rows"] for name in row["files"]}
 
     def record(path):
-        if path in evidence:
-            return f"台帳 {evidence[path]}"
+        known = [f"台帳 {evidence[path]}"] if path in evidence else []
         if path in finding:
-            return f"[開発成果 {finding[path]}](research-map.md#{finding[path].lower()})"
-        return "境界試験の記録" if path in boundary else ("未登録" if documents[path][1] in ("DEV", "RESULT") else "—")
+            known.append(f"[開発成果 {finding[path]}](research-map.md#{finding[path].lower()})")
+        return "<br>".join(known) or ("境界試験の記録" if path in boundary else ("未登録" if documents[path][1] in ("DEV", "RESULT") else "—"))
 
     unlisted = [p for p in documents if record(p) == "未登録"]
+    used = {p for c in data["capabilities"] for p in c["documents"]}
+    used |= {rel["to"] for row in data["findings"] for rel in row["relations"]}
+    waiting = {"能力マップか既存の成果から参照されている": 0, "保存結果へのリンクがある": 0, "それ以外": 0}
+    for p in unlisted:
+        if documents[p][1] == "DEV":
+            linked = "](../results/" in (root / p).read_text(encoding="utf-8")
+            waiting[list(waiting)[0 if p in used else 1 if linked else 2]] += 1
     out = ["# 全文書の索引", "", notice([DOCUMENTS, FINDINGS, REGISTRY, DEVELOPMENT]), "",
            f"`docs/` の {len(documents)} 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。", "",
            f"「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の {len(unlisted)} 件は本文を読む必要があり、"
-           "実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。", ""]
+           "実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。", "",
+           f"このうち開発記録は {sum(waiting.values())} 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。"
+           "登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。", ""]
+    out += table(["順", "未登録の開発記録", "残り"], [
+        [str(n), label, f"{count}件"] for n, (label, count) in enumerate(waiting.items(), 1)]) + [""]
     for area, label in catalogue["areas"].items():
         rows = [(p, v) for p, v in documents.items() if v[0] == area]
         out += [f"## {label}（{len(rows)}件）", ""]
@@ -363,9 +381,13 @@ def build(root):
     data = _load_json(root / FINDINGS, FINDINGS)
     catalogue = _load_json(root / DOCUMENTS, DOCUMENTS)
     development = _load_json(root / DEVELOPMENT, DEVELOPMENT)
-    check_findings(root, data, registry)
+    promotions = _load_json(root / PROMOTIONS, PROMOTIONS)
     documents = check_documents(root, catalogue)
-    pages = {MAP: render_map(data, registry, documents), INDEX: render_index(documents, catalogue, data, registry, development)}
+    findings = check_findings(root, data, registry)
+    reviews = check_reviews(root, promotions, findings)
+    check_stages(root, catalogue["documents"], findings, reviews, registry)
+    pages = {MAP: render_map(data, registry, documents, reviews),
+             INDEX: render_index(root, documents, catalogue, data, registry, development)}
     readme = (root / "README.md").read_text(encoding="utf-8")
     for page in pages:
         require(f"({page})" in readme, f"README.md: link to {page} is missing")
