@@ -2,9 +2,17 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 176 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 177 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
 「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 99 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
+
+このうち開発記録は 95 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。
+
+|順|未登録の開発記録|残り|
+|---|---|---|
+|1|能力マップか既存の成果から参照されている|4件|
+|2|保存結果へのリンクがある|6件|
+|3|それ以外|85件|
 
 ## 全体の方針と論文（9件）
 
@@ -20,13 +28,14 @@
 |[推論と記憶の改善7案：接続図と比較条件](reasoning-memory-evaluation-guide.md)|案内・管理|—|
 |[推論と記憶の改善7案](reasoning-memory-proposals.md)|計画・事前登録|—|
 
-## 研究管理と監査（8件）
+## 研究管理と監査（9件）
 
 |文書|種別|成果の記録|
 |---|---|---|
 |[Check registered claim sections (v0.2)](claim-section-check.md)|案内・管理|—|
 |[Issue 管理契約](issue-management.md)|案内・管理|—|
 |[Fixed v0.2 residual trace](paper-residual-trace.md)|案内・管理|—|
+|[開発成果を限定成果へ昇格させる手順（#504）](promotion.md)|案内・管理|—|
 |[AUD-10 diagnostics for registered claims (#104)](registry-claim-audit.md)|案内・管理|—|
 |[査読で確認した範囲を記録する手順（#503）](review-coverage.md)|案内・管理|—|
 |[v0.2 §10.16–17 archived-value audit](sections-1016-1017-audit.md)|監査・注記|—|

@@ -270,7 +270,7 @@ For the historical registry's separate selection of 33 claims, use the
 claims and the thirteen development-evidence entries above have different
 denominators and entry points; neither measures all claims in the paper.
 
-## 開発成果・能力マップ・全文書の索引 (#500, #501, #502)
+## 開発成果・能力マップ・全文書の索引 (#500, #501, #502, #504)
 
 `findings.json` は、事前登録の無い開発実験の成果と、能力ごとの整理を持つ。仮説の判定・受入・採用は
 引き続き `registry.json` だけで決める。`documents.json` は `docs/` の全 Markdown の領域と種別を持つ。
@@ -293,7 +293,8 @@ python -m unittest tests.test_research_map -v
 - 正しさを「限定範囲で照合済み」とするには、種類が `AGREEMENT` の記録が要る。報告に無ければ試験コードを `source` に指定する。
 - 報告がリンクする保存結果はすべて `results` に入れる。
 - 報告を直すと `blob_sha` が合わなくなる。成果の記述を見直してから固定値を更新する。
-- 採用・一般化・独立再現・事前登録の状態は、ここでは変更できない。昇格の手順は #504 で定める。
+- 採用・一般化・独立再現・事前登録の状態は、ここでは変更できない。台帳の限定成果へ進めるときは[昇格の手順](../docs/promotion.md)に従い、
+  審査を `promotions.json` に残す。
 
 検査が確かめるのは、参照、固定した内容、引用した数字の有無、一覧の漏れである。`condition` や `now` の文章、
 数値の解釈、報告の科学的な正しさは確かめないため、査読で原文と照合する。

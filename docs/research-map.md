@@ -1,6 +1,6 @@
 # LogiStream の能力と研究成果
 
-<!-- 自動生成。手で編集せず、research/findings.json・research/registry.json・research/documents.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
+<!-- 自動生成。手で編集せず、research/findings.json・research/registry.json・research/documents.json・research/promotions.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
 何ができ、どこまで確かめ、何が未解決かをまとめる。判定と採否の正本は[研究台帳](../research/README.md)で、このページは判定を追加しない。文書の一覧は[全文書の索引](document-index.md)にある。
 
@@ -168,6 +168,14 @@
 |[合流後の検査の共有](#f-shared-suffix)|なし|実験用モジュール|限定範囲で照合済み|短縮と退行の両方を計測|未検証|記録なし|未採用|既定経路の外|
 |[二分岐の共有と撤回後の切替](#f-branch-suffix)|なし|実験用モジュール|限定範囲で照合済み|短縮と退行の両方を計測|未検証|記録なし|未採用|既定経路の外|
 |[複数前提の代替証明の再検査](#f-horn-alternatives)|なし|再現スクリプト内の試作|限定範囲で照合済み|論理作業量だけ計測|未検証|記録なし|未採用|既定経路の外|
+
+## 限定成果への昇格の審査
+
+開発成果 9 件のうち 1 件を[昇格の手順](promotion.md)で審査した。昇格しても採用や仮説の判定にはならない。
+
+|成果|結論|満たさない条件|理由|再審査の条件|
+|---|---|---|---|---|
+|[複数前提の代替証明の再検査](#f-horn-alternatives)|見送り|反例の併記、範囲を限った主張文、論文の対応箇所|数値は再現したが、76.6%減は証明の種類が保持数に収まる例での値で、必要な証明が三種類の循環では作業量が3936から4503へ増える。|証明の種類数・保持数・問題数・作業上限を変え、退行する条件を含む比較を事前登録して測定する。|
 
 ## 成果どうしの関係
 
