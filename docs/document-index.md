@@ -1,10 +1,10 @@
 # 全文書の索引
 
-<!-- 自動生成。手で編集せず、research/documents.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
+<!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
 `docs/` の 175 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
-「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 98 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
+「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 99 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
 ## 全体の方針と論文（9件）
 
@@ -65,7 +65,7 @@
 |[改訂をまたぐ検査済み経路の選択保持（#74、#90、#91、#96）](versioned-rows.md)|結果報告|台帳 E-VROWS|
 |[撤回・失効で検査済み証明を更新する有限監査（#74 部分）](withdrawal-audit.md)|開発記録|未登録|
 |[同一の撤回監査を3方式で比較する（#74 部分）](withdrawal-profile.md)|開発記録|未登録|
-|[#74 継続する撤回・訂正の小規模対照：実行前の固定条件](withdrawal-stream.md)|計画・事前登録|—|
+|[#74 継続する撤回・訂正の小規模対照：実行前の固定条件](withdrawal-stream.md)|開発記録|未登録|
 
 ## 証明の探索と保持（18件）
 

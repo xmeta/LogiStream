@@ -177,7 +177,7 @@
   "docs/versioned-rows.md": ["REVISION", "RESULT"],
   "docs/withdrawal-audit.md": ["REVISION", "DEV"],
   "docs/withdrawal-profile.md": ["REVISION", "DEV"],
-  "docs/withdrawal-stream.md": ["REVISION", "PLAN"],
+  "docs/withdrawal-stream.md": ["REVISION", "DEV"],
   "docs/witness-label-boundary-dev.md": ["PROOF", "DEV"]
  }
 }

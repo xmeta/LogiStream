@@ -66,6 +66,27 @@ class ResearchMapTests(unittest.TestCase):
         self.reject(lambda d, f: f["F-HORN-ALTERNATIVES"]["status"].update(performance="GAIN_AND_REGRESSION"),
                     "performance status")
 
+    def test_checked_status_needs_an_agreement_record(self):
+        for name in ("F-ROW-FIRST", "F-ADAPTIVE-ROWS"):
+            def change(d, f):
+                f[name]["measurements"] = [m for m in f[name]["measurements"] if m["kind"] != "AGREEMENT"]
+            self.reject(change, "needs an AGREEMENT record")
+
+    def test_followup_is_quoted_and_shown(self):
+        def change(d, f):
+            f["F-PROOF-BUDGET"]["counterexamples"][0]["followup"]["text"] = "0.100に短縮"
+        self.reject(change, "C1 followup: number not in quoted source: 0.100")
+        pages, _, _ = rm.build(ROOT)
+        rows = [r for r in pages[rm.MAP].splitlines() if "時間比2.302" in r]
+        self.assertEqual(len(rows), 1)
+        self.assertIn("同じ報告の追試: 一部だけ対処", rows[0])
+
+    def test_linked_results_and_test_names(self):
+        self.reject(lambda d, f: f["F-ROW-FIRST"]["results"].pop("results/row-first-audit-dev.jsonl"),
+                    "linked by the report are missing")
+        self.reject(lambda d, f: f["F-ROW-FIRST"]["tests"].append("README.md"), "not a test file")
+        self.reject(lambda d, f: f["F-ROW-FIRST"]["status"].update(adoption=[]), "F-ROW-FIRST: adoption")
+
     def test_registered_report_is_not_a_development_finding(self):
         def change(d, f):
             f["F-ROW-FIRST"]["report"]["path"] = "docs/versioned-rows.md"
@@ -76,7 +97,7 @@ class ResearchMapTests(unittest.TestCase):
         self.reject(lambda d, f: f["F-REACH-GATE"]["relations"].append({"type": "BUILDS_ON", "to": "F-ABSENT"}),
                     "unknown reference")
         self.reject(lambda d, f: f["F-PROOF-BUDGET"]["relations"].append(rel), "relation cycle")
-        self.reject(lambda d, f: f["F-ROW-FIRST"]["relations"][1].update(counterexample="C9"),
+        self.reject(lambda d, f: f["F-ROW-FIRST"]["relations"][-1].update(counterexample="C9"),
                     "unknown counterexample")
 
     def test_capabilities_cover_claims_and_findings(self):
@@ -112,12 +133,13 @@ class ResearchMapTests(unittest.TestCase):
                     return rm.main(), err.getvalue()
 
             self.assertEqual(run(), (0, ""))
-            page = root / rm.MAP
-            page.write_text(page.read_text(encoding="utf-8") + "x\n", encoding="utf-8")
-            code, err = run()
-            self.assertEqual(code, 1)
-            self.assertIn("out of date", err)
-            self.assertEqual(run("--write"), (0, ""))
+            for name in (rm.MAP, rm.INDEX):
+                page = root / name
+                page.write_text(page.read_text(encoding="utf-8") + "x\n", encoding="utf-8")
+                code, err = run()
+                self.assertEqual(code, 1)
+                self.assertIn(name + " is out of date", err)
+                self.assertEqual(run("--write"), (0, ""))
             self.assertEqual(run(), (0, ""))
             readme = root / "README.md"
             readme.write_text(readme.read_text(encoding="utf-8").replace(rm.INDEX, "docs/x.md"), encoding="utf-8")

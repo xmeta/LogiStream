@@ -10,9 +10,10 @@
     "LS-DIRECT"
    ],
    "findings": [],
+   "documents": [],
    "open": [
     {
-     "question": "受入済みの範囲の外での安定性と外部再現",
+     "question": "開発主体から独立した第三者による再現",
      "issues": [
       47
      ]
@@ -22,7 +23,7 @@
   {
    "id": "CAP-REVISION",
    "title": "改訂をまたぐ到達性の回答と再検査",
-   "now": "版差分ごとの索引更新は、毎変更後に照会する条件で支持された。開発実験では、行の優先、追記分だけの再検査、行と証明の保持・共有を試作し、それぞれ有効な条件と退行する条件を記録した。いずれも既定経路ではない。",
+   "now": "版差分ごとの索引更新は、毎変更後に照会する条件で支持された。検査の共有、改訂をまたぐ行の保持、選択的な保持は、それぞれ事前に決めた基準に届かず反証された。開発実験では、行の優先、追記分だけの再検査、行と証明の保持・共有を試作し、それぞれ有効な条件と退行する条件を記録した。いずれも既定経路ではない。",
    "claims": [
     "LS-ENVO",
     "LS-REVISION",
@@ -43,6 +44,7 @@
     "F-SHARED-SUFFIX",
     "F-BRANCH-SUFFIX"
    ],
+   "documents": [],
    "open": [
     {
      "question": "方式を組み合わせた効果（未測定）",
@@ -79,6 +81,10 @@
    "findings": [
     "F-HORN-ALTERNATIVES"
    ],
+   "documents": [
+    "docs/horn-suspension-dev.md",
+    "docs/phase6-transaction.md"
+   ],
    "open": [
     {
      "question": "学習器が強い記号推論を上回る条件",
@@ -98,7 +104,7 @@
   {
    "id": "CAP-LANGUAGE",
    "title": "言語入力から型付き意味への変換",
-   "now": "制御した入力形式と限られた構文で変換を確認した。一般の自然言語理解は示していない。",
+   "now": "制御した入力形式と限られた構文で変換を確認した。意味忠実性の受理条件は、限定した断片の事前登録評価で支持された（台帳の主張には未登録）。一般の自然言語理解は示していない。",
    "claims": [
     "LS-TRANSFER",
     "LS-LOJBAN-SELECTION",
@@ -109,6 +115,10 @@
     "LS-ORDER-REP"
    ],
    "findings": [],
+   "documents": [
+    "docs/faithfulness-eval.md",
+    "docs/semantic-faithfulness-contract.md"
+   ],
    "open": [
     {
      "question": "省略・照応・多義の扱い",
@@ -133,6 +143,10 @@
     "LS-PGEM"
    ],
    "findings": [],
+   "documents": [
+    "docs/epistemic-contract.md",
+    "docs/lean-admission-contract.md"
+   ],
    "open": [
     {
      "question": "Lean 証明の受入",
@@ -157,6 +171,10 @@
     "LS-GKR"
    ],
    "findings": [],
+   "documents": [
+    "docs/gkr.md",
+    "docs/gkr-cost-dev.md"
+   ],
    "open": [
     {
      "question": "訂正と欠測回復を含む総費用",
@@ -175,6 +193,11 @@
     "LS-AMC"
    ],
    "findings": [],
+   "documents": [
+    "docs/amc-consolidation.md",
+    "docs/amc-transactions.md",
+    "docs/amc-schedule-dev.md"
+   ],
    "open": [
     {
      "question": "複数周期での能力と費用",
@@ -187,7 +210,7 @@
   {
    "id": "CAP-HME",
    "title": "役割と種類の異なる記憶",
-   "now": "役割別記憶の等容量での改善は事前基準に届かなかった。異種記憶の経路選択は計画段階。",
+   "now": "役割別記憶の等容量での改善は事前基準に届かなかった。異種記憶は、経路判定と固定ルーター切替の実験用コードがあるが、品質と費用の効果は未検証。",
    "claims": [
     "LS-ROLE",
     "LS-HME",
@@ -198,6 +221,9 @@
     "LS-HME-W"
    ],
    "findings": [],
+   "documents": [
+    "docs/hme-two-store-dev.md"
+   ],
    "open": [
     {
      "question": "同じ混合系列での品質と総費用",
@@ -217,6 +243,9 @@
     "LS-FRONTIER"
    ],
    "findings": [],
+   "documents": [
+    "docs/architecture-metrics.md"
+   ],
    "open": [
     {
      "question": "同じ資源での全体比較",
@@ -369,6 +398,14 @@
      "quote": [
       "Gate は基準比1.171、RowFirst は0.893"
      ]
+    },
+    {
+     "kind": "WALL_TIME",
+     "condition": "8層の合成グラフ、4,096問。始点候補1個と64個で、初期登録と回答生成から全履歴の再生検査まで。対照の通しの値は報告に無い",
+     "result": "32.97 ms と 39.67 ms",
+     "quote": [
+      "中央値はそれぞれ32.97 ms、39.67 ms"
+     ]
     }
    ],
    "counterexamples": [
@@ -396,6 +433,10 @@
     {
      "type": "BUILDS_ON",
      "to": "F-REACH-GATE"
+    },
+    {
+     "type": "BUILDS_ON",
+     "to": "E-ROWS"
     },
     {
      "type": "ADDRESSES",
@@ -490,7 +531,8 @@
    "limits": [
     "単一書込・信頼できる検査側メモリが前提",
     "並行アクセスと永続化は対象外",
-    "履歴全体の容量は制限していない"
+    "履歴全体の容量は制限していない",
+    "全再生と追記では索引の構築方式と保持上限も異なり、追記だけの効果には分離できない"
    ],
    "relations": [
     {
@@ -553,12 +595,24 @@
     },
     {
      "kind": "ROW_BUILDS",
-     "condition": "2群が交互に現れる合成例、もう一世代保持",
-     "result": "512 → 64回",
+     "condition": "2群が交互に現れる合成例、もう一世代保持、対照は行破棄",
+     "result": "512 → 64回（FIFO 保持も64回）",
      "quote": [
       "|行破棄|512|0|1.000|",
+      "|FIFO|64|448|0.186|",
       "|もう一世代保持|64|448|0.128|"
      ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "乱数の更新列250群、直前世代方式。報告に件数は無く、試験コードで確認",
+     "result": "全履歴の再生検査と同じ回答を受理し、経路の改変と版違いを拒否",
+     "quote": [
+      "self.assertTrue(verify_batch(m.history, m.tip, claims))",
+      "self.assertTrue(audit.verify(m.tip, claims))",
+      "replace(a, path=a.path+(0,))"
+     ],
+     "source": "tests/test_adaptive_audit.py"
     }
    ],
    "counterexamples": [
@@ -649,10 +703,18 @@
     },
     {
      "kind": "ROW_BUILDS",
-     "condition": "3群の循環（合成）、始点数だけで選ぶ方式との比較",
+     "condition": "3群の循環（合成）、長さ64の鎖をたどる1行だけの再構築。毎版ほかに31行の構築があり、数に含まない。対照は始点数だけで選ぶ方式",
      "result": "48 → 6回",
      "quote": [
       "|3群の循環|48|6|3|"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "末尾の出典だけを毎回置き換える合成例",
+     "result": "新しい証拠を返すことを全件確認",
+     "quote": [
+      "古い番号を使わず新しい証拠を返すことを全件確認した"
      ]
     }
    ],
@@ -667,9 +729,17 @@
     },
     {
      "id": "C2",
-     "text": "4群の循環は予測範囲を超え、48回とも作り直す",
+     "text": "4群の循環は予測範囲を超え、鎖の行を48回とも作り直す",
      "quote": [
       "|4群の循環|48|48|48|"
+     ]
+    },
+    {
+     "id": "C3",
+     "text": "始点が変動すると、行破棄に対する時間比が ENVO 1.058、PATO 1.082 に悪化",
+     "quote": [
+      "|ENVO|変動|1.114|1.105|1.089|1.145|1.058|1.076|",
+      "|PATO|変動|1.015|0.911|0.893|0.926|1.082|1.167|"
      ]
     }
    ],
@@ -742,6 +812,16 @@
      "quote": [
       "全経路を保存する LRU より公開版差分の48列中43列で速かった"
      ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "乱数の更新列150群、保存形式と入替方式の6通り。報告に件数は無く、試験コードで確認",
+     "result": "既存の索引方式と同じ証拠を返す",
+     "quote": [
+      "for compact in (False, True) for policy in (\"lru\", \"gds\", \"repeat\")",
+      "expected = ref.ask(x, y)"
+     ],
+     "source": "tests/test_proof_budget.py"
     }
    ],
    "counterexamples": [
@@ -750,7 +830,15 @@
      "text": "両方式が収まる128 KiB で長い経路を繰り返し復元すると時間比2.302",
      "quote": [
       "両方入る128 KiB で2.302"
-     ]
+     ],
+     "followup": {
+      "outcome": "PARTIAL",
+      "text": "部分展開を追加し、経路外の更新・128 KiB では末尾辺比0.447、0.386、0.366に短縮。遠い順で毎回失効すると1.106",
+      "quote": [
+       "|経路外|128|0.447|0.386|0.366|",
+       "|末尾の出典を毎回置換|128|0.596|1.106|0.583|"
+      ]
+     }
     },
     {
      "id": "C2",
@@ -762,6 +850,7 @@
    ],
    "limits": [
     "容器のバイト数は台帳・管理情報・一時領域を含まない",
+    "管理情報を含む Python の割当ピークは全経路の約0.87〜1.27倍で、増える条件もある",
     "プロセス全体のメモリは未測定"
    ],
    "relations": [
@@ -809,7 +898,7 @@
    "measurements": [
     {
      "kind": "ROW_BUILDS",
-     "condition": "32始点が64辺の経路へ合流する合成例、8 KiB、経路外の更新",
+     "condition": "32始点が64辺の経路へ合流する合成例、8 KiB、経路外の更新、対照は始点別の末尾辺方式",
      "result": "1536 → 1回",
      "quote": [
       "|CHAIN|経路外|8|0.293|0.941|0.301|1536 → 1|"
@@ -821,6 +910,14 @@
      "result": "48列中33列で速い",
      "quote": [
       "追試の fused は公開データの48列中、compact に対して33列"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "自己辺を含む3頂点の有向グラフすべて",
+     "result": "512通り × 9問で全証拠が一致",
+     "quote": [
+      "512通り × 9問で全証拠が SparseSupports と一致した"
      ]
     }
    ],
@@ -889,7 +986,7 @@
    "measurements": [
     {
      "kind": "AGREEMENT",
-     "condition": "3頂点と4頂点の全グラフ",
+     "condition": "自己辺あり3頂点の512グラフと、自己辺なし4頂点の4,096グラフ",
      "result": "全70,144問の証拠が既存方式と一致",
      "quote": [
       "全70,144問の証拠を既存方式と照合した"
@@ -905,7 +1002,7 @@
     },
     {
      "kind": "ROW_BUILDS",
-     "condition": "合成の二分岐、8 KiB、短い側を撤回",
+     "condition": "合成の二分岐、8 KiB、短い側を撤回、対照は単一出口の共有",
      "result": "1536 → 84回",
      "quote": [
       "|FORK|短い側を撤回|8|0.327|0.320|1536 → 84|"
@@ -915,17 +1012,33 @@
    "counterexamples": [
     {
      "id": "C1",
-     "text": "公開版差分では単一出口方式より速いのが32列中10列だけ",
+     "text": "予算が1 KiB だと合成例の構築数が1536から3072に倍増し、時間比は1.254、1.139、1.358に悪化",
      "quote": [
-      "split が速かったのは single 比10/32列"
-     ]
+      "|FORK|両経路維持|1|1.254|1.068|1536 → 3072|",
+      "|FORK|短い側を撤回|1|1.139|1.232|1536 → 3072|",
+      "|FORK|両側撤回あり|1|1.358|1.312|1536 → 3072|"
+     ],
+     "followup": {
+      "outcome": "PARTIAL",
+      "text": "再登場した組だけを分ける追試で構築数は1537に減ったが、短い側を撤回する条件の時間比は1.215",
+      "quote": [
+       "|FORK|短い側を撤回|1|1.215|1.090|1|1537|"
+      ]
+     }
     },
     {
      "id": "C2",
      "text": "ENVO 固定・8 KiB で行構築が118回から1,539回に増えた",
      "quote": [
       "ENVO 固定・8 KiB では行構築が118回から1,539回に増加した"
-     ]
+     ],
+     "followup": {
+      "outcome": "PARTIAL",
+      "text": "再登場した組だけを分ける追試で構築数は118回に戻ったが、単一出口方式に対する時間比は1.125",
+      "quote": [
+       "|ENVO|固定|8|1.125|0.881|0|118|"
+      ]
+     }
     }
    ],
    "limits": [
@@ -981,11 +1094,19 @@
    "measurements": [
     {
      "kind": "LOGICAL_WORK",
-     "condition": "根拠が交替する合成96問、2証明を保持、対照は保存なし",
+     "condition": "根拠が交替する合成96問、作業上限256、2証明を保持、対照は保存なし",
      "result": "4416 → 1035（約76.6%減）",
      "quote": [
       "|A と B 交替|4416|4701|1035|94|",
       "約76.6%の作業量を削減した"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "作業上限256、表の全条件",
+     "result": "独立の不動点計算と全条件で一致",
+     "quote": [
+      "表の全条件が独立の不動点計算と一致した"
      ]
     }
    ],
@@ -995,7 +1116,14 @@
      "text": "証明を一つだけ保持すると同じ列の作業量が4416から4701に増える",
      "quote": [
       "|A と B 交替|4416|4701|1035|94|"
-     ]
+     ],
+     "followup": {
+      "outcome": "RESOLVED_IN_SCOPE",
+      "text": "二つ保持すると同じ列で1035に減る",
+      "quote": [
+       "|A と B 交替|4416|4701|1035|94|"
+      ]
+     }
     },
     {
      "id": "C2",
