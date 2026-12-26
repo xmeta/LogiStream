@@ -158,7 +158,7 @@ python -m reproduction.run all                # CPU時間計測3件も含める
 bash reproduction/run_all.sh                  # 上の all と同じ。従来の Bash 用入口
 ```
 
-Rust 形式核のベンチマーク（`reproduction.rust_kernel_benchmark`、`reproduction.rust_revision_benchmark`）は Linux の GNU time（`/usr/bin/time`）と Rust 1.85.1 を使います。GNU time が無い場合は、ビルド前に停止します。
+Rust 形式核のベンチマーク（`reproduction.rust_kernel_benchmark`、`reproduction.rust_revision_benchmark`）は Linux の GNU time（`/usr/bin/time`）と Rust 1.85.1 を使います。GNU time が無い場合や、`--version` が GNU 版を示さない場合は、ビルド前に停止します（`-f`・`-o` の対応までは確かめません）。
 
 リポジトリのルートで実行してください。個別実行例（`reproduced/` は先に `mkdir reproduced` で作成）: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`（件数は実行結果を参照。Phase 0回帰テストを追加）。`reproduction/*.txt` と `reproduction_log.txt` は初版時点のログで、テスト件数は44件です（`test_subspace.py` に1件追加）。
 

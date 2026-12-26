@@ -16,11 +16,20 @@ GNU_TIME = "/usr/bin/time"
 
 
 def require_gnu_time(path=GNU_TIME):
-    # Fail before the release build when GNU time is missing (#516).
+    # Fail before the release build unless path is an executable GNU time (#516).
+    # Checks the "time (GNU Time)" line of --version; the -f/-o options used
+    # below are not exercised here.
+    message = (f"GNU time is required at {path} for peak RSS and CPU time "
+               "(for example, the Debian/Ubuntu package 'time')")
     if not (os.path.isfile(path) and os.access(path, os.X_OK)):
-        raise RuntimeError(
-            f"GNU time is required at {path} for peak RSS and CPU time "
-            "(for example, the Debian/Ubuntu package 'time')")
+        raise RuntimeError(message)
+    try:
+        proc = subprocess.run([path, "--version"], capture_output=True, text=True,
+                              timeout=10)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise RuntimeError(message) from error
+    if proc.returncode != 0 or not proc.stdout.startswith("time (GNU Time)"):
+        raise RuntimeError(message + "; found a non-GNU time")
 
 
 def main():
