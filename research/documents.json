@@ -170,6 +170,7 @@
   "docs/selection-risk-tv-annex-dev.md": ["GOVERNANCE", "AUDIT"],
   "docs/selective-replay-dev.md": ["TRUST", "DEV"],
   "docs/semantic-faithfulness-contract.md": ["LANGUAGE", "CONTRACT"],
+  "docs/shadow-receipts-dev.md": ["PROOF", "DEV"],
   "docs/shared-suffix-dev.md": ["REVISION", "DEV"],
   "docs/skill-heldout-applicability-dev.md": ["AMC", "DEV"],
   "docs/snapshot-cancel-cross-dev.md": ["AMC", "DEV"],
