@@ -1,6 +1,7 @@
 import copy
 import io
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -109,6 +110,54 @@ class ResearchMapTests(unittest.TestCase):
         data["documents"].update({"docs/hme.md": entry, "docs/absent.md": entry})
         with self.assertRaisesRegex(ValueError, "missing: docs/absent.md"):
             rm.check_documents(ROOT, data)
+
+    def render(self, catalogue):
+        """The research map and the index for another catalogue."""
+        load = rm._load_json
+
+        def swap(path, where):
+            return catalogue if where == rm.DOCUMENTS else load(path, where)
+        with patch.object(rm, "_load_json", side_effect=swap):
+            pages, _, _ = rm.build(ROOT)
+        return pages[rm.MAP], pages[rm.INDEX]
+
+    def test_superseded_finding_is_never_shown_as_current(self):
+        data = copy.deepcopy(self.catalogue)
+        path = "docs/row-first-dev.md"
+        data["superseded"][path] = {"until": "旧版", "by": ["docs/incremental-audit-dev.md"]}
+        with self.assertRaisesRegex(ValueError, "add a link to docs/incremental-audit-dev.md"):
+            rm.check_documents(ROOT, data)
+        with patch.object(rm, "relative", side_effect=lambda name, page: (
+                "../results/row-first-dev.jsonl" if page == path else os.path.relpath(name, os.path.dirname(page)))):
+            research_map, index = self.render(data)
+        self.assertNotIn("検査済み行の優先]", research_map)
+        self.assertIn("### 検査済み行の優先（後継あり）", research_map)
+        self.assertIn("**後継あり**（旧版）: [", research_map)
+        row = next(line for line in index.splitlines() if "](row-first-dev.md)" in line)
+        self.assertIn("（後継あり）", row)
+        self.assertIn("旧版。後継: ", row)
+
+    def test_successor_must_be_current(self):
+        old = "docs/architecture-metrics.md"
+        for by, message in (([old], "is not current"), (["docs/LogiStream_Research_Status.md"], "is not current"),
+                            (["docs/absent.md"], "unknown successor"), ([], "nonempty list")):
+            data = copy.deepcopy(self.catalogue)
+            data["superseded"][old]["by"] = by
+            with self.assertRaisesRegex(ValueError, message):
+                rm.check_documents(ROOT, data)
+
+    def test_later_implementation_change_is_shown(self):
+        data = copy.deepcopy(self.data)
+        row = next(r for r in data["findings"] if r["id"] == "F-ROW-FIRST")
+        row["implementation"]["logistream/experiments/reachability_audit.py"] = "0" * 40
+        load = rm._load_json
+        with patch.object(rm, "_load_json", side_effect=lambda path, where: (
+                data if where == rm.FINDINGS else load(path, where))):
+            text = rm.build(ROOT)[0][rm.MAP]
+        self.assertIn("**統合後に変更された実装**: [reachability_audit.py]", text)
+        status = [line for line in text.splitlines() if line.endswith("|既定経路の外|あり|")]
+        self.assertEqual(len(status), 1)
+        self.assertIn("検査済み行の優先", status[0])
 
     def test_index_lists_each_document_once(self):
         pages, _, _ = rm.build(ROOT)

@@ -18,6 +18,7 @@ DOCUMENTS = "research/documents.json"
 DEVELOPMENT = "research/development_evidence.json"
 MAP = "docs/research-map.md"
 INDEX = "docs/document-index.md"
+PAGES = {MAP: "LogiStream の能力と研究成果", INDEX: "全文書の索引"}
 ISSUE_URL = "https://github.com/xmeta/LogiStream/issues/"
 PR_URL = "https://github.com/xmeta/LogiStream/pull/"
 
@@ -40,6 +41,7 @@ KINDS = {"WALL_TIME": "壁時計時間", "LOGICAL_WORK": "論理作業量", "ROW
          "AGREEMENT": "照合件数"}
 RELATIONS = {"BUILDS_ON": "土台", "EXTENDS_IDEA": "考え方を拡張", "ADDRESSES": "反例に対処"}
 OUTCOMES = {"RESOLVED_IN_SCOPE": "範囲内で解消", "PARTIAL": "一部だけ対処"}
+SUPERSEDED = "（後継あり）"
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
@@ -85,11 +87,14 @@ def check_findings(root, data, registry):
         require(blob_sha(report) == row["report"]["blob_sha"],
                 f"{k}: report changed; review this finding, then update its blob_sha: {path}")
         text = report.read_text(encoding="utf-8")
-        for group in ("implementation", "tests"):
-            texts(row[group], f"{k} {group}")
-            for name in row[group]:
-                local_file(root, name)
-                require(group != "tests" or re.fullmatch(r"tests/test_[a-z0-9_]+\.py", name), f"{k}: not a test file: {name}")
+        require(type(row["implementation"]) is dict and bool(row["implementation"]), f"{k}: implementation required")
+        for name, pin in row["implementation"].items():
+            local_file(root, name)
+            sha(pin, f"{k} implementation")
+        texts(row["tests"], f"{k} tests")
+        for name in row["tests"]:
+            local_file(root, name)
+            require(re.fullmatch(r"tests/test_[a-z0-9_]+\.py", name) is not None, f"{k}: not a test file: {name}")
         require(type(row["results"]) is dict and bool(row["results"]), f"{k}: saved results required")
         for name, pin in row["results"].items():
             require(blob_sha(local_file(root, name)) == pin, f"{k}: saved result changed: {name}")
@@ -188,9 +193,9 @@ def check_findings(root, data, registry):
 
 
 def check_documents(root, data):
-    fields(data, "schema_version areas kinds titles documents", "documents")
+    fields(data, "schema_version areas kinds titles superseded documents", "documents")
     require(type(data["schema_version"]) is int and data["schema_version"] == 1, "documents: unsupported schema")
-    for group in ("areas", "kinds", "titles", "documents"):
+    for group in ("areas", "kinds", "titles", "superseded", "documents"):
         require(type(data[group]) is dict, f"documents: {group} must be an object")
     for group in ("areas", "kinds", "titles"):
         for label in data[group].values():
@@ -201,6 +206,17 @@ def check_documents(root, data):
             + ", ".join(sorted(present - set(listed))))
     require(not set(listed) - present, "catalogued document missing: " + ", ".join(sorted(set(listed) - present)))
     require(set(data["titles"]) <= set(listed), "documents: title for an unknown document")
+    for path, entry in data["superseded"].items():
+        label = f"{path} superseded"
+        require(path in listed, f"{label}: unknown document")
+        fields(entry, "until by", label)
+        string(entry["until"], f"{label} until")
+        texts(entry["by"], f"{label} by")
+        text = local_file(root, path).read_text(encoding="utf-8")
+        for name in entry["by"]:
+            require(name in listed or name in (MAP, INDEX), f"{label}: unknown successor {name}")
+            require(name != path and name not in data["superseded"], f"{label}: {name} is not current")
+            require(f"]({relative(name, path)})" in text, f"{label}: add a link to {name} in the document")
     out = {}
     for path, entry in listed.items():
         require(type(entry) is list and len(entry) == 2 and entry[0] in data["areas"] and entry[1] in data["kinds"],
@@ -208,13 +224,17 @@ def check_documents(root, data):
         heading = re.search(r"^# +(.+?)\s*$", local_file(root, path).read_text(encoding="utf-8"), re.M)
         title = data["titles"].get(path) or (heading and heading[1])
         require(bool(title), f"{path}: no heading; add a title to {DOCUMENTS}")
-        out[path] = (entry[0], entry[1], title)
+        out[path] = (entry[0], entry[1], title + (SUPERSEDED if path in data["superseded"] else ""))
     return out
+
+
+def relative(path, page):
+    return os.path.relpath(path, os.path.dirname(page)).replace(os.sep, "/")
 
 
 def link(text, path, page):
     text = text.replace("[", "\\[").replace("]", "\\]")
-    return f"[{text}]({os.path.relpath(path, os.path.dirname(page)).replace(os.sep, '/')})"
+    return f"[{text}]({relative(path, page)})"
 
 
 def cell(text):
@@ -234,15 +254,22 @@ def notice(sources):
             + " を直してから python -m reproduction.render_research_map --write を実行する。 -->")
 
 
-def render_map(data, registry, documents, reviews):
+def render_map(root, data, registry, documents, reviews, superseded):
     findings = {r["id"]: r for r in data["findings"]}
     claims = {r["id"]: r for r in registry["claims"]}
     papers = {r["claim"]: r for r in registry["paper_mapping"]}
     experiments = {r["id"]: r for r in registry["experiments"]}
     home = {f: cap["id"] for cap in data["capabilities"] for f in cap["findings"]}
 
+    old = {k for k, row in findings.items() if row["report"]["path"] in superseded}
+    changed = {k: [n for n, pin in row["implementation"].items() if blob_sha(local_file(root, n)) != pin]
+               for k, row in findings.items()}
+
+    def finding_title(k):
+        return findings[k]["title"] + (SUPERSEDED if k in old else "")
+
     def finding_link(k):
-        return f"[{findings[k]['title']}](#{k.lower()})"
+        return f"[{finding_title(k)}](#{k.lower()})"
 
     out = ["# LogiStream の能力と研究成果", "", notice([FINDINGS, REGISTRY, DOCUMENTS, PROMOTIONS]), "",
            "何ができ、どこまで確かめ、何が未解決かをまとめる。判定と採否の正本は[研究台帳](../research/README.md)で、"
@@ -274,9 +301,12 @@ def render_map(data, registry, documents, reviews):
             out += ["", "関連する文書: " + "、".join(link(documents[d][2], d, MAP) for d in cap["documents"])]
 
     out += ["", "## 開発成果の状態", "",
-            "採用されていないことは、未実装や未計測を意味しない。軸ごとに読む。", ""]
-    out += table(["成果"] + [label for label, _ in AXES.values()], [
+            "採用されていないことは、未実装や未計測を意味しない。軸ごとに読む。"
+            "「統合後の変更」は、成果を統合した版と現在の実装ファイルの内容を比べる。変更があれば数値を確認し直す必要があるが、"
+            "それだけで結論が誤りになるわけではない。呼び出し先の変更は検出しない。", ""]
+    out += table(["成果"] + [label for label, _ in AXES.values()] + ["統合後の変更"], [
         [finding_link(k)] + [allowed[row["status"][axis]] for axis, (_, allowed) in AXES.items()]
+        + ["あり" if changed[k] else "なし"]
         for k, row in findings.items()])
 
     out += ["", "## 限定成果への昇格の審査", "",
@@ -299,7 +329,7 @@ def render_map(data, registry, documents, reviews):
     def node(target):
         if target not in nodes:
             nodes[target] = f"n{len(nodes)}"
-            label = documents[target][2] if target in documents else findings[target]["title"] if target in findings else (
+            label = documents[target][2] if target in documents else finding_title(target) if target in findings else (
                 documents[experiments[target]["path"]][2])
             out.append(f'  {nodes[target]}["{label.replace('"', "'")}"]')
         return nodes[target]
@@ -328,11 +358,18 @@ def render_map(data, registry, documents, reviews):
 
     out += ["", "## 開発成果の詳細"]
     for k, row in findings.items():
-        out += ["", f'<a id="{k.lower()}"></a>', f"### {row['title']}", "", f"{row['problem']}。", "",
+        out += ["", f'<a id="{k.lower()}"></a>', f"### {finding_title(k)}", "", f"{row['problem']}。", "",
                 f"`{k}` · {link('報告', row['report']['path'], MAP)} · "
-                + "、".join(link(Path(p).name, p, MAP) for p in row["implementation"] + row["tests"])
+                + "、".join(link(Path(p).name, p, MAP) for p in [*row["implementation"], *row["tests"]])
                 + f" · [PR #{row['pull_request']}]({PR_URL}{row['pull_request']}) · {issue_links(row['issues'])}"
                 + f" · [能力](#{home[k].lower()})", ""]
+        if k in old:
+            entry = superseded[row["report"]["path"]]
+            out += [f"**後継あり**（{entry['until']}）: "
+                    + "、".join(link(documents[n][2] if n in documents else PAGES[n], n, MAP) for n in entry["by"]), ""]
+        if changed[k]:
+            out += ["**統合後に変更された実装**: " + "、".join(link(Path(n).name, n, MAP) for n in changed[k])
+                    + "。下の数値は変更前の版のもの。", ""]
         out += table(["指標", "条件と対照", "報告された結果"], [
             [KINDS[m["kind"]], cell(m["condition"]), cell(m["result"])] for m in row["measurements"]])
         out += ["", "確かめていないこと・前提: " + "。".join(row["limits"]) + "。", "",
@@ -349,6 +386,10 @@ def render_index(root, documents, catalogue, data, registry, development):
         known = [f"台帳 {evidence[path]}"] if path in evidence else []
         if path in finding:
             known.append(f"[開発成果 {finding[path]}](research-map.md#{finding[path].lower()})")
+        if path in catalogue["superseded"]:
+            entry = catalogue["superseded"][path]
+            known.append(f"{entry['until']}。後継: " + "、".join(
+                f"「{documents[n][2] if n in documents else PAGES[n]}」" for n in entry["by"]))
         return "<br>".join(known) or ("境界試験の記録" if path in boundary else ("未登録" if documents[path][1] in ("DEV", "RESULT") else "—"))
 
     unlisted = [p for p in documents if record(p) == "未登録"]
@@ -386,7 +427,7 @@ def build(root):
     findings = check_findings(root, data, registry)
     reviews = check_reviews(root, promotions, findings)
     check_stages(root, catalogue["documents"], findings, reviews, registry)
-    pages = {MAP: render_map(data, registry, documents, reviews),
+    pages = {MAP: render_map(root, data, registry, documents, reviews, catalogue["superseded"]),
              INDEX: render_index(root, documents, catalogue, data, registry, development)}
     readme = (root / "README.md").read_text(encoding="utf-8")
     for page in pages:
