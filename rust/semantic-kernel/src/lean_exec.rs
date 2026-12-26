@@ -818,7 +818,30 @@ fn fail_integrity(step: &mut Step, detail: &str) {
 #[derive(Debug, Default, Eq, PartialEq)]
 struct RecheckReport {
     loaded: Vec<String>,
+    /// `<prelude|artifact|init> <name>`: the declaring module and the axiom.
     axioms: Vec<String>,
+}
+
+/// The reported axiom names, if each approved name was declared where it has
+/// to be: a prelude axiom in the prelude, and no other axiom under its name.
+/// A name alone does not identify an axiom.
+fn axiom_names(axioms: &[String], g: &crate::lean::Generated) -> Result<Vec<String>, String> {
+    let mut names = Vec::new();
+    for line in axioms {
+        let (origin, name) = line.split_once(' ').ok_or("malformed AXIOM line")?;
+        let standard = crate::lean::STANDARD_AXIOMS.contains(&name);
+        let placed = match origin {
+            "prelude" => g.axioms().contains_key(name),
+            "init" => !g.axioms().contains_key(name),
+            "artifact" => !g.axioms().contains_key(name) && !standard,
+            _ => false,
+        };
+        if !placed || !report_name(name) {
+            return Err(format!("axiom {name} is not the approved declaration"));
+        }
+        names.push(name.to_string());
+    }
+    Ok(names)
 }
 
 /// Both independent postchecks contribute diagnostics, even when one cannot
@@ -855,16 +878,20 @@ fn finish_recheck(
     for line in step.output.lines() {
         let record = match line.split_ascii_whitespace().next() {
             Some(record @ ("STATUS" | "AXIOM" | "MODULE")) => record,
-            _ => continue, // Ordinary diagnostics, including ERROR after STATUS.
+            // Diagnostics such as ERROR follow STATUS. Before it, every line
+            // must be evidence: an unknown one may be part of a printed name.
+            _ if status.is_some() => continue,
+            _ => {
+                step.outcome = Outcome::Failed;
+                return None;
+            }
         };
         let value = line
             .strip_prefix(record)
             .and_then(|tail| tail.strip_prefix(' '));
         match (record, value) {
             ("STATUS", Some(status_word)) if status.is_none() => status = Some(status_word),
-            ("AXIOM", Some(a)) if status.is_none() && report_name(a) => {
-                report.axioms.push(a.into())
-            }
+            ("AXIOM", Some(a)) if status.is_none() && !a.is_empty() => report.axioms.push(a.into()),
             ("MODULE", Some(m)) if status.is_none() && !m.is_empty() => {
                 report.loaded.push(m.into())
             }
@@ -1117,8 +1144,13 @@ pub fn execute(
             {
                 fail_integrity(&mut step, &format!("provenance: {e}"));
             } else {
-                verified = true;
-                axioms = report.axioms;
+                match axiom_names(&report.axioms, g) {
+                    Ok(names) => {
+                        verified = true;
+                        axioms = names;
+                    }
+                    Err(e) => fail_integrity(&mut step, &e),
+                }
             }
         }
         steps.push(step);
@@ -1393,12 +1425,53 @@ mod tests {
         assert!(s.crashes.is_empty());
     }
 
+    /// A theory with one approved fact, and that fact as the query.
+    fn parent_theory() -> (
+        &'static crate::epistemic::TrustedKernel,
+        crate::epistemic::Theory,
+        crate::Atom,
+    ) {
+        use crate::epistemic::TrustedKernel;
+        // `bootstrap` succeeds once per process.
+        static KERNEL: std::sync::OnceLock<TrustedKernel> = std::sync::OnceLock::new();
+        let kernel = KERNEL.get_or_init(|| TrustedKernel::bootstrap().unwrap());
+        let q = crate::Atom::new(crate::Predicate::Parent, "a", "b").unwrap();
+        let theory = kernel.theory([q.clone()].into(), Vec::new()).unwrap();
+        (kernel, theory, q)
+    }
+
+    #[test]
+    fn approved_axiom_names_count_only_from_their_own_module() {
+        let (_, theory, q) = parent_theory();
+        let g = crate::lean::generate(&theory, &q, &[]);
+        let approved = g.axioms().keys().next().unwrap().as_str();
+        for (origin, name, accepted) in [
+            ("prelude", approved, true),
+            ("artifact", approved, false),
+            ("init", approved, false),
+            ("init", "propext", true),
+            ("artifact", "propext", false),
+            ("prelude", "propext", false),
+            // Reported under its own name, for the verdict to refuse.
+            ("artifact", "Proofs.cheat", true),
+            ("prelude", "Proofs.cheat", false),
+            ("other", approved, false),
+            ("artifact", "x y", false),
+        ] {
+            let got = axiom_names(&[format!("{origin} {name}")], &g);
+            assert_eq!(got.is_ok(), accepted, "{origin} {name}");
+            if accepted {
+                assert_eq!(got.unwrap(), [name]);
+            }
+        }
+        assert!(axiom_names(&[approved.into()], &g).is_err());
+    }
+
     /// The real [`execute`] with shell scripts in place of `lean` and
     /// `leanchecker`. Returns the run and what the scripts wrote to `/cnt/n`,
     /// a writable mount that only this test adds, to count attempts.
     #[cfg(unix)]
     fn execute_scripts(lean: &str, leanchecker: &str) -> Option<(Execution, String)> {
-        use crate::epistemic::TrustedKernel;
         use crate::lean::{check_envelope, generate, LeanEnvelope, LeanProfile};
         use std::os::unix::fs::PermissionsExt;
         let work = work_dir().unwrap();
@@ -1424,11 +1497,7 @@ mod tests {
             ])?,
             root,
         };
-        // `bootstrap` succeeds once per process.
-        static KERNEL: std::sync::OnceLock<TrustedKernel> = std::sync::OnceLock::new();
-        let kernel = KERNEL.get_or_init(|| TrustedKernel::bootstrap().unwrap());
-        let q = crate::Atom::new(crate::Predicate::Parent, "a", "b").unwrap();
-        let theory = kernel.theory([q.clone()].into(), Vec::new()).unwrap();
+        let (kernel, theory, q) = parent_theory();
         let toolchain = "leanprover/lean4:v4.36.0";
         let limits = crate::lean::Limits {
             wall_ms: 60_000,
@@ -1789,7 +1858,7 @@ mod tests {
     #[test]
     fn recheck_keeps_resource_outcome_and_both_postcheck_diagnostics() {
         let error = || io::Error::new(io::ErrorKind::NotFound, "private detail");
-        let log = "AXIOM ax_0\nSTATUS limit";
+        let log = "AXIOM prelude ax_0\nSTATUS limit";
         for (outcome, expected) in [
             (Outcome::Timeout, Outcome::Timeout),
             (Outcome::Limit, Outcome::Limit),
@@ -1819,7 +1888,7 @@ mod tests {
 
     #[test]
     fn recheck_accepts_only_one_terminal_status_and_complete_evidence() {
-        let log = "MODULE Prelude /w/Prelude.olean\nMODULE Proofs.Q /w/Proofs/Q.olean\nAXIOM ax_0\nSTATUS ok\n";
+        let log = "MODULE Prelude /w/Prelude.olean\nMODULE Proofs.Q /w/Proofs/Q.olean\nAXIOM prelude ax_0\nSTATUS ok\n";
         let mut step = recheck_step(Outcome::Ok, log);
         assert_eq!(
             finish_recheck(&mut step, Ok(true), Ok(true)),
@@ -1828,19 +1897,21 @@ mod tests {
                     "Prelude /w/Prelude.olean".into(),
                     "Proofs.Q /w/Proofs/Q.olean".into(),
                 ],
-                axioms: vec!["ax_0".into()],
+                axioms: vec!["prelude ax_0".into()],
             })
         );
         assert_eq!(step.outcome, Outcome::Ok);
         assert_eq!(step.output, log);
 
         for log in [
-            "AXIOM ax_0",
+            "AXIOM prelude ax_0",
             "STATUS\nSTATUS ok",
             "STATUS unknown",
             "STATUS ok\nSTATUS ok",
             "STATUS limit\nSTATUS ok",
-            "STATUS ok\nAXIOM ax_0",
+            "STATUS ok\nAXIOM prelude ax_0",
+            // The rest of a name that was printed with a line break.
+            "AXIOM prelude ax_0\n✝\nSTATUS ok",
         ] {
             let mut step = recheck_step(Outcome::Ok, log);
             assert_eq!(finish_recheck(&mut step, Ok(true), Ok(true)), None);

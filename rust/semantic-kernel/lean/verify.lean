@@ -9,8 +9,9 @@ file is parsed.
 Arguments: <init-modules file> <maxHeartbeats> <prelude> <artifact> <theorem> <check>
            (<pred> <arg> <arg>)+   -- hypotheses in order, query last.
 Output, one item per line: `MODULE <name> <olean path>` for every loaded
-module outside `Init`, `AXIOM <name>`, then `STATUS <ok|error|limit>`
-and an optional `ERROR <text>`.
+module outside `Init`, `AXIOM <prelude|artifact|init> <name>` with the module
+that declares it, then `STATUS <ok|error|limit>` and an optional
+`ERROR <text>`. Names the artifact chose are printed only if `plain`.
 -/
 import Lean
 open Lean
@@ -85,6 +86,42 @@ def declaredIn (env : Environment) (n m : Name) : Bool :=
   | some i => env.header.moduleNames[i.toNat]? == some m
   | none => false
 
+/-- Every component is a non-empty ASCII identifier string, so the printed
+form names exactly this constant. `Name.toString` is not injective: it leaves
+a name with an inaccessible component (`✝`) unescaped, line breaks included,
+and such an axiom once passed for a prelude axiom. -/
+def plain : Name → Bool
+  | .str p s =>
+      (p.isAnonymous || plain p) && !s.isEmpty
+        && s.all fun c => c.val < 128 && (c.isAlphanum || c == '_')
+  | _ => false
+
+/-- The prelude and the artifact each list every constant once, under its own
+name, and no other module declares it. The import merges a theorem with an
+axiom of the same name and type, and the replay then checks only one of them,
+so a duplicate would leave a proof unchecked. -/
+def distinct (env : Environment) (modules : List Name) : Except String Unit := do
+  let h := env.header
+  let mut seen : NameSet := {}
+  for i in [0:h.moduleNames.size] do
+    unless modules.contains h.moduleNames[i]! do continue
+    let some data := h.moduleData[i]? | throw "constants: no data"
+    if data.isModule || data.constNames.size != data.constants.size then
+      throw "constants: malformed module data"
+    for n in data.constNames, c in data.constants do
+      if n != c.name || seen.contains n || env.getModuleIdxFor? n != some i then
+        throw "constants: duplicate or misnamed constant"
+      seen := seen.insert n
+
+/-- Which of the three allowed places declares `n`. -/
+def origin (env : Environment) (isInit : Name → Bool) (prelude artifact n : Name) :
+    Option String := do
+  let m ← env.header.moduleNames[(← env.getModuleIdxFor? n).toNat]?
+  if m == prelude then some "prelude"
+  else if m == artifact then some "artifact"
+  else if isInit m then some "init"
+  else none
+
 def kernelStatus : Kernel.Exception → String
   | .deterministicTimeout | .excessiveMemory | .deepRecursion | .interrupted => "limit"
   | _ => "error"
@@ -105,6 +142,7 @@ def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := pm }, { module := artifact.toName }] {}
   if let .error e := closure env isInit pm artifact.toName then return ← fail "error" e
+  if let .error e := distinct env [pm, artifact.toName] then return ← fail "error" e
   -- Provenance: the path the same module search resolves for each module
   -- that is not `Init` (the prelude and the artifact), for the caller to
   -- check against the frozen copies.
@@ -131,6 +169,12 @@ def main (args : List String) : IO UInt32 := do
     match axiomsOf env [check.toName] {} #[] with
     | .error e => fail "error" e
     | .ok axs =>
-      for a in axs.qsort Name.lt do IO.println s!"AXIOM {a}"
+      let mut lines := #[]
+      for a in axs.qsort Name.lt do
+        unless plain a do return ← fail "error" "axiom name is not plain"
+        let some o := origin env isInit pm artifact.toName a
+          | return ← fail "error" "axiom of unknown origin"
+        lines := lines.push s!"AXIOM {o} {a}"
+      for l in lines do IO.println l
       IO.println "STATUS ok"
       return 0

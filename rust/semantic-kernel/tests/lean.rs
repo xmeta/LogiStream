@@ -570,6 +570,9 @@ fn artifacts_that_run_code_while_compiled_are_refused() {
         "def s : Lean.Syntax := .missing",
         // The option of `decide +native`, set by position.
         "theorem Proofs.r : True := by decide (config := ⟨false, true, false, false⟩)",
+        // Escaped names, which can hold spaces, line breaks and `✝`.
+        "axiom «Proofs.x\n✝» : False",
+        "theorem Proofs.«r» : True := trivial",
         // Other commands that extend the syntax or run code.
         "binder_predicate x \" ≻ \" y:term => `($x > $y)",
         "simproc f (_ + _) := fun _ => pure .continue",

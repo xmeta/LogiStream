@@ -74,3 +74,41 @@ out="$(run lean --run "$VERIFY" "$INITS" 200 $M Proofs.Extra Proofs.q Chk.check 
 echo "recheck: $(echo "$out" | tr '\n' ' ')"
 grep -q '^ERROR import closure: unexpected module Evil.M' <<<"$out" || { echo "FAIL: import closure not refused"; exit 1; }
 echo "recheck: import closure refused (as required)"
+
+# L4/L23: an artifact axiom whose printed name starts with a prelude axiom's.
+# `Name.toString` leaves a name with `✝` unescaped, so a line-based reader once
+# took `«<prelude>.ax_0⏎✝»` for `ax_0`. The kernel accepts any axiom, so only
+# the recheck can refuse it.
+printf 'import %s\naxiom «%s.ax_0\n✝» : %s.ancestor .c_b .c_a\ntheorem Proofs.q : %s.ancestor .c_b .c_a := «%s.ax_0\n✝»\n' \
+  "$M" "$M" "$M" "$M" "$M" > "$W/Proofs/Name.lean"
+run lean -o Proofs/Name.olean Proofs/Name.lean
+run leanchecker $M Proofs.Name
+echo "replay: ok (an axiom needs no proof)"
+out="$(run lean --run "$VERIFY" "$INITS" 200 $M Proofs.Name Proofs.q Chk.check ancestor c_b c_a)"
+echo "recheck: $(echo "$out" | tr '\n' ' ')"
+grep -q '^ERROR axiom name is not plain' <<<"$out" || { echo "FAIL: disguised axiom not refused"; exit 1; }
+if grep -q '^AXIOM' <<<"$out"; then echo "FAIL: disguised axiom listed"; exit 1; fi
+
+# L22/L23: a well-formed `.olean`, written directly, that lists `Proofs.q` as a
+# theorem with a wrong proof and again as an axiom. The import merges the two
+# and leanchecker replays only the axiom, so it passes; the recheck must refuse.
+cat > "$W/forge.lean" <<LEAN
+import Lean
+open Lean
+def main (args : List String) : IO Unit := do
+  let q := \`Proofs.q
+  let ty := mkApp2 (mkConst \`$M.ancestor) (mkConst \`$M.C.c_b) (mkConst \`$M.C.c_a)
+  let thm := ConstantInfo.thmInfo
+    { name := q, levelParams := [], type := ty, value := mkConst \`$M.ax_0 }
+  let ax := ConstantInfo.axiomInfo { name := q, levelParams := [], type := ty, isUnsafe := false }
+  saveModuleData args.head! \`Proofs.Twice
+    { isModule := false, imports := #[{ module := \`Init }, { module := \`$M }],
+      constNames := #[q, q], constants := #[thm, ax], extraConstNames := #[], entries := #[] }
+LEAN
+run lean --run forge.lean Proofs/Twice.olean
+run leanchecker $M Proofs.Twice
+echo "replay: ok (the wrong proof is not checked)"
+out="$(run lean --run "$VERIFY" "$INITS" 200 $M Proofs.Twice Proofs.q Chk.check ancestor c_b c_a)"
+echo "recheck: $(echo "$out" | tr '\n' ' ')"
+grep -q '^ERROR constants: duplicate' <<<"$out" || { echo "FAIL: duplicate constant not refused"; exit 1; }
+echo "recheck: disguised axiom and duplicate constant refused (as required)"

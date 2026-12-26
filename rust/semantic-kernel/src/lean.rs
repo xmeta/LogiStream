@@ -694,7 +694,9 @@ fn allowed_source(source: &str) -> bool {
         .filter_map(|l| l.split_once(' ').map(|(_, word)| word))
         .filter(|word| !ALLOWED_WORDS.contains(word));
     let mut refused = vocabulary.chain(REFUSED_NAMES);
-    !refused.any(|word| occurrences(source, word).next().is_some())
+    // Escaped (`«…»`) and inaccessible (`✝`) names can hold any character.
+    !source.contains(['«', '»', '✝'])
+        && !refused.any(|word| occurrences(source, word).next().is_some())
         && source
             .match_indices("@[")
             .all(|(i, at)| allowed_attributes(&source[i + at.len()..]))
