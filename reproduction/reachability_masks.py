@@ -35,6 +35,10 @@ def inputs(before, after, kind, seed=523):
     elif kind != "step":
         raise ValueError("unknown workload")
 
+    return prepare_claims(initial, batches)
+
+
+def prepare_claims(initial, batches):
     writer = RowFirst()
     for slot, fact in enumerate(initial):
         writer.update(slot, fact)
