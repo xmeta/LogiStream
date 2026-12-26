@@ -139,6 +139,7 @@
   "docs/raw-backlink-dev.md": ["COORDINATION", "DEV"],
   "docs/raw-record-dev.md": ["AMC", "DEV"],
   "docs/raw-record-scope-dev.md": ["AMC", "DEV"],
+  "docs/reachability-masks-dev.md": ["REVISION", "DEV"],
   "docs/reachability-shortcuts-dev.md": ["REVISION", "DEV"],
   "docs/reasoning-memory-evaluation-guide.md": ["OVERVIEW", "GUIDE"],
   "docs/reasoning-memory-proposals.md": ["OVERVIEW", "PLAN"],
