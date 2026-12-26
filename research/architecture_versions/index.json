@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "current": "LSA-0",
+  "records": [
+    {
+      "id": "LSA-0",
+      "kind": "baseline",
+      "status": "BASELINE",
+      "parent": null,
+      "base_sha": "681049f80675d35981bb84bcc69e2118929225ac",
+      "implementation_sha": "681049f80675d35981bb84bcc69e2118929225ac",
+      "path": "versions/LSA-0.md",
+      "promotion": null
+    },
+    {
+      "id": "LSA-0-candidate-001-r1",
+      "kind": "candidate",
+      "status": "PROPOSED",
+      "parent": "LSA-0",
+      "base_sha": "681049f80675d35981bb84bcc69e2118929225ac",
+      "implementation_sha": null,
+      "path": "candidates/LSA-0-candidate-001-r1.md",
+      "promotion": null
+    },
+    {
+      "id": "LSA-0-candidate-001-r2",
+      "kind": "candidate",
+      "status": "PROPOSED",
+      "parent": "LSA-0",
+      "base_sha": "681049f80675d35981bb84bcc69e2118929225ac",
+      "implementation_sha": null,
+      "path": "candidates/LSA-0-candidate-001-r2.md",
+      "promotion": null
+    }
+  ]
+}
