@@ -3,7 +3,12 @@
  "reviews": [
   {
    "finding": "F-HORN-ALTERNATIVES",
-   "report_blob_sha": "b85641843011d10f4851c3f31e4502150a1807a7",
+   "pins": {
+    "docs/horn-alternatives-dev.md": "b85641843011d10f4851c3f31e4502150a1807a7",
+    "results/horn-alternatives-dev.jsonl": "5c5205acb6bd1edbf400739a8f045ed07b410d3a",
+    "tests/test_horn_alternatives.py": "3cf03d30542e8cb6147e78453b1e45b8a587418b",
+    "reproduction/horn_alternatives.py": "3e41a547aa4c8113212ed9ffbf8d3d6fa42815af"
+   },
    "decision": "DEFERRED",
    "statement": "基礎 Horn の合成規則集合一つで、二つの証明が交互に必要になる96問では、証明を二つ保持して再検査する方式の論理作業量は、保持しない場合の4416に対して1035だった。",
    "claim": null,

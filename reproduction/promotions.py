@@ -4,7 +4,7 @@ A review records five conditions. Passing them allows an OBSERVED claim about
 the recorded conditions. It never decides a hypothesis or adopts a component.
 """
 from reproduction.verify_research_registry import (
-    fields, indexed, local_file, require, sha, string)
+    blob_sha, fields, indexed, local_file, require, sha, string)
 
 PROMOTIONS = "research/promotions.json"
 CONDITIONS = {
@@ -25,11 +25,16 @@ def check_reviews(root, data, findings):
     reviews = indexed(data["reviews"], "finding", "F-", "promotions") if data["reviews"] else {}
     for k, row in reviews.items():
         label = f"{k} promotion"
-        fields(row, "finding report_blob_sha decision statement claim conditions reason next", label)
+        fields(row, "finding pins decision statement claim conditions reason next", label)
         require(k in findings, f"{label}: unknown finding")
         finding = findings[k]
-        require(row["report_blob_sha"] == finding["report"]["blob_sha"],
-                f"{label}: the report changed after this review; review it again")
+        # Everything the review read or ran; a change to any of it needs a new review.
+        reviewed = {finding["report"]["path"]: finding["report"]["blob_sha"], **finding["results"]}
+        for name in [*finding["tests"], *finding["implementation"]]:
+            reviewed[name] = blob_sha(local_file(root, name))
+        require(type(row["pins"]) is dict, f"{label}: pins must be an object")
+        stale = sorted(name for name in reviewed.keys() | row["pins"].keys() if reviewed.get(name) != row["pins"].get(name))
+        require(not stale, f"{label}: changed after this review; review it again: {', '.join(stale)}")
         require(type(row["decision"]) is str and row["decision"] in DECISIONS, f"{label}: unknown decision")
         for name in ("statement", "reason", "next"):
             string(row[name], f"{label} {name}")

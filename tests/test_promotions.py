@@ -2,6 +2,7 @@ import copy
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from reproduction import promotions as pr
 
@@ -94,6 +95,7 @@ class PromotionTests(unittest.TestCase):
 
     def test_finding_cannot_use_a_registered_report(self):
         self.findings[F]["report"]["path"] = "docs/versioned-rows.md"
+        self.review["pins"]["docs/versioned-rows.md"] = self.review["pins"].pop(REPORT)
         self.refuse("E-VROWS: .*development report without a promotion review")
 
     def test_results_cannot_ride_on_other_evidence(self):
@@ -118,9 +120,6 @@ class PromotionTests(unittest.TestCase):
         self.refuse("deferred finding has no claim")
 
     def test_review_is_bound_to_report_test_and_second_party(self):
-        self.review["report_blob_sha"] = "0" * 40
-        self.refuse("report changed after this review")
-        self.setUp()
         self.review["conditions"]["rerun"]["by"] = self.review["conditions"]["rerun"]["author"] + " "
         self.refuse("cannot be the second party")
         self.setUp()
@@ -128,8 +127,32 @@ class PromotionTests(unittest.TestCase):
         self.refuse("not a result of this finding")
         self.setUp()
         self.findings[F]["tests"].append("tests/test_row_first.py")
+        self.review["pins"]["tests/test_row_first.py"] = pr.blob_sha(ROOT / "tests/test_row_first.py")
         self.review["conditions"]["recompute"]["test"] = "tests/test_row_first.py"
         self.refuse("does not read")
+
+    def test_any_reviewed_file_that_changed_needs_a_new_review(self):
+        name = "results/horn-alternatives-dev.jsonl"
+        self.promote()
+        # Updating the finding and the registry together must not carry the old review along.
+        self.findings[F]["results"][name] = "0" * 40
+        self.registry["experiments"][-1]["artifacts"] = [{"path": name, "blob_sha": "0" * 40}]
+        self.refuse(f"changed after this review; review it again: {name}")
+        self.setUp()
+        self.findings[F]["report"]["blob_sha"] = "0" * 40
+        self.refuse(f"review it again: {REPORT}")
+        for name in ("tests/test_horn_alternatives.py", "reproduction/horn_alternatives.py"):
+            self.setUp()
+            current = pr.blob_sha
+            with patch.object(pr, "blob_sha", side_effect=lambda path: (
+                    "0" * 40 if path.name == Path(name).name else current(path))):
+                self.refuse(f"review it again: {name}")
+            self.setUp()
+            del self.review["pins"][name]
+            self.refuse(f"review it again: {name}")
+        self.setUp()
+        self.review["pins"]["README.md"] = "0" * 40
+        self.refuse("review it again: README.md")
 
     def test_claim_matches_the_review(self):
         for change, message in (({"statement": "faster"}, "differs from the reviewed statement"),
