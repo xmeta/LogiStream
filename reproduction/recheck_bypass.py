@@ -23,7 +23,7 @@ class Bank:
         committed = False
         try:
             key = _exact_key(case)
-            lane = self._entries.pop(key, None)
+            lane = self._entries.get(key)
             hit = lane is not None
             if not hit:
                 lane = self._empty or RecheckSelector(**self._scope)
@@ -31,20 +31,23 @@ class Bank:
             result = lane.step(case, cap, stream=stream, principal=principal)
             if key is None or result.decision.status == "UNKNOWN":
                 return result
-            if hit:
-                if self._policy == "consecutive":
-                    self._skipped = False
-            elif len(self._entries) == 4:
-                if self._policy != "lru" and not self._skipped:
-                    # Do not retain the fifth receipt or its input key.
-                    self._skipped = True
-                    committed = True
-                    return result
-                self._skipped = False
-                del self._entries[next(iter(self._entries))]
-            self._entries[key] = lane
+            self._retain(key, lane, hit)
             committed = True
             return result
         finally:
             if not committed:
                 self.clear()
+
+    def _retain(self, key, lane, hit):
+        if hit:
+            del self._entries[key]
+            if self._policy == "consecutive":
+                self._skipped = False
+        elif len(self._entries) == 4:
+            if self._policy != "lru" and not self._skipped:
+                # Do not retain the fifth receipt or its input key.
+                self._skipped = True
+                return
+            self._skipped = False
+            del self._entries[next(iter(self._entries))]
+        self._entries[key] = lane

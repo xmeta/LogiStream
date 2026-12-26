@@ -27,8 +27,8 @@ def cells():
                 yield series, mode, [specs[i] for i in order], [expected[i] for i in order]
 
 
-def run(specs, mode, arm):
-    bank = None if arm == "fresh" else Bank(mode=mode, policy=arm, **SCOPE)
+def run(specs, mode, arm, factory=Bank):
+    bank = None if arm == "fresh" else factory(mode=mode, policy=arm, **SCOPE)
     answers = []
     ticks = checks = 0
     for spec in specs:
@@ -47,8 +47,8 @@ def run(specs, mode, arm):
     return answers, dict(ticks=ticks, checked=checks)
 
 
-def preflight(specs, mode, expected):
-    outputs = {arm: run(specs, mode, arm) for arm in ARMS}
+def preflight(specs, mode, expected, arms=ARMS, factory=Bank):
+    outputs = {arm: run(specs, mode, arm, factory) for arm in arms}
     fresh = outputs["fresh"][0]
     history.require(list(map(describe, fresh)) == expected, "pinned baseline")
     for answers, _ in outputs.values():
@@ -57,20 +57,20 @@ def preflight(specs, mode, expected):
     return outputs
 
 
-def orders():
-    order = list(permutations(ARMS))
+def orders(arms=ARMS):
+    order = list(permutations(arms))
     Random(540).shuffle(order)
     return order
 
 
-def measure(name, mode, specs, reference):
+def measure(name, mode, specs, reference, factory=Bank):
     blocks = []
-    for order in orders():
+    for order in orders(reference):
         block = {}
         for arm in order:
             start = perf_counter_ns()
             cpu = process_time_ns()
-            values = [run(specs, mode, arm) for _ in range(REPEATS)]
+            values = [run(specs, mode, arm, factory) for _ in range(REPEATS)]
             elapsed = process_time_ns() - cpu
             block[arm] = [perf_counter_ns() - start, elapsed]
             history.require(all(v == reference[arm] for v in values), "timed output")
@@ -81,13 +81,13 @@ def measure(name, mode, specs, reference):
                 python=platform.python_version(), wall_cpu_ns=blocks)
 
 
-def verify(rows):
-    for row, (name, mode, specs, expected) in zip(rows, cells(), strict=True):
-        ref = preflight(specs, mode, expected)
+def verify(rows, cases=None, arms=ARMS, factory=Bank):
+    for row, (name, mode, specs, expected) in zip(rows, cells() if cases is None else cases, strict=True):
+        ref = preflight(specs, mode, expected, arms, factory)
         history.require((row["series"], row["mode"], row["requests"], row["repeats"])
                         == (name, mode, len(specs), REPEATS)
                         and row["stats"] == {k: v[1] for k, v in ref.items()}, "cell")
-        for block, order in zip(row["wall_cpu_ns"], orders(), strict=True):
+        for block, order in zip(row["wall_cpu_ns"], orders(arms), strict=True):
             history.require(tuple(block) == order, "order")
             for pair in block.values():
                 history.require(len(pair) == 2 and all(type(x) is int and x > 0 for x in pair),
