@@ -8,8 +8,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from logistream.experiments.audit_checkpoint import CheckpointedAudit, state
+from logistream.experiments import audit_checkpoint
+from logistream.experiments.audit_checkpoint import (
+    CheckpointedAudit, durable_rename_supported, state)
 from logistream.experiments.incremental_audit import IncrementalAudit
 from logistream.experiments.reachability_audit import verify_batch
 from logistream.experiments.reachability_shortcuts import RowFirst
@@ -91,6 +94,7 @@ def crash_writer(directory, register, point):
     os._exit(0)
 
 
+@unittest.skipUnless(durable_rename_supported(), "checkpoint writes are POSIX only")
 class CheckpointTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -297,6 +301,41 @@ class CheckpointTests(unittest.TestCase):
                 resumed.checkpoint(directory, register)
                 self.assertEqual(len(list(directory.glob("*.json"))), 2)
                 self.assertEqual(len(list(directory.iterdir())), 2)
+
+    def test_only_managed_names_are_cleaned(self):
+        m = ledger(41, 40)
+        audit = replay(m)
+        first = audit.checkpoint(self.dir, self.reg)
+        crashed = "e" * 64 if first[0] != "e" else "f" * 64
+        keep = ["notes.json", "A" * 64 + ".json", "0" * 63 + ".json",
+                "0" * 64 + ".json.bak", ".tmp-notes.json", ".tmp-" + "A" * 64 + ".json"]
+        for name in keep:
+            (self.dir / name).write_bytes(b"{}")
+        (self.dir / ("0" * 64 + ".json")).mkdir()
+        (self.dir / f".tmp-{crashed}.json").write_bytes(b"partial")
+        (self.dir / f".tmp-{first}.json").write_bytes(b"partial")
+        old = m.tip
+        m.update(0, (False, 1, 2))
+        self.assertTrue(audit.advance(old, m.history[-1:], m.tip))
+        second = audit.checkpoint(self.dir, self.reg)
+        self.assertNotEqual(first, second)
+        names = sorted(p.name for p in self.dir.iterdir())
+        self.assertEqual(names, sorted(keep + ["0" * 64 + ".json", f"{second}.json", "register.json"]))
+        restored = CheckpointedAudit.restore(self.dir, self.reg)
+        self.assertEqual(state(restored), state(replay(m)))
+
+
+class PlatformTests(unittest.TestCase):
+    def test_unsupported_platform_refuses_before_writing(self):
+        m = ledger(51, 10)
+        audit = replay(m)
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(audit_checkpoint, "durable_rename_supported", lambda: False):
+            directory = Path(tmp)
+            with self.assertRaises(NotImplementedError):
+                audit.checkpoint(directory, directory / "register.json")
+            self.assertEqual(list(directory.iterdir()), [])
+        self.assertTrue(audit.verify(m.tip, []))
 
 
 if __name__ == "__main__":

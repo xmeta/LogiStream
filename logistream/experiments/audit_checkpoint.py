@@ -25,11 +25,20 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 
 from logistream.experiments.incremental_audit import IncrementalAudit
 from logistream.experiments.revision_forest import Evidence
 
 FORMAT = "logistream-audit-checkpoint-v1"
+# Only these names are managed in the checkpoint directory; nothing else is removed.
+BODY_NAME = re.compile(r"[0-9a-f]{64}\.json")
+TEMP_NAME = re.compile(r"\.tmp-[0-9a-f]{64}\.json")
+
+
+def durable_rename_supported():
+    """Directory fsync after rename is only implemented for POSIX here."""
+    return os.name == "posix"
 REGISTER_KEYS = ("digest", "length", "tip")
 BODY_KEYS = ("format", "length", "live", "policy", "tip")
 
@@ -196,9 +205,15 @@ class CheckpointedAudit(IncrementalAudit):
                        "policy": ref.policy, "tip": ref.tip.hex()})
 
     def checkpoint(self, directory, register, hooks=None):
-        """Write the body, then the register. Refuse an unready verifier."""
+        """Write the body, then the register. Refuse an unready verifier.
+
+        On a platform without the POSIX directory fsync used here, raise
+        NotImplementedError before writing anything.
+        """
         if not self._ready:
             return None
+        if not durable_rename_supported():
+            raise NotImplementedError("checkpoint writes need POSIX directory fsync")
         directory, register = Path(directory), Path(register)
         hook = (lambda name: hooks[name]() if hooks and name in hooks else None)
         body = self.body()
@@ -209,8 +224,12 @@ class CheckpointedAudit(IncrementalAudit):
         record = _canon({"digest": digest, "length": self.length, "tip": self.tip.hex()})
         _write_atomic(register, record, hook, "register-temp")
         hook("register-written")
-        for old in directory.glob("*.json"):
-            if old != target and old.resolve() != register.resolve():
+        # Bodies and body temporaries left by an earlier crash; never the
+        # register, its own temporary (overwritten above) or unrelated files.
+        for old in directory.iterdir():
+            managed = BODY_NAME.fullmatch(old.name) or TEMP_NAME.fullmatch(old.name)
+            if (managed and old != target and old.is_file()
+                    and old.resolve() != register.resolve()):
                 old.unlink()
         hook("pruned")
         return digest
