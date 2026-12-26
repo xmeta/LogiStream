@@ -12,9 +12,28 @@ CASES = ((64, 0, "hit"), (64, 512, "hit"), (128, 1024, "miss"))
 REPEATS = 20
 PROCESSES = 3
 FIELDS = ("setup_ns", "infer_ns", "verify_ns", "drop_ns", "proof_nodes", "workspace_bytes")
+GNU_TIME = "/usr/bin/time"
+
+
+def require_gnu_time(path=GNU_TIME):
+    # Fail before the release build unless path is an executable GNU time (#516).
+    # Checks the "time (GNU Time)" line of --version; the -f/-o options used
+    # below are not exercised here.
+    message = (f"GNU time is required at {path} for peak RSS and CPU time "
+               "(for example, the Debian/Ubuntu package 'time')")
+    if not (os.path.isfile(path) and os.access(path, os.X_OK)):
+        raise RuntimeError(message)
+    try:
+        proc = subprocess.run([path, "--version"], capture_output=True, text=True,
+                              timeout=10)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise RuntimeError(message) from error
+    if proc.returncode != 0 or not proc.stdout.startswith("time (GNU Time)"):
+        raise RuntimeError(message + "; found a non-GNU time")
 
 
 def main():
+    require_gnu_time()
     root = Path(__file__).resolve().parents[1]
     crate = root / "rust/semantic-kernel"
     subprocess.run(["cargo", "+1.85.1", "build", "--locked", "--offline", "--release",
@@ -35,7 +54,7 @@ def main():
         for case, mode, replica in jobs:
             n, noise, kind = case
             proc = subprocess.run(
-                ["/usr/bin/time", "-f", "%M %U %S", "-o", str(path), str(binary),
+                [GNU_TIME, "-f", "%M %U %S", "-o", str(path), str(binary),
                  mode, str(n), str(noise), kind, str(REPEATS)],
                 check=True, text=True, capture_output=True, timeout=120)
             values = list(map(int, proc.stdout.strip().split("\t")))
