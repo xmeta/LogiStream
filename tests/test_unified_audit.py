@@ -14,7 +14,7 @@ from logistream.experiments.retention_control import ControlledAudit
 from logistream.experiments.shared_suffix import SuffixAudit
 from logistream.experiments.unified_audit import FORMAT, RETENTION, SHARING, UnifiedAudit
 from reproduction import unified_audit as study
-from reproduction.unified_audit_decision import SINGLES, decide
+from reproduction.unified_audit_decision import SINGLES, decide, planned
 from reproduction.unseen_ontologies import SOURCES, project
 
 
@@ -112,9 +112,17 @@ class HarnessTests(unittest.TestCase):
                 with self.subTest(kind=kind, name=name):
                     self.assertTrue(study.run(config, history, work, 8192)[1])
                     found = study.check(config, history, work, 8192)
-                    self.assertTrue(found["forged"])
+                    self.assertEqual((found["questions"], found["forged"]), planned(name))
                     self.assertEqual([found[k] for k in ("wrong", "rejected_valid",
                                                          "accepted_forged", "errors")], [0] * 4)
+
+    def test_synthetic_checks_reach_the_planned_counts(self):
+        for kind in study.SYNTHETIC:
+            history, work = study.inputs("synthetic", kind, 0, False)
+            for name in (study.FULL, "ref/IncrementalAudit", "ref/verify_batch"):
+                with self.subTest(kind=kind, name=name):
+                    found = study.check(study.CONFIGS[name], history, work, 8192)
+                    self.assertEqual((found["questions"], found["forged"]), planned(name))
 
     def test_check_counts_a_wrong_expectation(self):
         history, work = study.inputs("synthetic", "chain", 0, False)
@@ -141,12 +149,16 @@ class HarnessTests(unittest.TestCase):
 
 
 class DecisionTests(unittest.TestCase):
-    CHECK = dict(questions=1, wrong=0, rejected_valid=0, forged=1, accepted_forged=0, errors=0)
+    @staticmethod
+    def clean(name):
+        questions, forged = planned(name)
+        return dict(questions=questions, wrong=0, rejected_valid=0, forged=forged,
+                    accepted_forged=0, errors=0)
 
     def rows(self, speed=lambda graph, name: 100):
         env = dict(commit="c", dirty=False, confirm=True, python="3", platform="p")
         return [dict(environment=env, graph=g, kind=k, seed=s, budget=b, configs={
-            n: dict(ok=True, check=dict(self.CHECK),
+            n: dict(ok=True, check=self.clean(n),
                     times_ns=[[0, 0, 0, speed(g, n)]] * (
                         study.REPEATS if c.incremental else len(study.GENESIS_REPEATS)))
             for n, c in study.CONFIGS.items()})
@@ -193,11 +205,27 @@ class DecisionTests(unittest.TestCase):
         self.assertNotIn("VX", result["total"]["over_full"])
         # An error at the first version leaves nothing else counted, and no times.
         cell = rows[0]["configs"]["VX"]
-        cell["check"] = dict.fromkeys(self.CHECK, 0) | dict(errors=1)
+        cell["check"] = dict.fromkeys(self.clean("VX"), 0) | dict(errors=1)
         cell.update(ok=False, times_ns=[None] * study.REPEATS)
         self.assertEqual(decide(rows)["failures"], {"VX": 2})
         rows[0]["configs"]["V"]["ok"] = False
         self.assertEqual(decide(rows)["status"], "INVALID")
+
+    def test_partial_checks_are_refused(self):
+        self.assertEqual(planned(study.FULL), (1536, 6144))
+        self.assertEqual(planned("ref/verify_batch"), (1536, 192))
+        rows = self.rows()
+        self.assertEqual(rows[-1]["graph"], "synthetic")
+        for row in (rows[0], rows[-1]):
+            for name in (study.FULL, "0", "VX", "ref/verify_batch"):
+                for field in ("questions", "forged"):
+                    for value in (0, 1, row["configs"][name]["check"][field] - 1,
+                                  row["configs"][name]["check"][field] + 1):
+                        with self.subTest(graph=row["graph"], name=name, field=field, value=value):
+                            check = row["configs"][name]["check"]
+                            with patch.dict(check, {field: value}), self.assertRaises(ValueError):
+                                decide(rows)
+        self.assertEqual(decide(rows)["status"], "REFUTED")
 
     def test_incomplete_input(self):
         rows = self.rows()

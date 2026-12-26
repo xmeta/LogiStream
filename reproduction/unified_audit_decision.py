@@ -4,8 +4,9 @@ from pathlib import Path
 from statistics import median
 import sys
 
-from reproduction.unified_audit import (BUDGETS, CONFIGS, CONFIRM_SEEDS, FULL, GENESIS_REPEATS,
-                                        KINDS, REPEATS, SYNTHETIC)
+from reproduction.unified_audit import (BUDGETS, CONFIGS, CONFIRM_SEEDS, FORGERIES, FULL,
+                                        GENESIS_REPEATS, KINDS, QUESTIONS, REPEATS, SYNTHETIC,
+                                        VERSIONS)
 from reproduction.unseen_ontologies import SOURCES
 
 # The unmodified incremental verifier has no byte cap and less bookkeeping than V,
@@ -23,13 +24,21 @@ def expected(name):
     return REPEATS if CONFIGS[name].incremental else len(GENESIS_REPEATS)
 
 
-def failures(cell):
+def planned(name):
+    """(questions, forged) that a complete check of one cell must reach."""
+    # verify_batch replays everything per call, so only one question per version is forged.
+    forged = 1 if CONFIGS[name].published == "verify_batch" else QUESTIONS
+    return VERSIONS * QUESTIONS, VERSIONS * forged * FORGERIES
+
+
+def failures(name, cell):
     """Count of disagreements and wrong acceptances. Zero is required."""
     c = cell["check"]
     count = (c["wrong"] + c["rejected_valid"] + c["accepted_forged"] + c["errors"]
              + (not cell["ok"]))
-    if not count and not (c["questions"] and c["forged"]):
-        raise ValueError("empty check")
+    # A failing check may stop early. A clean one must have covered everything.
+    if not count and (c["questions"], c["forged"]) != planned(name):
+        raise ValueError("incomplete check " + name)
     return count
 
 
@@ -59,7 +68,7 @@ def decide(rows):
         for name, cell in r["configs"].items():
             if len(cell["times_ns"]) != expected(name):
                 raise ValueError("missing repeats")
-            count = failures(cell)
+            count = failures(name, cell)
             if not count and None in cell["times_ns"]:
                 raise ValueError("missing time")
             bad[name] += count

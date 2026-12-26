@@ -32,6 +32,8 @@ from reproduction.revision_forest import score
 from reproduction.shared_suffix import synthetic
 
 VERSIONS = 48
+QUESTIONS = 32  # per version, in public and synthetic workloads alike
+FORGERIES = 4  # per checked question
 BUDGETS = (8192, 32768)
 KINDS = ("moving", "fixed", "mixed", "ancestor")
 REPEATS = 9
