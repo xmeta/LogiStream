@@ -245,7 +245,7 @@ def render_map(data, registry, documents):
     def finding_link(k):
         return f"[{findings[k]['title']}](#{k.lower()})"
 
-    out = ["# LogiStream の能力と研究成果", "", notice([FINDINGS, REGISTRY]), "",
+    out = ["# LogiStream の能力と研究成果", "", notice([FINDINGS, REGISTRY, DOCUMENTS]), "",
            "何ができ、どこまで確かめ、何が未解決かをまとめる。判定と採否の正本は[研究台帳](../research/README.md)で、"
            "このページは判定を追加しない。文書の一覧は[全文書の索引](document-index.md)にある。", "",
            "「開発成果」は事前登録の無い探索的な実験で、限られた条件の観察を示す。"

@@ -1,6 +1,6 @@
 # LogiStream の能力と研究成果
 
-<!-- 自動生成。手で編集せず、research/findings.json・research/registry.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
+<!-- 自動生成。手で編集せず、research/findings.json・research/registry.json・research/documents.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
 何ができ、どこまで確かめ、何が未解決かをまとめる。判定と採否の正本は[研究台帳](../research/README.md)で、このページは判定を追加しない。文書の一覧は[全文書の索引](document-index.md)にある。
 
