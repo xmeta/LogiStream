@@ -5,13 +5,16 @@ from statistics import median
 import sys
 
 from reproduction.unified_audit import (BUDGETS, CONFIGS, CONFIRM_SEEDS, FULL, GENESIS_REPEATS,
-                                        KINDS, REPEATS)
+                                        KINDS, REPEATS, SYNTHETIC)
 from reproduction.unseen_ontologies import SOURCES
 
-SINGLES = ("P", "V", "VR", "F", "X")
+# The unmodified incremental verifier has no byte cap and less bookkeeping than V,
+# which makes the comparison harder for the full configuration.
+SINGLES = ("P", "V", "VR", "F", "X", "ref/IncrementalAudit")
 # component -> (alone, its reference, full configuration without it)
-COMPONENTS = {"P": ("P", "0", "VRFX"), "V": ("V", "0", "PFX"), "R": ("VR", "V", "PVFX"),
-              "F": ("F", "0", "PVRX"), "X": ("X", "0", "PVRF")}
+# Without V, replay hides every other effect, so the others start from V.
+COMPONENTS = {"V": ("V", "0", "PFX"), "P": ("PV", "V", "VRFX"), "R": ("VR", "V", "PVFX"),
+              "F": ("VF", "V", "PVRX"), "X": ("VX", "V", "PVRF")}
 GAIN, LOSS = 0.95, 1.05
 AA = 0.02
 
@@ -23,10 +26,11 @@ def expected(name):
 def failures(cell):
     """Count of disagreements and wrong acceptances. Zero is required."""
     c = cell["check"]
-    if not c["questions"] or not c["forged"]:
+    count = (c["wrong"] + c["rejected_valid"] + c["accepted_forged"] + c["errors"]
+             + (not cell["ok"]))
+    if not count and not (c["questions"] and c["forged"]):
         raise ValueError("empty check")
-    return (c["wrong"] + c["rejected_valid"] + c["accepted_forged"] + c["errors"]
-            + (not cell["ok"]))
+    return count
 
 
 def cost(cell, warm):
@@ -39,6 +43,7 @@ def label(ratio):
 
 def decide(rows):
     wanted = {(g, k, s, b) for g in SOURCES for k in KINDS for s in CONFIRM_SEEDS for b in BUDGETS}
+    wanted |= {("synthetic", k, 0, b) for k in SYNTHETIC for b in BUDGETS}
     table = {(r["graph"], r["kind"], r["seed"], r["budget"]): r for r in rows}
     if len(rows) != len(table) or set(table) != wanted:
         raise ValueError("incomplete or duplicate cells")
@@ -54,7 +59,10 @@ def decide(rows):
         for name, cell in r["configs"].items():
             if len(cell["times_ns"]) != expected(name):
                 raise ValueError("missing repeats")
-            bad[name] += failures(cell)
+            count = failures(cell)
+            if not count and None in cell["times_ns"]:
+                raise ValueError("missing time")
+            bad[name] += count
     excluded = sorted(n for n, k in bad.items() if k)
     result = dict(environment=environment, failures={n: bad[n] for n in excluded})
     needed = {FULL, FULL + "/again", *SINGLES}
@@ -94,6 +102,7 @@ def summarize(table, usable, warm):
         components[name] = {g: dict(alone=a[g], in_full=b[g], alone_label=label(a[g]),
                                     in_full_label=label(b[g]),
                                     cancelled=a[g] <= GAIN < b[g]) for g in SOURCES}
+    # Synthetic cells are listed here but never enter the medians above.
     return dict(status=status, full_over_best_single=full, control=control,
                 regressions=sorted(k for k, v in cells.items() if v["ratio"] >= LOSS),
                 components=components, cells=cells,

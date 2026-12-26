@@ -102,6 +102,9 @@ def workload(before, after, seed, kind):
     initial, batches = stream(before, after, seed)
     if len(batches) < VERSIONS:
         raise ValueError("too few changes")
+    # stream() lists every withdrawal before any addition. Mix them, so that the
+    # measured versions contain both.
+    Random(f"order/{seed}").shuffle(batches)
     first = len(batches) - VERSIONS
     rng = Random(seed)
     pool = rng.sample(sorted(set(before[0]) | set(after[0])), 93)
@@ -212,7 +215,7 @@ def forge(answer, old_tip):
     """Four alterations of one correct answer."""
     x, y = answer.query
     yield replace(answer, path=() if answer.path else (1,))
-    yield replace(answer, path=answer.path + (answer.path or (1,))[-1:])
+    yield replace(answer, path=answer.path + answer.path[-1:] if answer.path else (1, 1))
     yield replace(answer, tip=old_tip)
     yield replace(answer, objection=1 if answer.objection is None else None)
 
@@ -241,7 +244,7 @@ def check(config, history, work, budget):
                 for bad in forge(expected, old_tip):
                     result["forged"] += 1
                     result["accepted_forged"] += verifier.verify(tip, [(q, bad)])
-        except (ValueError, KeyError, IndexError):
+        except Exception:  # Any failure disqualifies, whatever its type.
             result["errors"] += 1
             break
         old_tip = tip
@@ -259,7 +262,10 @@ def measure(history, work, budget, label):
             Random(f"{label}/{rep}").shuffle(order)
             for name in order:
                 gc.collect()
-                times, ok, counts = run(CONFIGS[name], history, work, budget)
+                try:
+                    times, ok, counts = run(CONFIGS[name], history, work, budget)
+                except Exception:  # Keep the row. The decision excludes this configuration.
+                    times, ok, counts = None, False, None
                 cell = cells[name]
                 cell["times_ns"].append(times)
                 cell["ok"] &= ok
@@ -359,7 +365,11 @@ def main():
     done = set()
     if args.output.exists():
         # Resume only whole cells written by the same commit.
-        for line in args.output.read_text(encoding="utf8").splitlines():
+        text = args.output.read_text(encoding="utf8")
+        whole = text[:text.rfind("\n") + 1]
+        if whole != text:  # An interrupted write. Measure that cell again.
+            args.output.write_text(whole, encoding="utf8", newline="\n")
+        for line in whole.splitlines():
             row = json.loads(line)
             if row["environment"] != env:
                 raise SystemExit("output belongs to another run")
@@ -374,6 +384,7 @@ def main():
         history, work = inputs(args.graph, kind, seed, args.confirm)
         row = dict(environment=env, graph=args.graph, kind=kind, seed=seed, budget=budget,
                    records=len(history),
+                   withdrawals=sum(f is None for _, _, u, _ in work[1:] for _, f in u),
                    positives=sum(bool(a.path) for *_, claims in work for _, a in claims))
         if args.memory:
             row["memory"] = memory(history, work, budget)

@@ -3,6 +3,7 @@ from dataclasses import replace
 from itertools import product
 from random import Random
 import unittest
+from unittest.mock import patch
 
 from logistream.experiments.adaptive_audit import AdaptiveAudit, GraceAudit
 from logistream.experiments.branch_suffix import BranchAudit, RepeatedForkAudit
@@ -94,7 +95,7 @@ class HarnessTests(unittest.TestCase):
         for name, config in study.CONFIGS.items():
             if not config.incremental:
                 self.assertEqual(config.retention, "flush", name)
-        for on in ("VRFX", "PFX", "PVFX", "PVRX", "PVRF", *SINGLES):
+        for on in ("VRFX", "PFX", "PVFX", "PVRX", "PVRF", "PV", "VF", "VX", *SINGLES):
             self.assertIn(on, study.CONFIGS)
 
     def test_workload_and_all_configurations(self):
@@ -106,6 +107,7 @@ class HarnessTests(unittest.TestCase):
         for kind in study.KINDS:
             history, work = study.workload((nodes, old), (nodes, new), 1064, kind)
             self.assertEqual([len(w) for *_, w in work], [32] * study.VERSIONS)
+            self.assertTrue(any(f is None for _, _, u, _ in work[1:] for _, f in u))
             for name, config in study.CONFIGS.items():
                 with self.subTest(kind=kind, name=name):
                     self.assertTrue(study.run(config, history, work, 8192)[1])
@@ -122,6 +124,15 @@ class HarnessTests(unittest.TestCase):
         found = study.check(study.CONFIGS[study.FULL], history, work, 8192)
         self.assertEqual((found["wrong"], found["rejected_valid"]), (1, 1))
         self.assertGreaterEqual(found["accepted_forged"], 0)
+
+    def test_exceptions_are_recorded(self):
+        history, work = study.inputs("synthetic", "chain", 0, False)
+        with patch.object(study, "CONFIGS", {study.FULL: study.CONFIGS[study.FULL]}), \
+                patch.object(study.UnifiedAudit, "verify", side_effect=TypeError):
+            cell = study.measure(history, work[:2], 8192, "x")[study.FULL]
+        self.assertEqual(cell["times_ns"], [None] * study.REPEATS)
+        self.assertFalse(cell["ok"])
+        self.assertEqual(cell["check"]["errors"], 1)
 
     def test_projection(self):
         text = ("format-version: 1.2\ndata-version: v1\n\n[Term]\nid: X:01\n\n"
@@ -140,8 +151,12 @@ class DecisionTests(unittest.TestCase):
                     times_ns=[[0, 0, 0, speed(g, n)]] * (
                         study.REPEATS if c.incremental else len(study.GENESIS_REPEATS)))
             for n, c in study.CONFIGS.items()})
-            for g in SOURCES for k in study.KINDS for s in study.CONFIRM_SEEDS
-            for b in study.BUDGETS]
+            for g, k, s in self.keys() for b in study.BUDGETS]
+
+    @staticmethod
+    def keys():
+        yield from product(SOURCES, study.KINDS, study.CONFIRM_SEEDS)
+        yield from (("synthetic", k, 0) for k in study.SYNTHETIC)
 
     def test_verdicts(self):
         full = lambda name: name.startswith(study.FULL)
@@ -155,11 +170,20 @@ class DecisionTests(unittest.TestCase):
 
     def test_cancellation_and_regressions(self):
         def speed(graph, name):
-            return 50 if name in ("P", "VR") else 110 if name.startswith(study.FULL) else 100
+            return 50 if name in ("PV", "VR") else 110 if name.startswith(study.FULL) else 100
         result = decide(self.rows(speed))["total"]
         self.assertTrue(result["components"]["P"]["hp"]["cancelled"])
         self.assertFalse(result["components"]["F"]["hp"]["cancelled"])
-        self.assertEqual(len(result["regressions"]), 96)
+        self.assertEqual(len(result["regressions"]), 104)
+
+    def test_synthetic_cells_are_listed_only(self):
+        rows = self.rows(lambda g, n: 300 if g == "synthetic" and n.startswith(study.FULL)
+                         else 90 if n.startswith(study.FULL) else 100)
+        result = decide(rows)
+        self.assertEqual(result["status"], "SUPPORTED")
+        self.assertEqual(len(result["total"]["regressions"]), 8)
+        rows[-1]["configs"]["V"]["check"]["wrong"] = 1
+        self.assertEqual(decide(rows)["status"], "INVALID")
 
     def test_failures_leave_the_speed_tables(self):
         rows = self.rows()
@@ -167,6 +191,11 @@ class DecisionTests(unittest.TestCase):
         result = decide(rows)
         self.assertEqual(result["failures"], {"VX": 2})
         self.assertNotIn("VX", result["total"]["over_full"])
+        # An error at the first version leaves nothing else counted, and no times.
+        cell = rows[0]["configs"]["VX"]
+        cell["check"] = dict.fromkeys(self.CHECK, 0) | dict(errors=1)
+        cell.update(ok=False, times_ns=[None] * study.REPEATS)
+        self.assertEqual(decide(rows)["failures"], {"VX": 2})
         rows[0]["configs"]["V"]["ok"] = False
         self.assertEqual(decide(rows)["status"], "INVALID")
 
