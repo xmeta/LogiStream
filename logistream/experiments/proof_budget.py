@@ -96,7 +96,7 @@ class BudgetRows(VersionedMemory):
         self.used += entry.size
         self.peak = max(self.peak, self.used)
 
-    def ask(self, root, target):
+    def _checked_path(self, root, target):
         admit = self.strategy != "repeat" or self._admit(root)
         entry = self.trees.get(root)
         version = len(self.history)
@@ -131,8 +131,11 @@ class BudgetRows(VersionedMemory):
                 self._price(root, entry)
             else:
                 self.trees.move_to_end(root)
+        return self._path(paths, root, target)
+
+    def ask(self, root, target):
         q = root, target
-        return Evidence(self.tip, q, self._path(paths, root, target), self._objections.get(q))
+        return Evidence(self.tip, q, self._checked_path(root, target), self._objections.get(q))
 
 
 class BudgetAudit(IncrementalAudit):
