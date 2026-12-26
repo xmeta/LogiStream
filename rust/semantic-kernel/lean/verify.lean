@@ -112,6 +112,8 @@ compiler could return the original node. Binder annotations, metadata and
 @[noinline] def buildLet (n : Name) (t v b : Expr) : Expr := .letE n t v b false
 @[noinline] def buildLit (l : Literal) : Expr := .lit l
 @[noinline] def buildProj (n : Name) (i : Nat) (b : Expr) : Expr := .proj n i b
+@[noinline] def buildOpaque (_ : Unit) : ReducibilityHints := .opaque
+@[noinline] def buildAbbrev (_ : Unit) : ReducibilityHints := .abbrev
 @[noinline] def buildRegular (h : UInt32) : ReducibilityHints := .regular h
 
 /-- Copies by the address of the original. The mapped file never moves. A node
@@ -194,8 +196,8 @@ unsafe def copyConstant (ci : ConstantInfo) : Copy (Option ConstantInfo) := do
   | .axiomInfo _ => return some <| .axiomInfo { name, levelParams, type, isUnsafe := false }
   | .defnInfo v =>
     let hints := match v.hints with
-      | .opaque => .opaque
-      | .abbrev => .abbrev
+      | .opaque => buildOpaque ()
+      | .abbrev => buildAbbrev ()
       | .regular h => buildRegular h
     let value ← copyExpr v.value
     return some <| .defnInfo
