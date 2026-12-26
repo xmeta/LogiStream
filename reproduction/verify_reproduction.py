@@ -36,11 +36,23 @@ def compare(a, b, path="$"):
     return 1
 
 
+def _load_result(path, label):
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"{label}: duplicate JSON field")
+            result[key] = value
+        return result
+
+    return json.loads(path.read_bytes(), object_pairs_hook=unique_object)
+
+
 def verify(job, folder=REPRO):
     if job.baseline is None:
         return
-    saved = json.loads((SAVED / job.baseline).read_bytes())
-    actual = json.loads((folder / job.output).read_bytes())
+    saved = _load_result(SAVED / job.baseline, "saved result")
+    actual = _load_result(folder / job.output, "reproduced result")
     count = compare(saved, actual)
     print(f"PASS {job.baseline}: {count} scalar fields (environment excluded)")
 

@@ -39,8 +39,15 @@ jobs:
       - run: rustup toolchain install 1.85.1 --profile minimal
       - name: Install Lean v4.36.0 with a pinned elan installer
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/elan-init.sh" \
-            https://raw.githubusercontent.com/leanprover/elan/v4.5.0/elan-init.sh
+          # Retry transient HTTP failures, then use GitHub's contents API.
+          # Both sources must pass the same checksum before execution.
+          fetch_elan() {
+            curl -sSfL --retry 3 --connect-timeout 10 --max-time 30 \
+              -o "$RUNNER_TEMP/elan-init.sh" "$@"
+          }
+          fetch_elan https://raw.githubusercontent.com/leanprover/elan/v4.5.0/elan-init.sh || \
+            fetch_elan -H 'Accept: application/vnd.github.raw+json' \
+              'https://api.github.com/repos/leanprover/elan/contents/elan-init.sh?ref=v4.5.0'
           echo "a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53  $RUNNER_TEMP/elan-init.sh" \
             | sha256sum -c
           sh "$RUNNER_TEMP/elan-init.sh" -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0

@@ -23,6 +23,7 @@ def _validate(rows, groups):
                 or sum(g) != r["correct"] or r["n"] != size * groups
                 or r["correct"] + r["wrong"] + r["abstain"] != r["n"]
                 or sorted(r["per_form"]) != sorted(map(str, forms))
+                or any(len(counts) != groups for counts in r["per_form"].values())
                 or [sum(c) for c in zip(*r["per_form"].values())] != g):
             raise ValueError("bad counts")
     return {k: r for k, r in zip(keys, rows)}

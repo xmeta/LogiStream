@@ -1,0 +1,1155 @@
+{
+ "schema_version": 1,
+ "scope": "Exploratory development findings and the capability map; decisions and acceptance stay in registry.json",
+ "capabilities": [
+  {
+   "id": "CAP-DIRECT",
+   "title": "検査付きの直接推論",
+   "now": "受入済みの有限範囲で、検査付き直接推論・厳密辞書・原記録からの再計算を既定経路として使う。",
+   "claims": [
+    "LS-DIRECT"
+   ],
+   "findings": [],
+   "documents": [],
+   "open": [
+    {
+     "question": "開発主体から独立した第三者による再現",
+     "issues": [
+      47
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CAP-REVISION",
+   "title": "改訂をまたぐ到達性の回答と再検査",
+   "now": "版差分ごとの索引更新は、毎変更後に照会する条件で支持された。検査の共有、改訂をまたぐ行の保持、選択的な保持は、それぞれ事前に決めた基準に届かず反証された。開発実験では、行の優先、追記分だけの再検査、行と証明の保持・共有を試作し、それぞれ有効な条件と退行する条件を記録した。いずれも既定経路ではない。",
+   "claims": [
+    "LS-ENVO",
+    "LS-REVISION",
+    "LS-POINT",
+    "LS-CUTS",
+    "LS-ROWS",
+    "LS-VROWS",
+    "LS-ADMIT",
+    "LS-DELTA"
+   ],
+   "findings": [
+    "F-REACH-GATE",
+    "F-ROW-FIRST",
+    "F-INCR-AUDIT",
+    "F-ADAPTIVE-ROWS",
+    "F-RETENTION-CONTROL",
+    "F-PROOF-BUDGET",
+    "F-SHARED-SUFFIX",
+    "F-BRANCH-SUFFIX"
+   ],
+   "documents": [],
+   "open": [
+    {
+     "question": "回答の生成から検査までを通した構成の効果と、各方式の寄与（未測定）",
+     "issues": [
+      505
+     ]
+    },
+    {
+     "question": "未知のグラフと実際の利用ログでの性能",
+     "issues": [
+      74,
+      76
+     ]
+    },
+    {
+     "question": "永続化・並行更新・障害復旧を含む費用",
+     "issues": [
+      74,
+      358
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CAP-PROOF-SEARCH",
+   "title": "証明の探索と誘導",
+   "now": "学習した順位付けは探索的な比較で単純な基準を上回ったが、対照デコードと反復深化は事前基準で反証され、適応深度は未決。代替証明の再検査は合成例の論理作業量だけを測った。",
+   "claims": [
+    "LS-STAGEA",
+    "LS-CD",
+    "LS-DEPTH",
+    "LS-DEEPEN"
+   ],
+   "findings": [
+    "F-HORN-ALTERNATIVES"
+   ],
+   "documents": [
+    "docs/horn-suspension-dev.md",
+    "docs/phase6-transaction.md"
+   ],
+   "open": [
+    {
+     "question": "学習器が強い記号推論を上回る条件",
+     "issues": [
+      69
+     ]
+    },
+    {
+     "question": "循環と検査費用を考慮した探索",
+     "issues": [
+      204,
+      205
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CAP-LANGUAGE",
+   "title": "言語入力から型付き意味への変換",
+   "now": "制御した入力形式と限られた構文で変換を確認した。意味忠実性の受理条件は、限定した断片の事前登録評価で支持された（台帳の主張には未登録）。一般の自然言語理解は示していない。",
+   "claims": [
+    "LS-TRANSFER",
+    "LS-LOJBAN-SELECTION",
+    "LS-INPUT-EQUIVALENCE",
+    "LS-LOJBAN-EFFECT",
+    "LS-BINDING",
+    "LS-ORDER",
+    "LS-ORDER-REP"
+   ],
+   "findings": [],
+   "documents": [
+    "docs/faithfulness-eval.md",
+    "docs/semantic-faithfulness-contract.md"
+   ],
+   "open": [
+    {
+     "question": "省略・照応・多義の扱い",
+     "issues": [
+      127
+     ]
+    },
+    {
+     "question": "一般の入力に対する意味忠実性",
+     "issues": [
+      77,
+      115
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CAP-TRUST",
+   "title": "証拠と証明の型付き信頼管理",
+   "now": "統合した仕組みは研究提案の段階。部分的な検査経路の実装は、統合機能の成立を意味しない。",
+   "claims": [
+    "LS-PGEM"
+   ],
+   "findings": [],
+   "documents": [
+    "docs/epistemic-contract.md",
+    "docs/lean-admission-contract.md"
+   ],
+   "open": [
+    {
+     "question": "Lean 証明の受入",
+     "issues": [
+      73
+     ]
+    },
+    {
+     "question": "証拠の改訂と確信度の校正",
+     "issues": [
+      74,
+      75
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CAP-GKR",
+   "title": "規則と時刻から導く知識",
+   "now": "研究提案の段階。有限範囲の参照実装はあるが、費用の優位は未確認。",
+   "claims": [
+    "LS-GKR"
+   ],
+   "findings": [],
+   "documents": [
+    "docs/gkr.md",
+    "docs/gkr-cost-dev.md"
+   ],
+   "open": [
+    {
+     "question": "訂正と欠測回復を含む総費用",
+     "issues": [
+      92,
+      208
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CAP-AMC",
+   "title": "記憶の定期整理と技能抽出",
+   "now": "研究提案の段階。有限の合成例で意味保存を試験しているが、長期の能力改善は未確認。",
+   "claims": [
+    "LS-AMC"
+   ],
+   "findings": [],
+   "documents": [
+    "docs/amc-consolidation.md",
+    "docs/amc-transactions.md",
+    "docs/amc-schedule-dev.md"
+   ],
+   "open": [
+    {
+     "question": "複数周期での能力と費用",
+     "issues": [
+      103
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CAP-HME",
+   "title": "役割と種類の異なる記憶",
+   "now": "役割別記憶の等容量での改善は事前基準に届かなかった。異種記憶は、経路判定と固定ルーター切替の実験用コードがあるが、品質と費用の効果は未検証。",
+   "claims": [
+    "LS-ROLE",
+    "LS-HME",
+    "LS-HME-E",
+    "LS-HME-ROUTER",
+    "LS-HME-R",
+    "LS-HME-A",
+    "LS-HME-W"
+   ],
+   "findings": [],
+   "documents": [
+    "docs/hme-two-store-dev.md"
+   ],
+   "open": [
+    {
+     "question": "同じ混合系列での品質と総費用",
+     "issues": [
+      107
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CAP-OVERALL",
+   "title": "総合的な優位性",
+   "now": "全負荷での一律優位は限定範囲で反証済み。総合的な優位性は未解決。",
+   "claims": [
+    "LS-POLICY",
+    "LS-CENTRAL",
+    "LS-FRONTIER"
+   ],
+   "findings": [],
+   "documents": [
+    "docs/architecture-metrics.md"
+   ],
+   "open": [
+    {
+     "question": "同じ資源での全体比較",
+     "issues": [
+      44,
+      70
+     ]
+    }
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-REACH-GATE",
+   "title": "到達性の短絡判定",
+   "problem": "一問のために始点別の全行検査を作らずに済む条件は何か",
+   "issues": [
+    74,
+    76
+   ],
+   "pull_request": 499,
+   "integrated_commit": "8ccc6634ca838b565f6723ae42c8ae7299987a45",
+   "report": {
+    "path": "docs/reachability-shortcuts-dev.md",
+    "blob_sha": "fd705cad335725decacff09c3b1db000b1684e1b"
+   },
+   "implementation": {
+    "logistream/experiments/reachability_shortcuts.py": "3188c07dfcc148c97ff5cf871287838724fa63ba"
+   },
+   "tests": [
+    "tests/test_reachability_shortcuts.py"
+   ],
+   "results": {
+    "results/reachability-shortcuts-dev/runs.jsonl": "68d2ee1351a095ab2a6b5134e21ff8a9de006023",
+    "results/reachability-shortcuts-dev/control.json": "fa094817988251c4e0df225f80c20d52f6982741"
+   },
+   "status": {
+    "preregistration": "NONE",
+    "implementation": "EXPERIMENT_MODULE",
+    "correctness": "CHECKED_IN_SCOPE",
+    "performance": "GAIN_AND_REGRESSION",
+    "generalization": "NOT_TESTED",
+    "replication": "NONE_RECORDED",
+    "adoption": "NOT_ADOPTED",
+    "integration": "OPT_IN"
+   },
+   "measurements": [
+    {
+     "kind": "WALL_TIME",
+     "condition": "ENVO・PATO の末尾2版差分、逐次と一括、対照は軽量差分",
+     "result": "全24列で対照より短い",
+     "quote": [
+      "全24列で軽量差分より速かった"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "独立な現役表からの探索と照合",
+     "result": "延べ236,544問で判定一致",
+     "quote": [
+      "延べ236,544問のうち",
+      "独立な現役表からの探索と判定が一致"
+     ]
+    }
+   ],
+   "counterexamples": [
+    {
+     "id": "C1",
+     "text": "同じ始点の間接経路だけを問うと時間比1.111に悪化",
+     "quote": [
+      "中央値比は **1.111**"
+     ]
+    },
+    {
+     "id": "C2",
+     "text": "終点の件数表だけが壊れると、試作自身の検査は空経路を受理する",
+     "quote": [
+      "終点2のカウンタだけを壊すと、試作自身の check_evidence は空経路を受理した"
+     ]
+    }
+   ],
+   "limits": [
+    "信頼できる単一書込器が前提",
+    "一括時に全再構築より速いとは確定していない",
+    "独立検査の費用は計時外"
+   ],
+   "relations": [
+    {
+     "type": "BUILDS_ON",
+     "to": "E-VROWS"
+    }
+   ]
+  },
+  {
+   "id": "F-ROW-FIRST",
+   "title": "検査済み行の優先",
+   "problem": "検査済みの行があるときに短絡判定の手間を省けるか",
+   "issues": [
+    74,
+    76
+   ],
+   "pull_request": 499,
+   "integrated_commit": "8ccc6634ca838b565f6723ae42c8ae7299987a45",
+   "report": {
+    "path": "docs/row-first-dev.md",
+    "blob_sha": "bc7cafdda76b2ce24e841e5b56ce316ed8a3e536"
+   },
+   "implementation": {
+    "logistream/experiments/reachability_shortcuts.py": "3188c07dfcc148c97ff5cf871287838724fa63ba",
+    "logistream/experiments/reachability_audit.py": "e4da26d56fbdad3b3374f7314ff3a8dc2f2ee618"
+   },
+   "tests": [
+    "tests/test_row_first.py"
+   ],
+   "results": {
+    "results/row-first-dev.jsonl": "5a9a32f37228aae77b57f94b3a05ec9b406d1b8e",
+    "results/row-first-audit-dev.jsonl": "fe1e8a4c55573ce503c4296091a68af170d39c1a"
+   },
+   "status": {
+    "preregistration": "NONE",
+    "implementation": "EXPERIMENT_MODULE",
+    "correctness": "CHECKED_IN_SCOPE",
+    "performance": "GAIN_AND_REGRESSION",
+    "generalization": "NOT_TESTED",
+    "replication": "NONE_RECORDED",
+    "adoption": "NOT_ADOPTED",
+    "integration": "OPT_IN"
+   },
+   "measurements": [
+    {
+     "kind": "AGREEMENT",
+     "condition": "ENVO・PATO、照会間隔3種、6 seed",
+     "result": "延べ354,816問で判定不一致ゼロ",
+     "quote": [
+      "延べ354,816問で判定不一致ゼロ"
+     ]
+    },
+    {
+     "kind": "WALL_TIME",
+     "condition": "同上、対照は軽量差分（SparseSupports）",
+     "result": "36列中36列で短縮",
+     "quote": [
+      "RowFirst は基準に対して36列中36列"
+     ]
+    },
+    {
+     "kind": "WALL_TIME",
+     "condition": "64辺の鎖、同じ始点の間接経路32,768問",
+     "result": "対照比0.893（短絡判定は1.171）",
+     "quote": [
+      "Gate は基準比1.171、RowFirst は0.893"
+     ]
+    },
+    {
+     "kind": "WALL_TIME",
+     "condition": "8層の合成グラフ、4,096問。始点候補1個と64個で、初期登録と回答生成から全履歴の再生検査まで。対照の通しの値は報告に無い",
+     "result": "32.97 ms と 39.67 ms",
+     "quote": [
+      "中央値はそれぞれ32.97 ms、39.67 ms"
+     ]
+    }
+   ],
+   "counterexamples": [
+    {
+     "id": "C1",
+     "text": "短絡判定に対しては36列中20列でしか短縮しない",
+     "quote": [
+      "Gate に対して36列中20列で短縮した"
+     ]
+    },
+    {
+     "id": "C2",
+     "text": "受理側が履歴全体を再生する検査だけで約20〜24 ms かかる",
+     "quote": [
+      "再生検査だけでも約20〜24 ms を要した"
+     ]
+    }
+   ],
+   "limits": [
+    "行の優先だけの効果は分離していない",
+    "受理側と生成側は探索実装の一部を共有する",
+    "未知の実グラフでの事前登録試験は未実施"
+   ],
+   "relations": [
+    {
+     "type": "BUILDS_ON",
+     "to": "F-REACH-GATE"
+    },
+    {
+     "type": "BUILDS_ON",
+     "to": "E-ROWS"
+    },
+    {
+     "type": "ADDRESSES",
+     "to": "F-REACH-GATE",
+     "counterexample": "C1",
+     "outcome": "RESOLVED_IN_SCOPE"
+    },
+    {
+     "type": "ADDRESSES",
+     "to": "F-REACH-GATE",
+     "counterexample": "C2",
+     "outcome": "PARTIAL"
+    }
+   ]
+  },
+  {
+   "id": "F-INCR-AUDIT",
+   "title": "追記分だけの再検査",
+   "problem": "受理側が版ごとに履歴全体を再生せずに検査できるか",
+   "issues": [
+    74,
+    76
+   ],
+   "pull_request": 499,
+   "integrated_commit": "8ccc6634ca838b565f6723ae42c8ae7299987a45",
+   "report": {
+    "path": "docs/incremental-audit-dev.md",
+    "blob_sha": "6a623748a18c92d19ff6669cb22380c5bacc35f3"
+   },
+   "implementation": {
+    "logistream/experiments/incremental_audit.py": "0a89908c1814c824f5a52bb373bfef3ca2623a73"
+   },
+   "tests": [
+    "tests/test_incremental_audit.py"
+   ],
+   "results": {
+    "results/incremental-audit-dev.jsonl": "fede13036cf0b392ed17bbc270916ab8dc954d4d",
+    "results/audit-warm-dev.jsonl": "1ba45a0349ca7186ef385d2a5306b28d7662a643"
+   },
+   "status": {
+    "preregistration": "NONE",
+    "implementation": "EXPERIMENT_MODULE",
+    "correctness": "CHECKED_IN_SCOPE",
+    "performance": "GAIN_AND_REGRESSION",
+    "generalization": "NOT_TESTED",
+    "replication": "NONE_RECORDED",
+    "adoption": "NOT_ADOPTED",
+    "integration": "OPT_IN"
+   },
+   "measurements": [
+    {
+     "kind": "WALL_TIME",
+     "condition": "ENVO・変動始点・連続16版・seed 811、対照は毎回全再生",
+     "result": "644.32 → 44.85 ms",
+     "quote": [
+      "|ENVO|変動|644.32|44.85|45.01|20|"
+     ]
+    },
+    {
+     "kind": "WALL_TIME",
+     "condition": "ENVO・PATO の変動と固定、行破棄方式",
+     "result": "全再生比で約92〜93%短縮",
+     "quote": [
+      "追記・行破棄で全再生比約92〜93%短縮"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "改変した版・経路・異議・質問",
+     "result": "改変800件を拒否",
+     "quote": [
+      "版・経路・異議・質問の改変800件を拒否した"
+     ]
+    }
+   ],
+   "counterexamples": [
+    {
+     "id": "C1",
+     "text": "先頭の版だけなら4条件中3条件で遅い",
+     "quote": [
+      "単発の先頭版では追記・行破棄が4条件中3条件で遅く"
+     ]
+    },
+    {
+     "id": "C2",
+     "text": "変動始点で行を保持すると PATO で約12%遅い",
+     "quote": [
+      "変動時には PATO で約12%退行した"
+     ]
+    }
+   ],
+   "limits": [
+    "単一書込・信頼できる検査側メモリが前提",
+    "並行アクセスと永続化は対象外",
+    "履歴全体の容量は制限していない",
+    "全再生と追記では索引の構築方式と保持上限も異なり、追記だけの効果には分離できない"
+   ],
+   "relations": [
+    {
+     "type": "BUILDS_ON",
+     "to": "E-VROWS"
+    },
+    {
+     "type": "ADDRESSES",
+     "to": "F-ROW-FIRST",
+     "counterexample": "C2",
+     "outcome": "PARTIAL"
+    }
+   ]
+  },
+  {
+   "id": "F-ADAPTIVE-ROWS",
+   "title": "再登場した始点だけの行保持",
+   "problem": "検査済みの行をいつまで残すか",
+   "issues": [
+    74,
+    76
+   ],
+   "pull_request": 499,
+   "integrated_commit": "8ccc6634ca838b565f6723ae42c8ae7299987a45",
+   "report": {
+    "path": "docs/adaptive-audit-dev.md",
+    "blob_sha": "c9f1857c69bb8ef7470d9781ebdef87ca2387909"
+   },
+   "implementation": {
+    "logistream/experiments/adaptive_audit.py": "48b8b097939ff8ce5c9d77ecd1138113b750820b"
+   },
+   "tests": [
+    "tests/test_adaptive_audit.py"
+   ],
+   "results": {
+    "results/adaptive-audit-dev.jsonl": "199673d043879c2b301375ac969d303bb31966cd",
+    "results/adaptive-counterexample-dev.json": "d53f3c7ec3e7ef6653ce2842f365ff5e86e29ac7",
+    "results/grace-audit-dev.jsonl": "2a64c8de2b33a09973391752bcaaaaae8ae4e456",
+    "results/grace-counterexample-dev.json": "c0daf7427d5b73b7f17b3408fa5b7cde2bbc9dfe"
+   },
+   "status": {
+    "preregistration": "NONE",
+    "implementation": "EXPERIMENT_MODULE",
+    "correctness": "CHECKED_IN_SCOPE",
+    "performance": "GAIN_AND_REGRESSION",
+    "generalization": "NOT_TESTED",
+    "replication": "NONE_RECORDED",
+    "adoption": "NOT_ADOPTED",
+    "integration": "OPT_IN"
+   },
+   "measurements": [
+    {
+     "kind": "WALL_TIME",
+     "condition": "固定始点・直前世代・初回後15版、対照は行破棄",
+     "result": "ENVO 0.491、PATO 0.421",
+     "quote": [
+      "|ENVO|固定|0.624|0.491|0.507|",
+      "|PATO|固定|0.540|0.421|0.443|"
+     ]
+    },
+    {
+     "kind": "ROW_BUILDS",
+     "condition": "2群が交互に現れる合成例、もう一世代保持、対照は行破棄",
+     "result": "512 → 64回（FIFO 保持も64回）",
+     "quote": [
+      "|行破棄|512|0|1.000|",
+      "|FIFO|64|448|0.186|",
+      "|もう一世代保持|64|448|0.128|"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "乱数の更新列、直前世代方式。報告に件数は無く、試験コードで確認",
+     "result": "250群で全履歴の再生検査と同じ回答を受理し、経路の改変と版違いを拒否",
+     "quote": [
+      "for i in range(250):",
+      "self.assertTrue(verify_batch(m.history, m.tip, claims))",
+      "self.assertTrue(audit.verify(m.tip, claims))",
+      "replace(a, path=a.path+(0,))"
+     ],
+     "source": "tests/test_adaptive_audit.py"
+    }
+   ],
+   "counterexamples": [
+    {
+     "id": "C1",
+     "text": "始点が変動する PATO では直前世代でも比1.053で遅い",
+     "quote": [
+      "|PATO|変動|1.066|1.053|1.071|"
+     ]
+    },
+    {
+     "id": "C2",
+     "text": "3群が順に現れると追加の一世代でも再利用に失敗する",
+     "quote": [
+      "3群が順に現れると追加の一世代でも足りず、再利用に失敗する"
+     ]
+    }
+   ],
+   "limits": [
+    "方式間の自動選択はない",
+    "改良は反例を見た後の設計",
+    "長期の履歴増加とピークメモリは未評価"
+   ],
+   "relations": [
+    {
+     "type": "BUILDS_ON",
+     "to": "F-INCR-AUDIT"
+    },
+    {
+     "type": "ADDRESSES",
+     "to": "F-INCR-AUDIT",
+     "counterexample": "C2",
+     "outcome": "PARTIAL"
+    }
+   ]
+  },
+  {
+   "id": "F-RETENTION-CONTROL",
+   "title": "保持期間の自動選択",
+   "problem": "照会の履歴から残す世代数を選べるか",
+   "issues": [
+    74,
+    76
+   ],
+   "pull_request": 499,
+   "integrated_commit": "8ccc6634ca838b565f6723ae42c8ae7299987a45",
+   "report": {
+    "path": "docs/retention-control-dev.md",
+    "blob_sha": "51d586628d2277fec90b5aa8bf2759c74f3cbeb5"
+   },
+   "implementation": {
+    "logistream/experiments/retention_control.py": "b9707d5d627d1ac93b34519ca51bac79490fd655"
+   },
+   "tests": [
+    "tests/test_retention_control.py"
+   ],
+   "results": {
+    "results/retention-control-dev.jsonl": "1db71bda4945181a30d580e5070eefc85e2dab20",
+    "results/retention-footprint-dev.jsonl": "7915ebc06686bbbb2142c1658d4c1ad4506b23a1",
+    "results/retention-probe-dev.jsonl": "6ab8b0e1f3bb0619c64940d39ebae4e1d5589f51"
+   },
+   "status": {
+    "preregistration": "NONE",
+    "implementation": "EXPERIMENT_MODULE",
+    "correctness": "CHECKED_IN_SCOPE",
+    "performance": "GAIN_AND_REGRESSION",
+    "generalization": "NOT_TESTED",
+    "replication": "NONE_RECORDED",
+    "adoption": "NOT_ADOPTED",
+    "integration": "OPT_IN"
+   },
+   "measurements": [
+    {
+     "kind": "WALL_TIME",
+     "condition": "末尾48変更・初回後、対照は行破棄",
+     "result": "40列中33列で速い",
+     "quote": [
+      "初回後の自動は40列中33列で行破棄より速く"
+     ]
+    },
+    {
+     "kind": "RETAINED_REFERENCES",
+     "condition": "seed 841・変動始点、対照は常時3世代",
+     "result": "延べ保持数の比は約0.263",
+     "quote": [
+      "変動で ENVO・PATO とも約0.263"
+     ]
+    },
+    {
+     "kind": "ROW_BUILDS",
+     "condition": "3群の循環（合成）、長さ64の鎖をたどる1行だけの再構築。毎版ほかに31行の構築があり、数に含まない。対照は始点数だけで選ぶ方式",
+     "result": "48 → 6回",
+     "quote": [
+      "|3群の循環|48|6|3|"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "末尾の出典だけを毎回置き換える合成例",
+     "result": "新しい証拠を返すことを全件確認",
+     "quote": [
+      "古い番号を使わず新しい証拠を返すことを全件確認した"
+     ]
+    }
+   ],
+   "counterexamples": [
+    {
+     "id": "C1",
+     "text": "常時3世代より速いのは9列だけで、混合の8列はすべて負けた",
+     "quote": [
+      "常時3世代より速いのは9列だった",
+      "常時3世代には8列とも負けた"
+     ]
+    },
+    {
+     "id": "C2",
+     "text": "4群の循環は予測範囲を超え、鎖の行を48回とも作り直す",
+     "quote": [
+      "|4群の循環|48|48|48|"
+     ]
+    },
+    {
+     "id": "C3",
+     "text": "始点が変動すると、行破棄に対する時間比が ENVO 1.058、PATO 1.082 に悪化",
+     "quote": [
+      "|ENVO|変動|1.114|1.105|1.089|1.145|1.058|1.076|",
+      "|PATO|変動|1.015|0.911|0.893|0.926|1.082|1.167|"
+     ]
+    }
+   ],
+   "limits": [
+    "閾値と最大3世代は開発用の仮定",
+    "出典番号の個数はプロセスのメモリ量ではない"
+   ],
+   "relations": [
+    {
+     "type": "BUILDS_ON",
+     "to": "F-INCR-AUDIT"
+    },
+    {
+     "type": "ADDRESSES",
+     "to": "F-ADAPTIVE-ROWS",
+     "counterexample": "C2",
+     "outcome": "RESOLVED_IN_SCOPE"
+    }
+   ]
+  },
+  {
+   "id": "F-PROOF-BUDGET",
+   "title": "末尾辺だけの証明保持",
+   "problem": "同じバイト上限で何を保存すべきか",
+   "issues": [
+    74,
+    76,
+    206
+   ],
+   "pull_request": 499,
+   "integrated_commit": "8ccc6634ca838b565f6723ae42c8ae7299987a45",
+   "report": {
+    "path": "docs/proof-budget-dev.md",
+    "blob_sha": "973199b1fae1b92c4d306f7eff1d36f9e6ebdb5a"
+   },
+   "implementation": {
+    "logistream/experiments/proof_budget.py": "0de0e2fb7d16abddadc8d6bacedef60660880420"
+   },
+   "tests": [
+    "tests/test_proof_budget.py"
+   ],
+   "results": {
+    "results/proof-budget-dev.jsonl": "06e65072b73f9c37b1168f56daf2a64d3786bac8",
+    "results/prefix-budget-dev.jsonl": "ca4b714651b0ce4e9428e82e6f17660f618dc9c4",
+    "results/prefix-order-dev.jsonl": "41cc8957d4d2a1629ca40cdaae838da077e7e043"
+   },
+   "status": {
+    "preregistration": "NONE",
+    "implementation": "EXPERIMENT_MODULE",
+    "correctness": "CHECKED_IN_SCOPE",
+    "performance": "GAIN_AND_REGRESSION",
+    "generalization": "NOT_TESTED",
+    "replication": "NONE_RECORDED",
+    "adoption": "NOT_ADOPTED",
+    "integration": "OPT_IN"
+   },
+   "measurements": [
+    {
+     "kind": "RETAINED_BYTES",
+     "condition": "長さ128の合成鎖、1行の証拠容器、対照は全経路の保存",
+     "result": "75,856 → 4,688 B",
+     "quote": [
+      "行の容器は全経路75,856 B、末尾辺4,688 B"
+     ]
+    },
+    {
+     "kind": "WALL_TIME",
+     "condition": "公開版差分、8・32 KiB、対照は全経路の LRU",
+     "result": "48列中43列で速い",
+     "quote": [
+      "全経路を保存する LRU より公開版差分の48列中43列で速かった"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "乱数の更新列、保存形式と入替方式の全組み合わせ。報告に件数は無く、試験コードで確認",
+     "result": "150群で既存の索引方式と同じ証拠を返す",
+     "quote": [
+      "for _ in range(150):",
+      "for compact in (False, True) for policy in (\"lru\", \"gds\", \"repeat\")",
+      "expected = ref.ask(x, y)"
+     ],
+     "source": "tests/test_proof_budget.py"
+    }
+   ],
+   "counterexamples": [
+    {
+     "id": "C1",
+     "text": "両方式が収まる128 KiB で長い経路を繰り返し復元すると時間比2.302",
+     "quote": [
+      "両方入る128 KiB で2.302"
+     ],
+     "followup": {
+      "outcome": "PARTIAL",
+      "text": "部分展開を追加し、経路外の更新・128 KiB では末尾辺比0.447、0.386、0.366に短縮。遠い順で毎回失効すると1.106",
+      "quote": [
+       "|経路外|128|0.447|0.386|0.366|",
+       "|末尾の出典を毎回置換|128|0.596|1.106|0.583|"
+      ]
+     }
+    },
+    {
+     "id": "C2",
+     "text": "部分展開も、遠い順の照会で毎回失効すると1.204に悪化",
+     "quote": [
+      "|末尾の出典を毎回置換|8|0.482|1.204|0.649|"
+     ]
+    }
+   ],
+   "limits": [
+    "容器のバイト数は台帳・管理情報・一時領域を含まない",
+    "管理情報を含む Python の割当ピークは全経路の約0.87〜1.27倍で、増える条件もある",
+    "プロセス全体のメモリは未測定"
+   ],
+   "relations": [
+    {
+     "type": "BUILDS_ON",
+     "to": "F-INCR-AUDIT"
+    }
+   ]
+  },
+  {
+   "id": "F-SHARED-SUFFIX",
+   "title": "合流後の検査の共有",
+   "problem": "異なる始点が合流した先の検査を一度で済ませられるか",
+   "issues": [
+    74,
+    76,
+    206
+   ],
+   "pull_request": 499,
+   "integrated_commit": "8ccc6634ca838b565f6723ae42c8ae7299987a45",
+   "report": {
+    "path": "docs/shared-suffix-dev.md",
+    "blob_sha": "e614e90d1e8a217ab4bb447c3940694ff2f3065e"
+   },
+   "implementation": {
+    "logistream/experiments/shared_suffix.py": "a509d2414955c8d2e9f0a65f17bb430da85cfb40"
+   },
+   "tests": [
+    "tests/test_shared_suffix.py"
+   ],
+   "results": {
+    "results/shared-suffix-dev.jsonl": "fb118772ed78f2a27839e574ced70b304415d406",
+    "results/shared-suffix-fused-dev.jsonl": "faae6cf0dc7224c23b4a6fcf81b0e9d689ba31c7"
+   },
+   "status": {
+    "preregistration": "NONE",
+    "implementation": "EXPERIMENT_MODULE",
+    "correctness": "CHECKED_IN_SCOPE",
+    "performance": "GAIN_AND_REGRESSION",
+    "generalization": "NOT_TESTED",
+    "replication": "NONE_RECORDED",
+    "adoption": "NOT_ADOPTED",
+    "integration": "OPT_IN"
+   },
+   "measurements": [
+    {
+     "kind": "ROW_BUILDS",
+     "condition": "32始点が64辺の経路へ合流する合成例、8 KiB、経路外の更新、対照は始点別の末尾辺方式",
+     "result": "1536 → 1回",
+     "quote": [
+      "|CHAIN|経路外|8|0.293|0.941|0.301|1536 → 1|"
+     ]
+    },
+    {
+     "kind": "WALL_TIME",
+     "condition": "公開版差分、対照は始点別の末尾辺方式",
+     "result": "48列中33列で速い",
+     "quote": [
+      "追試の fused は公開データの48列中、compact に対して33列"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "自己辺を含む3頂点の有向グラフすべて",
+     "result": "512通り × 9問で全証拠が一致",
+     "quote": [
+      "512通り × 9問で全証拠が SparseSupports と一致した"
+     ]
+    }
+   ],
+   "counterexamples": [
+    {
+     "id": "C1",
+     "text": "合流しない鎖では構築数が減らず、128 KiB で時間比1.613",
+     "quote": [
+      "|CHAIN|別々|128|0.966|1.419|1.613|32 → 32|"
+     ]
+    },
+    {
+     "id": "C2",
+     "text": "出口が複数ある始点は共有できず、始点別の検査に戻る",
+     "quote": [
+      "出口ゼロ・分岐・直接解けない自己ループでは元の始点の行を使う"
+     ]
+    }
+   ],
+   "limits": [
+    "共有は1段に限る",
+    "検査側が出口数と出典索引を正しく保つことが前提"
+   ],
+   "relations": [
+    {
+     "type": "BUILDS_ON",
+     "to": "F-PROOF-BUDGET"
+    }
+   ]
+  },
+  {
+   "id": "F-BRANCH-SUFFIX",
+   "title": "二分岐の共有と撤回後の切替",
+   "problem": "出口が二つある場合も共有し、撤回後に別の経路を選べるか",
+   "issues": [
+    74,
+    76,
+    206
+   ],
+   "pull_request": 499,
+   "integrated_commit": "8ccc6634ca838b565f6723ae42c8ae7299987a45",
+   "report": {
+    "path": "docs/branch-suffix-dev.md",
+    "blob_sha": "7de9b442a25e6257321f7c7232ffba0880adbb4d"
+   },
+   "implementation": {
+    "logistream/experiments/branch_suffix.py": "7bff38d0e8634fd4b3a728a86b19545263e2e113"
+   },
+   "tests": [
+    "tests/test_branch_suffix.py"
+   ],
+   "results": {
+    "results/branch-suffix-dev.jsonl": "a62e0ac78b1af623ec1ac8e73ba8f96192a3b507",
+    "results/repeated-fork-dev.jsonl": "0109d95dbd15ea204c15a89e314bc04a55d85bef"
+   },
+   "status": {
+    "preregistration": "NONE",
+    "implementation": "EXPERIMENT_MODULE",
+    "correctness": "CHECKED_IN_SCOPE",
+    "performance": "GAIN_AND_REGRESSION",
+    "generalization": "NOT_TESTED",
+    "replication": "NONE_RECORDED",
+    "adoption": "NOT_ADOPTED",
+    "integration": "OPT_IN"
+   },
+   "measurements": [
+    {
+     "kind": "AGREEMENT",
+     "condition": "自己辺あり3頂点の512グラフと、自己辺なし4頂点の4,096グラフ",
+     "result": "全70,144問の証拠が既存方式と一致",
+     "quote": [
+      "全70,144問の証拠を既存方式と照合した"
+     ]
+    },
+    {
+     "kind": "WALL_TIME",
+     "condition": "公開版差分、対照は単一出口の共有",
+     "result": "32列中10列でだけ速い",
+     "quote": [
+      "split が速かったのは single 比10/32列"
+     ]
+    },
+    {
+     "kind": "ROW_BUILDS",
+     "condition": "合成の二分岐、8 KiB、短い側を撤回、対照は単一出口の共有",
+     "result": "1536 → 84回",
+     "quote": [
+      "|FORK|短い側を撤回|8|0.327|0.320|1536 → 84|"
+     ]
+    }
+   ],
+   "counterexamples": [
+    {
+     "id": "C1",
+     "text": "予算が1 KiB だと合成例の構築数が1536から3072に倍増し、時間比は1.254、1.139、1.358に悪化",
+     "quote": [
+      "|FORK|両経路維持|1|1.254|1.068|1536 → 3072|",
+      "|FORK|短い側を撤回|1|1.139|1.232|1536 → 3072|",
+      "|FORK|両側撤回あり|1|1.358|1.312|1536 → 3072|"
+     ],
+     "followup": {
+      "outcome": "PARTIAL",
+      "text": "再登場した組だけを分ける追試で構築数は1537に減ったが、短い側を撤回する条件の時間比は1.215",
+      "quote": [
+       "|FORK|短い側を撤回|1|1.215|1.090|1|1537|"
+      ]
+     }
+    },
+    {
+     "id": "C2",
+     "text": "ENVO 固定・8 KiB で行構築が118回から1,539回に増えた",
+     "quote": [
+      "ENVO 固定・8 KiB では行構築が118回から1,539回に増加した"
+     ],
+     "followup": {
+      "outcome": "PARTIAL",
+      "text": "再登場した組だけを分ける追試で構築数は118回に戻ったが、単一出口方式に対する時間比は1.125",
+      "quote": [
+       "|ENVO|固定|8|1.125|0.881|0|118|"
+      ]
+     }
+    }
+   ],
+   "limits": [
+    "出口が三つ以上なら始点別の検査に戻る",
+    "再登場時だけ分割する追試でも公開版差分の優位は得られていない"
+   ],
+   "relations": [
+    {
+     "type": "BUILDS_ON",
+     "to": "F-SHARED-SUFFIX"
+    },
+    {
+     "type": "ADDRESSES",
+     "to": "F-SHARED-SUFFIX",
+     "counterexample": "C2",
+     "outcome": "PARTIAL"
+    }
+   ]
+  },
+  {
+   "id": "F-HORN-ALTERNATIVES",
+   "title": "複数前提の代替証明の再検査",
+   "problem": "撤回後に、保存した別の Horn 証明を再検査して再探索を省けるか",
+   "issues": [
+    204,
+    205
+   ],
+   "pull_request": 499,
+   "integrated_commit": "8ccc6634ca838b565f6723ae42c8ae7299987a45",
+   "report": {
+    "path": "docs/horn-alternatives-dev.md",
+    "blob_sha": "b85641843011d10f4851c3f31e4502150a1807a7"
+   },
+   "implementation": {
+    "reproduction/horn_alternatives.py": "3e41a547aa4c8113212ed9ffbf8d3d6fa42815af"
+   },
+   "tests": [
+    "tests/test_horn_alternatives.py"
+   ],
+   "results": {
+    "results/horn-alternatives-dev.jsonl": "5c5205acb6bd1edbf400739a8f045ed07b410d3a"
+   },
+   "status": {
+    "preregistration": "NONE",
+    "implementation": "REPRODUCTION_SCRIPT",
+    "correctness": "CHECKED_IN_SCOPE",
+    "performance": "LOGICAL_WORK_ONLY",
+    "generalization": "NOT_TESTED",
+    "replication": "NONE_RECORDED",
+    "adoption": "NOT_ADOPTED",
+    "integration": "OPT_IN"
+   },
+   "measurements": [
+    {
+     "kind": "LOGICAL_WORK",
+     "condition": "根拠が交替する合成96問、作業上限256、2証明を保持、対照は保存なし",
+     "result": "4416 → 1035（約76.6%減）",
+     "quote": [
+      "|A と B 交替|4416|4701|1035|94|",
+      "約76.6%の作業量を削減した"
+     ]
+    },
+    {
+     "kind": "AGREEMENT",
+     "condition": "作業上限256、表の全条件",
+     "result": "独立の不動点計算と全条件で一致",
+     "quote": [
+      "表の全条件が独立の不動点計算と一致した"
+     ]
+    }
+   ],
+   "counterexamples": [
+    {
+     "id": "C1",
+     "text": "証明を一つだけ保持すると同じ問題列の作業量が4416から4701に増える",
+     "quote": [
+      "|A と B 交替|4416|4701|1035|94|"
+     ],
+     "followup": {
+      "outcome": "RESOLVED_IN_SCOPE",
+      "text": "二つ保持すると同じ問題列で1035に減る",
+      "quote": [
+       "|A と B 交替|4416|4701|1035|94|"
+      ]
+     }
+    },
+    {
+     "id": "C2",
+     "text": "上限64で撤回を含む問題列では、判定できていた非導出32問がすべて保留になる",
+     "quote": [
+      "上限64の撤回列では、保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった"
+     ]
+    }
+   ],
+   "limits": [
+    "合成した一つの規則集合だけ",
+    "実時間とバイト数は未測定",
+    "規則の改訂は対象外"
+   ],
+   "relations": [
+    {
+     "type": "EXTENDS_IDEA",
+     "to": "F-BRANCH-SUFFIX"
+    },
+    {
+     "type": "BUILDS_ON",
+     "to": "docs/horn-suspension-dev.md"
+    }
+   ]
+  }
+ ]
+}

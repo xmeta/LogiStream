@@ -24,3 +24,7 @@ jobs:
       - run: python -m unittest tests.test_historical_tables -v
       - run: python -m reproduction.verify_issue_relationships
       - run: python -m unittest tests.test_issue_relationships -v
+      - run: python -m reproduction.render_research_map
+      - run: python -m unittest tests.test_research_map -v
+      - run: python -m unittest tests.test_promotions tests.test_horn_alternatives -v
+      - run: python -m unittest tests.test_review_coverage -v

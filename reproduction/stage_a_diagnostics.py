@@ -50,8 +50,9 @@ def routes(rows, selection):
             a['pos'] += 1; a['pos_ok'] += ok; a['pos_err'] += not ok
         else:
             a['neg_err'] += not ok
+        indices = solved.setdefault(r['cell'], set())
         if ok:
-            solved.setdefault(r['cell'], set()).add(r['index'])
+            indices.add(r['index'])
     table = {}
     for (cell, name), a in sorted(out.items()):
         table.setdefault(cell, {})[name] = {
@@ -66,8 +67,9 @@ def union_all(rows):
     """Union over every archived row (all variants, depths, seeds and baselines)."""
     solved = {}
     for r in rows:
+        indices = solved.setdefault(r['cell'], set())
         if r['status'] == r['expected']:
-            solved.setdefault(r['cell'], set()).add(r['index'])
+            indices.add(r['index'])
     return {c: len(v) / 500 for c, v in sorted(solved.items())}
 
 

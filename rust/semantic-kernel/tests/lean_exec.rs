@@ -2,15 +2,17 @@
 //! toolchain. Set `LOGISTREAM_LEAN_TOOLCHAIN` to the toolchain directory
 //! (the one with `bin/lean`); without it every test returns early, unless
 //! `LOGISTREAM_LEAN_REQUIRED=1` (CI), where a missing toolchain fails.
-use logistream_semantic_kernel::epistemic::{Theory, TrustedKernel};
+use logistream_semantic_kernel::epistemic::{
+    Claim, Confidence, ProvenCert, Record, Status, Theory, TrustedKernel,
+};
 use logistream_semantic_kernel::lean::*;
 use logistream_semantic_kernel::lean_exec::{
-    execute, manifest_sha256, Execution, LeanTools, Outcome, Step,
+    admit_lean, execute, manifest_sha256, Execution, LeanTools, Outcome, Step,
 };
-use logistream_semantic_kernel::{Atom, Predicate, Rule};
+use logistream_semantic_kernel::{Atom, Predicate, Rule, Snapshot};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 const TOOLCHAIN: &str = "leanprover/lean4:v4.36.0";
 
@@ -99,12 +101,8 @@ fn run_case(t: &Theory, p: &LeanProfile, tools: &LeanTools, c: &Case<'_>) -> Exe
     try_case(t, p, tools, c).expect("envelope and preconditions")
 }
 
-fn try_case(
-    t: &Theory,
-    p: &LeanProfile,
-    tools: &LeanTools,
-    c: &Case<'_>,
-) -> Result<Execution, LeanReject> {
+/// The envelope and the artifact source of a case.
+fn submission(t: &Theory, tools: &LeanTools, c: &Case<'_>) -> (LeanEnvelope, String) {
     let g = generate(t, &c.query, &c.hypotheses);
     let m = g.module();
     let art = format!("import {m}\n\n{}\n", c.body.replace("@M", m));
@@ -121,14 +119,34 @@ fn try_case(
         theorem: c.theorem.into(),
         check: "LogiStreamCheck.check".into(),
     };
+    (env, art)
+}
+
+/// Keeps external Lean processes from competing across integration cases.
+/// Taken before a run, so queueing is outside each step's wall budget.
+fn lean_turn() -> MutexGuard<'static, ()> {
+    static LEAN_CASE: Mutex<()> = Mutex::new(());
+    LEAN_CASE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn try_case(
+    t: &Theory,
+    p: &LeanProfile,
+    tools: &LeanTools,
+    c: &Case<'_>,
+) -> Result<Execution, LeanReject> {
+    let (env, art) = submission(t, tools, c);
     let checked = check_envelope(t, p, &c.query, &c.hypotheses, &env, art.as_bytes())?;
+    let _turn = lean_turn();
     let run = execute(&checked, art.as_bytes(), tools).expect("io")?;
     for s in &run.steps {
         eprintln!(
-            "{} {:?} {} ms {}",
+            "{} {:?} {} ms attempts={} crashes={:?} {}",
             s.name,
             s.outcome,
             s.millis,
+            s.attempts,
+            s.crashes,
             s.output.trim()
         );
     }
@@ -367,4 +385,228 @@ fn l9_l11_preconditions_refuse_before_running() {
             Some(LeanReject::Mismatch)
         );
     }
+}
+
+/// Stage 2b-2: the source check refuses by the complement of an allow-list
+/// inside the recorded vocabulary, so the record must be the toolchain's own.
+#[test]
+fn vocabulary_is_the_pinned_toolchains() {
+    if tools().is_none() {
+        return;
+    }
+    let root = PathBuf::from(std::env::var_os("LOGISTREAM_LEAN_TOOLCHAIN").unwrap());
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lean");
+    let out = std::process::Command::new(root.join("bin/lean"))
+        .arg("--run")
+        .arg(dir.join("vocabulary.lean"))
+        .env_clear()
+        .env("PATH", root.join("bin"))
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let recorded = std::fs::read_to_string(dir.join("vocabulary-v4.36.0.txt")).unwrap();
+    assert!(String::from_utf8(out.stdout).unwrap() == recorded);
+}
+
+/// Stage 2b-2: allowed attributes and ordinary tactics still pass every
+/// step; another attribute is refused before anything runs.
+#[test]
+fn allowed_attributes_run_and_others_are_refused() {
+    let Some(tools) = tools() else { return };
+    let t = theory();
+    // `simp` closes the goal with `of_eq_true`, which needs `propext`.
+    let p = profile(&t, tools, &["propext"], limits());
+    let body = "@[local simp] theorem Proofs.p : @M.parent .c_a .c_b := @M.ax_0
+@[reducible] def Proofs.Goal : Prop := @M.ancestor .c_a .c_b
+theorem Proofs.q : @M.ancestor .c_a .c_b := by
+  show Proofs.Goal
+  apply @M.rule_0
+  simp";
+    let run = run_case(&t, &p, tools, &Case::new(body));
+    let AuditVerdict::Consistent { axioms, .. } = run.verdict else {
+        panic!("{}", run.report)
+    };
+    assert_eq!(axioms, BTreeSet::from([parent("a", "b")]));
+    let refused = body.replace("@[reducible]", "@[reducible, inline]");
+    assert_eq!(
+        try_case(&t, &p, tools, &Case::new(&refused)).err(),
+        Some(LeanReject::Mismatch)
+    );
+}
+
+fn snapshot(version: u64) -> Arc<Snapshot> {
+    Snapshot::new(version, BTreeSet::new(), Vec::new())
+}
+
+fn admit_case(
+    t: &Theory,
+    p: &LeanProfile,
+    tools: &LeanTools,
+    s: &Arc<Snapshot>,
+    c: &Case<'_>,
+) -> Result<ProvenCert, LeanReject> {
+    let (env, art) = submission(t, tools, c);
+    let _turn = lean_turn();
+    let art = art.as_bytes();
+    admit_lean(kernel(), t, p, s, &c.query, &c.hypotheses, &env, art, tools).expect("io")
+}
+
+fn verified(atom: Atom, dependencies: BTreeSet<Atom>) -> Record {
+    Record {
+        proposition_id: "p".into(),
+        atom,
+        source: "lean".into(),
+        evidence: "receipt".into(),
+        dependencies,
+        scope: "test".into(),
+        observed_at: 0,
+        version: 1,
+        expiry: "snapshot".into(),
+        status: Status::Verified,
+    }
+}
+
+/// Stage 2b-3, L1, L13 and L14: a certificate, certain only for its own
+/// theory and snapshot.
+#[test]
+fn admitted_theorem_is_certain_only_for_its_theory_and_snapshot() {
+    let Some(tools) = tools() else { return };
+    let t = theory();
+    let p = profile(&t, tools, &[], limits());
+    let (s, c) = (snapshot(1), Case::new(PROOF));
+    let cert = admit_case(&t, &p, tools, &s, &c).unwrap();
+    let premise = BTreeSet::from([parent("a", "b")]);
+    assert_eq!(cert.axioms(), &premise);
+    assert!(cert.empirical().is_empty() && cert.unapproved().next().is_none());
+    let rule = Rule::new(ancestor("a", "b"), vec![parent("a", "b")]).unwrap();
+    assert_eq!(cert.rules().collect::<Vec<_>>(), vec![&rule]);
+    assert_eq!(cert.verifier(), "lean_exec::admit_lean/v1");
+    assert!(cert.proof().is_none());
+    // The receipt names what was checked.
+    let (env, _) = submission(&t, tools, &c);
+    let receipt = cert.lean().unwrap();
+    assert_eq!(receipt.toolchain(), (TOOLCHAIN, tools.fingerprint()));
+    assert_eq!(
+        receipt.artifact(),
+        ("Proofs.Q", env.artifact_sha256.as_str())
+    );
+    assert_eq!(
+        receipt.declarations(),
+        ("Proofs.q", "LogiStreamCheck.check")
+    );
+    assert_eq!(receipt.statement(), env.statement);
+    assert!(receipt.standard_axioms().is_empty());
+    assert_eq!(receipt.modules().len(), 2);
+    assert!(receipt.report().contains(receipt.envelope_sha256()));
+    assert_eq!(receipt.steps().len(), 5);
+    assert!(receipt.steps().iter().all(|s| s.outcome == Outcome::Ok));
+
+    let proven = Confidence::Proven(Arc::new(cert));
+    assert!(proven.is_certain(&t, &s) && proven.is_certain(&t, &snapshot(1)));
+    // L13: a theory with the same content is another theory.
+    let twin = theory();
+    assert!(!proven.is_certain(&twin, &s));
+    let (env, art) = submission(&t, tools, &c);
+    let other = admit_lean(
+        kernel(),
+        &twin,
+        &p,
+        &s,
+        &c.query,
+        &[],
+        &env,
+        art.as_bytes(),
+        tools,
+    );
+    assert_eq!(other.unwrap().err(), Some(LeanReject::WrongTheory));
+    // L14: after a revision the claim answers `Unknown`; the record stays.
+    let record = verified(ancestor("a", "b"), premise);
+    let claim = Claim::new(&t, &s, record.clone(), proven.clone()).unwrap();
+    assert!(matches!(claim.current(&t, &s), Confidence::Proven(_)));
+    assert!(matches!(
+        claim.current(&t, &snapshot(2)),
+        Confidence::Unknown
+    ));
+    assert!(Claim::new(&t, &snapshot(2), record, proven).is_none());
+}
+
+/// L2 and L18: hypotheses outside the axioms stay in the certificate, also
+/// when the proof does not use them, and block `Verified`.
+#[test]
+fn admitted_conditional_theorem_is_not_certain() {
+    let Some(tools) = tools() else { return };
+    let t = theory();
+    let p = profile(&t, tools, &[], limits());
+    let s = snapshot(1);
+    let mut unused = Case::new(
+        "theorem Proofs.q : @M.likes .c_a .c_b → @M.ancestor .c_a .c_b := fun _ => @M.rule_0 @M.ax_0",
+    );
+    unused.hypotheses = vec![likes("a", "b")];
+    // A hypothesis that is an axiom of the theory is not an empirical premise.
+    let mut axiom = Case::new(
+        "theorem Proofs.q : @M.parent .c_a .c_b → @M.ancestor .c_a .c_b := fun _ => @M.rule_0 @M.ax_0",
+    );
+    axiom.hypotheses = vec![parent("a", "b")];
+    // It stays a dependency even if the proof uses the hypothesis alone and
+    // never names the axiom.
+    let mut only =
+        Case::new("theorem Proofs.q : @M.parent .c_a .c_b → @M.parent .c_a .c_b := fun h => h");
+    only.query = parent("a", "b");
+    only.hypotheses = vec![parent("a", "b")];
+    for (case, certain) in [(unused, false), (axiom, true), (only, true)] {
+        let cert = admit_case(&t, &p, tools, &s, &case).unwrap();
+        assert_eq!(cert.axioms(), &[parent("a", "b")].into());
+        assert_eq!(cert.empirical().is_empty(), certain);
+        let record = verified(case.query.clone(), cert.axioms().clone());
+        let proven = Confidence::Proven(Arc::new(cert));
+        assert_eq!(proven.is_certain(&t, &s), certain);
+        assert_eq!(Claim::new(&t, &s, record, proven).is_some(), certain);
+    }
+}
+
+/// Rejections issue nothing: `sorry`, another statement, an own axiom, a
+/// standard axiom outside the profile, a refused source, a changed envelope
+/// and an exhausted limit. An allowed standard axiom is on the receipt.
+#[test]
+fn rejected_runs_issue_no_certificate() {
+    let Some(tools) = tools() else { return };
+    let t = theory();
+    let p = profile(&t, tools, &[], limits());
+    let s = snapshot(1);
+    let classical = "theorem Proofs.q : @M.ancestor .c_a .c_b :=\n  Classical.byContradiction fun h => h (@M.rule_0 @M.ax_0)";
+    for (body, expected) in [
+        ("theorem Proofs.q : @M.ancestor .c_a .c_b := sorry", LeanReject::Invalid),
+        ("theorem Proofs.q : @M.parent .c_a .c_b := @M.ax_0", LeanReject::Invalid),
+        ("axiom Proofs.cheat : @M.ancestor .c_a .c_b\ntheorem Proofs.q : @M.ancestor .c_a .c_b := Proofs.cheat", LeanReject::Invalid),
+        (classical, LeanReject::Invalid),
+        // An axiom whose printed name used to be read as the approved `ax_0`.
+        ("axiom «@M.ax_0\n✝» : @M.ancestor .c_a .c_b\ntheorem Proofs.q : @M.ancestor .c_a .c_b := «@M.ax_0\n✝»", LeanReject::Mismatch),
+        ("@[csimp] theorem Proofs.q : @M.ancestor .c_a .c_b := @M.rule_0 @M.ax_0", LeanReject::Mismatch),
+    ] {
+        let got = admit_case(&t, &p, tools, &s, &Case::new(body)).err();
+        assert_eq!(got, Some(expected), "{body}");
+    }
+    let c = Case::new(PROOF);
+    let (mut env, art) = submission(&t, tools, &c);
+    env.statement_sha256 = "0".repeat(64);
+    let art = art.as_bytes();
+    let changed = admit_lean(kernel(), &t, &p, &s, &c.query, &[], &env, art, tools);
+    assert_eq!(changed.unwrap().err(), Some(LeanReject::Mismatch));
+    let short = Limits {
+        wall_ms: 1,
+        ..limits()
+    };
+    let short = profile(&t, tools, &[], short);
+    assert_eq!(
+        admit_case(&t, &short, tools, &s, &c).err(),
+        Some(LeanReject::Exhausted)
+    );
+    let open = profile(&t, tools, &STANDARD_AXIOMS, limits());
+    let cert = admit_case(&t, &open, tools, &s, &Case::new(classical)).unwrap();
+    let used = cert.lean().unwrap().standard_axioms();
+    assert_eq!(used, &STANDARD_AXIOMS.map(String::from).into());
 }

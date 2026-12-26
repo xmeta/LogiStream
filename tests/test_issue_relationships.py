@@ -56,7 +56,7 @@ class IssueRelationshipsTests(unittest.TestCase):
         self.data = json.loads(DEFAULT.read_text(encoding="utf-8"))
 
     def test_current_graph(self):
-        self.assertEqual(validate(self.data), (29, 7, 12))
+        self.assertEqual(validate(self.data), (35, 7, 12))
 
     def reject(self, change):
         data = copy.deepcopy(self.data)

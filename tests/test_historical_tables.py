@@ -7,6 +7,18 @@ from reproduction.audit_historical_tables import (
 )
 
 
+class SyntheticHistoricalTableTests(unittest.TestCase):
+    def test_delimiter_width_matches_header(self):
+        lines = "## 10.2 synthetic\n\n| Name | Count |\n{}\n| Sample | 2 |\n"
+        table = section_tables(lines.format("| :--- | ---: |"), "10.2")
+        self.assertEqual(check_table({"10.2": table}, "10.2", 0, ["Name", "Count"],
+                                     [["Sample", 2]]), 2)
+        for delimiter in ("| --- |", "| --- | --- | --- |"):
+            with self.subTest(delimiter=delimiter):
+                with self.assertRaisesRegex(ValueError, "^10\\.2: invalid Markdown table$"):
+                    section_tables(lines.format(delimiter), "10.2")
+
+
 class HistoricalTableTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
