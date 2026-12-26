@@ -1,4 +1,6 @@
-# LSA-0-candidate-001-r6 — Guarded early mismatch selector (archived negative result)
+# LSA-0-candidate-001-r6
+
+Guarded early mismatch selector (archived negative result)
 
 - Status: **PROPOSED; NO_GO_HOLD**. Parent: [LSA-0](../versions/LSA-0.md). Historical source base: `f06caa62b418f3c6d280a46b4362709b1b485c9c`.
 - implementation_sha: null; promotion: null. No accepted implementation or architecture promotion. Current architecture at this record: LSA-0, direct evaluation remains the default.
