@@ -55,6 +55,7 @@
   "docs/dependent-profile.md": ["TRUST", "DEV"],
   "docs/envo-revisions.md": ["REVISION", "RESULT"],
   "docs/epistemic-contract.md": ["TRUST", "CONTRACT"],
+  "docs/evidence-revision-contract.md": ["TRUST", "CONTRACT"],
   "docs/experimental-negative-certificate.md": ["PROOF", "DEV"],
   "docs/external-replication.md": ["EVALUATION", "GUIDE"],
   "docs/external-transfer.md": ["LANGUAGE", "RESULT"],

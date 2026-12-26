@@ -2,7 +2,7 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 179 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 180 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
 「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 100 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
@@ -101,13 +101,14 @@
 |[#69: varied queries over fact revisions (Rust control)](varied-revisions.md)|開発記録|未登録|
 |[Selected-witness label boundary (development only)](witness-label-boundary-dev.md)|開発記録|未登録|
 
-## 証拠・確率・証明の信頼管理（16件）
+## 証拠・確率・証明の信頼管理（17件）
 
 |文書|種別|成果の記録|
 |---|---|---|
 |[#72 依存する証拠の確率境界：有限参照実験](dependent-bounds.md)|開発記録|未登録|
 |[#72 同一の合成入力に対する手法別の計測](dependent-profile.md)|開発記録|未登録|
 |[型付き信頼状態の契約（#71、仕様と反例の事前固定）](epistemic-contract.md)|契約・仕様|—|
+|[証拠の改訂と証明の失効の契約（#74、仕様と反例の事前固定）](evidence-revision-contract.md)|契約・仕様|—|
 |[#72 明示された有限分布に限った独立性検査](finite-independence.md)|開発記録|未登録|
 |[#73 FLP-0 の出現位置と基底 IR の手動対応](flp-alignment.md)|開発記録|未登録|
 |[#75：同一の合成群の将来区間（事前条件）](group-time-dev.md)|開発記録|未登録|
