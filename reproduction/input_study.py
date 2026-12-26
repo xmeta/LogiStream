@@ -73,6 +73,8 @@ def summary(rows):
                                             abstain=0, correct=0, queries_correct=0, sizes=[], times=[]))
         cell["total"] += 1
         actual = row["actual"]
+        if actual is None and row.get("answers") != []:
+            raise ValueError("unexpected proof statuses for unevaluated input")
         cell["abstain"] += int(actual is None)
         cell["wrong_accept"] += int(actual is not None and actual != row["expected"])
         if expected is None:
@@ -84,7 +86,11 @@ def summary(rows):
         cell["exact_ir"] += int(actual == list(expected))
         targets = ["VERIFIED", "VERIFIED" if expected[1] == expected[2] else "NONDERIVED", "NONDERIVED"]
         if actual is not None:
-            matches = sum(x == y for x, y in zip(row["answers"], targets, strict=True))
+            matches = 0
+            for answer, target in zip(row["answers"], targets, strict=True):
+                if answer not in ("VERIFIED", "NONDERIVED", "UNKNOWN"):
+                    raise ValueError("invalid proof status for evaluated input")
+                matches += int(answer == target)
             cell["queries_correct"] += matches
             cell["correct"] += int(matches == 3 and actual == list(expected))
     for cell in result.values():

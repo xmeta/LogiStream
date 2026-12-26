@@ -38,7 +38,10 @@ def delta(prev, cur):
     if prev.shape != cur.shape:
         raise ValueError('state shapes differ')
     with np.errstate(all='ignore'):
-        v = float(np.linalg.norm(cur - prev) / (np.linalg.norm(cur) + EPS))
+        numerator, denominator = np.linalg.norm(cur - prev), np.linalg.norm(cur)
+        if not (math.isfinite(numerator) and math.isfinite(denominator)):
+            return math.inf
+        v = float(numerator / (denominator + EPS))
     return v if math.isfinite(v) else math.inf
 
 

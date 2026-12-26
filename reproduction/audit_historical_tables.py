@@ -50,7 +50,9 @@ def section_tables(text, section):
             current = []
     if current:
         tables.append(current)
-    require(all(len(t) >= 3 and all(re.fullmatch(r":?-{3,}:?", c) for c in t[1]) for t in tables), f"{section}: invalid Markdown table")
+    require(all(len(t) >= 3 and len(t[0]) == len(t[1])
+                and all(re.fullmatch(r":?-{3,}:?", c) for c in t[1]) for t in tables),
+            f"{section}: invalid Markdown table")
     return [(t[0], t[2:]) for t in tables]
 
 

@@ -1,0 +1,63 @@
+# S3 (#127, #515): the one official run. Dispatch only after the owner's explicit release.
+# Until the unlock PR opens the entry, both jobs stop before any API call.
+# The owner sets up the tag ruleset and the s3-official environment (docs/s3-run-right.md).
+name: S3 official evaluation
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: s3-official
+  cancel-in-progress: false
+jobs:
+  consume:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: s3-official
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      tag_object: ${{ steps.consume.outputs.tag_object }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - run: python -VV && git rev-parse HEAD
+      - run: python -m pip install -r requirements.txt
+      - id: consume
+        run: python -B -m reproduction.s3_actions consume
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+  score:
+    needs: consume
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - run: python -VV && git rev-parse HEAD
+      - run: python -m pip install -r requirements.txt
+      - run: python -B -m reproduction.s3_actions score --tag-object "$TAG_OBJECT"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG_OBJECT: ${{ needs.consume.outputs.tag_object }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: s3-context-v1
+          path: results/s3-context-v1.json
+          if-no-files-found: ignore
+          retention-days: 90
