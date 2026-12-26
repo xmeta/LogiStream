@@ -20,7 +20,15 @@ class PromotionTests(unittest.TestCase):
         self.registry = load("registry.json")
         self.documents = load("documents.json")["documents"]
         self.findings = {r["id"]: r for r in load("findings.json")["findings"]}
+        # A deferred review and a registry without this report, whatever the current records say.
         self.review = next(r for r in self.data["reviews"] if r["finding"] == F)
+        self.review.update(decision="DEFERRED", claim=None)
+        self.review["conditions"]["paper"]["met"] = False
+        self.data["reviews"] = [self.review]
+        reports = {r["report"]["path"] for r in self.findings.values()}
+        used = {r["id"] for r in self.registry["experiments"] if r["path"] in reports}
+        self.registry["experiments"] = [r for r in self.registry["experiments"] if r["id"] not in used]
+        self.registry["claims"] = [r for r in self.registry["claims"] if not used & set(r["evidence"])]
 
     def run_checks(self):
         reviews = pr.check_reviews(ROOT, self.data, self.findings)
@@ -43,6 +51,8 @@ class PromotionTests(unittest.TestCase):
         self.registry["claims"].append(self.claim)
 
     def test_current_records(self):
+        reviews = pr.check_reviews(ROOT, load("promotions.json"), self.findings)
+        pr.check_stages(ROOT, self.documents, self.findings, reviews, load("registry.json"))
         self.assertEqual(self.run_checks(), set())
 
     def test_complete_promotion(self):
@@ -62,9 +72,34 @@ class PromotionTests(unittest.TestCase):
         self.data["reviews"].clear()
         self.documents[REPORT][1] = "RESULT"
         self.refuse("development report without a promotion review")
-        self.registry["experiments"][-1]["path"] = "docs/amc-schedule-dev.md"
+        self.registry["experiments"][-1].update(path="docs/amc-schedule-dev.md", artifacts=[])
         self.documents["docs/amc-schedule-dev.md"][1] = "RESULT"
         self.refuse("development report without a promotion review")
+
+    def test_other_spellings_of_a_path_are_refused(self):
+        for path in ("docs/./horn-alternatives-dev.md", "docs//amc-schedule-dev.md"):
+            self.setUp()
+            self.promote()
+            self.registry["experiments"][-1]["path"] = path
+            self.refuse("plain form")
+        self.setUp()
+        name = next(iter(self.findings[F]["results"]))
+        self.registry["experiments"][0]["artifacts"].append({"path": name.replace("/", "//"), "blob_sha": "0" * 40})
+        self.refuse("plain form")
+
+    def test_name_marks_a_development_report_outside_the_catalogue(self):
+        self.documents.pop("docs/amc-schedule-dev.md")
+        self.registry["experiments"][0]["path"] = "docs/amc-schedule-dev.md"
+        self.refuse("development report without a promotion review")
+
+    def test_finding_cannot_use_a_registered_report(self):
+        self.findings[F]["report"]["path"] = "docs/versioned-rows.md"
+        self.refuse("E-VROWS: .*development report without a promotion review")
+
+    def test_results_cannot_ride_on_other_evidence(self):
+        name, pin = next(iter(self.findings[F]["results"].items()))
+        self.registry["experiments"][0]["artifacts"].append({"path": name, "blob_sha": pin})
+        self.refuse("belongs to a development finding")
 
     def test_every_condition_is_needed(self):
         for name in pr.CONDITIONS:

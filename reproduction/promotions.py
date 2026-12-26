@@ -69,14 +69,25 @@ def check_reviews(root, data, findings):
 def check_stages(root, documents, findings, reviews, registry):
     """Refuse registry records that skip a stage; documents is {path: [area, kind]}."""
     # The name and the finding count too, so changing the catalogued kind is not enough.
-    development = {path for path, entry in documents.items() if entry[1] == "DEV" or path.endswith("-dev.md")}
+    development = {path for path, entry in documents.items() if entry[1] == "DEV"}
     development |= {row["report"]["path"] for row in findings.values()}
+    owners = {}
+    for row in findings.values():
+        for name in row["results"]:
+            owners.setdefault(name, set()).add(row["report"]["path"])
     promoted = {findings[k]["report"]["path"]: (k, row) for k, row in reviews.items() if row["decision"] == "PROMOTED"}
     claims = {row["id"]: row for row in registry["claims"]}
     limited = {}
     for row in registry["experiments"]:
         path = row["path"]
-        if path in development:
+        for name in [path] + [a["path"] for a in row["artifacts"]]:
+            # docs/./x.md and docs//x.md name the same file but would not match below.
+            require(local_file(root, name).relative_to(root.resolve()).as_posix() == name,
+                    f"{row['id']}: write the path in its plain form: {name}")
+        for a in row["artifacts"]:
+            require(a["path"] not in owners or path in owners[a["path"]],
+                    f"{row['id']}: {a['path']} belongs to a development finding; cite its own reviewed report")
+        if path in development or path.endswith("-dev.md"):
             require(path in promoted, f"{row['id']}: {path} is a development report without a promotion review")
             require(row["decision"] is None, f"{row['id']}: a promoted finding cannot decide a hypothesis")
             limited[row["id"]] = path

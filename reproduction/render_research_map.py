@@ -62,13 +62,12 @@ def texts(values, label):
         string(value, label)
 
 
-def check_findings(root, data, registry, promoted=frozenset()):
+def check_findings(root, data, registry):
     fields(data, "schema_version scope capabilities findings", "findings")
     require(type(data["schema_version"]) is int and data["schema_version"] == 1, "findings: unsupported schema")
     string(data["scope"], "findings")
     findings = indexed(data["findings"], "id", "F-", "findings")
     evidence = {r["id"] for r in registry["experiments"]}
-    registered = {r["path"] for r in registry["experiments"]}
     counterexamples, reports = {}, set()
     for k, row in findings.items():
         fields(row, "id title problem issues pull_request integrated_commit report implementation tests results "
@@ -81,7 +80,6 @@ def check_findings(root, data, registry, promoted=frozenset()):
         fields(row["report"], "path blob_sha", k)
         path = row["report"]["path"]
         report = local_file(root, path)
-        require(path not in registered or path in promoted, f"{k}: report already decided in the registry: {path}")
         require(path not in reports, f"{k}: duplicate report: {path}")
         reports.add(path)
         require(blob_sha(report) == row["report"]["blob_sha"],
@@ -348,11 +346,10 @@ def render_index(root, documents, catalogue, data, registry, development):
     boundary = {name for row in development["rows"] for name in row["files"]}
 
     def record(path):
-        if path in evidence:
-            return f"台帳 {evidence[path]}"
+        known = [f"台帳 {evidence[path]}"] if path in evidence else []
         if path in finding:
-            return f"[開発成果 {finding[path]}](research-map.md#{finding[path].lower()})"
-        return "境界試験の記録" if path in boundary else ("未登録" if documents[path][1] in ("DEV", "RESULT") else "—")
+            known.append(f"[開発成果 {finding[path]}](research-map.md#{finding[path].lower()})")
+        return "<br>".join(known) or ("境界試験の記録" if path in boundary else ("未登録" if documents[path][1] in ("DEV", "RESULT") else "—"))
 
     unlisted = [p for p in documents if record(p) == "未登録"]
     used = {p for c in data["capabilities"] for p in c["documents"]}
@@ -386,10 +383,9 @@ def build(root):
     development = _load_json(root / DEVELOPMENT, DEVELOPMENT)
     promotions = _load_json(root / PROMOTIONS, PROMOTIONS)
     documents = check_documents(root, catalogue)
-    findings = indexed(data["findings"], "id", "F-", "findings")
+    findings = check_findings(root, data, registry)
     reviews = check_reviews(root, promotions, findings)
-    promoted = check_stages(root, catalogue["documents"], findings, reviews, registry)
-    check_findings(root, data, registry, promoted)
+    check_stages(root, catalogue["documents"], findings, reviews, registry)
     pages = {MAP: render_map(data, registry, documents, reviews),
              INDEX: render_index(root, documents, catalogue, data, registry, development)}
     readme = (root / "README.md").read_text(encoding="utf-8")
