@@ -1,0 +1,27 @@
+{
+  "encoding": "UTF-8 JSON payload, exact ordered concatenation, no extra newline/character; no compression",
+  "summary_sha256": "86fd39fd2eb29202ab77e9d1d69d215c1973c9182e00bd003a40c8d58a317dbe",
+  "summary_bytes": 149368,
+  "parts": [
+    {
+      "file": "summary-part-1.txt",
+      "bytes": 40000,
+      "sha": "93e94397ad70e75492963124fc5ddc385d8bea0a724f4125161ebf05cf42ea09"
+    },
+    {
+      "file": "summary-part-2.txt",
+      "bytes": 40000,
+      "sha": "119046efc626db4091e00af9fc2aa7f36c645ce8c8f7119850960aad04399c08"
+    },
+    {
+      "file": "summary-part-3.txt",
+      "bytes": 40000,
+      "sha": "4dc44dcc52074085c3e2b6bfbe7ab07ea2355e7d5834bfbb73ff4722019a7e78"
+    },
+    {
+      "file": "summary-part-4.txt",
+      "bytes": 29368,
+      "sha": "a7ba23ac12b93f145022648321cfe0aee21b7c66497b7310a124a0493b952a52"
+    }
+  ]
+}
