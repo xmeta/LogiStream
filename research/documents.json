@@ -3,6 +3,10 @@
  "areas": {"OVERVIEW": "全体の方針と論文", "GOVERNANCE": "研究管理と監査", "EVALUATION": "統合評価と再現", "REVISION": "改訂と到達性の再検査", "PROOF": "証明の探索と保持", "TRUST": "証拠・確率・証明の信頼管理", "LANGUAGE": "言語入力と意味忠実性", "GKR": "GKR（生成的知識）", "AMC": "AMC（記憶整理）・スナップショット・技能", "HME": "HME（異種記憶）と役割", "NEURAL": "ニューラル機構と反復推論", "COORDINATION": "協調実行と受け渡し"},
  "kinds": {"PAPER": "論文", "GUIDE": "案内・管理", "PLAN": "計画・事前登録", "CONTRACT": "契約・仕様", "RESULT": "結果報告", "DEV": "開発記録", "AUDIT": "監査・注記"},
  "titles": {"docs/LogiStream_Paper_ja.md": "LogiStream 論文 初版（履歴として保存）", "docs/LogiStream_Paper_v02_ja.md": "LogiStream 論文 v0.2 統合改訂草稿"},
+ "superseded": {
+  "docs/LogiStream_Research_Status.md": {"until": "2026-12-13 時点の履歴", "by": ["docs/LogiStream_Paper_v02_ja.md", "docs/research-map.md"]},
+  "docs/architecture-metrics.md": {"until": "main a1169dc7 時点の比較", "by": ["docs/research-map.md"]}
+ },
  "documents": {
   "docs/LogiStream_Paper_ja.md": ["OVERVIEW", "PAPER"],
   "docs/LogiStream_Paper_v02_ja.md": ["OVERVIEW", "PAPER"],

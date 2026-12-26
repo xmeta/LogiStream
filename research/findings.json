@@ -272,9 +272,9 @@
     "path": "docs/reachability-shortcuts-dev.md",
     "blob_sha": "fd705cad335725decacff09c3b1db000b1684e1b"
    },
-   "implementation": [
-    "logistream/experiments/reachability_shortcuts.py"
-   ],
+   "implementation": {
+    "logistream/experiments/reachability_shortcuts.py": "3188c07dfcc148c97ff5cf871287838724fa63ba"
+   },
    "tests": [
     "tests/test_reachability_shortcuts.py"
    ],
@@ -353,10 +353,10 @@
     "path": "docs/row-first-dev.md",
     "blob_sha": "bc7cafdda76b2ce24e841e5b56ce316ed8a3e536"
    },
-   "implementation": [
-    "logistream/experiments/reachability_shortcuts.py",
-    "logistream/experiments/reachability_audit.py"
-   ],
+   "implementation": {
+    "logistream/experiments/reachability_shortcuts.py": "3188c07dfcc148c97ff5cf871287838724fa63ba",
+    "logistream/experiments/reachability_audit.py": "e4da26d56fbdad3b3374f7314ff3a8dc2f2ee618"
+   },
    "tests": [
     "tests/test_row_first.py"
    ],
@@ -466,9 +466,9 @@
     "path": "docs/incremental-audit-dev.md",
     "blob_sha": "6a623748a18c92d19ff6669cb22380c5bacc35f3"
    },
-   "implementation": [
-    "logistream/experiments/incremental_audit.py"
-   ],
+   "implementation": {
+    "logistream/experiments/incremental_audit.py": "0a89908c1814c824f5a52bb373bfef3ca2623a73"
+   },
    "tests": [
     "tests/test_incremental_audit.py"
    ],
@@ -561,9 +561,9 @@
     "path": "docs/adaptive-audit-dev.md",
     "blob_sha": "c9f1857c69bb8ef7470d9781ebdef87ca2387909"
    },
-   "implementation": [
-    "logistream/experiments/adaptive_audit.py"
-   ],
+   "implementation": {
+    "logistream/experiments/adaptive_audit.py": "48b8b097939ff8ce5c9d77ecd1138113b750820b"
+   },
    "tests": [
     "tests/test_adaptive_audit.py"
    ],
@@ -664,9 +664,9 @@
     "path": "docs/retention-control-dev.md",
     "blob_sha": "51d586628d2277fec90b5aa8bf2759c74f3cbeb5"
    },
-   "implementation": [
-    "logistream/experiments/retention_control.py"
-   ],
+   "implementation": {
+    "logistream/experiments/retention_control.py": "b9707d5d627d1ac93b34519ca51bac79490fd655"
+   },
    "tests": [
     "tests/test_retention_control.py"
    ],
@@ -776,9 +776,9 @@
     "path": "docs/proof-budget-dev.md",
     "blob_sha": "973199b1fae1b92c4d306f7eff1d36f9e6ebdb5a"
    },
-   "implementation": [
-    "logistream/experiments/proof_budget.py"
-   ],
+   "implementation": {
+    "logistream/experiments/proof_budget.py": "0de0e2fb7d16abddadc8d6bacedef60660880420"
+   },
    "tests": [
     "tests/test_proof_budget.py"
    ],
@@ -877,9 +877,9 @@
     "path": "docs/shared-suffix-dev.md",
     "blob_sha": "e614e90d1e8a217ab4bb447c3940694ff2f3065e"
    },
-   "implementation": [
-    "logistream/experiments/shared_suffix.py"
-   ],
+   "implementation": {
+    "logistream/experiments/shared_suffix.py": "a509d2414955c8d2e9f0a65f17bb430da85cfb40"
+   },
    "tests": [
     "tests/test_shared_suffix.py"
    ],
@@ -965,9 +965,9 @@
     "path": "docs/branch-suffix-dev.md",
     "blob_sha": "7de9b442a25e6257321f7c7232ffba0880adbb4d"
    },
-   "implementation": [
-    "logistream/experiments/branch_suffix.py"
-   ],
+   "implementation": {
+    "logistream/experiments/branch_suffix.py": "7bff38d0e8634fd4b3a728a86b19545263e2e113"
+   },
    "tests": [
     "tests/test_branch_suffix.py"
    ],
@@ -1074,9 +1074,9 @@
     "path": "docs/horn-alternatives-dev.md",
     "blob_sha": "b85641843011d10f4851c3f31e4502150a1807a7"
    },
-   "implementation": [
-    "reproduction/horn_alternatives.py"
-   ],
+   "implementation": {
+    "reproduction/horn_alternatives.py": "3e41a547aa4c8113212ed9ffbf8d3d6fa42815af"
+   },
    "tests": [
     "tests/test_horn_alternatives.py"
    ],

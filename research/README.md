@@ -284,6 +284,9 @@ python -m unittest tests.test_research_map -v
 
 **文書を追加するとき**　`documents.json` の `documents` に `"docs/名前.md": ["領域", "種別"]` を1行加え、`--write` を実行する。
 
+**文書や成果に後継ができたとき**　`documents.json` の `superseded` に、いつまでの内容か（`until`）と現行の文書（`by`）を書き、
+古い文書の冒頭に後継へのリンクを加える。本文と数値は書き換えない。成果はその報告を登録すると、能力マップでも「後継あり」になる。
+
 **開発実験の成果を追加するとき**　`findings.json` に1件加え、いずれかの能力の `findings` に ID を入れる。
 
 - `result` と反例の数値は、`quote` に写した報告の原文に現れるものだけを使う。条件は `condition` に書く。
@@ -293,6 +296,8 @@ python -m unittest tests.test_research_map -v
 - 正しさを「限定範囲で照合済み」とするには、種類が `AGREEMENT` の記録が要る。報告に無ければ試験コードを `source` に指定する。
 - 報告がリンクする保存結果はすべて `results` に入れる。
 - 報告を直すと `blob_sha` が合わなくなる。成果の記述を見直してから固定値を更新する。
+- `implementation` には、統合した版の実装の Git blob を書く。その後に実装を変えると能力マップに「統合後の変更」が現れる。
+  この値は、測定し直さない限り更新しない。
 - 採用・一般化・独立再現・事前登録の状態は、ここでは変更できない。台帳の限定成果へ進めるときは[昇格の手順](../docs/promotion.md)に従い、
   審査を `promotions.json` に残す。
 

@@ -20,8 +20,8 @@
 |---|---|---|
 |[LogiStream 論文 初版（履歴として保存）](LogiStream_Paper_ja.md)|論文|—|
 |[LogiStream 論文 v0.2 統合改訂草稿](LogiStream_Paper_v02_ja.md)|論文|—|
-|[LogiStream v0.2 — 研究状況追補（改訂草稿）](LogiStream_Research_Status.md)|案内・管理|—|
-|[アーキテクチャ改善の比較結果](architecture-metrics.md)|案内・管理|—|
+|[LogiStream v0.2 — 研究状況追補（改訂草稿）（後継あり）](LogiStream_Research_Status.md)|案内・管理|2026-12-13 時点の履歴。後継: 「LogiStream 論文 v0.2 統合改訂草稿」、「LogiStream の能力と研究成果」|
+|[アーキテクチャ改善の比較結果（後継あり）](architecture-metrics.md)|案内・管理|main a1169dc7 時点の比較。後継: 「LogiStream の能力と研究成果」|
 |[研究ロードマップと文脈依存理解の計画（2026-12-13）](context-research-plan.md)|計画・事前登録|—|
 |[LogiStream の論文構成](papers/README.md)|案内・管理|—|
 |[改訂ごとの照会と一括照会で検査用索引の費用はどう変わるか](papers/revision-cost.md)|論文|—|
