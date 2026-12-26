@@ -168,6 +168,7 @@
   "docs/snapshot-policy-aba-dev.md": ["AMC", "DEV"],
   "docs/snapshot-receive-visibility-dev.md": ["AMC", "DEV"],
   "docs/snapshot-rollback-readiness-dev.md": ["AMC", "DEV"],
+  "docs/snapshot-single-stage-dev.md": ["AMC", "DEV"],
   "docs/snapshot-trusted-verdict-dev.md": ["AMC", "DEV"],
   "docs/snapshot-verifier-selection-dev.md": ["AMC", "DEV"],
   "docs/source-calibration-dev.md": ["TRUST", "DEV"],

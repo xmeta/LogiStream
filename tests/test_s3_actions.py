@@ -24,12 +24,17 @@ class FakeAPI:
 
     def __init__(self, main):
         self.refs = {"heads/main": ("commit", main)}
-        self.tags, self.calls, self.fail = {}, [], {}
+        self.tags, self.calls, self.fail, self.on_tag = {}, [], {}, None
+        self.data = {}  # GET path -> (status, body) for protection reads
 
     def request(self, method, path, body=None):
         self.calls.append((method, path))
         if (method, path) in self.fail:
             return self.fail[(method, path)], None
+        if method == "GET" and path in self.data:
+            return self.data[path]
+        if method == "GET" and path.startswith("compare/"):
+            return 200, {"status": "identical"}
         if method == "GET" and path.startswith("git/ref/"):
             name = path[len("git/ref/"):]
             if name not in self.refs:
@@ -43,6 +48,8 @@ class FakeAPI:
             sha = f"{len(self.tags) + 1:040x}"
             self.tags[sha] = dict(sha=sha, tag=body["tag"], message=body["message"],
                                   object={"type": body["type"], "sha": body["object"]})
+            if self.on_tag:
+                self.on_tag()
             return 201, self.tags[sha]
         if method == "POST" and path == "git/refs":
             name = body["ref"][len("refs/"):]
@@ -50,6 +57,8 @@ class FakeAPI:
                 return 422, {"message": "Reference already exists"}
             self.refs[name] = ("tag", body["sha"])
             return 201, {"ref": body["ref"], "object": {"type": "tag", "sha": body["sha"]}}
+        if method == "GET":
+            return 404, {"message": "Not Found"}
         raise AssertionError((method, path))
 
 
@@ -95,8 +104,8 @@ class ActionsRun(unittest.TestCase):
                 call()
         self.assertEqual(self.api.calls, [])
 
-    def test_protection_is_not_yet_verified_so_nothing_is_consumed(self):
-        with self.open, self.assertRaisesRegex(sa.ActionsRunError, "not verified yet"):
+    def test_unverified_protection_consumes_nothing(self):
+        with self.open, self.assertRaisesRegex(sa.ActionsRunError, "rulesets could not be read"):
             self._run()
         self.assertFalse(self._consumed())
         self.assertNotIn(("POST", "git/tags"), self.api.calls)
@@ -114,7 +123,11 @@ class ActionsRun(unittest.TestCase):
             again = dict(self.ctx, run_id="778")
             with self.assertRaisesRegex(sa.ActionsRunError, "already consumed"):
                 self._run(again)
-            with self.assertRaisesRegex(sa.ActionsRunError, "already exists"):
+            with self.assertRaisesRegex(sa.ActionsRunError, "already consumed"):
+                sa.consume(self.api, rr.load_authorization(self.root), again)
+            # A concurrent attempt that passed every read still gets 422 for the ref.
+            with mock.patch.object(sa, "check_central"), \
+                    self.assertRaisesRegex(sa.ActionsRunError, "already exists"):
                 sa.consume(self.api, rr.load_authorization(self.root), again)
             # The other run cannot score with this receipt.
             with self.assertRaisesRegex(sa.ActionsRunError, "another attempt"):
@@ -163,6 +176,36 @@ class ActionsRun(unittest.TestCase):
             self._run()
         self.assertEqual(self.api.calls.count(("POST", "git/refs")), 1)
 
+    def test_no_answer_for_the_ref_is_unknown_and_not_retried(self):
+        self.api.fail[("POST", "git/refs")] = 0
+        with self.open, self.protected, self.assertRaisesRegex(sa.ActionsRunError, r"unknown \(0\)"):
+            self._run()
+        self.assertEqual(self.api.calls.count(("POST", "git/refs")), 1)
+
+    def test_network_errors_read_as_no_answer(self):
+        import urllib.error
+        for err in (urllib.error.URLError("down"), TimeoutError("slow"), ConnectionResetError()):
+            with self.subTest(err=type(err).__name__), \
+                    mock.patch("urllib.request.urlopen", side_effect=err):
+                status, _ = sa.GitHubAPI("t").request("POST", "git/refs", {})
+                self.assertEqual(status, 0)
+
+    def test_main_moving_before_the_ref_is_created_consumes_nothing(self):
+        def merge():
+            self.api.refs["heads/main"] = ("commit", "c" * 40)
+        self.api.on_tag = merge
+        with self.open, self.protected, self.assertRaisesRegex(sa.ActionsRunError, "no longer the tip"):
+            self._run()
+        self.assertFalse(self._consumed())
+        self.assertNotIn(("POST", "git/refs"), self.api.calls)
+
+    def test_score_refuses_a_commit_dropped_from_main(self):
+        with self.open, self.protected:
+            receipt = self._run()
+            self.api.data[f"compare/{self.sha}...main"] = (200, {"status": "diverged"})
+            with self.assertRaisesRegex(sa.ActionsRunError, "no longer on main"):
+                sa.verify_receipt(self.api, self.root, self.ctx, receipt["tag_object"])
+
     def test_unknown_central_tag_state_refuses(self):
         self.api.fail[("GET", f"git/ref/tags/{rr.TAG}")] = 500
         with self.open, self.protected, self.assertRaisesRegex(sa.ActionsRunError, "already consumed"):
@@ -190,6 +233,96 @@ class ActionsRun(unittest.TestCase):
                 sa.verify_receipt(self.api, self.root, self.ctx, receipt["tag_object"])
 
 
+RULESET = {"id": 7, "target": "tag", "enforcement": "active", "bypass_actors": [],
+           "conditions": {"ref_name": {"include": ["refs/tags/run/*"], "exclude": []}},
+           "rules": [{"type": "update"}, {"type": "deletion"}, {"type": "non_fast_forward"}]}
+
+
+class Protection(unittest.TestCase):
+    def setUp(self):
+        self.api = FakeAPI("a" * 40)
+        self.auth = {"responsible": "xmeta"}
+        self.ctx = {"run_id": "777"}
+        self.serve(RULESET)
+        self.api.data.update({
+            "environments/s3-official": (200, {
+                "protection_rules": [{"type": "required_reviewers",
+                                      "reviewers": [{"type": "User", "reviewer": {"login": "xmeta"}}]}],
+                "deployment_branch_policy": {"protected_branches": False, "custom_branch_policies": True}}),
+            "environments/s3-official/deployment-branch-policies?per_page=100": (
+                200, {"branch_policies": [{"name": "main", "type": "branch"}]}),
+            "actions/runs/777/approvals": (200, [{"state": "approved", "user": {"login": "xmeta"},
+                                                  "environments": [{"name": "s3-official"}]}]),
+        })
+
+    def serve(self, ruleset):
+        # The list shows a tag ruleset that is active; only the detail tells the truth.
+        self.api.data["rulesets?includes_parents=true&targets=tag&per_page=100"] = (
+            200, [{"id": ruleset["id"], "target": "tag", "enforcement": "active"}])
+        self.api.data[f"rulesets/{ruleset['id']}"] = (200, ruleset)
+
+    def test_confirmed_protection_passes(self):
+        sa.check_protection(self.api, self.auth, self.ctx)
+        for include in (["refs/tags/run/s3-context-v1"], ["~ALL"]):
+            self.serve(dict(RULESET, conditions={"ref_name": {"include": include, "exclude": []}}))
+            sa.check_protection(self.api, self.auth, self.ctx)
+
+    def test_ruleset_that_does_not_hold_refuses(self):
+        hidden = {k: v for k, v in RULESET.items() if k != "bypass_actors"}
+        cases = {
+            "bypass list is not visible": hidden,
+            "allows bypass": dict(RULESET, bypass_actors=[{"actor_type": "Integration", "actor_id": 1}]),
+            "restricts creating": dict(RULESET, rules=RULESET["rules"] + [{"type": "creation"}]),
+            "no active tag ruleset": dict(RULESET, enforcement="evaluate"),
+            "no active tag ruleset ": dict(RULESET, rules=[{"type": "update"}, {"type": "deletion"}]),
+            "no active tag ruleset  ": dict(RULESET, conditions={"ref_name": {"include": ["refs/tags/v*"]}}),
+            "no active tag ruleset   ": dict(RULESET, conditions={"ref_name": {
+                "include": ["refs/tags/run/*"], "exclude": ["refs/tags/run/s3-*"]}}),
+            # GitHub's "*" does not cross "/", so these do not cover refs/tags/run/s3-context-v1.
+            "no active tag ruleset    ": dict(RULESET, conditions={"ref_name": {"include": ["refs/tags/*"]}}),
+            "no active tag ruleset     ": dict(RULESET, conditions={"ref_name": {"include": ["*"]}}),
+            "no active tag ruleset      ": dict(RULESET, conditions={"ref_name": {"include": ["refs/*/run/*"]}}),
+            # An exclude whose meaning is not certain is not accepted either.
+            "no active tag ruleset       ": dict(RULESET, conditions={"ref_name": {
+                "include": ["refs/tags/run/*"], "exclude": ["refs/tags/*"]}}),
+            "no active tag ruleset        ": dict(RULESET, target="branch"),
+            "no active tag ruleset         ": dict(RULESET, enforcement="disabled"),
+            "allows bypass ": dict(RULESET, bypass_actors=None),
+        }
+        for why, ruleset in cases.items():
+            with self.subTest(why):
+                self.serve(ruleset)
+                with self.assertRaisesRegex(sa.ActionsRunError, why.strip()):
+                    sa.check_protection(self.api, self.auth, self.ctx)
+        self.api.data["rulesets?includes_parents=true&targets=tag&per_page=100"] = (0, None)
+        with self.assertRaisesRegex(sa.ActionsRunError, "could not be read"):
+            sa.check_protection(self.api, self.auth, self.ctx)
+
+    def test_ruleset_read_uses_the_separate_token_when_given(self):
+        other = FakeAPI("a" * 40)
+        with self.assertRaisesRegex(sa.ActionsRunError, "could not be read"):
+            sa.check_protection(self.api, self.auth, self.ctx, ruleset_api=other)
+        self.assertTrue(other.calls)
+
+    def test_environment_that_does_not_hold_refuses(self):
+        env = self.api.data["environments/s3-official"][1]
+        cases = {
+            "could not be read": ("environments/s3-official", (404, None)),
+            "require the responsible": ("environments/s3-official", (200, dict(env, protection_rules=[]))),
+            "only selected branches": ("environments/s3-official", (200, dict(
+                env, deployment_branch_policy=None))),
+            "from main only": ("environments/s3-official/deployment-branch-policies?per_page=100",
+                               (200, {"branch_policies": [{"name": "*", "type": "branch"}]})),
+            "has not approved": ("actions/runs/777/approvals", (200, [{"state": "approved",
+                                 "user": {"login": "someone"}, "environments": [{"name": "s3-official"}]}])),
+            "has not approved ": ("actions/runs/777/approvals", (200, [])),
+        }
+        for why, (path, answer) in cases.items():
+            with self.subTest(why), mock.patch.dict(self.api.data, {path: answer}), \
+                    self.assertRaisesRegex(sa.ActionsRunError, why.strip()):
+                sa.check_protection(self.api, self.auth, self.ctx)
+
+
 class Workflow(unittest.TestCase):
     text = (ROOT / sa.WORKFLOW).read_text(encoding="utf-8")
 
@@ -208,6 +341,9 @@ class Workflow(unittest.TestCase):
         self.assertEqual(t.count("runs-on: ubuntu-24.04"), 2)
         self.assertIn("cancel-in-progress: false", t)
         self.assertEqual((ROOT / "requirements.txt").read_text().strip(), "numpy==2.3.5")
+        consume = t.split("  consume:\n", 1)[1].split("  score:\n", 1)[0]
+        self.assertIn("S3_RULESET_TOKEN: ${{ secrets.S3_RULESET_READ_TOKEN }}", consume)
+        self.assertEqual(t.count("secrets."), 1)
 
 
 if __name__ == "__main__":

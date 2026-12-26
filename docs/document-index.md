@@ -173,7 +173,7 @@
 |[固定 parent 原本と GKR の照会（#358 / #86・開発対照）](parent-prefix-gkr-dev.md)|開発記録|境界試験の記録|
 |[Fixed parent history with commit-bound GKR annotations](parent-temporal-commit-dev.md)|開発記録|未登録|
 
-## AMC（記憶整理）・スナップショット・技能（30件）
+## AMC（記憶整理）・スナップショット・技能（31件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -205,6 +205,7 @@
 |[One cut, three decisions (Refs #99)](snapshot-policy-aba-dev.md)|開発記録|未登録|
 |[Read current visibility at synthetic handoff (Refs #358)](snapshot-receive-visibility-dev.md)|開発記録|境界試験の記録|
 |[Opt-in rollback target readability diagnostic (#99)](snapshot-rollback-readiness-dev.md)|開発記録|未登録|
+|[Opt-in snapshot stage body substitution reproduction (#99)](snapshot-single-stage-dev.md)|開発記録|未登録|
 |[Trusted snapshot verdict (synthetic development only)](snapshot-trusted-verdict-dev.md)|開発記録|未登録|
 |[検査器選択世代の公開直前照合（合成開発対照）](snapshot-verifier-selection-dev.md)|開発記録|未登録|
 

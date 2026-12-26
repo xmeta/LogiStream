@@ -7,6 +7,8 @@ import statistics
 import subprocess
 import tempfile
 
+from reproduction.rust_kernel_benchmark import GNU_TIME, require_gnu_time
+
 MODES = ("prepared_all", "prepared_demand", "rebuild", "incremental")
 CASES = (("local", 1), ("local", 16), ("global", 1), ("global", 16))
 BLOCKS = 9
@@ -34,6 +36,7 @@ def paired_ratio(rows, baseline, mode, metric, seed):
 
 
 def main():
+    require_gnu_time()
     root = Path(__file__).resolve().parents[1]
     crate = root / "rust/semantic-kernel"
     if os.environ.get("CARGO_TARGET_DIR"):
@@ -56,7 +59,7 @@ def main():
                 rng.shuffle(modes)
                 for mode in modes:
                     proc = subprocess.run(
-                        ["/usr/bin/time", "-f", "%M %U %S", "-o", str(path), str(binary),
+                        [GNU_TIME, "-f", "%M %U %S", "-o", str(path), str(binary),
                          mode, kind, str(queries)], check=True, text=True,
                         capture_output=True, timeout=120)
                     values = list(map(int, proc.stdout.strip().split("\t")))

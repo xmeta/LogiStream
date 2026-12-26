@@ -1,12 +1,54 @@
+from contextlib import redirect_stderr, redirect_stdout
 import copy
+from io import StringIO
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from reproduction.verify_issue_relationships import DEFAULT, scoped_cycle_warning, unique_keys, validate
+from reproduction.verify_issue_relationships import DEFAULT, main, scoped_cycle_warning, unique_keys, validate
+
+
+class SyntheticDepthTests(unittest.TestCase):
+    def setUp(self):
+        self.depth = sys.getrecursionlimit() + 25
+        self.data = {
+            "schema_version": 1, "scope": "synthetic project dependency chain",
+            "parents": {}, "hard_dependencies": {str(i): [i + 1] for i in range(self.depth, 0, -1)},
+            "scoped_dependencies": [],
+        }
+
+    def test_long_acyclic_chain_passes_cli(self):
+        with patch.object(Path, "read_text", autospec=True, return_value=json.dumps(self.data)) as read:
+            with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                main()
+        read.assert_called_once_with(DEFAULT, encoding="utf-8")
+        self.assertEqual(out.getvalue(), f"validated 0 parent links, {self.depth} mandatory dependencies, "
+                         "0 scoped dependencies (offline)\n")
+        self.assertEqual(err.getvalue(), "")
+
+    def test_deep_mandatory_cycle_has_closed_witness(self):
+        self.data["hard_dependencies"][str(self.depth + 1)] = [self.depth - 1]
+        witness = f"#{self.depth - 1} -> #{self.depth} -> #{self.depth + 1} -> #{self.depth - 1}"
+        with self.assertRaises(ValueError) as caught:
+            validate(self.data)
+        self.assertEqual(str(caught.exception), f"hard_dependencies: cycle: {witness}")
+
+    def test_first_sorted_cycle_retains_conditional_labels(self):
+        self.data["parents"] = {"1": [4]}
+        self.data["hard_dependencies"] = {"10": [11], "4": [9], "1": [7], "7": [8]}
+        scoped = self.data["scoped_dependencies"]
+        scoped.extend([{"issue": 9, "requires": 4, "condition": "A"},
+                       {"issue": 8, "requires": 7, "condition": "B"}])
+        scoped.append({"issue": 11, "requires": 10, "condition": "C"})
+        self.assertEqual(validate(self.data), (1, 4, 3))
+        self.assertEqual(scoped_cycle_warning(self.data),
+                         "potential conditional dependency cycle (all scoped edges assumed active; "
+                         "condition compatibility not evaluated): #4 -> #9 -> #4 "
+                         "[edges: mandatory, conditional]")
 
 
 class IssueRelationshipsTests(unittest.TestCase):
