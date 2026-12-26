@@ -158,6 +158,8 @@ python -m reproduction.run all                # CPU時間計測3件も含める
 bash reproduction/run_all.sh                  # 上の all と同じ。従来の Bash 用入口
 ```
 
+Rust 形式核のベンチマーク（`reproduction.rust_kernel_benchmark`、`reproduction.rust_revision_benchmark`）は Linux の GNU time（`/usr/bin/time`）と Rust 1.85.1 を使います。GNU time が無い場合は、ビルド前に停止します。
+
 リポジトリのルートで実行してください。個別実行例（`reproduced/` は先に `mkdir reproduced` で作成）: `OPENBLAS_NUM_THREADS=1 python -m logistream.experiments.experiment > reproduced/reproduced.json`。テストのみ: `python -m unittest discover -s tests -t .`（件数は実行結果を参照。Phase 0回帰テストを追加）。`reproduction/*.txt` と `reproduction_log.txt` は初版時点のログで、テスト件数は44件です（`test_subspace.py` に1件追加）。
 
 **環境依存の修正履歴:** 初版の `subspace_results.json` は、`rank_change` 条件の `frozen8` と `lagged8`（計240行）の値が実行環境に依存していました。最初のブロックの実効ランクは4で、5番目以降の特異値は約1e-16の丸め誤差であるにもかかわらず、SVDの上位8方向を基底に使っていたため、丸め誤差由来の4方向の向きがBLAS/LAPACKのビルドやCPUごとに変わっていました（Windows、WSL Ubuntu、初版の生成環境で3通りの値）。

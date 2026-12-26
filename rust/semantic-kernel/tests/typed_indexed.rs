@@ -39,7 +39,7 @@ fn typed_lowering_and_provenance() {
         head: pat(Predicate::Ancestor, 0, 1),
         body: vec![pat(Predicate::Parent, 0, 1)],
     };
-    let grounded = ground(&schema, &domain, &[template.clone()], G).unwrap();
+    let grounded = ground(&schema, &domain, std::slice::from_ref(&template), G).unwrap();
     assert_eq!(grounded.rules.len(), 4);
     assert_eq!(grounded.origins[1], (17, vec!["a".into(), "b".into()]));
     let a = fact(&schema, &domain, Predicate::Parent, "a", "b").unwrap();
@@ -56,7 +56,7 @@ fn typed_lowering_and_provenance() {
         ground(
             &schema,
             &domain,
-            &[template.clone()],
+            std::slice::from_ref(&template),
             GroundLimits {
                 fuel: 0,
                 rules: 100
@@ -68,7 +68,7 @@ fn typed_lowering_and_provenance() {
         ground(
             &schema,
             &domain,
-            &[template.clone()],
+            std::slice::from_ref(&template),
             GroundLimits {
                 fuel: 10_000,
                 rules: 3

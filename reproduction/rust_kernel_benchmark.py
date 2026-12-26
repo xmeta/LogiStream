@@ -12,9 +12,19 @@ CASES = ((64, 0, "hit"), (64, 512, "hit"), (128, 1024, "miss"))
 REPEATS = 20
 PROCESSES = 3
 FIELDS = ("setup_ns", "infer_ns", "verify_ns", "drop_ns", "proof_nodes", "workspace_bytes")
+GNU_TIME = "/usr/bin/time"
+
+
+def require_gnu_time(path=GNU_TIME):
+    # Fail before the release build when GNU time is missing (#516).
+    if not (os.path.isfile(path) and os.access(path, os.X_OK)):
+        raise RuntimeError(
+            f"GNU time is required at {path} for peak RSS and CPU time "
+            "(for example, the Debian/Ubuntu package 'time')")
 
 
 def main():
+    require_gnu_time()
     root = Path(__file__).resolve().parents[1]
     crate = root / "rust/semantic-kernel"
     subprocess.run(["cargo", "+1.85.1", "build", "--locked", "--offline", "--release",
@@ -35,7 +45,7 @@ def main():
         for case, mode, replica in jobs:
             n, noise, kind = case
             proc = subprocess.run(
-                ["/usr/bin/time", "-f", "%M %U %S", "-o", str(path), str(binary),
+                [GNU_TIME, "-f", "%M %U %S", "-o", str(path), str(binary),
                  mode, str(n), str(noise), kind, str(REPEATS)],
                 check=True, text=True, capture_output=True, timeout=120)
             values = list(map(int, proc.stdout.strip().split("\t")))
