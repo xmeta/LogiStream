@@ -1208,9 +1208,9 @@ pub fn execute(
 /// [`Execution`], report or verdict, because their fields are public and a
 /// caller could have written them.
 ///
-/// The certificate is bound to `theory` and `snapshot`. Hypotheses outside
-/// the theory's axioms stay in it as empirical premises, used or not, so such
-/// a certificate is not certain. "Proven" is relative to the theory, to the
+/// The certificate is bound to `theory` and `snapshot`. Every hypothesis stays
+/// in it, used or not: as an axiom if the theory has it, otherwise as an
+/// empirical premise, and then the certificate is not certain. "Proven" is relative to the theory, to the
 /// axioms the profile allows and to the trusted base listed in the contract.
 ///
 /// The outer error is an I/O failure of the executor; it issues nothing.
@@ -1234,7 +1234,7 @@ pub fn admit_lean(
         Ok(run) => run,
         Err(e) => return Ok(Err(e)),
     };
-    let (axioms, rules, standard, empirical) = match run.verdict {
+    let (mut axioms, rules, standard, empirical) = match run.verdict {
         AuditVerdict::Rejected(e) => return Ok(Err(e)),
         AuditVerdict::Consistent {
             axioms,
@@ -1243,6 +1243,11 @@ pub fn admit_lean(
             empirical,
         } => (axioms, rules, standard, empirical),
     };
+    // The certificate claims the query without its hypotheses, so those that
+    // are axioms of the theory are discharged by them, used or not. The proof
+    // term need not name them.
+    let assumed = hypotheses.iter().filter(|h| !empirical.contains(h));
+    axioms.extend(assumed.cloned());
     let receipt = LeanReceipt {
         envelope_sha256: checked.envelope_sha256().into(),
         toolchain: profile.toolchain.clone(),

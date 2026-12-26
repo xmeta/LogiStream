@@ -551,8 +551,15 @@ fn admitted_conditional_theorem_is_not_certain() {
         "theorem Proofs.q : @M.parent .c_a .c_b → @M.ancestor .c_a .c_b := fun _ => @M.rule_0 @M.ax_0",
     );
     axiom.hypotheses = vec![parent("a", "b")];
-    for (case, certain) in [(unused, false), (axiom, true)] {
+    // It stays a dependency even if the proof uses the hypothesis alone and
+    // never names the axiom.
+    let mut only =
+        Case::new("theorem Proofs.q : @M.parent .c_a .c_b → @M.parent .c_a .c_b := fun h => h");
+    only.query = parent("a", "b");
+    only.hypotheses = vec![parent("a", "b")];
+    for (case, certain) in [(unused, false), (axiom, true), (only, true)] {
         let cert = admit_case(&t, &p, tools, &s, &case).unwrap();
+        assert_eq!(cert.axioms(), &[parent("a", "b")].into());
         assert_eq!(cert.empirical().is_empty(), certain);
         let record = verified(case.query.clone(), cert.axioms().clone());
         let proven = Confidence::Proven(Arc::new(cert));
