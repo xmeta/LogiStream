@@ -27,7 +27,6 @@ again just before the ref is created. Until the separate unlock PR sets
 """
 
 from argparse import ArgumentParser
-import fnmatch
 import json
 import os
 from pathlib import Path
@@ -141,10 +140,15 @@ def check_central(api, ctx):
         raise ActionsRunError("run right already consumed on the central repository (or unknown): do not rerun")
 
 
-def _matches(pattern, ref):
-    if pattern == "~ALL":
-        return True
-    return fnmatch.fnmatchcase(ref, pattern) if "*" in pattern else ref == pattern
+# GitHub matches ref patterns with fnmatch's FNM_PATHNAME ("*" stops at "/"), which Python's
+# fnmatch does not do. Rather than emulate it, accept only patterns whose meaning is certain.
+COVERING = frozenset({"~ALL", "refs/tags/run/*", TAG_REF})
+
+
+def _covers(names):
+    """The ruleset's ref_name condition certainly includes the run tag and excludes nothing."""
+    include, exclude = names.get("include"), names.get("exclude", [])
+    return isinstance(include, list) and any(p in COVERING for p in include) and exclude == []
 
 
 def check_tag_ruleset(api):
@@ -162,9 +166,9 @@ def check_tag_ruleset(api):
         status, rs = api.request("GET", f"rulesets/{item.get('id')}")
         if status != 200 or not isinstance(rs, dict):
             continue
-        names = (rs.get("conditions") or {}).get("ref_name") or {}
-        if not any(_matches(p, TAG_REF) for p in names.get("include", [])) or \
-                any(_matches(p, TAG_REF) for p in names.get("exclude", [])):
+        if rs.get("target") != "tag" or rs.get("enforcement") != "active":
+            continue
+        if not _covers((rs.get("conditions") or {}).get("ref_name") or {}):
             continue
         kinds = {r.get("type") for r in rs.get("rules", [])}
         if not {"update", "deletion", "non_fast_forward"} <= kinds:
@@ -173,7 +177,7 @@ def check_tag_ruleset(api):
             raise ActionsRunError("a tag ruleset restricts creating the run tag: the receipt would be refused")
         if "bypass_actors" not in rs:
             raise ActionsRunError("the tag ruleset's bypass list is not visible: set the read-only ruleset token")
-        if rs["bypass_actors"]:
+        if rs["bypass_actors"] != []:
             raise ActionsRunError("the tag ruleset allows bypass: do not consume")
         return rs["id"]
     raise ActionsRunError("no active tag ruleset forbids updating and deleting the run tag: do not consume")

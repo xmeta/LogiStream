@@ -256,8 +256,9 @@ class Protection(unittest.TestCase):
         })
 
     def serve(self, ruleset):
+        # The list shows a tag ruleset that is active; only the detail tells the truth.
         self.api.data["rulesets?includes_parents=true&targets=tag&per_page=100"] = (
-            200, [{k: ruleset[k] for k in ("id", "target", "enforcement")}])
+            200, [{"id": ruleset["id"], "target": "tag", "enforcement": "active"}])
         self.api.data[f"rulesets/{ruleset['id']}"] = (200, ruleset)
 
     def test_confirmed_protection_passes(self):
@@ -277,6 +278,16 @@ class Protection(unittest.TestCase):
             "no active tag ruleset  ": dict(RULESET, conditions={"ref_name": {"include": ["refs/tags/v*"]}}),
             "no active tag ruleset   ": dict(RULESET, conditions={"ref_name": {
                 "include": ["refs/tags/run/*"], "exclude": ["refs/tags/run/s3-*"]}}),
+            # GitHub's "*" does not cross "/", so these do not cover refs/tags/run/s3-context-v1.
+            "no active tag ruleset    ": dict(RULESET, conditions={"ref_name": {"include": ["refs/tags/*"]}}),
+            "no active tag ruleset     ": dict(RULESET, conditions={"ref_name": {"include": ["*"]}}),
+            "no active tag ruleset      ": dict(RULESET, conditions={"ref_name": {"include": ["refs/*/run/*"]}}),
+            # An exclude whose meaning is not certain is not accepted either.
+            "no active tag ruleset       ": dict(RULESET, conditions={"ref_name": {
+                "include": ["refs/tags/run/*"], "exclude": ["refs/tags/*"]}}),
+            "no active tag ruleset        ": dict(RULESET, target="branch"),
+            "no active tag ruleset         ": dict(RULESET, enforcement="disabled"),
+            "allows bypass ": dict(RULESET, bypass_actors=None),
         }
         for why, ruleset in cases.items():
             with self.subTest(why):
