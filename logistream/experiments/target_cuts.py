@@ -46,6 +46,14 @@ class TargetRows(TwoHopRows):
                     self.invalidated += 1
             # Keep the previous reservation until the next publication.
 
+    def _reverse(self):
+        self.scans += 1
+        reverse = {}
+        for x, targets in self._edges.items():
+            for y in targets:
+                reverse.setdefault(y, []).append(x)
+        return reverse
+
     def _refresh(self):
         wanted = [t for t in self.counts if self.counts[t] >= self.THRESHOLD
                   and t not in self.cuts]
@@ -53,11 +61,7 @@ class TargetRows(TwoHopRows):
         self.probes = 0
         if not wanted or self.capacity - self.base_bytes < getsizeof({0: 0}) + getsizeof(set()):
             return
-        self.scans += 1
-        reverse = {}
-        for x, targets in self._edges.items():
-            for y in targets:
-                reverse.setdefault(y, []).append(x)
+        reverse = self._reverse()
         retained = self.cuts.copy()
         for target in wanted[:self.LIMIT_CUTS]:
             cut = {target}
