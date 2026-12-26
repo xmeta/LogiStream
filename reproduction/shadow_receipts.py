@@ -31,7 +31,38 @@ class Shadow:
         return False, seed
 
 
-class ShadowTier(Tier):
+class DirectoryTier(Tier):
+    """Share only placement and tracking, never a predicted decision."""
+    def _place(self, code, receipt, target):
+        shelf = self._shelf
+        if code not in target or code in shelf.directory:
+            return
+        if shelf.count == SLOTS:
+            # With a missing target code, at least one physical slot is extra.
+            shelf.cursor = next(i for i, v in enumerate(shelf.directory) if v not in target)
+        shelf.put(code, receipt)
+
+    def _remember(self, key, result, cold):
+        if cold is not None and result.full_calls:
+            # A failed candidate must not cause repeated charged failures.
+            self._shelf.clear()
+        if len(self._hot) < self.limit:
+            return
+        code = tag(key)
+        repeat = code in self._ghosts
+        if repeat:
+            self._ghosts.remove(code)
+        elif len(self._ghosts) == SLOTS - self.limit:
+            del self._ghosts[0]
+        self._ghosts.append(tag(next(iter(self._hot))))
+
+        outcomes = [m.advance(code, repeat, self._hot) for m in self.models]
+        actual = cold is not None and not result.full_calls
+        self.promotions += actual
+        self._apply(code, outcomes, result.decision, actual)
+
+
+class ShadowTier(DirectoryTier):
     """A fixed threshold selects a leader using only past requests."""
     def __init__(self, *, stream, principal, mode, threshold=0, margin=0, warm=False):
         if type(threshold) is not int:
@@ -56,42 +87,13 @@ class ShadowTier(Tier):
         super().clear()
         self._reset_models()
 
-    def _place(self, code, receipt, target):
-        shelf = self._shelf
-        if code not in target or code in shelf.directory:
-            return
-        if shelf.count == SLOTS:
-            # With a missing target code, at least one physical slot is extra.
-            shelf.cursor = next(i for i, v in enumerate(shelf.directory) if v not in target)
-        shelf.put(code, receipt)
-
-    def _remember(self, key, result, cold):
-        if cold is not None and result.full_calls:
-            # A failed candidate must not cause repeated charged failures.
-            self._shelf.clear()
-        if len(self._hot) < self.limit:
-            return
-        code = tag(key)
-        repeat = code in self._ghosts
-        if repeat:
-            self._ghosts.remove(code)
-        elif len(self._ghosts) == SLOTS - self.limit:
-            del self._ghosts[0]
-        self._ghosts.append(tag(next(iter(self._hot))))
-
-        # Both predictions are made from pre-request membership. The old
-        # leader pays for this request, even if the next leader is different.
-        outcomes = [m.advance(code, repeat, self._hot) for m in self.models]
+    def _apply(self, code, outcomes, decision, actual):
+        # Credit the old leader for this request before changing policy.
         predicted = outcomes[self.leader][0]
-        actual = cold is not None and not result.full_calls
         self.selected += predicted
-        self.promotions += actual
         self.missed += predicted and not actual
         self.bonus += actual and not predicted
-        lead = self.models[1].hits - self.models[0].hits - self.threshold
-        future = self.leader
-        if not self.margin or abs(lead) >= self.margin:
-            future = int(lead > 0)
+        future = self._choose(code, outcomes)
         switched = future != self.leader
         self.switches += switched
         self.leader = future
@@ -103,6 +105,13 @@ class ShadowTier(Tier):
                 if not self._shelf.count:
                     return
         # Never materialize a virtual hit without a real checked answer.
-        self._place(code, result.decision, target)
+        self._place(code, decision, target)
         if switched:
             self.gaps += sum(c not in self._shelf.directory for c in target)
+
+    def _choose(self, code, outcomes):
+        lead = self.models[1].hits - self.models[0].hits - self.threshold
+        future = self.leader
+        if not self.margin or abs(lead) >= self.margin:
+            future = int(lead > 0)
+        return future
