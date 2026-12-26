@@ -25,8 +25,8 @@ def git(root, *args):
 
 
 def current_commit(root):
-    require(not git(root, "status", "--porcelain", "--untracked-files=no"),
-            "the checkout has uncommitted changes; review a fixed commit")
+    require(not git(root, "status", "--porcelain", "--untracked-files=all"),
+            "the checkout has uncommitted or untracked files; review a fixed commit in a clean worktree")
     return git(root, "rev-parse", "HEAD")
 
 
@@ -107,8 +107,9 @@ def check(root, record):
     score = record["score"]
     require(score is None or type(score) in (int, float) and 0 <= score <= 100,
             "score: null or a number from 0 to 100 required")
-    require(score is None or any(row["state"] == "CHECKED" for row in record["items"]),
-            "a score is not allowed when no item was checked")
+    skipped = sum(row["state"] == "OUT_OF_SCOPE" for row in record["items"])
+    require(score is None or not skipped,
+            f"an overall score is not allowed while {skipped} items are out of scope")
     return unchecked
 
 
@@ -137,7 +138,8 @@ def main():
               + ", ".join(unchecked[:3]))
         return 3  # argparse uses 2 for a wrong command line.
     checked = sum(row["state"] == "CHECKED" for row in record["items"])
-    print(f"COVERAGE COMPLETE: {checked} checked, {len(record['items']) - checked} out of scope. "
+    skipped = len(record["items"]) - checked
+    print(f"{'LIMITED COVERAGE' if skipped else 'COVERAGE COMPLETE'}: {checked} checked, {skipped} out of scope. "
           "This is not a judgement of scientific validity.")
     return 0
 
