@@ -143,6 +143,7 @@
   "docs/report-loss-dev.md": ["TRUST", "DEV"],
   "docs/retention-control-dev.md": ["REVISION", "DEV"],
   "docs/reusable-cuts.md": ["REVISION", "RESULT"],
+  "docs/promotion.md": ["GOVERNANCE", "GUIDE"],
   "docs/review-coverage.md": ["GOVERNANCE", "GUIDE"],
   "docs/revision-forest.md": ["REVISION", "RESULT"],
   "docs/role-controls.md": ["HME", "RESULT"],

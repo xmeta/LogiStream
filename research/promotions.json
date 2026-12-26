@@ -1,0 +1,50 @@
+{
+ "schema_version": 1,
+ "reviews": [
+  {
+   "finding": "F-HORN-ALTERNATIVES",
+   "pins": {
+    "docs/horn-alternatives-dev.md": "b85641843011d10f4851c3f31e4502150a1807a7",
+    "results/horn-alternatives-dev.jsonl": "5c5205acb6bd1edbf400739a8f045ed07b410d3a",
+    "tests/test_horn_alternatives.py": "3cf03d30542e8cb6147e78453b1e45b8a587418b",
+    "reproduction/horn_alternatives.py": "3e41a547aa4c8113212ed9ffbf8d3d6fa42815af"
+   },
+   "decision": "DEFERRED",
+   "statement": "基礎 Horn の合成規則集合一つで、二つの証明が交互に必要になる96問では、証明を二つ保持して再検査する方式の論理作業量は、保持しない場合の4416に対して1035だった。",
+   "claim": null,
+   "conditions": {
+    "recompute": {
+     "met": true,
+     "note": "18条件すべてを再計算し、保存結果と一致することを試験で確かめる。",
+     "command": "python -m reproduction.horn_alternatives",
+     "test": "tests/test_horn_alternatives.py",
+     "results": [
+      "results/horn-alternatives-dev.jsonl"
+     ]
+    },
+    "rerun": {
+     "met": true,
+     "note": "出力が保存結果とバイト単位で一致した。目標が導けるかも、全1024通りの真偽割当を調べる別の評価器で確認した。同じプロジェクト内の再実行で、外部の独立再現ではない。",
+     "author": "xmeta",
+     "by": "再実行担当のサブエージェント（2026-12-26）",
+     "commit": "72ec8afb67320169eb4e21bd3fd9cfaa205535a2",
+     "environment": "Ubuntu 24.04.5 x86_64、Python 3.13.18"
+    },
+    "counterexamples": {
+     "met": false,
+     "note": "報告に無い退行が審査で見つかった。必要な事実の組が三つ循環すると、二つの保持では一度も再利用できず、作業量は3936から4503へ増える。上限64で非導出が保留になる件も、保持なしの費用がちょうど64という境界の値で起きている。"
+    },
+    "scope": {
+     "met": false,
+     "note": "削減率は問題数と、必要な証明の種類が保持数に収まるかで決まる。交替列の費用は初回の46と49に、以後の94問の各10を足したもので、例の作り方からほぼ決まる。"
+    },
+    "paper": {
+     "met": false,
+     "note": "論文 v0.2 には正の Horn の証明を扱う節があるが、撤回後に代替証明を保持して再検査する方式の節は無い。台帳にも、この方式に当たる構成要素が無い。"
+    }
+   },
+   "reason": "数値は再現したが、76.6%減は証明の種類が保持数に収まる例での値で、必要な証明が三種類の循環では作業量が3936から4503へ増える。この退行と、上限64が境界の値であることが報告に無く、論文に置く場所も決まっていない。",
+   "next": "三種類の循環での増加と、上限64が境界の値であることを報告に加える。証明の種類数と保持数の関係を含む主張文に直し、論文の節と構成要素を決めてから、5条件を審査し直す。"
+  }
+ ]
+}
