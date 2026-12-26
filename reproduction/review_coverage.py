@@ -5,7 +5,6 @@ show that the review, or the research, is correct.
 """
 import argparse
 import json
-import math
 from pathlib import Path
 import subprocess
 import sys
@@ -59,7 +58,7 @@ def items(root):
     for path in sorted(documents):
         add(f"document:{path}", blob_sha(root / path))
     # A user's log.showSignature setting would add lines that are not commits.
-    log = git(root, "log", "--no-show-signature", "--first-parent", f"-{RECENT}", "--format=%H %s").splitlines()
+    log = git(root, "log", "--no-show-signature", "--first-parent", f"-{RECENT}", "--format=%H %s").split("\n")
     require(len(log) == RECENT or git(root, "rev-parse", "--is-shallow-repository") == "false",
             f"shallow clone: fetch at least {RECENT} commits to list recent merges")
     for line in log:
@@ -106,7 +105,7 @@ def check(root, record):
     require(record["score"] is None or not unchecked,
             f"a score is not allowed while {len(unchecked)} items are unchecked")
     score = record["score"]
-    require(score is None or type(score) in (int, float) and math.isfinite(score) and 0 <= score <= 100,
+    require(score is None or type(score) in (int, float) and 0 <= score <= 100,
             "score: null or a number from 0 to 100 required")
     require(score is None or any(row["state"] == "CHECKED" for row in record["items"]),
             "a score is not allowed when no item was checked")

@@ -45,7 +45,7 @@ class ReviewRecordTests(unittest.TestCase):
         self.reject(lambda d: (d["items"][1].update(state="UNCHECKED"), d.update(score=80)), "score is not allowed")
 
     def test_score_is_a_number_backed_by_a_checked_item(self):
-        for score in (True, float("nan"), float("inf"), {}, "", "80", -5, 101):
+        for score in (True, float("nan"), float("inf"), {}, "", "80", -5, 101, 10 ** 400):
             with self.subTest(score=score):
                 self.reject(lambda d: d.update(score=score), "score: null or a number")
 
@@ -95,6 +95,16 @@ class ReviewListTests(unittest.TestCase):
         with patch.object(rc, "git", side_effect=lambda root, *a: "gpg: Signature made today" if a[0] == "log"
                           else "false"), self.assertRaisesRegex(ValueError, "commit in git log"):
             rc.items(rc.ROOT)
+
+    def test_log_is_read_without_user_settings_or_unicode_line_breaks(self):
+        calls = []
+
+        def git(root, *args):
+            calls.append(args)
+            return "a" * 40 + " one\u2028subject" if args[0] == "log" else "false"
+        with patch.object(rc, "git", side_effect=git):
+            self.assertEqual(rc.items(rc.ROOT)["commit:" + "a" * 40], "one\u2028subject")
+        self.assertIn("--no-show-signature", calls[0])
 
     def test_questions_on_the_same_issue_are_all_listed(self):
         load = rc._load_json
