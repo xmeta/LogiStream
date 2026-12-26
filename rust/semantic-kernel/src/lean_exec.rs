@@ -1,8 +1,9 @@
 //! Lean admission, stage 2a and the isolation of stage 2b
 //! (#73, docs/lean-admission-contract.md): run the pinned toolchain on an
 //! envelope that [`check_envelope`] accepted, and judge the report this
-//! module produced itself. The result is still only an [`AuditVerdict`];
-//! issuing a `ProvenCert` is a later part of stage 2b.
+//! module produced itself. [`execute`] returns only an [`AuditVerdict`];
+//! [`admit_lean`] runs every step itself and is the only function that turns
+//! a consistent run into a [`ProvenCert`].
 //!
 //! The toolchain is located once with every file of the pinned manifest
 //! checked by SHA-256 (binaries, every `lib/lean/*.so`, and for `Init`,
@@ -46,13 +47,19 @@
 //! the threat model.
 //!
 //! [`check_envelope`]: crate::lean::check_envelope
-use crate::lean::{constant, judge, predicate, sha256_hex, AuditVerdict, Checked, LeanReject};
+use crate::epistemic::{LeanReceipt, ProvenCert, Theory, TrustedKernel};
+use crate::lean::{
+    check_envelope, constant, judge, predicate, sha256_hex, AuditVerdict, Checked, LeanEnvelope,
+    LeanProfile, LeanReject,
+};
+use crate::{Atom, Rule, Snapshot};
 use std::fmt::Write as _;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const VERIFY: &str = include_str!("../lean/verify.lean");
@@ -469,6 +476,9 @@ pub struct Execution {
     pub steps: Vec<Step>,
     pub report: String,
     pub verdict: AuditVerdict,
+    /// `<module> <path>` of the loaded modules outside `Init`, from a recheck
+    /// whose provenance check passed; empty otherwise.
+    pub modules: Vec<String>,
 }
 
 struct Limits {
@@ -1111,6 +1121,7 @@ pub fn execute(
     }
     let mut axioms = Vec::new();
     let mut verified = false;
+    let mut modules = Vec::new();
     if steps.len() == 4 && steps[3].outcome == Outcome::Ok && unchanged(&frozen)? {
         fs::write(tool_dir.join("verify.lean"), VERIFY)?;
         fs::write(tool_dir.join("init-modules.txt"), init_modules().join("\n"))?;
@@ -1148,6 +1159,7 @@ pub fn execute(
                     Ok(names) => {
                         verified = true;
                         axioms = names;
+                        modules = report.loaded;
                     }
                     Err(e) => fail_integrity(&mut step, &e),
                 }
@@ -1187,7 +1199,76 @@ pub fn execute(
         steps,
         report,
         verdict,
+        modules,
     }))
+}
+
+/// Stage 2b-3 (#73): the only path from Lean to a [`ProvenCert`]. It runs
+/// audit steps 1 to 5 itself and issues only if all of them pass. It takes no
+/// [`Execution`], report or verdict, because their fields are public and a
+/// caller could have written them.
+///
+/// The certificate is bound to `theory` and `snapshot`. Every hypothesis stays
+/// in it, used or not: as an axiom if the theory has it, otherwise as an
+/// empirical premise, and then the certificate is not certain. "Proven" is relative to the theory, to the
+/// axioms the profile allows and to the trusted base listed in the contract.
+///
+/// The outer error is an I/O failure of the executor; it issues nothing.
+#[allow(clippy::too_many_arguments)] // The contract's signature plus the toolchain.
+pub fn admit_lean(
+    _: &TrustedKernel,
+    theory: &Theory,
+    profile: &LeanProfile,
+    snapshot: &Arc<Snapshot>,
+    query: &Atom,
+    hypotheses: &[Atom],
+    envelope: &LeanEnvelope,
+    artifact: &[u8],
+    tools: &LeanTools,
+) -> io::Result<Result<ProvenCert, LeanReject>> {
+    let checked = match check_envelope(theory, profile, query, hypotheses, envelope, artifact) {
+        Ok(checked) => checked,
+        Err(e) => return Ok(Err(e)),
+    };
+    let run = match execute(&checked, artifact, tools)? {
+        Ok(run) => run,
+        Err(e) => return Ok(Err(e)),
+    };
+    let (mut axioms, rules, standard, empirical) = match run.verdict {
+        AuditVerdict::Rejected(e) => return Ok(Err(e)),
+        AuditVerdict::Consistent {
+            axioms,
+            rules,
+            standard,
+            empirical,
+        } => (axioms, rules, standard, empirical),
+    };
+    // The certificate claims the query without its hypotheses, so those that
+    // are axioms of the theory are discharged by them, used or not. The proof
+    // term need not name them.
+    let assumed = hypotheses.iter().filter(|h| !empirical.contains(h));
+    axioms.extend(assumed.cloned());
+    let receipt = LeanReceipt {
+        envelope_sha256: checked.envelope_sha256().into(),
+        toolchain: profile.toolchain.clone(),
+        toolchain_sha256: profile.toolchain_sha256.clone(),
+        artifact_module: checked.artifact_module.clone(),
+        artifact_sha256: checked.artifact_sha256.clone(),
+        theorem: checked.theorem.clone(),
+        check: checked.check.clone(),
+        statement: checked.generated().statement().into(),
+        standard_axioms: standard,
+        modules: run.modules,
+        report: run.report,
+        steps: run.steps,
+    };
+    let rules = rules
+        .into_iter()
+        .map(|(head, body)| Rule { head, body })
+        .collect();
+    Ok(Ok(ProvenCert::from_lean(
+        theory, snapshot, query, axioms, rules, empirical, receipt,
+    )))
 }
 
 #[cfg(test)]
@@ -1472,7 +1553,7 @@ mod tests {
     /// a writable mount that only this test adds, to count attempts.
     #[cfg(unix)]
     fn execute_scripts(lean: &str, leanchecker: &str) -> Option<(Execution, String)> {
-        use crate::lean::{check_envelope, generate, LeanEnvelope, LeanProfile};
+        use crate::lean::generate;
         use std::os::unix::fs::PermissionsExt;
         let work = work_dir().unwrap();
         let (root, count) = (work.0.join("root"), work.0.join("count"));

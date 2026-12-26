@@ -1,5 +1,6 @@
-//! In-process trust records for the ground kernel (#71). No persistence, Lean
-//! admission, external authority, or claim about real-world truth.
+//! In-process trust records for the ground kernel (#71) and for theorems
+//! admitted by the Lean executor (#73, `lean_exec::admit_lean`). No
+//! persistence, external authority, or claim about real-world truth.
 //! Bootstrap before untrusted inputs; never give the capability to learners.
 pub mod revalidation;
 
@@ -119,27 +120,135 @@ pub struct AxiomCert {
 /// use logistream_semantic_kernel::epistemic::ProvenCert;
 /// use logistream_semantic_kernel::{Atom, Proof, epistemic::Theory};
 /// fn forge(t: &Theory, atom: Atom, proof: Proof) -> ProvenCert {
-///     ProvenCert { theory: t.id(), atom, proof, axioms: Default::default(),
-///         empirical: Default::default(), used: Default::default(), unapproved: Default::default() }
+///     ProvenCert { theory: t.id(), atom, snapshot: proof.snapshot, axioms: Default::default(),
+///         empirical: Default::default(), rules: vec![], unapproved: vec![], verifier: todo!() }
 /// }
+/// ```
+///
+/// N5 for the Lean path: a receipt cannot be written down either.
+/// ```compile_fail
+/// use logistream_semantic_kernel::epistemic::LeanReceipt;
+/// let _ = LeanReceipt { envelope_sha256: String::new() };
 /// ```
 #[derive(Clone, Debug)]
 pub struct ProvenCert {
     theory: TheoryId,
     atom: Atom,
-    proof: Proof,
+    /// Snapshot at admission; certainty is bound to it for every verifier.
+    snapshot: Arc<Snapshot>,
     axioms: BTreeSet<Atom>,
     empirical: BTreeSet<Atom>,
-    used: BTreeSet<usize>,
-    unapproved: BTreeSet<usize>,
+    rules: Vec<Rule>,
+    unapproved: Vec<Rule>,
+    verifier: Verifier,
+}
+
+/// Which trusted check issued a certificate, with its evidence.
+#[derive(Clone, Debug)]
+enum Verifier {
+    Horn(Proof),
+    Lean(Box<LeanReceipt>),
+}
+
+/// What the Lean executor checked for one certificate (#73): evidence to run
+/// the check again, not an authority. Only `lean_exec::admit_lean` makes one.
+#[derive(Clone, Debug)]
+pub struct LeanReceipt {
+    pub(crate) envelope_sha256: String,
+    pub(crate) toolchain: String,
+    pub(crate) toolchain_sha256: String,
+    pub(crate) artifact_module: String,
+    pub(crate) artifact_sha256: String,
+    pub(crate) theorem: String,
+    pub(crate) check: String,
+    pub(crate) statement: String,
+    pub(crate) standard_axioms: BTreeSet<String>,
+    pub(crate) modules: Vec<String>,
+    pub(crate) report: String,
+    pub(crate) steps: Vec<crate::lean_exec::Step>,
+}
+
+impl LeanReceipt {
+    /// Digest of the envelope, the allowed axioms and the limits.
+    pub fn envelope_sha256(&self) -> &str {
+        &self.envelope_sha256
+    }
+    /// Toolchain name and the SHA-256 of its pinned manifest.
+    pub fn toolchain(&self) -> (&str, &str) {
+        (&self.toolchain, &self.toolchain_sha256)
+    }
+    /// Module and SHA-256 of the artifact source.
+    pub fn artifact(&self) -> (&str, &str) {
+        (&self.artifact_module, &self.artifact_sha256)
+    }
+    /// The theorem and the check constant, both rechecked against
+    /// [`Self::statement`].
+    pub fn declarations(&self) -> (&str, &str) {
+        (&self.theorem, &self.check)
+    }
+    pub fn statement(&self) -> &str {
+        &self.statement
+    }
+    /// Standard axioms the proof uses, each allowed by the profile.
+    pub fn standard_axioms(&self) -> &BTreeSet<String> {
+        &self.standard_axioms
+    }
+    /// `<module> <path in the sandbox>` of each loaded module outside `Init`.
+    pub fn modules(&self) -> &[String] {
+        &self.modules
+    }
+    /// The audit report that was judged.
+    pub fn report(&self) -> &str {
+        &self.report
+    }
+    /// Every step, with its output, attempts and earlier crashes.
+    pub fn steps(&self) -> &[crate::lean_exec::Step] {
+        &self.steps
+    }
 }
 
 impl ProvenCert {
-    pub fn verifier(&self) -> &'static str {
-        "ground::verify/v1"
+    /// For `lean_exec::admit_lean` only, after every step passed. All rules
+    /// come from the theory (`rule_<k>`), so none is unapproved.
+    pub(crate) fn from_lean(
+        theory: &Theory,
+        snapshot: &Arc<Snapshot>,
+        atom: &Atom,
+        axioms: BTreeSet<Atom>,
+        rules: Vec<Rule>,
+        empirical: BTreeSet<Atom>,
+        receipt: LeanReceipt,
+    ) -> Self {
+        Self {
+            theory: theory.id,
+            atom: atom.clone(),
+            snapshot: Arc::clone(snapshot),
+            axioms,
+            empirical,
+            rules,
+            unapproved: Vec::new(),
+            verifier: Verifier::Lean(Box::new(receipt)),
+        }
     }
-    pub fn proof(&self) -> &Proof {
-        &self.proof
+    pub fn verifier(&self) -> &'static str {
+        match self.verifier {
+            Verifier::Horn(_) => "ground::verify/v1",
+            Verifier::Lean(_) => "lean_exec::admit_lean/v1",
+        }
+    }
+    /// The checked Horn proof; `None` for a Lean certificate.
+    pub fn proof(&self) -> Option<&Proof> {
+        match &self.verifier {
+            Verifier::Horn(p) => Some(p),
+            Verifier::Lean(_) => None,
+        }
+    }
+    /// The Lean receipt; `None` for a Horn certificate.
+    pub fn lean(&self) -> Option<&LeanReceipt> {
+        match &self.verifier {
+            Verifier::Horn(_) => None,
+            Verifier::Lean(r) => Some(r),
+        }
     }
     pub fn axioms(&self) -> &BTreeSet<Atom> {
         &self.axioms
@@ -148,12 +257,10 @@ impl ProvenCert {
         &self.empirical
     }
     pub fn rules(&self) -> impl Iterator<Item = &Rule> {
-        self.used.iter().map(|&i| &self.proof.snapshot.rules[i])
+        self.rules.iter()
     }
     pub fn unapproved(&self) -> impl Iterator<Item = &Rule> {
-        self.unapproved
-            .iter()
-            .map(|&i| &self.proof.snapshot.rules[i])
+        self.unapproved.iter()
     }
 }
 
@@ -194,15 +301,8 @@ pub fn admit(
     }
     // verify checked every step, including unused padding. Only the last
     // step's dependency cone contributes assumptions to this conclusion.
-    let mut cert = ProvenCert {
-        theory: theory.id,
-        atom: query.clone(),
-        proof: proof.clone(),
-        axioms: BTreeSet::new(),
-        empirical: BTreeSet::new(),
-        used: BTreeSet::new(),
-        unapproved: BTreeSet::new(),
-    };
+    let (mut axioms, mut empirical) = (BTreeSet::new(), BTreeSet::new());
+    let mut used = BTreeSet::new();
     let mut needed = vec![false; n];
     needed[n - 1] = true;
     for (i, step) in proof.steps.iter().enumerate().rev() {
@@ -212,22 +312,35 @@ pub fn admit(
         match step {
             Step::Fact(a) => {
                 if theory.axioms.contains(a) {
-                    cert.axioms.insert(a.clone());
+                    axioms.insert(a.clone());
                 } else {
-                    cert.empirical.insert(a.clone());
+                    empirical.insert(a.clone());
                 }
             }
             Step::Rule { rule, premises, .. } => {
-                if cert.used.insert(*rule) && !theory.approves(&snapshot.rules[*rule]) {
-                    cert.unapproved.insert(*rule);
-                }
+                used.insert(*rule);
                 for &p in premises {
                     needed[p] = true;
                 }
             }
         }
     }
-    Ok(cert)
+    let rules: Vec<Rule> = used.iter().map(|&i| snapshot.rules[i].clone()).collect();
+    let unapproved = rules
+        .iter()
+        .filter(|r| !theory.approves(r))
+        .cloned()
+        .collect();
+    Ok(ProvenCert {
+        theory: theory.id,
+        atom: query.clone(),
+        snapshot: Arc::clone(&proof.snapshot),
+        axioms,
+        empirical,
+        rules,
+        unapproved,
+        verifier: Verifier::Horn(proof.clone()),
+    })
 }
 
 /// N11: an uncalibrated score does not authorize any upgrade.
@@ -310,7 +423,7 @@ impl Confidence {
             Self::Axiomatic(a) => a.theory == t.id,
             Self::Proven(p) => {
                 p.theory == t.id
-                    && p.proof.snapshot.as_ref() == s
+                    && p.snapshot.as_ref() == s
                     && p.empirical.is_empty()
                     && p.unapproved.is_empty()
             }
@@ -393,9 +506,7 @@ impl Claim {
                     && record.dependencies.contains(&a.atom)
             }
             Confidence::Proven(p) => {
-                p.theory == t.id
-                    && p.proof.snapshot.as_ref() == s
-                    && record.dependencies == p.axioms
+                p.theory == t.id && p.snapshot.as_ref() == s && record.dependencies == p.axioms
             }
             Confidence::Probabilistic(b) => {
                 b.tick == record.observed_at && b.evidence == record.evidence
