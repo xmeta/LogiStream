@@ -36,6 +36,7 @@
   "docs/aoe-policy-receipt-dev.md": ["COORDINATION", "DEV"],
   "docs/aoe-sqlite-handoff-settlement-dev.md": ["COORDINATION", "DEV"],
   "docs/architecture-metrics.md": ["OVERVIEW", "GUIDE"],
+  "docs/audit-checkpoint-dev.md": ["REVISION", "DEV"],
   "docs/binding-protocol.md": ["LANGUAGE", "PLAN"],
   "docs/binding-repair.md": ["LANGUAGE", "DEV"],
   "docs/binding-replication-protocol.md": ["LANGUAGE", "PLAN"],
