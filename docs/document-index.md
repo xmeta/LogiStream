@@ -2,7 +2,7 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 175 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 176 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
 「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 99 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
@@ -20,7 +20,7 @@
 |[推論と記憶の改善7案：接続図と比較条件](reasoning-memory-evaluation-guide.md)|案内・管理|—|
 |[推論と記憶の改善7案](reasoning-memory-proposals.md)|計画・事前登録|—|
 
-## 研究管理と監査（7件）
+## 研究管理と監査（8件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -28,6 +28,7 @@
 |[Issue 管理契約](issue-management.md)|案内・管理|—|
 |[Fixed v0.2 residual trace](paper-residual-trace.md)|案内・管理|—|
 |[AUD-10 diagnostics for registered claims (#104)](registry-claim-audit.md)|案内・管理|—|
+|[査読で確認した範囲を記録する手順（#503）](review-coverage.md)|案内・管理|—|
 |[v0.2 §10.16–17 archived-value audit](sections-1016-1017-audit.md)|監査・注記|—|
 |[受理を条件付けたときの全変動上界](selection-risk-tv-annex-dev.md)|監査・注記|—|
 |[Finite domains and units in the v0.2 resource formulas](v02-resource-scope-dev.md)|監査・注記|—|
