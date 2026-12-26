@@ -83,10 +83,11 @@ class Reference:
         return self.spent, self.held, CEILING - self.spent - self.held
 
     def correct(self):
+        status = "RETRACT" if self.active else "ADMIT"
         self.a_related.append(True)
         self.active = not self.active
         self.native += 1
-        return "applied"
+        return f"{status}:{len(self.a_related)}"
 
     def publish(self):
         self.snapshots.append(self.active)
@@ -235,9 +236,13 @@ def run(seed, steps=STEPS, plan=None):
         for step, action in enumerate(plan):
             kind = action[0]
             if kind == "correct":
+                # Read the actual appended record; do not assume the operation.
                 new_tip = h.readmit() if not ref.active else h.withdraw()
                 history = list(store.ledger.read(new_tip)[1])
-                got, want = "applied", ref.correct()
+                last = history[-1]
+                got = (f"{last.status}:{len(history)}"
+                       if (last.raw, last.ref) == ("parent(a,b)", 1) else f"other:{last.raw}")
+                want = ref.correct()
             elif kind == "publish":
                 current_tip = h.versions()[0]
                 store.stage(f"s{len(snapshots)}", current_tip)
@@ -348,10 +353,16 @@ MUTATIONS = {
 }
 
 
-def detected(seed, mutation):
-    """True if the oracle reports a mismatch (or the run fails) under a mutation."""
+def probe(seed, mutation):
+    """Run one seed under a mutation.
+
+    Returns ("mismatch", report) when the oracle sees a contract difference,
+    ("error", text) when the run itself raised, or ("clean", None). An error is
+    never counted as detection: it can come from a broken patch or harness.
+    """
     with MUTATIONS[mutation]():
         try:
-            return run(seed)[1] is not None
-        except Exception:  # noqa: BLE001 - any crash also counts as noticed
-            return True
+            _, mismatch, _ = run(seed)
+        except Exception as exc:  # noqa: BLE001 - reported separately, not as detection
+            return "error", f"{type(exc).__name__}: {exc}"
+    return ("mismatch", mismatch) if mismatch else ("clean", None)

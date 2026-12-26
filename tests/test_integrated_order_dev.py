@@ -1,9 +1,20 @@
 """#524 (refs #358): random operation order checked against a pure reference."""
 from collections import Counter
+from contextlib import nullcontext
 import unittest
+from unittest.mock import patch
 
 from reproduction.integrated_order_dev import (
-    MUTATIONS, REASONS, SEEDS, STEPS, actions, detected, run)
+    MUTATIONS, REASONS, SEEDS, STEPS, actions, probe, run)
+
+# The concrete difference each removed guard must cause in at least one fixed
+# trace: (action, observed result set, expected result). Exceptions never count.
+SIGNATURES = {
+    "hme-guard-removed": ("receive", {"PROJECTED"}, "RETIRED"),
+    "retire-ignored": ("receive", {"UNKNOWN", "STALE", "CANCELLED"}, "RETIRED"),
+    "visibility-guard-removed": ("receive", {"PROJECTED"}, "RETIRED"),
+    "key-binding-relaxed": ("receive", {"MISBOUND", "DUPLICATE"}, "REJECTED"),
+}
 
 
 class IntegratedOrderTests(unittest.TestCase):
@@ -44,10 +55,25 @@ class IntegratedOrderTests(unittest.TestCase):
         self.assertEqual(rows[-1][2][:2], ("error:allowance", (60, 0, 0)))
         self.assertEqual(ref.reasons, ["not-published"] * 12)
 
-    def test_each_removed_guard_is_noticed(self):
-        for name in MUTATIONS:
+    def test_each_removed_guard_causes_a_contract_difference(self):
+        self.assertEqual(set(SIGNATURES), set(MUTATIONS))
+        for name, (action, observed, expected) in SIGNATURES.items():
             with self.subTest(name):
-                self.assertTrue(any(detected(seed, name) for seed in SEEDS), name)
+                matched = 0
+                for seed in SEEDS:
+                    kind, report = probe(seed, name)
+                    if kind != "mismatch":
+                        continue
+                    # Every mismatch under this mutation must be the predicted kind.
+                    self.assertEqual(report["action"][0], action, report)
+                    self.assertIn(report["observed"][0], observed, report)
+                    self.assertEqual(report["expected"][0], expected, report)
+                    matched += 1
+                self.assertGreaterEqual(matched, 1, name)
+
+    def test_unmutated_probe_is_clean(self):
+        with patch.dict(MUTATIONS, {"none": nullcontext}):
+            self.assertEqual(probe(SEEDS[0], "none"), ("clean", None))
 
     def test_action_lists_are_pure_functions_of_the_seed(self):
         self.assertEqual(actions(SEEDS[0]), actions(SEEDS[0]))
