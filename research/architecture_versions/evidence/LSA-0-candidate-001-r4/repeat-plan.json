@@ -1,0 +1,75 @@
+{
+  "protocol": "Independent operator repeat v1, historical finite direct vs always-recheck fixture only",
+  "registered_utc": "2026-12-26T15:44:33Z",
+  "scope": "Independent of implementation (#529 included), all earlier runners, physical measurements and r3 author. Operator has already seen and recomputed original results; not blinded. Same code and same cloud class for reproduction, not an independently authored benchmark harness or an independent machine.",
+  "repository": "xmeta/LogiStream",
+  "fixed_commit": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+  "pins": {
+    "previous_protocol": "5134577132920de531948313ea07367b874a7edd456062ab83208a82ce6d67c8",
+    "unchanged_worker": "1ac8e9f88bfb941fda19a2487a910123d15bb59c45070afbd49897563e5ed2a8",
+    "unchanged_parent": "d63170de0e83eb225478851f2fe2d694dba948e9ff3ac7e5558a0fc22a77301f",
+    "original_raw": "bd12c6647e5998e99e992946b030b9faa3e246fbd8afec900c3ee9251f243b00",
+    "original_logical_plan_bytes": "ea2451f9a929395e7f5b761d465f4eaa5dc10a88d8e0270c3a89a62a22e8a7e6",
+    "original_logical_plan_canonical": "621494c1d370a4b80d0e4456a5c448124424afdc7b908932cb29a923174c8ce6",
+    "source_packet": "3e5ae8c26e6545af2ad42c55f708291cb52d69f738c633541ba2546be2199a06",
+    "sources": {
+      "reproduction/cellxgene_sex_profile_dev.py": {
+        "blob": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220",
+        "sha256": "602596184bd4eb11913fc6fc377830e07e224acfa3d20c590b5e71a966b1a2b4"
+      },
+      "reproduction/horn_budget_solver.py": {
+        "blob": "db5908e663d9007e5a39425be1e3450a5a4ef9c5",
+        "sha256": "3b69f4adf9923dfcaf89a8bd00e77d9bf45ce2bed9f453fadefb247d7bee1eb2"
+      },
+      "reproduction/horn_indexed_original_dev.py": {
+        "blob": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1",
+        "sha256": "9aa7353f8a44fb42d2d6465f8849a8ce28588a0a6e449eb51aef185aa76a072e"
+      },
+      "reproduction/horn_original_check.py": {
+        "blob": "45c85dedc6c1507ff0f8a42437195303d973bac5",
+        "sha256": "08720c1e474b94b6da2bf4418e611c2987ce3b85a0620b57eb87cc999619d1ab"
+      },
+      "logistream/core/_horn_original_evidence.py": {
+        "blob": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf",
+        "sha256": "570e4eb8f4b52d9d45d13fa73475c691283026b635d2c5072e44039b844de17f"
+      },
+      "logistream/core/semantic_core.py": {
+        "blob": "48374f835b3554c767af78c69c5a308b1169def4",
+        "sha256": "19cb4f2a078a84d2dbacc74ae37c6d84866e434fbec4cf1a91a884ea755274fa"
+      }
+    },
+    "preflight_full_rows": "d19fd467f40c4b67751977f1d4daacd1a743d65adbfe63ffe766e93ad6469218"
+  },
+  "question": "Does a separate time window reproduce exact finite outputs, A gains and B cost sign? How stable are C and descriptive intervals? Not a test of product performance, release, adoption, or uniform noninferiority.",
+  "before_measure": "Retrieve immutable source inputs from shared notes via original paths (or seek parent if missing), verify 6 Git blob IDs/SHA256 and fixed commit provenance record, inspect for filesystem/network effects; reproduce all 72 semantic verification rows outside timing with standalone verifier consuming actual fixed outputs, including UNKNOWN evidence, binding, facts/rules, positive proof/negative cut, direct vs candidate equality, per-step budget, spent over fallback, per stream reset, full canonical SHA. Do not run timed work on fail. Independently recomputed matched 2,295 original summary scalars before preregistering.",
+  "schedule": {
+    "cells": [
+      "A_same_valid/whole",
+      "A_same_valid/cone",
+      "A_same_valid/suspended",
+      "B_version_context_alternation/whole",
+      "B_version_context_alternation/cone",
+      "B_version_context_alternation/suspended",
+      "C_same_version_mixed/whole",
+      "C_same_version_mixed/cone",
+      "C_same_version_mixed/suspended"
+    ],
+    "unit": "one adjacent A/B pair of fresh Python children, sequential only; 9 cells per round, 12 rounds, never pool cells; one verification process extra",
+    "orders": "odd round AB, even BA; 6 each per cell, original frozen schedule exactly",
+    "A": "direct evaluate for each request at cap 4096",
+    "B": "on prior decided result attempt actual recheck then fallback on UNKNOWN with remaining cap; reset after final UNKNOWN and at fresh stream; no identity shortcut",
+    "cold": "1 stream of 8 cases per child after fixed source import and case-spec prep",
+    "warmup_streams_per_child": 8,
+    "timed_streams_per_child": 32,
+    "fixed_requests_per_stream": 8,
+    "total_timed_requests": 55296,
+    "no_op": "32 matched construction/consumption streams after measured block with frozen outputs, no solver or receipt operation; do not subtract",
+    "limits": "120s parent wall from frozen verify child spawn through waits, each child <=20s, max 108 pairs then stop; one attempt, no retries; retain partial and missing pairs on fail.",
+    "host": "Explicit attached dedicated Dot Cloud, Linux, Python3 -I -S -B in memory. No external network, GitHub mutation, disk writes, pycache, installation, paid services, changes to host or user PC. Coordinate avoiding concurrent team heavy benchmark; external load is not controlled."
+  },
+  "quality": "With exact independent 72-row checks required beforehand and frozen original worker preflight, use unchanged paired measurement. Timed stream sums status/reason/binding/evidence CRC32, total ticks and count decided, identical lightweight consumption. Do not infer separately graded request-level labels on 55,296 or collision freedom. Report failures/missing/UNKNOWN in denominator.",
+  "telemetry": "Same parent/worker. perf_counter_ns (wall); process_time_ns (child CPU); Linux RUSAGE_SELF ru_maxrss in KiB (baseline imports/child process included, not solver-specific or incremental peak). Separate payload,module,spec,cold,noop,parent whole. Record both advertised clock resolutions, OS, Python, no affinity/governor/frequency guarantees.",
+  "analysis": "Independently authored Python on raw per paired block. Median within-pair trial/direct, min/max, count above/below one, AB & BA order medians, 10,000 original-seed paired-replicate bootstrap of median (Random(20261226+zero-based-cell), n=12, linear inclusive percentiles .025/.975). One shared set of sampled indices across metrics. p95 nearest rank n=12 is maximum of block totals, not individual-request p95. Record full arm medians, cold/parent, RSS, no-op, prep, and raw; no subtraction or pooling. No repeated runs for nicer results.",
+  "comparison": "Sign of A and B median ratios per cell in repeat vs original; also count paired sign and report whether intervals cross 1, mixed C each sign/uncertainty; retain original + new separately, no exact numerical matching expected. No claim based on directions alone, no architecture promotion or whole-product claims. Distinguish repeated result under fixed benchmark from independent dataset/generalization.",
+  "outputs": "Separate repeat raw, raw summary, standalone verifier code and independent attestation in shared notes. Original records never overwritten."
+}
