@@ -4,6 +4,10 @@
 
 [テーマ別の論文構成と証拠の範囲](docs/papers/README.md)から、[改訂時の検査費用に絞った短報草稿](docs/papers/revision-cost.md)を読めます。包括版と過去の研究記録は引き続き参照できます。
 
+## 研究の現在地
+
+[能力と研究成果](docs/research-map.md)に、できること・確かめた範囲・反例・未解決の課題をまとめています。個別の報告は[全文書の索引](docs/document-index.md)から探せます。どちらも[研究管理台帳](research/README.md)などから生成し、未採用の開発実験も含みます。
+
 ## 研究開発を始める
 
 [推論と記憶の改善7案](docs/reasoning-memory-proposals.md)では、各案の仕組み、具体例、実装状況、次の検証条件を説明します。[循環対応タブリングの処理例](docs/reasoning-memory-proposals.md#tabling)から試作コードと実験結果をたどれます。
