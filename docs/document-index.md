@@ -2,17 +2,17 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 191 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 192 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
-「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 112 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
+「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 113 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
-このうち開発記録は 108 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。
+このうち開発記録は 109 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。
 
 |順|未登録の開発記録|残り|
 |---|---|---|
 |1|能力マップか既存の成果から参照されている|4件|
 |2|保存結果へのリンクがある|17件|
-|3|それ以外|87件|
+|3|それ以外|88件|
 
 ## 全体の方針と論文（9件）
 
@@ -184,7 +184,7 @@
 |[固定 parent 原本と GKR の照会（#358 / #86・開発対照）](parent-prefix-gkr-dev.md)|開発記録|境界試験の記録|
 |[Fixed parent history with commit-bound GKR annotations](parent-temporal-commit-dev.md)|開発記録|未登録|
 
-## AMC（記憶整理）・スナップショット・技能（31件）
+## AMC（記憶整理）・スナップショット・技能（32件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -206,6 +206,7 @@
 |[Offline ancestor-closure comparison (development only)](ancestor-closure-supervised-dev.md)|開発記録|未登録|
 |[Opt-in offline supervisor matrix](ancestor-closure-supervised-matrix-dev.md)|開発記録|未登録|
 |[Independent ordered ancestor-body comparator (development only)](ancestor-ordered-verifier-dev.md)|開発記録|未登録|
+|[統合系列の操作順序を乱数で変えて参照状態機械と照合する（#524・#358 開発対照）](integrated-order-dev.md)|開発記録|未登録|
 |[#95 原記録の可逆性：合成 dev 4 件](raw-record-dev.md)|開発記録|未登録|
 |[Synthetic raw-record sharing by scope](raw-record-scope-dev.md)|開発記録|未登録|
 |[Held-out applicability evidence for a fixed counter skill (#101 / R04)](skill-heldout-applicability-dev.md)|開発記録|未登録|

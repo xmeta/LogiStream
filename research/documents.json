@@ -110,6 +110,7 @@
   "docs/incremental-audit-dev.md": ["REVISION", "DEV"],
   "docs/index-reuse.md": ["PROOF", "DEV"],
   "docs/input-equivalence.md": ["LANGUAGE", "RESULT"],
+  "docs/integrated-order-dev.md": ["AMC", "DEV"],
   "docs/integration.md": ["EVALUATION", "RESULT"],
   "docs/issue-management.md": ["GOVERNANCE", "GUIDE"],
   "docs/lean-admission-contract.md": ["TRUST", "CONTRACT"],
