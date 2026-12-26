@@ -16,6 +16,9 @@ access, GPU, paid compute or trained weights are needed. The smallest
 target is the role-control replay (440 cells, about a few seconds to a
 minute on one CPU core):
 
+Before running the replay, choose and record the full commit SHA to reproduce,
+and after cloning confirm that the checkout's HEAD matches it and the checkout is clean.
+
 ```bash
 git clone https://github.com/xmeta/LogiStream && cd LogiStream
 python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate

@@ -122,10 +122,14 @@ fn try_case(
         check: "LogiStreamCheck.check".into(),
     };
     let checked = check_envelope(t, p, &c.query, &c.hypotheses, &env, art.as_bytes())?;
+    // Keep external Lean processes from competing across integration cases.
+    // Acquire before execute so queueing is outside each step's wall budget.
+    static LEAN_CASE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = LEAN_CASE.lock().unwrap_or_else(|e| e.into_inner());
     let run = execute(&checked, art.as_bytes(), tools).expect("io")?;
     for s in &run.steps {
         eprintln!(
-            "{} {:?} {} ms, attempts {}, crashes {:?} {}",
+            "{} {:?} {} ms attempts={} crashes={:?} {}",
             s.name,
             s.outcome,
             s.millis,

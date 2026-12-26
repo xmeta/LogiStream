@@ -1,0 +1,4 @@
+{"case": "stable", "auto": {"chain_builds": 2, "reuses": 46, "peak_rows": 63}, "count": {"chain_builds": 48, "reuses": 0, "peak_rows": 32}, "three": {"chain_builds": 1, "reuses": 47, "peak_rows": 125}}
+{"case": "replace", "auto": {"chain_builds": 48, "reuses": 0, "peak_rows": 63}, "count": {"chain_builds": 48, "reuses": 0, "peak_rows": 32}, "three": {"chain_builds": 48, "reuses": 0, "peak_rows": 125}}
+{"case": "lag3", "auto": {"chain_builds": 6, "reuses": 42, "peak_rows": 127}, "count": {"chain_builds": 48, "reuses": 0, "peak_rows": 32}, "three": {"chain_builds": 3, "reuses": 45, "peak_rows": 127}}
+{"case": "lag4", "auto": {"chain_builds": 48, "reuses": 0, "peak_rows": 32}, "count": {"chain_builds": 48, "reuses": 0, "peak_rows": 32}, "three": {"chain_builds": 48, "reuses": 0, "peak_rows": 128}}

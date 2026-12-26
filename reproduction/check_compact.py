@@ -7,9 +7,19 @@ import numpy as np
 
 
 def summarize(rows, archive):
-    weights = {r["seed"]: r["weights"] for r in archive if not r["lm"]}
-    if len(rows) != 5 or {r["seed"] for r in rows} != set(range(11, 16)):
+    required = set(range(11, 16))
+    if len(rows) != len(required) or {r["seed"] for r in rows} != required:
         raise ValueError("missing or repeated fit")
+    weights = {}
+    for r in archive:
+        if r["lm"] or r["seed"] not in required:
+            continue
+        seed = r["seed"]
+        if seed in weights:
+            raise ValueError("missing or repeated archive fit")
+        weights[seed] = r["weights"]
+    if weights.keys() != required:
+        raise ValueError("missing or repeated archive fit")
     conditions = {"iid", "held", "swap", "random", "long", "128", "512", "overwrite"}
     workloads = ("1-iid", "1-128", "128-iid", "128-128")
     for row in rows:

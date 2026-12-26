@@ -35,10 +35,10 @@ def stream(before, after, seed):
     return initial, batches
 
 
-def replay(route, initial, groups, heap=False, attack=False):
+def replay(route, initial, groups, heap=False, attack=False, *, factories=FACTORIES):
     elapsed = rejected = 0
     start = clock()
-    m = FACTORIES[route]()
+    m = factories[route]()
     for slot, fact in enumerate(initial):
         m.update(slot, fact)
     setup = clock() - start
