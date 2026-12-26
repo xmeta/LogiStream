@@ -5,7 +5,7 @@ from logistream.experiments.reachability_shortcuts import RowFirst
 from reproduction.packed_reverse import MODES, run
 
 
-def groups(replacements):
+def groups(replacements, *, rotate=False, duplicates=0):
     writer = RowFirst()
     for x in range(512):
         writer.update(x, (False, x, 900))
@@ -13,6 +13,8 @@ def groups(replacements):
     for j in range(8):
         writer.update(513+j, (False, 902, 1000+j))
     writer.update(521, (False, 2000, 2001))
+    for j in range(duplicates):
+        writer.update(522+j, (False, 0, 900))
     base = writer.tip
     initial = writer.history.copy()
     batches = []
@@ -20,7 +22,8 @@ def groups(replacements):
         start = len(writer.history)
         if j:
             for _ in range(replacements):
-                writer.update(521, (False, 2000, 2001))
+                offset = len(writer.history) - len(initial) + 1 if rotate else 0
+                writer.update(521, (False, 2000, 2001 + offset))
         claims = []
         for x in range(64*j, 64*j+64):
             q = x, 1000+j

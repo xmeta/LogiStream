@@ -111,6 +111,7 @@
   "docs/issue-management.md": ["GOVERNANCE", "GUIDE"],
   "docs/lean-admission-contract.md": ["TRUST", "CONTRACT"],
   "docs/lean-preflight.md": ["TRUST", "DEV"],
+  "docs/live-reverse-dev.md": ["REVISION", "DEV"],
   "docs/normalization-direction-reference-dev.md": ["HME", "DEV"],
   "docs/observation-value-dev.md": ["TRUST", "DEV"],
   "docs/packed-reverse-dev.md": ["REVISION", "DEV"],

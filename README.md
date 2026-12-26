@@ -77,6 +77,7 @@ python -m reproduction.run routing budget --run-id trial-01
 [終点別の観測を休止・再開する比較](docs/target-sleep-dev.md)では、空振りした終点を一つ覚えると固定休止より72区間中56区間で早く探索を省けた。
 
 [逆辺表の保持と出典の入れ替え](docs/packed-reverse-dev.md)では、終点への集中を含む列で逆辺表の全走査を243回から24回に減らした一方、始点別の行構築が増えた。
+[出典から独立した逆辺表](docs/live-reverse-dev.md)では、終点を変え続ける合成試験で全走査を8回から1回に抑えた。多数の辺が集まる終点での削除費用も検査した。
 
 [証明検査・保持方式の単独効果と統合効果](docs/unified-audit-protocol.md)は、上の到達性の各方式を同じ入力と保持上限で比べる事前登録である。測定は未実行。
 
