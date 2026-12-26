@@ -106,6 +106,8 @@ def summarize(table, usable, warm):
     return dict(status=status, full_over_best_single=full, control=control,
                 regressions=sorted(k for k, v in cells.items() if v["ratio"] >= LOSS),
                 components=components, cells=cells,
+                replay_only={n: by_graph(lambda c, n=n: c[n] / c["0"])
+                             for n in ("P", "F", "X") if {n, "0"} <= usable},
                 over_full={n: by_graph(lambda c, n=n: c[n] / c[FULL]) for n in sorted(usable)})
 
 

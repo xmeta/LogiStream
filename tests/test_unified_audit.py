@@ -123,7 +123,6 @@ class HarnessTests(unittest.TestCase):
         work = work[:-1] + [(end, tip, changes, [(q, replace(a, path=(1,)))])]
         found = study.check(study.CONFIGS[study.FULL], history, work, 8192)
         self.assertEqual((found["wrong"], found["rejected_valid"]), (1, 1))
-        self.assertGreaterEqual(found["accepted_forged"], 0)
 
     def test_exceptions_are_recorded(self):
         history, work = study.inputs("synthetic", "chain", 0, False)
@@ -170,11 +169,12 @@ class DecisionTests(unittest.TestCase):
 
     def test_cancellation_and_regressions(self):
         def speed(graph, name):
-            return 50 if name in ("PV", "VR") else 110 if name.startswith(study.FULL) else 100
+            return 50 if name in ("P", "PV", "VR") else 110 if name.startswith(study.FULL) else 100
         result = decide(self.rows(speed))["total"]
         self.assertTrue(result["components"]["P"]["hp"]["cancelled"])
         self.assertFalse(result["components"]["F"]["hp"]["cancelled"])
         self.assertEqual(len(result["regressions"]), 104)
+        self.assertEqual(result["replay_only"]["P"]["hp"], 0.5)
 
     def test_synthetic_cells_are_listed_only(self):
         rows = self.rows(lambda g, n: 300 if g == "synthetic" and n.startswith(study.FULL)
