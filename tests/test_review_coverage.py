@@ -34,8 +34,10 @@ class ReviewRecordTests(unittest.TestCase):
 
     def test_complete_record(self):
         data = record()
-        data["items"][2].update(state="OUT_OF_SCOPE", note="language only")
         data["score"] = 80
+        self.assertEqual(rc.check(Path("."), data), [])
+        data["items"][2].update(state="OUT_OF_SCOPE", note="language only")
+        data["score"] = None
         self.assertEqual(rc.check(Path("."), data), [])
 
     def test_unchecked_items_are_provisional_and_block_a_score(self):
@@ -44,16 +46,19 @@ class ReviewRecordTests(unittest.TestCase):
         self.assertEqual(rc.check(Path("."), data), ["finding:F-A"])
         self.reject(lambda d: (d["items"][1].update(state="UNCHECKED"), d.update(score=80)), "score is not allowed")
 
-    def test_score_is_a_number_backed_by_a_checked_item(self):
+    def test_score_is_a_number_for_the_whole_list(self):
         for score in (True, float("nan"), float("inf"), {}, "", "80", -5, 101, 10 ** 400):
             with self.subTest(score=score):
                 self.reject(lambda d: d.update(score=score), "score: null or a number")
 
-        def skip_all(data):
-            data["score"] = 90
-            for row in data["items"]:
-                row["state"] = "OUT_OF_SCOPE"
-        self.reject(skip_all, "no item was checked")
+        def skip(count):
+            def change(data):
+                data["score"] = 100
+                for row in data["items"][:count]:
+                    row["state"] = "OUT_OF_SCOPE"
+            return change
+        for count in (1, 2, 3):
+            self.reject(skip(count), f"while {count} items are out of scope")
 
     def test_items_cannot_be_dropped_or_altered(self):
         self.reject(lambda d: d["items"].pop(1), "missing, first: .*finding:F-A")
@@ -132,7 +137,13 @@ class ReviewListTests(unittest.TestCase):
             run("commit", "-m", "x")
             self.assertRegex(rc.current_commit(Path(tmp)), "^[0-9a-f]{40}$")
             path.write_text("2", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "uncommitted changes"):
+            with self.assertRaisesRegex(ValueError, "uncommitted or untracked"):
+                rc.current_commit(Path(tmp))
+            path.write_text("1", encoding="utf-8")
+            rc.current_commit(Path(tmp))
+            run("config", "status.showUntrackedFiles", "no")
+            (Path(tmp) / "json.py").write_text("", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "uncommitted or untracked"):
                 rc.current_commit(Path(tmp))
 
     def test_exit_codes(self):
@@ -155,6 +166,11 @@ class ReviewListTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("3 checked, 0 out of scope", text)
             self.assertIn("not a judgement of scientific validity", text)
+            data["items"][0].update(state="OUT_OF_SCOPE")
+            path.write_text(json.dumps(data), encoding="utf-8")
+            code, text = run("--check")
+            self.assertEqual(code, 0)
+            self.assertIn("LIMITED COVERAGE: 2 checked, 1 out of scope", text)
             data["items"][0].update(state="UNCHECKED")
             path.write_text(json.dumps(data), encoding="utf-8")
             code, text = run("--check")
