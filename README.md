@@ -65,6 +65,8 @@ python -m reproduction.run routing budget --run-id trial-01
 
 [複数前提の Horn 証明を再検査する比較](docs/horn-alternatives-dev.md)では、交替する根拠を二つ保存すると再探索が減った一方、低予算では非導出の判定が保留になった。
 
+[固定プロファイルの再検査候補選択](docs/cellxgene-admission-dev.md)では、版と文脈が交替する8件中5件で証拠を再検査できた。4枠を超える循環では全件が未命中になった。
+
 [証明検査・保持方式の単独効果と統合効果](docs/unified-audit-protocol.md)は、上の到達性の各方式を同じ入力と保持上限で比べる事前登録である。測定は未実行。
 
 [始点別の検査共有](docs/checked-rows.md)では、PATO の肯定回答から経路を取り除いた19,794件を全て拒否した。全件照会で総時間は短縮したが半減基準に届かず、短い照会では負担が増えた。既定採用は見送る。
