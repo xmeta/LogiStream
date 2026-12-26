@@ -184,6 +184,7 @@
   "docs/snapshot-verifier-selection-dev.md": ["AMC", "DEV"],
   "docs/source-calibration-dev.md": ["TRUST", "DEV"],
   "docs/sparse-affine-reference-dev.md": ["NEURAL", "DEV"],
+  "docs/spill-freeze-dev.md": ["PROOF", "DEV"],
   "docs/stage-b-negative-diagnostic.md": ["PROOF", "DEV"],
   "docs/stage-d-run-receipt-dev.md": ["NEURAL", "DEV"],
   "docs/synapsecore-deviation-bound-note.md": ["NEURAL", "AUDIT"],

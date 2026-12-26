@@ -189,11 +189,7 @@ class Tier:
             result = lane.step(case, cap, stream=stream, principal=principal)
             if key is None or result.decision.status == "UNKNOWN":
                 return result
-            if self._shelf is not None:
-                if result.full_calls:
-                    self._store(key, result.decision)
-                elif cold is not None:
-                    self.promotions += 1
+            self._remember(key, result, cold)
             if len(self._hot) == self.limit:
                 del self._hot[next(iter(self._hot))]
             self._hot[key] = lane
@@ -202,3 +198,10 @@ class Tier:
         finally:
             if not committed:
                 self.clear()
+
+    def _remember(self, key, result, cold):
+        if self._shelf is not None:
+            if result.full_calls:
+                self._store(key, result.decision)
+            elif cold is not None:
+                self.promotions += 1
