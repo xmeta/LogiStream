@@ -116,7 +116,7 @@ echo "recheck: disguised axiom and duplicate constant refused (as required)"
 # L22: a well-formed `.olean` whose terms store wrong cached data. The type of
 # `Proofs.U` claims to have no level parameters, so the kernel never
 # instantiates it, `Type : Type` follows, and `False` is proved with no axiom.
-# leanchecker maps the same file and accepts it; the recheck must rebuild.
+# leanchecker maps the same file and accepts it; the recheck checks a copy.
 sed "s/PRELUDE/$M/g" > "$W/flag.lean" <<'LEAN'
 import Lean
 import PRELUDE
@@ -157,9 +157,58 @@ run_cmd
       constNames := cs.map (·.1), constants := cs.map (·.2), extraConstNames := #[], entries := #[] }
 LEAN
 run lean flag.lean
-run leanchecker $M Proofs.Flag
-echo "replay: ok (the kernel trusts the stored data)"
-out="$(run lean --run "$VERIFY" "$INITS" 200000 $M Proofs.Flag Proofs.q Chk.check ancestor c_b c_a)"
-echo "recheck: $(echo "$out" | tr '\n' ' ')"
-grep -q '^ERROR stored data: does not match' <<<"$out" || { echo "FAIL: forged stored data not refused"; exit 1; }
+
+# L22: the same proof with honest stored data, but `Proofs.U` hides its level
+# parameter in an "empty" list that has elements: Lean code reads `[]`, the
+# kernel reads a cons.
+cat > "$W/nil.lean" <<'LEAN'
+import Lean
+open Lean
+unsafe inductive Fake | nil (h : Level) (t : List Level)
+unsafe def main : IO Unit := do
+  let (m, _) ← readModuleData "Proofs/Flag.olean"
+  let w := mkLevelParam `w
+  let t := ConstantInfo.defnInfo
+    { name := `Proofs.T, levelParams := [`w], type := mkSort (.succ (.succ (.succ w))),
+      value := mkSort (.succ (.succ w)), hints := .abbrev, safety := .safe, all := [`Proofs.T] }
+  let cs := m.constants.map fun
+    | .defnInfo v =>
+      if v.name == `Proofs.U then
+        .defnInfo { v with type := mkConst `Proofs.T (unsafeCast (Fake.nil w [])) }
+      else .defnInfo v
+    | c => c
+  saveModuleData "Proofs/Nil.olean" `Proofs.Nil
+    { m with constNames := m.constNames.push `Proofs.T, constants := cs.push t }
+LEAN
+run lean --run nil.lean
+
+# L4/L22: an axiom whose name compares equal to `String` in a `NameSet`, but
+# not in the kernel, so the axiom list once skipped it.
+sed "s/PRELUDE/$M/g" > "$W/twin.lean" <<'LEAN'
+import Lean
+open Lean
+unsafe inductive Fake | anonymous (p : Name) (s : String) (hash : UInt64)
+unsafe def forge (_ : Unit) : Name := unsafeCast (Fake.anonymous .anonymous "zz" 1723)
+@[implemented_by forge] opaque forged (_ : Unit) : Name
+def main : IO Unit := do
+  let twin := Name.str (forged ()) "String"
+  let ty := mkApp2 (mkConst `PRELUDE.ancestor) (mkConst `PRELUDE.C.c_b) (mkConst `PRELUDE.C.c_a)
+  let ax := ConstantInfo.axiomInfo { name := twin, levelParams := [], type := ty, isUnsafe := false }
+  let thm := ConstantInfo.thmInfo
+    { name := `Proofs.q, levelParams := [], type := ty, all := [`Proofs.q],
+      value := mkApp (mkLambda `h .default (mkConst `String) (mkConst twin)) (mkStrLit "a") }
+  saveModuleData "Proofs/Twin.olean" `Proofs.Twin
+    { isModule := false, imports := #[{ module := `Init }, { module := `PRELUDE }],
+      constNames := #[twin, `Proofs.q], constants := #[ax, thm], extraConstNames := #[],
+      entries := #[] }
+LEAN
+run lean --run twin.lean
+
+for m in Flag Nil Twin; do
+  run leanchecker $M Proofs.$m
+  echo "Proofs.$m replay: ok (the kernel trusts the stored data)"
+  out="$(run lean --run "$VERIFY" "$INITS" 200000 $M Proofs.$m Proofs.q Chk.check ancestor c_b c_a)"
+  echo "recheck: $(echo "$out" | tr '\n' ' ')"
+  grep -q '^ERROR kernel rejected the copy' <<<"$out" || { echo "FAIL: Proofs.$m not refused"; exit 1; }
+done
 echo "recheck: forged stored data refused (as required)"

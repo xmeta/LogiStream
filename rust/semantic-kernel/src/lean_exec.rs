@@ -30,8 +30,8 @@
 //!    kernel with `leanchecker`, on top of the pinned toolchain's `Init`
 //!    (the trusted base; `--fresh`, which also replays `Init`, takes about a
 //!    minute and is left out);
-//! 3. run `lean/verify.lean`, which loads the prelude and the artifact as
-//!    data (no macros, syntax or initializers of the artifact run), checks
+//! 3. run `lean/verify.lean`, which imports the prelude, copies the artifact as
+//!    data (nothing of it runs), replays the copy through the kernel, checks
 //!    that the named theorem's type is structurally the expected statement
 //!    rebuilt from prelude names, adds `check := theorem` through the kernel,
 //!    and recomputes the axioms by walking types and bodies;
