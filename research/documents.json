@@ -45,6 +45,7 @@
   "docs/branch-suffix-dev.md": ["REVISION", "DEV"],
   "docs/cellxgene-admission-dev.md": ["PROOF", "DEV"],
   "docs/cellxgene-bypass-dev.md": ["PROOF", "DEV"],
+  "docs/cellxgene-victim-dev.md": ["PROOF", "DEV"],
   "docs/certified-guidance.md": ["NEURAL", "CONTRACT"],
   "docs/checked-rows.md": ["REVISION", "RESULT"],
   "docs/claim-bound-reward-dev.md": ["COORDINATION", "DEV"],
