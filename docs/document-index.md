@@ -2,16 +2,16 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 195 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 196 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
-「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 116 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
+「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 117 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
-このうち開発記録は 112 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。
+このうち開発記録は 113 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。
 
 |順|未登録の開発記録|残り|
 |---|---|---|
 |1|能力マップか既存の成果から参照されている|4件|
-|2|保存結果へのリンクがある|20件|
+|2|保存結果へのリンクがある|21件|
 |3|それ以外|88件|
 
 ## 全体の方針と論文（9件）
@@ -85,7 +85,7 @@
 |[同一の撤回監査を3方式で比較する（#74 部分）](withdrawal-profile.md)|開発記録|未登録|
 |[#74 継続する撤回・訂正の小規模対照：実行前の固定条件](withdrawal-stream.md)|開発記録|未登録|
 
-## 証明の探索と保持（26件）
+## 証明の探索と保持（27件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -113,6 +113,7 @@
 |[読み出しを維持したまま、証拠の上書きを止める](spill-freeze-dev.md)|開発記録|未登録|
 |[#69: Stage B H-cell negative saturation diagnosis](stage-b-negative-diagnostic.md)|開発記録|未登録|
 |[#69: 時間制限下の循環対応と関連範囲探索（Linux試作）](timed-horn-pilot.md)|開発記録|未登録|
+|[保存方式をいつ切り替えるか](transfer-cost-dev.md)|開発記録|未登録|
 |[#69: varied queries over fact revisions (Rust control)](varied-revisions.md)|開発記録|未登録|
 |[Selected-witness label boundary (development only)](witness-label-boundary-dev.md)|開発記録|未登録|
 

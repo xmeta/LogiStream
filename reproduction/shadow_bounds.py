@@ -1,6 +1,7 @@
 """Untimed checks for the two-expert threshold rule and physical transitions."""
 from reproduction.evidence_spill import _exact_key
 from reproduction.shadow_receipts import ShadowTier, SLOTS
+from reproduction.transfer_cost import CostTier
 from reproduction.shadow_receipts_dev import CAP, SCOPE, history, profile, streams
 from reproduction.spill_freeze import FreezeTier, RefillTier
 
@@ -14,8 +15,18 @@ def check_prefix(tier):
     history.require(tier.missed + gap <= tier.gaps <= (SLOTS - 1) * tier.switches,
                     "uncovered virtual hit")
     history.require(actual == tier.selected - tier.missed + tier.bonus, "accounting")
-    slack = max(0, tier.margin - 1)
-    bound = abs(tier.threshold) + slack + (slack + SLOTS) * tier.switches
+    if isinstance(tier, CostTier):
+        trailing = max(scores) - scores[tier.leader]
+        loss = tier.advantages + trailing + tier.missed - tier.bonus
+        history.require(max(scores) - actual == loss and 0 <= trailing < SLOTS
+                        and tier.switches <= tier.advantages <= SLOTS * tier.switches,
+                        "adaptive loss accounting")
+        history.require(tier.estimated_gaps == tier.gaps
+                        and tier.estimated_writes == tier.switch_writes, "switch quote")
+        bound = tier.advantages + trailing + tier.estimated_gaps
+    else:
+        slack = max(0, tier.margin - 1)
+        bound = abs(tier.threshold) + slack + (slack + SLOTS) * tier.switches
     history.require(max(scores) - actual <= bound, "regret")
     return actual
 
