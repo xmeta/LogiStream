@@ -1,0 +1,195 @@
+{
+  "original_hashes": {
+    "plan.json": "4643c3a0fe140ed1aad0f2ccb6e8164bdef6e99b8778fe57ddb2fd9d5510719f",
+    "worker.py": "38a5790d9ed71cb28f2e6eca7f40caf2f8a4985ce7ef272dc18e6f5131ff1f81",
+    "orchestrator.py": "3657ddb6f253f25f3ca11eef23110205d669ba2f8f9b6c74441771aa9343854d",
+    "analysis.py": "9cc9ee21c6bff5106da479c6c76f174c89a4091a05044b6a93be5a0edd3e8a7c",
+    "old-selector.py": "963589357110c697698fc778e0753eeb205c6338d23e90a193d581c3431ec165",
+    "new-selector.py": "0dec9caeac0ad2c9339711d639934bf7a89c3465e79dc92bcaf117f0b056b6bc",
+    "raw-manifest.json": "8663def3835fa60341496c6ea04bfb41dc1c92a85c2da8f97624a2fcd45a9ba6",
+    "summary-manifest.json": "5460c331bc6b761eb9235ebd4307b25eb406b2e2e46153634e659b470bdbbd1c",
+    "report.md": "ac3c93a59f56e009e69221de86f2d43fa0698a20bd33768e8b772ec4eb1359bb",
+    "raw": "792304292c470abd2f74f3d369b19e518c4a7131dd4b24cf25d49a93007786c6"
+  },
+  "part_source_hashes": {
+    "raw": {
+      "digest": "792304292c470abd2f74f3d369b19e518c4a7131dd4b24cf25d49a93007786c6",
+      "expected": "792304292c470abd2f74f3d369b19e518c4a7131dd4b24cf25d49a93007786c6",
+      "parts": [
+        {
+          "actual": "ee5d6811027f91bf5aa86658cb2142c1210d6fa32f6686a8fc76db8ebde4bb20",
+          "expected": "ee5d6811027f91bf5aa86658cb2142c1210d6fa32f6686a8fc76db8ebde4bb20",
+          "bytes": 30000
+        },
+        {
+          "actual": "af26f24153476a158e947ae0a08872fbc42ffe50c6e420af2f407d9727229491",
+          "expected": "af26f24153476a158e947ae0a08872fbc42ffe50c6e420af2f407d9727229491",
+          "bytes": 26065
+        }
+      ]
+    },
+    "summary": {
+      "digest": "15bf76b806689867faacd1a96ee27d30acb273f66026925adce539d84e35ec56",
+      "expected": "15bf76b806689867faacd1a96ee27d30acb273f66026925adce539d84e35ec56",
+      "parts": [
+        {
+          "actual": "fa5f64a69ddc9d7e53022c9198ebf8152bf37dc6a42532761d89cead48942168",
+          "expected": "fa5f64a69ddc9d7e53022c9198ebf8152bf37dc6a42532761d89cead48942168",
+          "bytes": 40000
+        },
+        {
+          "actual": "f191dfa4bf4b667435e136c871e8c081754aefc212e5b71f7ae03aea3d9bd555",
+          "expected": "f191dfa4bf4b667435e136c871e8c081754aefc212e5b71f7ae03aea3d9bd555",
+          "bytes": 40000
+        },
+        {
+          "actual": "0660081c0f13e10e303c368529ca33c2c141f2f43e4fdff17f762ffcae52db5e",
+          "expected": "0660081c0f13e10e303c368529ca33c2c141f2f43e4fdff17f762ffcae52db5e",
+          "bytes": 40000
+        },
+        {
+          "actual": "e43165362820590c7834c0944224f67476d4acbbb7b6d61ba6811e2144ef3f6e",
+          "expected": "e43165362820590c7834c0944224f67476d4acbbb7b6d61ba6811e2144ef3f6e",
+          "bytes": 31118
+        }
+      ]
+    },
+    "fixed": {
+      "source_payload": "3e5ae8c26e6545af2ad42c55f708291cb52d69f738c633541ba2546be2199a06",
+      "plan": "ea2451f9a929395e7f5b761d465f4eaa5dc10a88d8e0270c3a89a62a22e8a7e6",
+      "old": "963589357110c697698fc778e0753eeb205c6338d23e90a193d581c3431ec165",
+      "new": "0dec9caeac0ad2c9339711d639934bf7a89c3465e79dc92bcaf117f0b056b6bc",
+      "test": "81d750136b1ec4d6bee0ac85443ab44d376e394ee074959dcf763b67955e1847",
+      "new_note": "16976d5e36daaef22877a229ff6cfcc23e66bc5a37b3850e7e246c2c50e681aa",
+      "independent_report": "3070c7685c5b2949e3cd319697ba7105336fa6a47a5e276b97718bca2423497c"
+    }
+  },
+  "global": {
+    "triplets": 108,
+    "benchmark_children": 324,
+    "preflight_children": 1,
+    "each_order_per_cell": 2,
+    "denominator": {
+      "A": {
+        "child_count": 108,
+        "timed_requests": 27648,
+        "decided": 25344,
+        "unknown": 2304
+      },
+      "B": {
+        "child_count": 108,
+        "timed_requests": 27648,
+        "decided": 25344,
+        "unknown": 2304
+      },
+      "C": {
+        "child_count": 108,
+        "timed_requests": 27648,
+        "decided": 25344,
+        "unknown": 2304
+      }
+    },
+    "timed": 82944,
+    "cold": 2592,
+    "warmup": 20736,
+    "noop": 82944,
+    "elapsed": 33869871913,
+    "parents": 33714020373,
+    "preflight": 130983169,
+    "residual": 24868371,
+    "ticks": {
+      "A": 22371,
+      "B": 15806,
+      "C": 15806
+    },
+    "rechecks": {
+      "A": 0,
+      "B": 24,
+      "C": 24
+    },
+    "evals": {
+      "A": 72,
+      "B": 48,
+      "C": 48
+    },
+    "preflight_old_new_rows": "30f506c1c9998cfc09c2e1efcaf975c28d0f5f4edf306a1ecbcc3df4b3200930",
+    "scope": "Raw reported worker 72×3 and earlier independent four-route actual functional test match. Current static review no code execution of worker.",
+    "environment": {
+      "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+      "system": "Linux",
+      "release": "6.18.64",
+      "machine": "x86_64",
+      "rss_unit": "KiB (Linux ru_maxrss)",
+      "perf_resolution_ns": 1,
+      "cpu_resolution_ns": 1,
+      "isolated": 1,
+      "no_site": 1
+    }
+  },
+  "all_numeric_scalars": 5670,
+  "per_cell_pass_CA": [
+    "A_same_valid/suspended"
+  ],
+  "per_cell_pass_CB": [],
+  "anchor_CA_Awhole_upper": 0.4577982733983934,
+  "anchor_CB_Bsuspended_upper": 1.1723914922210823,
+  "default": "LSA-0 unchanged",
+  "screen": "NO_GO_HOLD",
+  "retest": "PROHIBITED_NOT_RUN",
+  "chunks": [
+    {
+      "file": "independent-cell-1.json",
+      "bytes": 16879,
+      "sha256": "0ce4775c2950e3347f21beeaef7ec66d96730dc9d1d58b9b608602817dcb6a7b",
+      "identical": true
+    },
+    {
+      "file": "independent-cell-2.json",
+      "bytes": 16745,
+      "sha256": "6e07aaa1c3f3a4a24bca4ea7142a5b1eed4e108770ff3a75af8a94905ec32e7c",
+      "identical": true
+    },
+    {
+      "file": "independent-cell-3.json",
+      "bytes": 16612,
+      "sha256": "49df29a5315615b0b7f8a7b593d96dd44cedebf5a17bd613f693d855f05b8fe8",
+      "identical": true
+    },
+    {
+      "file": "independent-cell-4.json",
+      "bytes": 16737,
+      "sha256": "e1e2549d32af2b138ed01b23b578a1111292cd3753b03fca70fd2a8b066231d0",
+      "identical": true
+    },
+    {
+      "file": "independent-cell-5.json",
+      "bytes": 16829,
+      "sha256": "f348e11db36ecb17b71e73d4443ca5900346d308570b1fa3f88bbe0e50cfbf08",
+      "identical": true
+    },
+    {
+      "file": "independent-cell-6.json",
+      "bytes": 16889,
+      "sha256": "2bbc1d3a010078a07c6f98c3eab20f988bc3757dfa028107e563a24b7d5b8338",
+      "identical": true
+    },
+    {
+      "file": "independent-cell-7.json",
+      "bytes": 16800,
+      "sha256": "e5885015e5a35cf3673013844d7b76d4d225cb0e3b63169c8ac7ac19a87e07da",
+      "identical": true
+    },
+    {
+      "file": "independent-cell-8.json",
+      "bytes": 16714,
+      "sha256": "0616ef8e0b5088c9bae9ee4d1fa773f9627197518ba7df613e9fd995248e4558",
+      "identical": true
+    },
+    {
+      "file": "independent-cell-9.json",
+      "bytes": 16848,
+      "sha256": "253f4626d2ba756b08210a7af86f4faeebf952ab61efecc112d651b395dc8e81",
+      "identical": true
+    }
+  ]
+}
