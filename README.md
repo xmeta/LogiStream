@@ -64,6 +64,7 @@ python -m reproduction.run routing budget --run-id trial-01
 [二分岐と代替経路の検査](docs/branch-suffix-dev.md)では、短い証明の撤回時に別の証明へ切り替えた。分岐先の共有は合成条件で有効だったが、公開版差分では既定採用を保留した。
 
 [複数前提の Horn 証明を再検査する比較](docs/horn-alternatives-dev.md)では、交替する根拠を二つ保存すると再探索が減った一方、低予算では非導出の判定が保留になった。
+[Horn の索引と参照履歴の比較](docs/horn-reserve-dev.md)では、索引の保持だけで撤回時の保留32問を回復し、履歴の記録費を含めると判定数が減る条件を確認した。
 
 [証明検査・保持方式の単独効果と統合効果](docs/unified-audit-protocol.md)は、上の到達性の各方式を同じ入力と保持上限で比べる事前登録である。測定は未実行。
 
