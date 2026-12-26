@@ -129,11 +129,12 @@ fn try_case(
     let run = execute(&checked, art.as_bytes(), tools).expect("io")?;
     for s in &run.steps {
         eprintln!(
-            "{} {:?} {} ms attempts={} {}",
+            "{} {:?} {} ms attempts={} crashes={:?} {}",
             s.name,
             s.outcome,
             s.millis,
             s.attempts,
+            s.crashes,
             s.output.trim()
         );
     }
@@ -372,4 +373,55 @@ fn l9_l11_preconditions_refuse_before_running() {
             Some(LeanReject::Mismatch)
         );
     }
+}
+
+/// Stage 2b-2: the source check refuses by the complement of an allow-list
+/// inside the recorded vocabulary, so the record must be the toolchain's own.
+#[test]
+fn vocabulary_is_the_pinned_toolchains() {
+    if tools().is_none() {
+        return;
+    }
+    let root = PathBuf::from(std::env::var_os("LOGISTREAM_LEAN_TOOLCHAIN").unwrap());
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lean");
+    let out = std::process::Command::new(root.join("bin/lean"))
+        .arg("--run")
+        .arg(dir.join("vocabulary.lean"))
+        .env_clear()
+        .env("PATH", root.join("bin"))
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let recorded = std::fs::read_to_string(dir.join("vocabulary-v4.36.0.txt")).unwrap();
+    assert!(String::from_utf8(out.stdout).unwrap() == recorded);
+}
+
+/// Stage 2b-2: allowed attributes and ordinary tactics still pass every
+/// step; another attribute is refused before anything runs.
+#[test]
+fn allowed_attributes_run_and_others_are_refused() {
+    let Some(tools) = tools() else { return };
+    let t = theory();
+    // `simp` closes the goal with `of_eq_true`, which needs `propext`.
+    let p = profile(&t, tools, &["propext"], limits());
+    let body = "@[local simp] theorem Proofs.p : @M.parent .c_a .c_b := @M.ax_0
+@[reducible] def Proofs.Goal : Prop := @M.ancestor .c_a .c_b
+theorem Proofs.q : @M.ancestor .c_a .c_b := by
+  show Proofs.Goal
+  apply @M.rule_0
+  simp";
+    let run = run_case(&t, &p, tools, &Case::new(body));
+    let AuditVerdict::Consistent { axioms, .. } = run.verdict else {
+        panic!("{}", run.report)
+    };
+    assert_eq!(axioms, BTreeSet::from([parent("a", "b")]));
+    let refused = body.replace("@[reducible]", "@[reducible, inline]");
+    assert_eq!(
+        try_case(&t, &p, tools, &Case::new(&refused)).err(),
+        Some(LeanReject::Mismatch)
+    );
 }

@@ -30,8 +30,8 @@
 //!    kernel with `leanchecker`, on top of the pinned toolchain's `Init`
 //!    (the trusted base; `--fresh`, which also replays `Init`, takes about a
 //!    minute and is left out);
-//! 3. run `lean/verify.lean`, which loads the prelude and the artifact as
-//!    data (no macros, syntax or initializers of the artifact run), checks
+//! 3. run `lean/verify.lean`, which imports the prelude, copies the artifact as
+//!    data (nothing of it runs), replays the copy through the kernel, checks
 //!    that the named theorem's type is structurally the expected statement
 //!    rebuilt from prelude names, adds `check := theorem` through the kernel,
 //!    and recomputes the axioms by walking types and bodies;
@@ -457,6 +457,9 @@ pub struct Step {
     pub output: String,
     /// Runs of this step; above 1 only after a crash (see [`ATTEMPTS`]).
     pub attempts: u32,
+    /// Output and exit status of every earlier attempt that crashed and was
+    /// run again, in order. The other fields describe the last attempt only.
+    pub crashes: Vec<String>,
 }
 
 /// Everything one execution produced. `report` is the JSON given to
@@ -571,18 +574,24 @@ fn source_path(root: &Path, module: &str) -> PathBuf {
     p
 }
 
-/// A step whose process was killed by a signal without any resource limit
-/// being reached (a crash, not a verdict; seen rarely from `leanchecker`) is
-/// run again, at most [`ATTEMPTS`] times in all. A step that still crashes
-/// stays `Failed`, so the result is `Invalid`. `Timeout` and `Limit` are
-/// final and never retried (see [`classify`]).
+/// A replay or recheck whose process was killed by a signal without any
+/// resource limit being reached (a crash, not a verdict; seen rarely from
+/// `leanchecker`) is run again, at most [`ATTEMPTS`] times in all (see
+/// [`run_retrying`]). A step that still crashes stays `Failed`, so the result
+/// is `Invalid`. `Timeout` and `Limit` are final (see [`classify`]).
 const ATTEMPTS: u32 = 3;
+
+/// bubblewrap exits with 128 plus the signal number of the process inside.
+/// Only SIGSEGV, the crash seen from `leanchecker`, is retried; a stack
+/// overflow (SIGABRT) or an out-of-memory kill would only repeat.
+const SANDBOXED_SEGV: i32 = 128 + 11;
 
 /// How a process ended, when it ended by itself.
 #[derive(Clone, Copy, Debug)]
 struct Exit {
     success: bool,
-    /// Terminated by a signal (no exit code).
+    /// Terminated by a signal: directly (no exit code), or by SIGSEGV inside
+    /// the sandbox (see [`SANDBOXED_SEGV`]).
     signaled: bool,
 }
 
@@ -614,15 +623,30 @@ fn classify(exit: Option<Exit>, seen: Observed) -> (Outcome, bool) {
     (outcome, retry)
 }
 
+/// Runs a step once. The compile steps use this: their output directory is
+/// writable, so a second attempt could read what a crashed one left there.
 fn run(name: &'static str, mut cmd: Command, work: &Path, limits: &Limits) -> io::Result<Step> {
-    let mut attempts = 1;
+    Ok(run_once(name, &mut cmd, work, limits)?.0)
+}
+
+/// Runs a step again after a crash. Only for commands whose sandbox has no
+/// writable host mount: each attempt starts a new sandbox with an empty
+/// `/tmp`, so nothing passes from one attempt to the next.
+fn run_retrying(
+    name: &'static str,
+    mut cmd: Command,
+    work: &Path,
+    limits: &Limits,
+) -> io::Result<Step> {
+    let mut crashes = Vec::new();
     loop {
         let (mut step, crashed) = run_once(name, &mut cmd, work, limits)?;
-        step.attempts = attempts;
-        if !crashed || attempts == ATTEMPTS {
+        step.attempts = crashes.len() as u32 + 1;
+        if !crashed || step.attempts == ATTEMPTS {
+            step.crashes = crashes;
             return Ok(step);
         }
-        attempts += 1;
+        crashes.push(step.output);
     }
 }
 
@@ -690,7 +714,7 @@ fn run_once(
     .any(|m| output.contains(m));
     let exit = status.map(|s| Exit {
         success: s.success(),
-        signaled: s.code().is_none(),
+        signaled: s.code().is_none_or(|c| c == SANDBOXED_SEGV),
     });
     let (outcome, crashed) = classify(
         exit,
@@ -709,6 +733,7 @@ fn run_once(
         millis,
         output,
         attempts: 1,
+        crashes: Vec::new(),
     };
     Ok((step, crashed))
 }
@@ -793,7 +818,30 @@ fn fail_integrity(step: &mut Step, detail: &str) {
 #[derive(Debug, Default, Eq, PartialEq)]
 struct RecheckReport {
     loaded: Vec<String>,
+    /// `<prelude|artifact|init> <name>`: the declaring module and the axiom.
     axioms: Vec<String>,
+}
+
+/// The reported axiom names, if each approved name was declared where it has
+/// to be: a prelude axiom in the prelude, and no other axiom under its name.
+/// A name alone does not identify an axiom.
+fn axiom_names(axioms: &[String], g: &crate::lean::Generated) -> Result<Vec<String>, String> {
+    let mut names = Vec::new();
+    for line in axioms {
+        let (origin, name) = line.split_once(' ').ok_or("malformed AXIOM line")?;
+        let standard = crate::lean::STANDARD_AXIOMS.contains(&name);
+        let placed = match origin {
+            "prelude" => g.axioms().contains_key(name),
+            "init" => !g.axioms().contains_key(name),
+            "artifact" => !g.axioms().contains_key(name) && !standard,
+            _ => false,
+        };
+        if !placed || !report_name(name) {
+            return Err(format!("axiom {name} is not the approved declaration"));
+        }
+        names.push(name.to_string());
+    }
+    Ok(names)
 }
 
 /// Both independent postchecks contribute diagnostics, even when one cannot
@@ -830,16 +878,20 @@ fn finish_recheck(
     for line in step.output.lines() {
         let record = match line.split_ascii_whitespace().next() {
             Some(record @ ("STATUS" | "AXIOM" | "MODULE")) => record,
-            _ => continue, // Ordinary diagnostics, including ERROR after STATUS.
+            // Diagnostics such as ERROR follow STATUS. Before it, every line
+            // must be evidence: an unknown one may be part of a printed name.
+            _ if status.is_some() => continue,
+            _ => {
+                step.outcome = Outcome::Failed;
+                return None;
+            }
         };
         let value = line
             .strip_prefix(record)
             .and_then(|tail| tail.strip_prefix(' '));
         match (record, value) {
             ("STATUS", Some(status_word)) if status.is_none() => status = Some(status_word),
-            ("AXIOM", Some(a)) if status.is_none() && report_name(a) => {
-                report.axioms.push(a.into())
-            }
+            ("AXIOM", Some(a)) if status.is_none() && !a.is_empty() => report.axioms.push(a.into()),
             ("MODULE", Some(m)) if status.is_none() && !m.is_empty() => {
                 report.loaded.push(m.into())
             }
@@ -1036,6 +1088,7 @@ pub fn execute(
             millis: 0,
             output: out,
             attempts: 1,
+            crashes: Vec::new(),
         });
     }
     let unchanged = |frozen: &[(PathBuf, String)]| -> io::Result<bool> {
@@ -1054,7 +1107,7 @@ pub fn execute(
             &[Mount::ro(&checked_dir, SANDBOX_CHECK)],
             SANDBOX_CHECK,
         );
-        steps.push(run("replay", c, &work.0, &limits)?);
+        steps.push(run_retrying("replay", c, &work.0, &limits)?);
     }
     let mut axioms = Vec::new();
     let mut verified = false;
@@ -1082,7 +1135,7 @@ pub fn execute(
             Mount::ro(&tool_dir, SANDBOX_TOOL),
         ];
         let cmd = lean(&refs, false, &check_path, &mounts, SANDBOX_CHECK);
-        let mut step = run("verify", cmd, &work.0, &limits)?;
+        let mut step = run_retrying("verify", cmd, &work.0, &limits)?;
         if let Some(report) = finish_recheck(&mut step, unchanged(&frozen), tools.unchanged()) {
             let only_copies = frozen_only(&checked_dir, &frozen)?;
             let (frozen_at, lib_at) = (Path::new(SANDBOX_CHECK), Path::new(&lib));
@@ -1091,8 +1144,13 @@ pub fn execute(
             {
                 fail_integrity(&mut step, &format!("provenance: {e}"));
             } else {
-                verified = true;
-                axioms = report.axioms;
+                match axiom_names(&report.axioms, g) {
+                    Ok(names) => {
+                        verified = true;
+                        axioms = names;
+                    }
+                    Err(e) => fail_integrity(&mut step, &e),
+                }
             }
         }
         steps.push(step);
@@ -1320,6 +1378,225 @@ mod tests {
         assert_eq!(s.outcome, Outcome::Timeout, "{}", s.output);
         std::thread::sleep(Duration::from_secs(3));
         assert!(!out.join("leak").exists());
+    }
+
+    /// bubblewrap reports a signal inside the sandbox as exit code 128 plus
+    /// the signal, so a sandboxed replay that crashes must still be retried,
+    /// with every crash kept and nothing passed on to the next attempt.
+    #[cfg(unix)]
+    #[test]
+    fn a_crash_in_the_sandbox_is_retried_from_a_clean_state() {
+        let work = work_dir().unwrap();
+        let out = work.0.join("out-artifact");
+        let Some(sb) = sandbox(Vec::new()) else {
+            return;
+        };
+        let sh = |script: &str, mounts: &[Mount]| {
+            sb.command("/bin/sh", &["-c", script], &[], mounts, "/")
+        };
+        let retrying = |cmd| run_retrying("crash", cmd, &work.0, &long_limits()).unwrap();
+        let s = retrying(sh(
+            "test -e /tmp/left && echo LEFT; : > /tmp/left; echo try; kill -SEGV $$",
+            &[],
+        ));
+        assert_eq!((s.outcome, s.attempts), (Outcome::Failed, ATTEMPTS));
+        assert_eq!(s.crashes.len(), 2);
+        for log in s.crashes.iter().chain([&s.output]) {
+            assert!(log.starts_with("try\n") && log.contains("139"), "{log}");
+        }
+        for once in ["exit 1", "kill -ABRT $$", "kill -KILL $$"] {
+            let s = retrying(sh(once, &[]));
+            assert_eq!((s.outcome, s.attempts), (Outcome::Failed, 1), "{once}");
+        }
+        // Crashes once, then succeeds: the first failure stays in the record.
+        // (Only this test gives a retried command a writable mount, to count.)
+        let rw = [Mount::rw(&out, SANDBOX_OUT)];
+        let s = retrying(sh(
+            "test -e /w/out/again || { : > /w/out/again; echo first; kill -SEGV $$; }",
+            &rw,
+        ));
+        assert_eq!((s.outcome, s.attempts), (Outcome::Ok, 2));
+        assert!(s.crashes.len() == 1 && s.crashes[0].starts_with("first\n"));
+        // A compile step that crashes after writing output is not run again,
+        // and `execute` reads the output of a step only when it is `Ok`.
+        let cmd = sh("echo partial > /w/out/artifact.olean; kill -SEGV $$", &rw);
+        let s = run("artifact", cmd, &work.0, &long_limits()).unwrap();
+        assert_eq!((s.outcome, s.attempts), (Outcome::Failed, 1));
+        assert!(s.crashes.is_empty());
+    }
+
+    /// A theory with one approved fact, and that fact as the query.
+    fn parent_theory() -> (
+        &'static crate::epistemic::TrustedKernel,
+        crate::epistemic::Theory,
+        crate::Atom,
+    ) {
+        use crate::epistemic::TrustedKernel;
+        // `bootstrap` succeeds once per process.
+        static KERNEL: std::sync::OnceLock<TrustedKernel> = std::sync::OnceLock::new();
+        let kernel = KERNEL.get_or_init(|| TrustedKernel::bootstrap().unwrap());
+        let q = crate::Atom::new(crate::Predicate::Parent, "a", "b").unwrap();
+        let theory = kernel.theory([q.clone()].into(), Vec::new()).unwrap();
+        (kernel, theory, q)
+    }
+
+    #[test]
+    fn approved_axiom_names_count_only_from_their_own_module() {
+        let (_, theory, q) = parent_theory();
+        let g = crate::lean::generate(&theory, &q, &[]);
+        let approved = g.axioms().keys().next().unwrap().as_str();
+        for (origin, name, accepted) in [
+            ("prelude", approved, true),
+            ("artifact", approved, false),
+            ("init", approved, false),
+            ("init", "propext", true),
+            ("artifact", "propext", false),
+            ("prelude", "propext", false),
+            // Reported under its own name, for the verdict to refuse.
+            ("artifact", "Proofs.cheat", true),
+            ("prelude", "Proofs.cheat", false),
+            ("other", approved, false),
+            ("artifact", "x y", false),
+        ] {
+            let got = axiom_names(&[format!("{origin} {name}")], &g);
+            assert_eq!(got.is_ok(), accepted, "{origin} {name}");
+            if accepted {
+                assert_eq!(got.unwrap(), [name]);
+            }
+        }
+        assert!(axiom_names(&[approved.into()], &g).is_err());
+    }
+
+    /// The real [`execute`] with shell scripts in place of `lean` and
+    /// `leanchecker`. Returns the run and what the scripts wrote to `/cnt/n`,
+    /// a writable mount that only this test adds, to count attempts.
+    #[cfg(unix)]
+    fn execute_scripts(lean: &str, leanchecker: &str) -> Option<(Execution, String)> {
+        use crate::lean::{check_envelope, generate, LeanEnvelope, LeanProfile};
+        use std::os::unix::fs::PermissionsExt;
+        let work = work_dir().unwrap();
+        let (root, count) = (work.0.join("root"), work.0.join("count"));
+        for dir in BOUND_TREES.map(|t| root.join(t)) {
+            fs::create_dir_all(dir).unwrap();
+        }
+        fs::create_dir_all(root.join("bin")).unwrap();
+        fs::create_dir_all(&count).unwrap();
+        for (name, body) in [("lean", lean), ("leanchecker", leanchecker)] {
+            let p = root.join("bin").join(name);
+            fs::write(&p, format!("#!/bin/sh\nPATH=/usr/bin:/bin\n{body}\n")).unwrap();
+            fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let tools = LeanTools {
+            libdir: root.join("lib/lean"),
+            version: "Lean (version 4.36.0, test)".into(),
+            fingerprint: manifest_sha256(),
+            pinned: Vec::new(),
+            sandbox: sandbox(vec![
+                Mount::ro(root.join("bin"), format!("{SANDBOX_ROOT}/bin")),
+                Mount::rw(&count, "/cnt"),
+            ])?,
+            root,
+        };
+        let (kernel, theory, q) = parent_theory();
+        let toolchain = "leanprover/lean4:v4.36.0";
+        let limits = crate::lean::Limits {
+            wall_ms: 60_000,
+            memory_bytes: 1 << 30,
+            heartbeats: 200_000,
+            output_bytes: 1 << 20,
+        };
+        let sha = tools.fingerprint();
+        let none = std::collections::BTreeMap::new;
+        let profile =
+            LeanProfile::new(kernel, &theory, toolchain, sha, none(), &[], limits).unwrap();
+        let g = generate(&theory, &q, &[]);
+        let art = format!("import {}\n", g.module());
+        let env = LeanEnvelope {
+            theory: theory.id().value(),
+            toolchain: toolchain.into(),
+            toolchain_sha256: sha.into(),
+            dependencies: none(),
+            prelude_sha256: sha256_hex(g.prelude().as_bytes()),
+            statement: g.statement().into(),
+            statement_sha256: sha256_hex(g.statement().as_bytes()),
+            artifact_module: "Proofs.Q".into(),
+            artifact_sha256: sha256_hex(art.as_bytes()),
+            theorem: "Proofs.q".into(),
+            check: "Chk.check".into(),
+        };
+        let checked = check_envelope(&theory, &profile, &q, &[], &env, art.as_bytes()).unwrap();
+        let run = execute(&checked, art.as_bytes(), &tools).unwrap().unwrap();
+        let count = fs::read_to_string(count.join("n")).unwrap_or_default();
+        Some((run, count))
+    }
+
+    /// Writes the output of a compile step and exits 0.
+    #[cfg(unix)]
+    const COMPILE: &str = "for a; do case $a in /w/out/*) echo full > $a; esac; done";
+
+    /// A compile step that leaves output and crashes ends the run, although a
+    /// second attempt would succeed.
+    #[cfg(unix)]
+    #[test]
+    fn output_of_a_crashed_compile_is_never_used() {
+        for step in ["prelude", "artifact"] {
+            let lean = format!(
+                "{COMPILE}
+                case \"$*\" in */w/out/{step}.olean*)
+                  echo x >> /cnt/n; test $(wc -l < /cnt/n) -gt 1 || kill -SEGV $$;;
+                esac"
+            );
+            let Some((run, count)) = execute_scripts(&lean, "exit 0") else {
+                return;
+            };
+            let last = run.steps.last().unwrap();
+            assert_eq!(
+                (last.name, last.outcome, last.attempts),
+                (step, Outcome::Failed, 1)
+            );
+            assert_eq!(count, "x\n");
+            assert_eq!(run.verdict, AuditVerdict::Rejected(LeanReject::Invalid));
+        }
+    }
+
+    /// Replay and recheck are run again from a clean, read-only view. A
+    /// crashed recheck's evidence is kept as a log and never counted.
+    #[cfg(unix)]
+    #[test]
+    fn crashed_replay_and_recheck_pass_nothing_on() {
+        let clean = "ls -A /tmp; : > /tmp/left
+            for d in /w/check /w/tool; do touch $d/x 2>/dev/null && echo WRITABLE; done";
+        let lean = format!(
+            "case \"$*\" in *--run*) {clean}
+              echo v >> /cnt/n; test $(grep -c v /cnt/n) -gt 1 && exit 0
+              echo 'MODULE Proofs.Q /w/check/Proofs/Q.olean'; echo 'STATUS ok'; kill -SEGV $$;;
+            esac
+            {COMPILE}"
+        );
+        let replay =
+            format!("{clean}; echo r >> /cnt/n; test $(grep -c r /cnt/n) -gt 1 || kill -SEGV $$");
+        let Some((run, count)) = execute_scripts(&lean, &replay) else {
+            return;
+        };
+        assert_eq!(count, "r\nr\nv\nv\n");
+        let [.., replay, verify] = &run.steps[..] else {
+            panic!("{:?}", run.steps)
+        };
+        assert_eq!(
+            (replay.name, replay.outcome, replay.attempts),
+            ("replay", Outcome::Ok, 2)
+        );
+        assert!(replay.crashes[0].contains("139"));
+        assert_eq!((verify.name, verify.attempts), ("verify", 2));
+        assert!(verify.crashes[0].contains("STATUS ok"));
+        // The second recheck exits 0 without evidence: refused.
+        assert_eq!(verify.outcome, Outcome::Failed);
+        assert_eq!(run.verdict, AuditVerdict::Rejected(LeanReject::Invalid));
+        let logs = format!("{:?}", run.steps);
+        assert!(
+            !logs.contains("left") && !logs.contains("WRITABLE"),
+            "{logs}"
+        );
     }
 
     /// Modes set inside the sandbox (`chmod 000`, a setuid bit) neither turn
@@ -1574,13 +1851,14 @@ mod tests {
             millis: 7,
             output: output.into(),
             attempts: 1,
+            crashes: Vec::new(),
         }
     }
 
     #[test]
     fn recheck_keeps_resource_outcome_and_both_postcheck_diagnostics() {
         let error = || io::Error::new(io::ErrorKind::NotFound, "private detail");
-        let log = "AXIOM ax_0\nSTATUS limit";
+        let log = "AXIOM prelude ax_0\nSTATUS limit";
         for (outcome, expected) in [
             (Outcome::Timeout, Outcome::Timeout),
             (Outcome::Limit, Outcome::Limit),
@@ -1610,7 +1888,7 @@ mod tests {
 
     #[test]
     fn recheck_accepts_only_one_terminal_status_and_complete_evidence() {
-        let log = "MODULE Prelude /w/Prelude.olean\nMODULE Proofs.Q /w/Proofs/Q.olean\nAXIOM ax_0\nSTATUS ok\n";
+        let log = "MODULE Prelude /w/Prelude.olean\nMODULE Proofs.Q /w/Proofs/Q.olean\nAXIOM prelude ax_0\nSTATUS ok\n";
         let mut step = recheck_step(Outcome::Ok, log);
         assert_eq!(
             finish_recheck(&mut step, Ok(true), Ok(true)),
@@ -1619,19 +1897,21 @@ mod tests {
                     "Prelude /w/Prelude.olean".into(),
                     "Proofs.Q /w/Proofs/Q.olean".into(),
                 ],
-                axioms: vec!["ax_0".into()],
+                axioms: vec!["prelude ax_0".into()],
             })
         );
         assert_eq!(step.outcome, Outcome::Ok);
         assert_eq!(step.output, log);
 
         for log in [
-            "AXIOM ax_0",
+            "AXIOM prelude ax_0",
             "STATUS\nSTATUS ok",
             "STATUS unknown",
             "STATUS ok\nSTATUS ok",
             "STATUS limit\nSTATUS ok",
-            "STATUS ok\nAXIOM ax_0",
+            "STATUS ok\nAXIOM prelude ax_0",
+            // The rest of a name that was printed with a line break.
+            "AXIOM prelude ax_0\n✝\nSTATUS ok",
         ] {
             let mut step = recheck_step(Outcome::Ok, log);
             assert_eq!(finish_recheck(&mut step, Ok(true), Ok(true)), None);
