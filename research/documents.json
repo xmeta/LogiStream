@@ -182,6 +182,7 @@
   "docs/synapsecore-deviation-bound-note.md": ["NEURAL", "AUDIT"],
   "docs/system-frontier.md": ["EVALUATION", "RESULT"],
   "docs/target-cuts-dev.md": ["REVISION", "DEV"],
+  "docs/target-sleep-dev.md": ["REVISION", "DEV"],
   "docs/temporal-frame-dev.md": ["LANGUAGE", "DEV"],
   "docs/timed-horn-pilot.md": ["PROOF", "DEV"],
   "docs/two-step-evi-dev.md": ["TRUST", "DEV"],
