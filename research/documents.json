@@ -63,6 +63,7 @@
   "docs/faithfulness-eval.md": ["LANGUAGE", "RESULT"],
   "docs/finite-independence.md": ["TRUST", "DEV"],
   "docs/flp-alignment.md": ["TRUST", "DEV"],
+  "docs/folding-masks-dev.md": ["REVISION", "DEV"],
   "docs/gkr-age-evaluator-binding-dev.md": ["GKR", "DEV"],
   "docs/gkr-age-transition-table-dev.md": ["GKR", "DEV"],
   "docs/gkr-age-wire-dev.md": ["GKR", "DEV"],
