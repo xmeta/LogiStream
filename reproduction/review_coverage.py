@@ -5,6 +5,7 @@ show that the review, or the research, is correct.
 """
 import argparse
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -37,26 +38,34 @@ def items(root):
     data = _load_json(root / FINDINGS, FINDINGS)
     documents = _load_json(root / DOCUMENTS, DOCUMENTS)["documents"]
     out = {}
+
+    def add(key, what):
+        require(key not in out, f"two review items share the ID {key}")
+        out[key] = what
+
     for row in registry["claims"]:
-        out[f"claim:{row['id']}"] = f"{row['status']}: {row['statement']}"
+        add(f"claim:{row['id']}", f"{row['status']}: {row['statement']}")
     for row in data["findings"]:
         k = row["id"]
-        out[f"finding:{k}"] = f"{row['title']} — {row['report']['path']}"
+        add(f"finding:{k}", f"{row['title']} — {row['report']['path']}")
         for c in row["counterexamples"]:
-            out[f"counterexample:{k}:{c['id']}"] = c["text"]
-        out[f"rerun:{k}"] = "python -m unittest " + " ".join(
-            t.removesuffix(".py").replace("/", ".") for t in row["tests"])
+            add(f"counterexample:{k}:{c['id']}", c["text"])
+        add(f"rerun:{k}", "python -m unittest " + " ".join(
+            t.removesuffix(".py").replace("/", ".") for t in row["tests"]))
     for cap in data["capabilities"]:
-        for item in cap["open"]:
-            out[f"open:{cap['id']}:" + ",".join(map(str, item["issues"]))] = item["question"]
+        for n, item in enumerate(cap["open"], 1):
+            issues = ", ".join(f"#{i}" for i in item["issues"])
+            add(f"open:{cap['id']}:{n}", f"{item['question']} ({issues})")
     for path in sorted(documents):
-        out[f"document:{path}"] = blob_sha(root / path)
-    log = git(root, "log", "--first-parent", f"-{RECENT}", "--format=%H %s").splitlines()
+        add(f"document:{path}", blob_sha(root / path))
+    # A user's log.showSignature setting would add lines that are not commits.
+    log = git(root, "log", "--no-show-signature", "--first-parent", f"-{RECENT}", "--format=%H %s").splitlines()
     require(len(log) == RECENT or git(root, "rev-parse", "--is-shallow-repository") == "false",
             f"shallow clone: fetch at least {RECENT} commits to list recent merges")
     for line in log:
         commit, _, subject = line.partition(" ")
-        out[f"commit:{commit}"] = subject
+        sha(commit, "commit in git log")
+        add(f"commit:{commit}", subject)
     return out
 
 
@@ -96,6 +105,11 @@ def check(root, record):
     require(not missing, f"{len(missing)} review items missing, first: {missing[:3]}")
     require(record["score"] is None or not unchecked,
             f"a score is not allowed while {len(unchecked)} items are unchecked")
+    score = record["score"]
+    require(score is None or type(score) in (int, float) and math.isfinite(score) and 0 <= score <= 100,
+            "score: null or a number from 0 to 100 required")
+    require(score is None or any(row["state"] == "CHECKED" for row in record["items"]),
+            "a score is not allowed when no item was checked")
     return unchecked
 
 
@@ -122,9 +136,9 @@ def main():
     if unchecked:
         print(f"PROVISIONAL: {len(unchecked)} of {len(record['items'])} items unchecked, first: "
               + ", ".join(unchecked[:3]))
-        return 2
-    skipped = sum(row["state"] == "OUT_OF_SCOPE" for row in record["items"])
-    print(f"COVERAGE COMPLETE: {len(record['items'])} items, {skipped} out of scope. "
+        return 3  # argparse uses 2 for a wrong command line.
+    checked = sum(row["state"] == "CHECKED" for row in record["items"])
+    print(f"COVERAGE COMPLETE: {checked} checked, {len(record['items']) - checked} out of scope. "
           "This is not a judgement of scientific validity.")
     return 0
 

@@ -44,6 +44,17 @@ class ReviewRecordTests(unittest.TestCase):
         self.assertEqual(rc.check(Path("."), data), ["finding:F-A"])
         self.reject(lambda d: (d["items"][1].update(state="UNCHECKED"), d.update(score=80)), "score is not allowed")
 
+    def test_score_is_a_number_backed_by_a_checked_item(self):
+        for score in (True, float("nan"), float("inf"), {}, "", "80", -5, 101):
+            with self.subTest(score=score):
+                self.reject(lambda d: d.update(score=score), "score: null or a number")
+
+        def skip_all(data):
+            data["score"] = 90
+            for row in data["items"]:
+                row["state"] = "OUT_OF_SCOPE"
+        self.reject(skip_all, "no item was checked")
+
     def test_items_cannot_be_dropped_or_altered(self):
         self.reject(lambda d: d["items"].pop(1), "missing, first: .*finding:F-A")
         self.reject(lambda d: d["items"].append(copy.deepcopy(d["items"][0])), "duplicate")
@@ -80,6 +91,25 @@ class ReviewListTests(unittest.TestCase):
         self.assertEqual(sum(k.startswith("open:") for k in first), questions)
         self.assertEqual(sum(k.startswith("commit:") for k in first), rc.RECENT)
 
+    def test_log_lines_that_are_not_commits_are_refused(self):
+        with patch.object(rc, "git", side_effect=lambda root, *a: "gpg: Signature made today" if a[0] == "log"
+                          else "false"), self.assertRaisesRegex(ValueError, "commit in git log"):
+            rc.items(rc.ROOT)
+
+    def test_questions_on_the_same_issue_are_all_listed(self):
+        load = rc._load_json
+
+        def doubled(path, where):
+            data = load(path, where)
+            if where == rc.FINDINGS:
+                questions = data["capabilities"][0]["open"]
+                questions.append({**questions[0], "question": "second question"})
+            return data
+        with patch.object(rc, "build"), patch.object(rc, "_load_json", side_effect=doubled), \
+                patch.object(rc, "git", side_effect=lambda root, *a: "a" * 40 + " x" if a[0] == "log" else "false"):
+            listed = rc.items(rc.ROOT)
+        self.assertTrue(any("second question" in what for what in listed.values()))
+
     def test_uncommitted_changes_are_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             def run(*args):
@@ -113,11 +143,12 @@ class ReviewListTests(unittest.TestCase):
             path.write_text(json.dumps(data), encoding="utf-8")
             code, text = run("--check")
             self.assertEqual(code, 0)
+            self.assertIn("3 checked, 0 out of scope", text)
             self.assertIn("not a judgement of scientific validity", text)
             data["items"][0].update(state="UNCHECKED")
             path.write_text(json.dumps(data), encoding="utf-8")
             code, text = run("--check")
-            self.assertEqual(code, 2)
+            self.assertEqual(code, 3)
             self.assertIn("PROVISIONAL: 1 of 3", text)
 
 
