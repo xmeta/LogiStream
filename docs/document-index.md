@@ -2,7 +2,7 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 177 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 178 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
 「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 99 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
@@ -54,7 +54,7 @@
 |[役割実験の環境差検証（#47）](platform-replay.md)|結果報告|未登録|
 |[履歴ごとの証明再利用と総費用の比較（#44）](system-frontier.md)|結果報告|台帳 E-FRONTIER|
 
-## 改訂と到達性の再検査（18件）
+## 改訂と到達性の再検査（19件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -72,6 +72,7 @@
 |[改訂をまたぐ探索木の保持（#76、#74 の部分実験）](revision-forest.md)|結果報告|台帳 E-REVISION|
 |[現行版の検査済み行を優先する到達性照会](row-first-dev.md)|開発記録|[開発成果 F-ROW-FIRST](research-map.md#f-row-first)|
 |[異なる始点から合流する経路の検査を共有する](shared-suffix-dev.md)|開発記録|[開発成果 F-SHARED-SUFFIX](research-map.md#f-shared-suffix)|
+|[証明検査・保持方式の単独効果と統合効果（#505、事前登録）](unified-audit-protocol.md)|計画・事前登録|—|
 |[改訂をまたぐ検査済み経路の選択保持（#74、#90、#91、#96）](versioned-rows.md)|結果報告|台帳 E-VROWS|
 |[撤回・失効で検査済み証明を更新する有限監査（#74 部分）](withdrawal-audit.md)|開発記録|未登録|
 |[同一の撤回監査を3方式で比較する（#74 部分）](withdrawal-profile.md)|開発記録|未登録|
