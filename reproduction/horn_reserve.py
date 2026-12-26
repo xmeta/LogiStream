@@ -37,6 +37,7 @@ class Reserved:
         self._proofs = []
         self._entries = []
         self.lookups = 0
+        self.last_search_check_ticks = None
         self._full = len(self._rules) + sum(len(b) for _, b in self._rules)
 
     def _matches(self, key, facts, meter):
@@ -54,6 +55,7 @@ class Reserved:
     def ask(self, facts, cap):
         if type(cap) is not int or cap < 0:
             raise ValueError("invalid cap")
+        self.last_search_check_ticks = None
         q = Query(frozenset(facts), self._rules, self._goal)
         meter = Meter(cap)
         producers = self._producers
@@ -116,6 +118,7 @@ class Reserved:
             raise ValueError("invalid candidate")
         if status == "UNKNOWN":
             return status, None, used, False
+        self.last_search_check_ticks = ticks
         if self._policy in ("exact", "trace", "charged"):
             key = q.facts if self._policy == "exact" else tuple(reads.observed.items())
             self._entries.insert(0, (key, positive, cert))

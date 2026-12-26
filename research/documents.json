@@ -96,6 +96,8 @@
   "docs/horn-budget-h-followup.md": ["PROOF", "DEV"],
   "docs/horn-common-cap-dev.md": ["PROOF", "DEV"],
   "docs/horn-cut-witness.md": ["PROOF", "DEV"],
+  "docs/horn-delta-dev.md": ["PROOF", "DEV"],
+  "docs/horn-reserve-dev.md": ["PROOF", "DEV"],
   "docs/horn-ring-dev.md": ["PROOF", "DEV"],
   "docs/horn-scc-peeling-control.md": ["PROOF", "DEV"],
   "docs/horn-suspension-dev.md": ["PROOF", "DEV"],
