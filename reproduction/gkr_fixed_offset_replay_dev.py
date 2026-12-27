@@ -29,7 +29,10 @@ def _scope(raw, authority):
 
 def derive(raw, authority):
     scope = _scope(raw, authority)
-    return wire.canonical({"mode": MODE, "reply": wire.parse(wire.derive(raw, scope))})
+    result = wire.canonical({"mode": MODE, "reply": wire.parse(wire.derive(raw, scope))})
+    if len(result) > wire.MAX:
+        raise ValueError("invalid frame size")
+    return result
 
 
 def check(raw, authority, candidate):

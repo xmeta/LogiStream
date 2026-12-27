@@ -116,9 +116,12 @@ def derive(raw, scope):
     item = m.bind_month_age_v1(store, local.pin(store), q, s["budget"])
     if item is None:
         raise ValueError("cannot bind")
-    return canonical({"wire": WIRE, "evaluator": m.VERSION, "scope": s,
-                      "valid_day": q.t_valid.isoformat(), "precision": item.precision,
-                      "result": asdict(item.result), "sources": encode(item.inputs)})
+    response = canonical({"wire": WIRE, "evaluator": m.VERSION, "scope": s,
+                          "valid_day": q.t_valid.isoformat(), "precision": item.precision,
+                          "result": asdict(item.result), "sources": encode(item.inputs)})
+    if len(response) > MAX:
+        raise ValueError("response frame too large")
+    return response
 
 def check(raw, scope, candidate):
     try:
