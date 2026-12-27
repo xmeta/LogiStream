@@ -6,7 +6,7 @@ import subprocess
 import unittest
 
 from tests.test_gkr_month_age import RULE, OLD, WITHDRAW, NEW
-from reproduction.gkr_age_wire_dev import canonical, encode, derive, parse, sha256, sys, MAX
+from reproduction.gkr_age_wire_dev import canonical, check, encode, derive, parse, sha256, sys, MAX
 
 class WireTests(unittest.TestCase):
     def setUp(self):
@@ -100,6 +100,118 @@ class WireTests(unittest.TestCase):
         claim = derive(raw, s)
         replay = self.child(raw, s, claim)
         self.assertEqual((replay.returncode, replay.stdout), (0, claim), replay.stderr)
+
+    def test_derive_response_frame_limit(self):
+        # The response repeats the selected evidence and trusted scope. These
+        # independently fixed source fixtures size the full canonical response,
+        # rather than deriving the limit from the producer's own output.
+        for budget, status, first_n in ((100, "VALUE", 64498), (32, "UNKNOWN", 64482)):
+            for delta in (-1, 0, 1):
+                with self.subTest(budget=budget, delta=delta):
+                    rows = [RULE, replace(OLD, evidence="x" * (first_n + delta + 1))]
+                    raw = canonical(encode(rows))
+                    s = dict(self.scope, digest=sha256(raw).hexdigest(),
+                             ends=[2], selected=2, known_through="2026-12-01",
+                             budget=budget)
+                    result = dict(status=status, value=[26] if budget == 100 else None,
+                                  reason="" if budget == 100 else "budget exhausted",
+                                  assumptions=[], deps=["r", "m"], rule=["r", 1],
+                                  trust="Inferred" if budget == 100 else "Unknown",
+                                  kind="Derived")
+                    expected = canonical(dict(wire="gkr-age-wire-dev/1",
+                                              evaluator="gkr-month-age-reconstruction/1",
+                                              scope=s, valid_day="2026-12-31",
+                                              precision="month", result=result,
+                                              sources=encode(rows)))
+                    self.assertLessEqual(len(raw), MAX)
+                    self.assertLessEqual(len(canonical(s)), MAX)
+                    self.assertEqual(len(expected), MAX + delta)
+                    if delta <= 0:
+                        actual = derive(raw, s)
+                        self.assertEqual(actual, expected)
+                        self.assertEqual(parse(actual)["sources"], parse(raw))
+                        self.assertEqual(check(raw, s, actual), actual)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "^response frame too large$"):
+                            derive(raw, s)
+                        self.assertIsNone(check(raw, s, expected))
+                        self.assertIsNone(check(raw, s, self.expected))
+
+    def test_input_archive_limit_is_independent_of_response(self):
+        for delta in (-1, 0, 1):
+            with self.subTest(delta=delta, selected="large dependency"):
+                rows = [RULE, replace(OLD, evidence="x" * (65107 + delta))]
+                raw = canonical(encode(rows))
+                s = dict(self.scope, digest=sha256(raw).hexdigest(), ends=[2],
+                         selected=2, known_through="2026-12-01")
+                self.assertEqual(len(raw), MAX + delta)
+                why = "response frame too large" if delta <= 0 else "invalid frame size"
+                with self.assertRaisesRegex(ValueError, "^" + why + "$"):
+                    derive(raw, s)
+                self.assertIsNone(check(raw, s, self.expected))
+
+            for selected in (2, 3):
+                with self.subTest(delta=delta, selected=selected):
+                    side = replace(OLD, rid="other-month", entity="other",
+                                   evidence="x" * (64857 + delta))
+                    raw = canonical(encode([RULE, OLD, side]))
+                    s = dict(self.scope, digest=sha256(raw).hexdigest(), ends=[2, 3],
+                             selected=selected, known_through="2026-12-01")
+                    self.assertEqual(len(raw), MAX + delta)
+                    if delta <= 0:
+                        claim = derive(raw, s)
+                        self.assertEqual(len(claim), 1062)
+                        self.assertEqual(parse(claim)["sources"], parse(raw)[:2])
+                        self.assertEqual(parse(claim)["result"]["value"], [26])
+                        self.assertEqual(check(raw, s, claim), claim)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "^invalid frame size$"):
+                            derive(raw, s)
+
+    def test_response_limit_also_applies_to_echoed_scope(self):
+        raw = canonical(encode([RULE, OLD]))
+        for delta in (-1, 0, 1):
+            with self.subTest(delta=delta):
+                s = dict(self.scope, digest=sha256(raw).hexdigest(), ends=[2], selected=2,
+                         known_through="2026-12-01", entity="x" * (64693 + delta))
+                result = dict(status="UNKNOWN", value=None, reason="no active birth evidence",
+                              assumptions=[], deps=["r"], rule=["r", 1],
+                              trust="Unknown", kind="Derived")
+                expected = canonical(dict(wire="gkr-age-wire-dev/1",
+                                          evaluator="gkr-month-age-reconstruction/1",
+                                          scope=s, valid_day="2026-12-31",
+                                          precision="none", result=result,
+                                          sources=encode([RULE])))
+                self.assertLessEqual(len(raw), MAX)
+                self.assertLessEqual(len(canonical(s)), MAX)
+                self.assertEqual(len(expected), MAX + delta)
+                if delta <= 0:
+                    actual = derive(raw, s)
+                    self.assertEqual(actual, expected)
+                    self.assertEqual(parse(actual)["result"]["status"], "UNKNOWN")
+                    self.assertEqual(check(raw, s, actual), actual)
+                else:
+                    with self.assertRaisesRegex(ValueError, "^response frame too large$"):
+                        derive(raw, s)
+                    self.assertIsNone(check(raw, s, expected))
+
+    def test_response_limit_does_not_relax_archive_canonicality(self):
+        raw = canonical(encode([RULE, OLD]))
+        s = dict(self.scope, digest=sha256(raw).hexdigest(), ends=[2], selected=2,
+                 known_through="2026-12-01")
+        claim = derive(raw, s)
+        duplicate = canonical(encode([RULE, OLD, OLD]))
+        duplicate_key = raw.replace(b'"rid":"m"', b'"rid":"m","rid":"m"')
+        for bad, ends, message in (
+                (duplicate, [2, 3], "duplicate record id"),
+                (raw + b" ", [2], "noncanonical frame"),
+                (duplicate_key, [2], "noncanonical frame")):
+            with self.subTest(message=message):
+                pin = dict(s, digest=sha256(bad).hexdigest(), ends=ends)
+                with self.assertRaisesRegex(ValueError, "^" + message + "$"):
+                    derive(bad, pin)
+                self.assertIsNone(check(bad, pin, claim))
+        self.assertEqual(check(raw, s, claim), claim)
 
     def test_writer_exits_before_trusted_commit_selection_and_replay(self):
         # These commit pins are fixture inputs, independent of the writer and of

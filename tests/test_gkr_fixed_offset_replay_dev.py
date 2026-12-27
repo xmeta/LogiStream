@@ -127,6 +127,51 @@ class FixedOffsetTests(TestCase):
             with self.assertRaises(ValueError):
                 fixed.derive(raw, bad)
 
+    def test_fixed_outer_frame_limit(self):
+        label = "UTC+05:45"
+        rule = g.Rule("rule-k", "*", D(2026, 12, 5), label,
+                      "synthetic rule boundary", "Verified",
+                      "age", "completed_years", 2, D.min)
+        for padding, raw_size, inner_size, outer_size in (
+                (64357, 64838, 65485, 65535),
+                (64358, 64839, 65486, 65536),
+                (64359, 64840, 65487, 65537)):
+            with self.subTest(outer_size=outer_size):
+                birth = g.Fact("birth-k", "fixture-k", D(2026, 12, 6), label,
+                               "synthetic boundary-" + "x" * padding, "Observed",
+                               "birth_date", D(2004, 4, 7), D.min)
+                raw = wire.canonical(wire.encode((rule, birth)))
+                scope = dict(digest=wire.sha256(raw).hexdigest(), ends=[2],
+                             selected=2, entity="fixture-k",
+                             valid_utc="2026-04-06T20:30:00+00:00",
+                             known_through="2026-12-06",
+                             clock=dict(version="offset-345",
+                                        switch_utc="2026-04-01T00:00:00+00:00",
+                                        before=345, after=345),
+                             tz=label, calendar="gregorian", leap="mar1", budget=10)
+                authority = dict(mode=fixed.MODE, scope=scope)
+                self.assertEqual((len(raw), len(wire.canonical(authority))),
+                                 (raw_size, 406))
+                self.assertLessEqual(len(raw), wire.MAX)
+                inner = wire.derive(raw, scope)
+                self.assertEqual(len(inner), inner_size)
+                self.assertEqual(wire.check(raw, scope, inner), inner)
+                reply = wire.parse(inner)
+                self.assertEqual((reply["valid_day"], reply["precision"],
+                                  reply["result"]["status"], reply["result"]["value"],
+                                  reply["result"]["deps"]),
+                                 ("2026-04-07", "day", "VALUE", [22],
+                                  ["rule-k", "birth-k"]))
+                candidate = wire.canonical(dict(mode=fixed.MODE, reply=reply))
+                self.assertEqual(len(candidate), outer_size)
+                if outer_size <= wire.MAX:
+                    self.assertEqual(fixed.derive(raw, authority), candidate)
+                    self.assertEqual(fixed.check(raw, authority, candidate), candidate)
+                else:
+                    with self.assertRaisesRegex(ValueError, "invalid frame size"):
+                        fixed.derive(raw, authority)
+                    self.assertIsNone(fixed.check(raw, authority, candidate))
+
     @staticmethod
     def launch():
         return [sys.executable, "-B", "-E", "-S", "-m",
