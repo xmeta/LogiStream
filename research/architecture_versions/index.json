@@ -71,6 +71,16 @@
       "implementation_sha": null,
       "path": "candidates/LSA-0-candidate-001-r6.md",
       "promotion": null
+    },
+    {
+      "id": "LSA-0-candidate-002-r1",
+      "kind": "candidate",
+      "status": "PROPOSED",
+      "parent": "LSA-0",
+      "base_sha": "b8ed4b45ffe5013d436a98e29e067e99027072a7",
+      "implementation_sha": null,
+      "path": "candidates/LSA-0-candidate-002-r1.md",
+      "promotion": null
     }
   ]
 }
