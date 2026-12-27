@@ -110,6 +110,7 @@
   "docs/horn-scc-peeling-control.md": ["PROOF", "DEV"],
   "docs/horn-suspension-dev.md": ["PROOF", "DEV"],
   "docs/horn-trusted-macro-dev.md": ["PROOF", "DEV"],
+  "docs/horn-version-scc-dev.md": ["PROOF", "DEV"],
   "docs/incremental-audit-dev.md": ["REVISION", "DEV"],
   "docs/index-reuse.md": ["PROOF", "DEV"],
   "docs/input-equivalence.md": ["LANGUAGE", "RESULT"],
