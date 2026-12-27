@@ -97,6 +97,7 @@
   "docs/hme-two-store-dev.md": ["HME", "DEV"],
   "docs/hme-two-store-resume-dev.md": ["HME", "DEV"],
   "docs/hme.md": ["HME", "PLAN"],
+  "docs/horn-adaptive-reduction-dev.md": ["PROOF", "DEV"],
   "docs/horn-alternatives-dev.md": ["PROOF", "DEV"],
   "docs/horn-backbone-dev.md": ["PROOF", "DEV"],
   "docs/horn-bind-dev.md": ["PROOF", "DEV"],
