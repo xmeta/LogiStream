@@ -132,10 +132,7 @@ fn all_small_budget_boundaries_and_full_prefix() {
                         cache.derive_view(q, limits),
                         BorrowedOutcome::Nonderived
                     ));
-                    assert!(matches!(
-                        cache.derive(q, limits),
-                        Outcome::Nonderived
-                    ));
+                    assert!(matches!(cache.derive(q, limits), Outcome::Nonderived));
                 }
             }
         }
@@ -153,8 +150,14 @@ fn all_small_budget_boundaries_and_full_prefix() {
         cache = cache.rebind(next, FULL.fuel, FULL).unwrap().0;
         if revision == 1 {
             // Neither member of the cycle has any remaining root support.
-            assert!(matches!(cache.derive_view(&c, FULL), BorrowedOutcome::Nonderived));
-            assert!(matches!(cache.derive_view(&d, FULL), BorrowedOutcome::Nonderived));
+            assert!(matches!(
+                cache.derive_view(&c, FULL),
+                BorrowedOutcome::Nonderived
+            ));
+            assert!(matches!(
+                cache.derive_view(&d, FULL),
+                BorrowedOutcome::Nonderived
+            ));
         }
     }
 }
@@ -228,7 +231,10 @@ fn structural_binding_old_cache_and_rebind_failures() {
         CacheError::Index(IndexError::RulesChanged)
     );
     let (next, _) = cache.rebind(removed, FULL.fuel, FULL).unwrap();
-    assert!(matches!(next.derive_view(&b, FULL), BorrowedOutcome::Nonderived));
+    assert!(matches!(
+        next.derive_view(&b, FULL),
+        BorrowedOutcome::Nonderived
+    ));
     assert!(verify_view(cache.snapshot(), &b, &view, FULL));
     assert!(!verify_view(next.snapshot(), &b, &view, FULL));
 
@@ -262,8 +268,7 @@ fn structural_binding_old_cache_and_rebind_failures() {
         let z_first = history(&z, &a, &rules);
         let facts = BTreeSet::from([a.clone(), z.clone()]);
         let final_snapshot = Snapshot::new(1, facts, rules);
-        let (fresh, _) =
-            ClosureCache::build(Arc::clone(&final_snapshot), FULL.fuel, FULL).unwrap();
+        let (fresh, _) = ClosureCache::build(Arc::clone(&final_snapshot), FULL.fuel, FULL).unwrap();
         assert_eq!(a_first.snapshot(), fresh.snapshot());
         assert_eq!(z_first.snapshot(), fresh.snapshot());
         assert!(!Arc::ptr_eq(a_first.snapshot(), z_first.snapshot()));
@@ -305,7 +310,10 @@ fn structural_binding_old_cache_and_rebind_failures() {
             .zip(&prefixes)
             .enumerate()
         {
-            assert_eq!((prefix.len(), ref_count(prefix)), [(2, 1), (3, 1), (3, 1)][i]);
+            assert_eq!(
+                (prefix.len(), ref_count(prefix)),
+                [(2, 1), (3, 1), (3, 1)][i]
+            );
             for (limits, succeeds) in caps {
                 match (cache.derive(&q, limits), cache.derive_view(&q, limits)) {
                     (Outcome::Candidate(owned), BorrowedOutcome::Candidate(view)) => {
