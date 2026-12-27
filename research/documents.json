@@ -153,6 +153,7 @@
   "docs/reasoning-memory-evaluation-guide.md": ["OVERVIEW", "GUIDE"],
   "docs/reasoning-memory-proposals.md": ["OVERVIEW", "PLAN"],
   "docs/receipt-budget-dev.md": ["PROOF", "DEV"],
+  "docs/receipt-reserve-dev.md": ["PROOF", "DEV"],
   "docs/received-horn-evidence-dev.md": ["TRUST", "DEV"],
   "docs/receiver-journal-dev.md": ["COORDINATION", "DEV"],
   "docs/receiver-journal-publication-scope-dev.md": ["COORDINATION", "DEV"],
