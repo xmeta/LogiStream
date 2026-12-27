@@ -209,4 +209,6 @@ impl PreparedIndex {
 }
 
 mod incremental;
-pub use incremental::{CacheError, ClosureCache, UpdateStats};
+pub use incremental::{
+    verify_view, BorrowedOutcome, CacheError, ClosureCache, ProofView, UpdateStats,
+};
