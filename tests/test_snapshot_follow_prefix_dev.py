@@ -764,6 +764,267 @@ class OwnedPrefixSQLiteTests(TestCase):
             self.writer.db.execute("UPDATE snapshots SET manifest=? WHERE id=?",(original,snapshot))
         self.matches()
 
+    def _assert_malformed_raw_view(self, snapshot, texts, compared, transitions):
+        reason = "raw tip or history unavailable; retry on a fresh reader"
+        for text in texts:
+            self.assertEqual(self.writer.answer(snapshot, text, self.tip, PRINCIPAL),
+                             Outcome("UNKNOWN", reason, snapshot))
+            self.assertFalse(self.writer.db.in_transaction)
+
+        real_open = single._open_reader
+        observations = []
+
+        @contextmanager
+        def observed(path):
+            with real_open(path) as view:
+                trace = []
+                view.db.set_trace_callback(trace.append)
+                observations.append((view.db, trace))
+                try:
+                    yield view
+                finally:
+                    self.assertFalse(view.db.in_transaction)
+
+        # Capture the three factories independently, including the single
+        # calls inside expected(). Observe ROLLBACK and actual connection close.
+        with (patch.object(single, "_open_reader", side_effect=observed),
+              patch.object(batch, "_open_reader", side_effect=observed),
+              patch.object(facade, "_open_reader", side_effect=observed)):
+            got, counts = self.counted(texts)
+            self.unknown(got, reason)
+            self.assertEqual(counts["compare"], compared)
+            for key in ("encode", "transition", "sha"):
+                self.assertEqual(counts[key], transitions, key)
+            self.assertIsNone(self.facade._saved)
+
+            # Interleave invalid requests and repeat a valid query; a common
+            # raw failure cannot turn the per-query errors into raw errors.
+            mixed = (None, texts[0], "parent(a,c)") + texts[1:]
+            bad_query = FollowAnswer(Outcome("UNKNOWN", "invalid query"))
+            bad_raw = FollowAnswer(Outcome("UNKNOWN", reason))
+            wanted = (bad_query, bad_raw, bad_query) + (bad_raw,) * (len(texts) - 1)
+            self.assertEqual(self.matches(mixed), wanted)
+            self.assertIsNone(self.facade._saved)
+
+            reads = len(observations)
+            self.unknown(self.matches(mixed, tip="bad"), "invalid caller pin or principal")
+            self.assertEqual(len(observations), reads)
+            self.assertIsNone(self.facade._saved)
+
+        self.assertEqual(len(observations), 2 * (len(texts) + 2))
+        self.assertEqual(len({id(db) for db, _ in observations}), len(observations))
+        for db, trace in observations:
+            self.assertEqual(trace[:2], ["BEGIN", "SELECT current, epoch FROM pointer"])
+            self.assertEqual(trace.count(RAW_SQL), 1)
+            self.assertEqual(trace[-1], "ROLLBACK")
+            with self.assertRaises(sqlite3.ProgrammingError):
+                db.execute("SELECT 1")
+        self.assertFalse(self.writer.db.in_transaction)
+        self.assertFalse(self.external.db.in_transaction)
+
+    def test_malformed_middle_record_shape_clears_warm_prefix(self):
+        snapshot = self.publish("a")
+        baseline = self.matches()
+        self.assertEqual(tuple(item.outcome for item in baseline), (
+            Outcome("VERIFIED", "1,3", snapshot),
+            Outcome("VERIFIED", "1", snapshot),
+            Outcome("NOT_IN_SNAPSHOT", "absent at watermark 4", snapshot),
+            Outcome("VERIFIED", "1,3", snapshot)))
+        for text, answer in zip(VALID, baseline):
+            self.assertEqual(self.writer.answer(snapshot, text, self.tip, PRINCIPAL),
+                             answer.outcome)
+
+        clean = tuple(self.writer.db.execute(RAW_SQL))
+        n, payload, digest = clean[1]
+        self.assertEqual(n, 2)
+        record = json.loads(payload)
+        missing = dict(record)
+        del missing["source"]
+        extra = dict(record, unexpected_field=0)
+        same_size = "{}" + " " * (len(payload) - 2)
+        self.assertEqual(len(same_size.encode()), len(payload.encode()))
+        cases = (
+            ("empty object", "{}"), ("list", "[]"), ("null", "null"),
+            ("integer", "17"), ("bool", "true"), ("string", '"text"'),
+            ("missing required", json.dumps(missing, sort_keys=True, separators=(",", ":"))),
+            ("unknown field", json.dumps(extra, sort_keys=True, separators=(",", ":"))),
+            ("same byte size", same_size))
+        for name, bad in cases:
+            with self.subTest(shape=name):
+                self.assertIsNotNone(self.facade._saved)
+                self.assertEqual(self.facade._saved.raw.rows, clean)
+                try:
+                    with self.writer.db:
+                        self.writer.db.execute("UPDATE events SET payload=? WHERE n=2", (bad,))
+                    # Keep n, digest, tail, published body and external pin
+                    # unchanged. This is an intentionally malformed temp DB.
+                    self.assertEqual(tuple(self.writer.db.execute(RAW_SQL)),
+                                     clean[:1] + ((n, bad, digest),) + clean[2:])
+                    self._assert_malformed_raw_view(snapshot, VALID, 2, 1)
+                finally:
+                    with self.writer.db:
+                        self.writer.db.execute("UPDATE events SET payload=? WHERE n=2", (payload,))
+                self.assertEqual(tuple(self.writer.db.execute(RAW_SQL)), clean)
+                restored, counts = self.counted()
+                self.assertEqual(restored, baseline)
+                self.assertEqual(counts["transition"], len(clean))
+                self.assertEqual(counts["compare"], 0)
+                self.assertIsNotNone(self.facade._saved)
+
+    def test_malformed_first_suffix_record_clears_warm_prefix(self):
+        old = self.publish("a")
+        self.matches()
+        self.assertEqual((self.facade._saved.marker.snapshot,
+                          len(self.facade._saved.raw.rows)), (old, 4))
+        self.tip = self.writer.append(self.tip, (raw(("c", "d")), admit(("c", "d"), 5)))
+        snapshot = self.publish("b")
+        # Independent single/batch baseline only; do not advance the owned
+        # facade to this publication before corrupting its first suffix.
+        texts = ("ancestor(a,d)", Q, ABSENT, "ancestor(a,d)")
+        baseline = self.expected(texts)
+        self.assertEqual(tuple(item.outcome for item in baseline), (
+            Outcome("VERIFIED", "1,3,5", snapshot),
+            Outcome("VERIFIED", "1,3", snapshot),
+            Outcome("NOT_IN_SNAPSHOT", "absent at watermark 6", snapshot),
+            Outcome("VERIFIED", "1,3,5", snapshot)))
+        self.assertEqual(self.facade._saved.marker.snapshot, old)
+        clean = tuple(self.writer.db.execute(RAW_SQL))
+        n, payload, digest = clean[4]
+        self.assertEqual(n, 5)
+        try:
+            with self.writer.db:
+                self.writer.db.execute("UPDATE events SET payload='[]' WHERE n=5")
+            self.assertEqual(tuple(self.writer.db.execute(RAW_SQL)),
+                             clean[:4] + ((n, "[]", digest),) + clean[5:])
+            # Four exact cached rows, then a failed constructor before any
+            # suffix encode/transition; even the old cache must be discarded.
+            self._assert_malformed_raw_view(snapshot, texts, 4, 0)
+        finally:
+            with self.writer.db:
+                self.writer.db.execute("UPDATE events SET payload=? WHERE n=5", (payload,))
+        self.assertEqual(tuple(self.writer.db.execute(RAW_SQL)), clean)
+        restored, counts = self.counted(texts)
+        self.assertEqual(restored, baseline)
+        self.assertEqual(counts["transition"], 6)
+        self.assertEqual(counts["compare"], 0)
+        restored, counts = self.counted(texts)
+        self.assertEqual(restored, baseline)
+        self.assertEqual(counts["transition"], 0)
+        self.assertEqual(counts["compare"], 6)
+
+    def test_malformed_record_blocks_raw_append_stage_rebuild_publish(self):
+        old = self.publish("a")
+        self.tip = self.writer.append(self.tip, (raw(("c", "d")), admit(("c", "d"), 5)))
+        staged = self.writer.stage("pending", self.tip)
+        self.assertEqual(staged.status, "STAGED")
+        baseline_read = self.writer.ledger.read(self.tip)
+
+        def image(store):
+            # Fixed synthetic schema, ordered rows, exact TEXT bytes as BLOB.
+            # No database journal byte-layout assertion: compare logical
+            # persisted rows and actual immutable body file contents.
+            sql = {
+                "events": "SELECT n, CAST(payload AS BLOB), CAST(digest AS BLOB) FROM events ORDER BY n",
+                "policy": "SELECT seq, CAST(kind AS BLOB), raw, CAST(value AS BLOB) FROM policy ORDER BY seq",
+                "verifier": "SELECT seq, CAST(version AS BLOB) FROM verifier ORDER BY seq",
+                "staged": "SELECT CAST(job AS BLOB), CAST(manifest AS BLOB), CAST(snapshot AS BLOB) FROM staged ORDER BY job",
+                "snapshots": "SELECT CAST(id AS BLOB), CAST(manifest AS BLOB), epoch FROM snapshots ORDER BY id",
+                "pointer": "SELECT k, CAST(current AS BLOB), epoch FROM pointer ORDER BY k",
+                "pointer_log": "SELECT epoch, CAST(previous AS BLOB), CAST(current AS BLOB), CAST(cause AS BLOB) FROM pointer_log ORDER BY epoch",
+            }
+            result = {table: tuple(store.db.execute(query)) for table, query in sql.items()}
+            result["bodies"] = tuple((p.name, p.read_bytes()) for p in sorted(store.bodies.iterdir()))
+            self.assertFalse(store.db.in_transaction)
+            return result
+
+        clean = image(self.writer)
+        self.assertEqual(image(self.external), clean)
+        self.assertEqual(tuple(len(clean[k]) for k in (
+            "events", "policy", "verifier", "staged", "snapshots", "pointer",
+            "pointer_log", "bodies")), (6, 0, 1, 2, 1, 1, 1, 2))
+        self.assertEqual(self.writer.current(), (old, 1))
+        n, payload, digest = clean["events"][1]
+        self.assertEqual(n, 2)
+        damaged_rows = clean["events"][:1] + ((n, b"{}", digest),) + clean["events"][2:]
+        damaged = dict(clean, events=damaged_rows)
+
+        def unchanged():
+            self.assertFalse(self.writer.db.in_transaction)
+            self.assertFalse(self.external.db.in_transaction)
+            self.assertEqual(image(self.writer), damaged)
+            self.assertEqual(image(self.external), damaged)
+
+        try:
+            with self.writer.db:
+                self.writer.db.execute("UPDATE events SET payload='{}' WHERE n=2")
+            unchanged()
+            for name, operation in (
+                    ("read tip", lambda: self.writer.ledger.read(self.tip)),
+                    ("read zero", lambda: self.writer.ledger.read(self.tip, 0)),
+                    ("read old", lambda: self.writer.ledger.read(self.tip, 4)),
+                    ("append ledger", lambda: self.writer.ledger.append(self.tip, (raw(("e", "f")),))),
+                    ("append store", lambda: self.writer.append(self.tip, (raw(("e", "f")),))),
+                    ("stage fresh", lambda: self.writer.stage("fresh", self.tip)),
+                    ("rebuild pinned", lambda: self.writer.rebuild(old, self.tip))):
+                with self.subTest(operation=name):
+                    with self.assertRaisesRegex(ValueError, "^invalid record fields$"):
+                        operation()
+                    unchanged()
+            self.assertEqual(self.writer.publish("pending", self.tip),
+                             Outcome("REBASE_REQUIRED", "raw tip moved; re-pin and recheck"))
+            unchanged()
+            # Idempotent metadata responses are not current raw verification;
+            # the correction must not alter their existing prior-job contract.
+            self.assertEqual(self.writer.stage("pending", self.tip),
+                             Outcome("STAGED", "resumed", staged.snapshot))
+            unchanged()
+            self.assertEqual(self.writer.publish("a", self.tip),
+                             Outcome("COMMITTED", "already published", old))
+            unchanged()
+        finally:
+            with self.writer.db:
+                self.writer.db.execute("UPDATE events SET payload=? WHERE n=2", (payload.decode(),))
+        self.assertEqual(image(self.writer), clean)
+        self.assertEqual(image(self.external), clean)
+        self.assertEqual(self.writer.ledger.read(self.tip), baseline_read)
+        self.assertEqual(self.writer.publish("pending", self.tip),
+                         Outcome("COMMITTED", "", staged.snapshot))
+        self.assertEqual(self.writer.current(), (staged.snapshot, 2))
+        pending_id = staged.snapshot.encode()
+        pending_manifest = next(row[1] for row in clean["staged"] if row[0] == b"pending")
+        committed = dict(clean,
+                         snapshots=tuple(sorted(clean["snapshots"] + (
+                             (pending_id, pending_manifest, 2),))),
+                         pointer=((1, pending_id, 2),),
+                         pointer_log=clean["pointer_log"] + (
+                             (2, old.encode(), pending_id, b"publish pending"),))
+        self.assertEqual(image(self.writer), committed)
+        self.assertEqual(image(self.external), committed)
+        answers = self.matches(("ancestor(a,d)", ABSENT))
+        self.assertEqual(tuple(answer.outcome for answer in answers), (
+            Outcome("VERIFIED", "1,3,5", staged.snapshot),
+            Outcome("NOT_IN_SNAPSHOT", "absent at watermark 6", staged.snapshot)))
+
+    def test_valid_record_program_type_errors_are_not_shape_errors(self):
+        # These deliberate program faults use a valid canonical persisted row.
+        # Only the constructor's invalid JSON argument shape is normalized.
+        for owner, name in ((ledger, "Record"), (ledger.json, "loads"),
+                            (ledger, "encode"), (ledger, "transition")):
+            with self.subTest(fault=name), patch.object(
+                    owner, name, side_effect=TypeError("injected program fault")):
+                with self.assertRaisesRegex(TypeError, "^injected program fault$"):
+                    self.writer.ledger._load(self.tip)
+                with self.assertRaisesRegex(TypeError, "^injected program fault$"):
+                    facade._replay_raw(self.writer.db, self.tip)
+            self.assertFalse(self.writer.db.in_transaction)
+        # Do not add a shape-classifier call to the healthy per-row path.
+        with patch.object(ledger, "_invalid_record_fields",
+                          side_effect=AssertionError("unexpected shape classifier")):
+            expected = self.writer.ledger._load(self.tip)
+            actual, _ = facade._replay_raw(self.writer.db, self.tip)
+            self.assertEqual(actual, expected)
+        self.assertFalse(self.writer.db.in_transaction)
+
     def test_writer_after_pointer_read_uses_old_view_then_new_suffix(self):
         self.publish("a")
         earlier=self.matches();old_tip=self.tip

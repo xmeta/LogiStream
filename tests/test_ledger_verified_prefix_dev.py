@@ -517,7 +517,7 @@ class VerifiedPrefixReplaySQLiteTests(TestCase):
         reader.load(owner,pin,scope=SCOPE)
         owner.db.execute("UPDATE events SET payload='{}' WHERE n=1")
         owner.db.commit()
-        with self.assertRaises(TypeError):
+        with self.assertRaisesRegex(ValueError, "invalid record fields"):
             reader.load(owner,pin,scope=SCOPE)
         self.assertIsNone(reader._prefix)
 
