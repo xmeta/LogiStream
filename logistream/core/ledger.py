@@ -32,6 +32,15 @@ class Record:
     ref: int = 0
 
 
+def _invalid_record_fields(fields):
+    """Classify JSON argument-shape errors only after Record raises TypeError."""
+    if type(fields) is dict:
+        keys = fields.keys()
+        return (not {"raw", "source", "acquired"} <= keys
+                or not keys <= {"raw", "source", "acquired", "status", "ref"})
+    return type(fields) in (list, str, int, float, bool, type(None))
+
+
 def transition(events, active, record):
     if (len(events) >= MAX_EVENTS or type(record) is not Record or
             type(record.source) is not str or not record.source.strip() or
@@ -83,7 +92,13 @@ class Ledger:
         for n, payload, digest in self.db.execute("SELECT * FROM events ORDER BY n"):
             if n != len(events) + 1 or type(payload) is not str or len(payload) > 4096:
                 raise ValueError("invalid history")
-            record = Record(**json.loads(payload))
+            fields = json.loads(payload)
+            try:
+                record = Record(**fields)
+            except TypeError as exc:
+                if _invalid_record_fields(fields):
+                    raise ValueError("invalid record fields") from exc
+                raise
             if encode(previous, record) != (payload, digest):
                 raise ValueError("corrupt event")
             transition(events, active, record)

@@ -66,7 +66,7 @@ class TestLedger(unittest.TestCase):
             self.store.append(GENESIS, [self.row])
         with self.store.db:
             self.store.db.execute("UPDATE events SET payload = '{}' WHERE n = 1")
-        with self.assertRaises((TypeError, ValueError)):
+        with self.assertRaisesRegex(ValueError, "invalid record fields"):
             self.store.read(tip)
 
     def test_history(self):

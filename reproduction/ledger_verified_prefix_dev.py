@@ -57,7 +57,13 @@ def _apply(row, events, active, previous):
     n, payload, digest = row
     if n != len(events) + 1 or type(payload) is not str or len(payload) > 4096:
         raise ValueError("invalid history")
-    record = native.Record(**native.json.loads(payload))
+    fields = native.json.loads(payload)
+    try:
+        record = native.Record(**fields)
+    except TypeError as exc:
+        if native._invalid_record_fields(fields):
+            raise ValueError("invalid record fields") from exc
+        raise
     if native.encode(previous, record) != (payload, digest):
         raise ValueError("corrupt event")
     native.transition(events, active, record)
