@@ -101,6 +101,7 @@
   "docs/horn-bind-dev.md": ["PROOF", "DEV"],
   "docs/horn-budget-h-followup.md": ["PROOF", "DEV"],
   "docs/horn-cdph-dev.md": ["PROOF", "DEV"],
+  "docs/horn-choice-dev.md": ["PROOF", "DEV"],
   "docs/horn-common-cap-dev.md": ["PROOF", "DEV"],
   "docs/horn-cut-witness.md": ["PROOF", "DEV"],
   "docs/horn-delta-dev.md": ["PROOF", "DEV"],
