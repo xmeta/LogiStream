@@ -50,15 +50,22 @@ class Snapshot:
 
 
 class Session:
+    def _omissions(self):
+        return frozenset()
+
     def __init__(self, rules, inputs, *, full=False):
         self.rules = tuple((h, tuple(body)) for h, body in rules)
         self.inputs = frozenset(inputs)
         self.full = full
+        omitted = self._omissions()
         nodes = set(self.inputs)
         edges, reverse = defaultdict(list), defaultdict(list)
         self.producers = defaultdict(list)
         for rid, (h, body) in enumerate(self.rules):
             nodes.add(h)
+            if rid in omitted:
+                nodes.update(body)
+                continue
             self.producers[h].append(rid)
             for b in body:
                 nodes.add(b)
@@ -70,6 +77,8 @@ class Session:
         self.local = defaultdict(list)
         self.ids = [[] for _ in self.groups]
         for rid, (h, body) in enumerate(self.rules):
+            if rid in omitted:
+                continue
             k = self.index[h]
             self.ids[k].append(rid)
             for b in body:
