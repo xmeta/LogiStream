@@ -42,6 +42,27 @@ def failures(name, cell):
     return count
 
 
+def same_platform(a, b):
+    """Equal apart from the kernel release (#578).
+
+    platform.platform() on Linux reads system-release-machine-with-libc. The
+    release can change when the host restarts, the rest cannot be ignored.
+    """
+    def parts(text):
+        head, sep, libc = text.partition("-with-")
+        words = head.split("-")
+        if len(words) < 3:  # No release to leave out.
+            return (text,)
+        return words[0], words[-1], sep, libc
+    return parts(a) == parts(b)
+
+
+def same_run(a, b):
+    """Rows of one run: every recorded field equal but the kernel release."""
+    return (set(a) == set(b) and all(a[k] == b[k] for k in a if k != "platform")
+            and same_platform(a["platform"], b["platform"]))
+
+
 def cost(cell, warm):
     return median(sum(t[2:] if warm else t) for t in cell["times_ns"])
 
@@ -56,9 +77,9 @@ def decide(rows):
     table = {(r["graph"], r["kind"], r["seed"], r["budget"]): r for r in rows}
     if len(rows) != len(table) or set(table) != wanted:
         raise ValueError("incomplete or duplicate cells")
-    if len({json.dumps(r["environment"], sort_keys=True) for r in rows}) != 1:
-        raise ValueError("mixed runs")
     environment = rows[0]["environment"]
+    if not all(same_run(r["environment"], environment) for r in rows):
+        raise ValueError("mixed runs")
     if not environment["confirm"] or environment["dirty"]:
         raise ValueError("not a confirmatory run")
     bad = dict.fromkeys(CONFIGS, 0)
@@ -74,6 +95,9 @@ def decide(rows):
             bad[name] += count
     excluded = sorted(n for n, k in bad.items() if k)
     result = dict(environment=environment, failures={n: bad[n] for n in excluded})
+    kernels = sorted({r["environment"]["platform"] for r in rows})
+    if len(kernels) > 1:  # A resumed run (#578); only the kernel release differs.
+        result["platforms"] = kernels
     needed = {FULL, FULL + "/again", *SINGLES}
     if needed & set(excluded):
         return dict(result, status="INVALID")

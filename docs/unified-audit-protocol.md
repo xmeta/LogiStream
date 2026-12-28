@@ -1,6 +1,6 @@
 # 証明検査・保持方式の単独効果と統合効果（#505、事前登録）
 
-状態：**未実行**。この文書と実行コードを main に統合した後、確認用データで一度だけ測る。既定の推論経路、研究台帳の判断、既存の実測記録は変更しない。
+状態：**実行中**（main `479b61f` で 2026-12-26 に開始し、46/104 条件の後に中断。[予定外の変更](#予定外の変更2026-12-28)を参照）。確認用データで一度だけ測る。既定の推論経路、研究台帳の判断、既存の実測記録は変更しない。
 
 ## 問い
 
@@ -108,3 +108,28 @@ python -m reproduction.unified_audit_decision results/unified-audit/{doid,cl,hp,
 ```
 
 出力ファイルはコミットするまで未追跡なので、実行条件の検査では追跡済みファイルの変更だけを見る。
+
+## 予定外の変更（2026-12-28）
+
+[#578](https://github.com/xmeta/LogiStream/issues/578)。確認用の測定は main `479b61f1a77a34bb4c5fc23498ea60b2474a6d3a` のクリーンな作業木で、2026-12-26 08:34 UTC に上の手順どおり始めた。DOID の24条件と CL の22条件を書き終えたところで、実行していたセッションが切れ、測定も止まった。書き終えた46条件では、判定不一致、正しい証拠の拒否、改変の受理、例外はいずれも0件だった。時間の値は、この変更を決めるまで見ていない。
+
+再開しようとした環境では、`platform.platform()` のカーネル版だけが変わっていた（`Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39` から `Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39`）。実行コードは記録との完全一致を求めるので、残りの条件を測れない。所有者の判断で、測り直さずに次のとおり続ける。
+
+- 残りの条件は、[再開用の入口](../reproduction/unified_audit_resume.py)が `479b61f` の木をそのまま一時ディレクトリに取り出し、そのコミットの測定コードで測る。入口が行うのは、書き終えた条件の読み取りと、未完了の条件を順に測る繰り返しだけで、繰り返しの中身は `479b61f` の `main` と同じである。
+- 記録との照合では、カーネル版だけを外す。OS、CPU アーキテクチャ、C ライブラリ、Python の版、コミット、`confirm`、`dirty` は一致を求める。各行の `environment` には、その条件を測ったときの実際の値を残す。
+- [判定コード](../reproduction/unified_audit_decision.py)も同じ条件で行を一つの走行とみなし、カーネル版が複数あるときは `platforms` に並べる。判定は条件ごとの構成間の比なので、条件をまたいだ環境の違いは判定の単位に入らない。
+- 判定基準、seed、条件、反復回数、測定の順序の規則は変えない。書き終えた条件は測り直さない。
+
+再開後の手順は次のとおり。中断した場合も同じコマンドで続ける。
+
+```bash
+set -e
+c=479b61f1a77a34bb4c5fc23498ea60b2474a6d3a
+for g in doid cl hp obi synthetic; do
+  python -m reproduction.unified_audit_resume $c $g results/unified-audit/$g.jsonl
+done
+for g in doid cl hp obi synthetic; do
+  python -m reproduction.unified_audit_resume $c $g results/unified-audit/$g-memory.jsonl --memory
+done
+python -m reproduction.unified_audit_decision results/unified-audit/{doid,cl,hp,obi,synthetic}.jsonl > results/unified-audit/decision.json
+```
