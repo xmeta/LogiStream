@@ -1,0 +1,626 @@
+{
+  "purpose": "historical f06caa62 fixed finite cost physical characterization only",
+  "fixed_main": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+  "published_plan_sha256": "ea2451f9a929395e7f5b761d465f4eaa5dc10a88d8e0270c3a89a62a22e8a7e6",
+  "published_plan_canonical_sha256": "621494c1d370a4b80d0e4456a5c448124424afdc7b908932cb29a923174c8ce6",
+  "expected_rows_sha256": "d19fd467f40c4b67751977f1d4daacd1a743d65adbfe63ffe766e93ad6469218",
+  "source_pins": {
+    "reproduction/cellxgene_sex_profile_dev.py": {
+      "blob": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220",
+      "sha256": "602596184bd4eb11913fc6fc377830e07e224acfa3d20c590b5e71a966b1a2b4"
+    },
+    "reproduction/horn_budget_solver.py": {
+      "blob": "db5908e663d9007e5a39425be1e3450a5a4ef9c5",
+      "sha256": "3b69f4adf9923dfcaf89a8bd00e77d9bf45ce2bed9f453fadefb247d7bee1eb2"
+    },
+    "reproduction/horn_indexed_original_dev.py": {
+      "blob": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1",
+      "sha256": "9aa7353f8a44fb42d2d6465f8849a8ce28588a0a6e449eb51aef185aa76a072e"
+    },
+    "reproduction/horn_original_check.py": {
+      "blob": "45c85dedc6c1507ff0f8a42437195303d973bac5",
+      "sha256": "08720c1e474b94b6da2bf4418e611c2987ce3b85a0620b57eb87cc999619d1ab"
+    },
+    "logistream/core/_horn_original_evidence.py": {
+      "blob": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf",
+      "sha256": "570e4eb8f4b52d9d45d13fa73475c691283026b635d2c5072e44039b844de17f"
+    },
+    "logistream/core/semantic_core.py": {
+      "blob": "48374f835b3554c767af78c69c5a308b1169def4",
+      "sha256": "19cb4f2a078a84d2dbacc74ae37c6d84866e434fbec4cf1a91a884ea755274fa"
+    }
+  },
+  "source_payload_sha256": "3e5ae8c26e6545af2ad42c55f708291cb52d69f738c633541ba2546be2199a06",
+  "worker_sha256": "1ac8e9f88bfb941fda19a2487a910123d15bb59c45070afbd49897563e5ed2a8",
+  "parent_sha256": "d63170de0e83eb225478851f2fe2d694dba948e9ff3ac7e5558a0fc22a77301f",
+  "cap": 4096,
+  "cells": [
+    "A_same_valid/whole",
+    "A_same_valid/cone",
+    "A_same_valid/suspended",
+    "B_version_context_alternation/whole",
+    "B_version_context_alternation/cone",
+    "B_version_context_alternation/suspended",
+    "C_same_version_mixed/whole",
+    "C_same_version_mixed/cone",
+    "C_same_version_mixed/suspended"
+  ],
+  "pairs_per_cell": 12,
+  "paired_order": "Round-robin cells in listed order, alternating AB/BA by round; 6 AB+6 BA per cell",
+  "schedule": [
+    {
+      "round": 1,
+      "cell": "A_same_valid/whole",
+      "order": "AB"
+    },
+    {
+      "round": 1,
+      "cell": "A_same_valid/cone",
+      "order": "AB"
+    },
+    {
+      "round": 1,
+      "cell": "A_same_valid/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 1,
+      "cell": "B_version_context_alternation/whole",
+      "order": "AB"
+    },
+    {
+      "round": 1,
+      "cell": "B_version_context_alternation/cone",
+      "order": "AB"
+    },
+    {
+      "round": 1,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 1,
+      "cell": "C_same_version_mixed/whole",
+      "order": "AB"
+    },
+    {
+      "round": 1,
+      "cell": "C_same_version_mixed/cone",
+      "order": "AB"
+    },
+    {
+      "round": 1,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 2,
+      "cell": "A_same_valid/whole",
+      "order": "BA"
+    },
+    {
+      "round": 2,
+      "cell": "A_same_valid/cone",
+      "order": "BA"
+    },
+    {
+      "round": 2,
+      "cell": "A_same_valid/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 2,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BA"
+    },
+    {
+      "round": 2,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BA"
+    },
+    {
+      "round": 2,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 2,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BA"
+    },
+    {
+      "round": 2,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BA"
+    },
+    {
+      "round": 2,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 3,
+      "cell": "A_same_valid/whole",
+      "order": "AB"
+    },
+    {
+      "round": 3,
+      "cell": "A_same_valid/cone",
+      "order": "AB"
+    },
+    {
+      "round": 3,
+      "cell": "A_same_valid/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 3,
+      "cell": "B_version_context_alternation/whole",
+      "order": "AB"
+    },
+    {
+      "round": 3,
+      "cell": "B_version_context_alternation/cone",
+      "order": "AB"
+    },
+    {
+      "round": 3,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 3,
+      "cell": "C_same_version_mixed/whole",
+      "order": "AB"
+    },
+    {
+      "round": 3,
+      "cell": "C_same_version_mixed/cone",
+      "order": "AB"
+    },
+    {
+      "round": 3,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 4,
+      "cell": "A_same_valid/whole",
+      "order": "BA"
+    },
+    {
+      "round": 4,
+      "cell": "A_same_valid/cone",
+      "order": "BA"
+    },
+    {
+      "round": 4,
+      "cell": "A_same_valid/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 4,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BA"
+    },
+    {
+      "round": 4,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BA"
+    },
+    {
+      "round": 4,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 4,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BA"
+    },
+    {
+      "round": 4,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BA"
+    },
+    {
+      "round": 4,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 5,
+      "cell": "A_same_valid/whole",
+      "order": "AB"
+    },
+    {
+      "round": 5,
+      "cell": "A_same_valid/cone",
+      "order": "AB"
+    },
+    {
+      "round": 5,
+      "cell": "A_same_valid/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 5,
+      "cell": "B_version_context_alternation/whole",
+      "order": "AB"
+    },
+    {
+      "round": 5,
+      "cell": "B_version_context_alternation/cone",
+      "order": "AB"
+    },
+    {
+      "round": 5,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 5,
+      "cell": "C_same_version_mixed/whole",
+      "order": "AB"
+    },
+    {
+      "round": 5,
+      "cell": "C_same_version_mixed/cone",
+      "order": "AB"
+    },
+    {
+      "round": 5,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 6,
+      "cell": "A_same_valid/whole",
+      "order": "BA"
+    },
+    {
+      "round": 6,
+      "cell": "A_same_valid/cone",
+      "order": "BA"
+    },
+    {
+      "round": 6,
+      "cell": "A_same_valid/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 6,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BA"
+    },
+    {
+      "round": 6,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BA"
+    },
+    {
+      "round": 6,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 6,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BA"
+    },
+    {
+      "round": 6,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BA"
+    },
+    {
+      "round": 6,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 7,
+      "cell": "A_same_valid/whole",
+      "order": "AB"
+    },
+    {
+      "round": 7,
+      "cell": "A_same_valid/cone",
+      "order": "AB"
+    },
+    {
+      "round": 7,
+      "cell": "A_same_valid/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 7,
+      "cell": "B_version_context_alternation/whole",
+      "order": "AB"
+    },
+    {
+      "round": 7,
+      "cell": "B_version_context_alternation/cone",
+      "order": "AB"
+    },
+    {
+      "round": 7,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 7,
+      "cell": "C_same_version_mixed/whole",
+      "order": "AB"
+    },
+    {
+      "round": 7,
+      "cell": "C_same_version_mixed/cone",
+      "order": "AB"
+    },
+    {
+      "round": 7,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 8,
+      "cell": "A_same_valid/whole",
+      "order": "BA"
+    },
+    {
+      "round": 8,
+      "cell": "A_same_valid/cone",
+      "order": "BA"
+    },
+    {
+      "round": 8,
+      "cell": "A_same_valid/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 8,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BA"
+    },
+    {
+      "round": 8,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BA"
+    },
+    {
+      "round": 8,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 8,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BA"
+    },
+    {
+      "round": 8,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BA"
+    },
+    {
+      "round": 8,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 9,
+      "cell": "A_same_valid/whole",
+      "order": "AB"
+    },
+    {
+      "round": 9,
+      "cell": "A_same_valid/cone",
+      "order": "AB"
+    },
+    {
+      "round": 9,
+      "cell": "A_same_valid/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 9,
+      "cell": "B_version_context_alternation/whole",
+      "order": "AB"
+    },
+    {
+      "round": 9,
+      "cell": "B_version_context_alternation/cone",
+      "order": "AB"
+    },
+    {
+      "round": 9,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 9,
+      "cell": "C_same_version_mixed/whole",
+      "order": "AB"
+    },
+    {
+      "round": 9,
+      "cell": "C_same_version_mixed/cone",
+      "order": "AB"
+    },
+    {
+      "round": 9,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 10,
+      "cell": "A_same_valid/whole",
+      "order": "BA"
+    },
+    {
+      "round": 10,
+      "cell": "A_same_valid/cone",
+      "order": "BA"
+    },
+    {
+      "round": 10,
+      "cell": "A_same_valid/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 10,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BA"
+    },
+    {
+      "round": 10,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BA"
+    },
+    {
+      "round": 10,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 10,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BA"
+    },
+    {
+      "round": 10,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BA"
+    },
+    {
+      "round": 10,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 11,
+      "cell": "A_same_valid/whole",
+      "order": "AB"
+    },
+    {
+      "round": 11,
+      "cell": "A_same_valid/cone",
+      "order": "AB"
+    },
+    {
+      "round": 11,
+      "cell": "A_same_valid/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 11,
+      "cell": "B_version_context_alternation/whole",
+      "order": "AB"
+    },
+    {
+      "round": 11,
+      "cell": "B_version_context_alternation/cone",
+      "order": "AB"
+    },
+    {
+      "round": 11,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 11,
+      "cell": "C_same_version_mixed/whole",
+      "order": "AB"
+    },
+    {
+      "round": 11,
+      "cell": "C_same_version_mixed/cone",
+      "order": "AB"
+    },
+    {
+      "round": 11,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "AB"
+    },
+    {
+      "round": 12,
+      "cell": "A_same_valid/whole",
+      "order": "BA"
+    },
+    {
+      "round": 12,
+      "cell": "A_same_valid/cone",
+      "order": "BA"
+    },
+    {
+      "round": 12,
+      "cell": "A_same_valid/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 12,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BA"
+    },
+    {
+      "round": 12,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BA"
+    },
+    {
+      "round": 12,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BA"
+    },
+    {
+      "round": 12,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BA"
+    },
+    {
+      "round": 12,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BA"
+    },
+    {
+      "round": 12,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BA"
+    }
+  ],
+  "track_A": "every request actual evaluate",
+  "track_B": "previous decided receipt only: actual recheck then fallback with remaining cap iff UNKNOWN; reset on final UNKNOWN; reset prior each stream",
+  "cold": "1 full eight-request stream in fresh child after fixed source load and case specs prep",
+  "warmup_streams": 8,
+  "timed_streams": 32,
+  "requests_per_stream": 8,
+  "budget_seconds": 120,
+  "max_child_seconds": 20,
+  "total_budget_definition": "from parent immediately before independent 72-row preflight spawn through all child dispatch/waits, no concurrency; timeout stop; return incomplete and unrun denominators; no schedule change",
+  "instrumentation": "perf_counter_ns and process_time_ns, each timed block includes FieldInput construction, binding/compile/setup of queries, solver/recheck/fallback, all final result CRC consumption, per-stream receipt update/reset; static source import and raw spec array prep before cold/warm separately; exact independent grading outside timing; no-op same FieldInput and output consumption 32 streams after timed block using cold result, no solver/receipt update; no subtraction",
+  "rss": "Linux ru_maxrss RUSAGE_SELF KiB, measured after warm block and after noop; includes payload/import/harness/cold/warmup, not isolated solver; unknown/non-Linux stop",
+  "raw_columns": [
+    "payload_wall_ns",
+    "payload_cpu_ns",
+    "module_wall_ns",
+    "module_cpu_ns",
+    "spec_prep_wall_ns",
+    "spec_prep_cpu_ns",
+    "cold_wall_ns",
+    "cold_cpu_ns",
+    "warm_wall_ns",
+    "warm_cpu_ns",
+    "ru_maxrss_after_warm_kib",
+    "ru_maxrss_final_kib",
+    "noop_wall_ns",
+    "noop_cpu_ns",
+    "stream_quality_crc32",
+    "stream_ticks",
+    "stream_decided",
+    "parent_child_wall_ns"
+  ],
+  "statistics": "per-cell paired B/A ratio: median, min/max, empirical nearest-rank p95 across 12 block observations; direct/trial raw block totals. Fixed-seed 20261226+cell_index bootstrap 10000 resamples of paired ratios (12 independent pair units; descriptive 95% percentile interval of median), no cross-cell pooling, no subtraction. Partial cells disclose completed numerator/planned 12; do not claim confirmation or compute planned 12 CI for partial cells.",
+  "stop": "precheck any mismatch/error invalid; runtime any wrong checksum/frozen cost/coverage/unknown env, failed child, timeout/deadline stop, record all previous/partial/unrun schedule.",
+  "scope": "historical finite logical workload, isolated Linux dedicated read-only cloud, no external network or filesystem mutation, no product use/commit/CI/architecture adoption. Independent of #529/#533 implementation and original runners."
+}

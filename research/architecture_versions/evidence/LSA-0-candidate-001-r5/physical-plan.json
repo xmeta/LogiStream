@@ -1,0 +1,658 @@
+{
+  "purpose": "Historical finite CELLxGENE actual selector three-arm physical contrast, no adoption",
+  "registered_utc": "2026-12-26T16:00:05.816Z",
+  "historical_main": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+  "published_plan_sha256": "ea2451f9a929395e7f5b761d465f4eaa5dc10a88d8e0270c3a89a62a22e8a7e6",
+  "published_plan_canonical_sha256": "621494c1d370a4b80d0e4456a5c448124424afdc7b908932cb29a923174c8ce6",
+  "expected_rows_sha256": "d19fd467f40c4b67751977f1d4daacd1a743d65adbfe63ffe766e93ad6469218",
+  "expected_selector_rows_sha256": "30f506c1c9998cfc09c2e1efcaf975c28d0f5f4edf306a1ecbcc3df4b3200930",
+  "source_pins": {
+    "reproduction/cellxgene_sex_profile_dev.py": {
+      "blob": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220",
+      "sha256": "602596184bd4eb11913fc6fc377830e07e224acfa3d20c590b5e71a966b1a2b4"
+    },
+    "reproduction/horn_budget_solver.py": {
+      "blob": "db5908e663d9007e5a39425be1e3450a5a4ef9c5",
+      "sha256": "3b69f4adf9923dfcaf89a8bd00e77d9bf45ce2bed9f453fadefb247d7bee1eb2"
+    },
+    "reproduction/horn_indexed_original_dev.py": {
+      "blob": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1",
+      "sha256": "9aa7353f8a44fb42d2d6465f8849a8ce28588a0a6e449eb51aef185aa76a072e"
+    },
+    "reproduction/horn_original_check.py": {
+      "blob": "45c85dedc6c1507ff0f8a42437195303d973bac5",
+      "sha256": "08720c1e474b94b6da2bf4418e611c2987ce3b85a0620b57eb87cc999619d1ab"
+    },
+    "logistream/core/_horn_original_evidence.py": {
+      "blob": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf",
+      "sha256": "570e4eb8f4b52d9d45d13fa73475c691283026b635d2c5072e44039b844de17f"
+    },
+    "logistream/core/semantic_core.py": {
+      "blob": "48374f835b3554c767af78c69c5a308b1169def4",
+      "sha256": "19cb4f2a078a84d2dbacc74ae37c6d84866e434fbec4cf1a91a884ea755274fa"
+    }
+  },
+  "source_payload_sha256": "3e5ae8c26e6545af2ad42c55f708291cb52d69f738c633541ba2546be2199a06",
+  "selector_sha256": "963589357110c697698fc778e0753eeb205c6338d23e90a193d581c3431ec165",
+  "selector_blob": "3cf4aec557ccef44792a4fce63c4dfe983bcc872",
+  "selector_test_sha256": "81d750136b1ec4d6bee0ac85443ab44d376e394ee074959dcf763b67955e1847",
+  "selector_test_blob": "fa8cc2a4fcd6e6c38bafd9e4229a9a6efce8525e",
+  "worker_sha256": "27d0ce198f77507489f5ce71be5f74cf17df70a38f9d7440bc9c337b350eac6f",
+  "parent_sha256": "183c5e0363087c4198d8721c22d4b8c3f83b261ec54d28e9f37cde82fb8af1ec",
+  "analysis_sha256": "023e17eadde892e95dec96553582002cbf7a238a815c47f48fd704e737703705",
+  "cap": 4096,
+  "cells": [
+    "A_same_valid/whole",
+    "A_same_valid/cone",
+    "A_same_valid/suspended",
+    "B_version_context_alternation/whole",
+    "B_version_context_alternation/cone",
+    "B_version_context_alternation/suspended",
+    "C_same_version_mixed/whole",
+    "C_same_version_mixed/cone",
+    "C_same_version_mixed/suspended"
+  ],
+  "triplets_per_cell": 12,
+  "order_permutations": [
+    "ABC",
+    "ACB",
+    "BAC",
+    "BCA",
+    "CAB",
+    "CBA"
+  ],
+  "order_seed": 20261227,
+  "order_method": "Each cell j: start [ABC,ACB,BAC,BCA,CAB,CBA] repeated twice; Fisher-Yates i=11..1, unsigned 32-bit LCG state=20261227+j, state=(1664525*state+1013904223) mod 2^32, swap i and state mod (i+1); schedule stored explicitly; round robin across 9 cells.",
+  "schedule": [
+    {
+      "round": 1,
+      "cell": "A_same_valid/whole",
+      "order": "BCA"
+    },
+    {
+      "round": 1,
+      "cell": "A_same_valid/cone",
+      "order": "BAC"
+    },
+    {
+      "round": 1,
+      "cell": "A_same_valid/suspended",
+      "order": "ACB"
+    },
+    {
+      "round": 1,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BAC"
+    },
+    {
+      "round": 1,
+      "cell": "B_version_context_alternation/cone",
+      "order": "ACB"
+    },
+    {
+      "round": 1,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "ABC"
+    },
+    {
+      "round": 1,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BCA"
+    },
+    {
+      "round": 1,
+      "cell": "C_same_version_mixed/cone",
+      "order": "ABC"
+    },
+    {
+      "round": 1,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "CAB"
+    },
+    {
+      "round": 2,
+      "cell": "A_same_valid/whole",
+      "order": "CAB"
+    },
+    {
+      "round": 2,
+      "cell": "A_same_valid/cone",
+      "order": "CAB"
+    },
+    {
+      "round": 2,
+      "cell": "A_same_valid/suspended",
+      "order": "BAC"
+    },
+    {
+      "round": 2,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BCA"
+    },
+    {
+      "round": 2,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BAC"
+    },
+    {
+      "round": 2,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "ACB"
+    },
+    {
+      "round": 2,
+      "cell": "C_same_version_mixed/whole",
+      "order": "ABC"
+    },
+    {
+      "round": 2,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BCA"
+    },
+    {
+      "round": 2,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "ABC"
+    },
+    {
+      "round": 3,
+      "cell": "A_same_valid/whole",
+      "order": "CBA"
+    },
+    {
+      "round": 3,
+      "cell": "A_same_valid/cone",
+      "order": "ABC"
+    },
+    {
+      "round": 3,
+      "cell": "A_same_valid/suspended",
+      "order": "BCA"
+    },
+    {
+      "round": 3,
+      "cell": "B_version_context_alternation/whole",
+      "order": "ABC"
+    },
+    {
+      "round": 3,
+      "cell": "B_version_context_alternation/cone",
+      "order": "CAB"
+    },
+    {
+      "round": 3,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "ABC"
+    },
+    {
+      "round": 3,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BCA"
+    },
+    {
+      "round": 3,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BAC"
+    },
+    {
+      "round": 3,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BCA"
+    },
+    {
+      "round": 4,
+      "cell": "A_same_valid/whole",
+      "order": "BAC"
+    },
+    {
+      "round": 4,
+      "cell": "A_same_valid/cone",
+      "order": "BCA"
+    },
+    {
+      "round": 4,
+      "cell": "A_same_valid/suspended",
+      "order": "CBA"
+    },
+    {
+      "round": 4,
+      "cell": "B_version_context_alternation/whole",
+      "order": "ACB"
+    },
+    {
+      "round": 4,
+      "cell": "B_version_context_alternation/cone",
+      "order": "ACB"
+    },
+    {
+      "round": 4,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "CAB"
+    },
+    {
+      "round": 4,
+      "cell": "C_same_version_mixed/whole",
+      "order": "CBA"
+    },
+    {
+      "round": 4,
+      "cell": "C_same_version_mixed/cone",
+      "order": "ACB"
+    },
+    {
+      "round": 4,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "CAB"
+    },
+    {
+      "round": 5,
+      "cell": "A_same_valid/whole",
+      "order": "BCA"
+    },
+    {
+      "round": 5,
+      "cell": "A_same_valid/cone",
+      "order": "BAC"
+    },
+    {
+      "round": 5,
+      "cell": "A_same_valid/suspended",
+      "order": "ABC"
+    },
+    {
+      "round": 5,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BAC"
+    },
+    {
+      "round": 5,
+      "cell": "B_version_context_alternation/cone",
+      "order": "ABC"
+    },
+    {
+      "round": 5,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "CBA"
+    },
+    {
+      "round": 5,
+      "cell": "C_same_version_mixed/whole",
+      "order": "CBA"
+    },
+    {
+      "round": 5,
+      "cell": "C_same_version_mixed/cone",
+      "order": "CAB"
+    },
+    {
+      "round": 5,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "CBA"
+    },
+    {
+      "round": 6,
+      "cell": "A_same_valid/whole",
+      "order": "ABC"
+    },
+    {
+      "round": 6,
+      "cell": "A_same_valid/cone",
+      "order": "ACB"
+    },
+    {
+      "round": 6,
+      "cell": "A_same_valid/suspended",
+      "order": "ACB"
+    },
+    {
+      "round": 6,
+      "cell": "B_version_context_alternation/whole",
+      "order": "ABC"
+    },
+    {
+      "round": 6,
+      "cell": "B_version_context_alternation/cone",
+      "order": "CBA"
+    },
+    {
+      "round": 6,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "ACB"
+    },
+    {
+      "round": 6,
+      "cell": "C_same_version_mixed/whole",
+      "order": "CAB"
+    },
+    {
+      "round": 6,
+      "cell": "C_same_version_mixed/cone",
+      "order": "CBA"
+    },
+    {
+      "round": 6,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BCA"
+    },
+    {
+      "round": 7,
+      "cell": "A_same_valid/whole",
+      "order": "ACB"
+    },
+    {
+      "round": 7,
+      "cell": "A_same_valid/cone",
+      "order": "CBA"
+    },
+    {
+      "round": 7,
+      "cell": "A_same_valid/suspended",
+      "order": "CAB"
+    },
+    {
+      "round": 7,
+      "cell": "B_version_context_alternation/whole",
+      "order": "BCA"
+    },
+    {
+      "round": 7,
+      "cell": "B_version_context_alternation/cone",
+      "order": "CBA"
+    },
+    {
+      "round": 7,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BAC"
+    },
+    {
+      "round": 7,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BAC"
+    },
+    {
+      "round": 7,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BAC"
+    },
+    {
+      "round": 7,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "ACB"
+    },
+    {
+      "round": 8,
+      "cell": "A_same_valid/whole",
+      "order": "CBA"
+    },
+    {
+      "round": 8,
+      "cell": "A_same_valid/cone",
+      "order": "BCA"
+    },
+    {
+      "round": 8,
+      "cell": "A_same_valid/suspended",
+      "order": "BCA"
+    },
+    {
+      "round": 8,
+      "cell": "B_version_context_alternation/whole",
+      "order": "ACB"
+    },
+    {
+      "round": 8,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BCA"
+    },
+    {
+      "round": 8,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BCA"
+    },
+    {
+      "round": 8,
+      "cell": "C_same_version_mixed/whole",
+      "order": "ABC"
+    },
+    {
+      "round": 8,
+      "cell": "C_same_version_mixed/cone",
+      "order": "BCA"
+    },
+    {
+      "round": 8,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BAC"
+    },
+    {
+      "round": 9,
+      "cell": "A_same_valid/whole",
+      "order": "CAB"
+    },
+    {
+      "round": 9,
+      "cell": "A_same_valid/cone",
+      "order": "ABC"
+    },
+    {
+      "round": 9,
+      "cell": "A_same_valid/suspended",
+      "order": "CBA"
+    },
+    {
+      "round": 9,
+      "cell": "B_version_context_alternation/whole",
+      "order": "CAB"
+    },
+    {
+      "round": 9,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BCA"
+    },
+    {
+      "round": 9,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BAC"
+    },
+    {
+      "round": 9,
+      "cell": "C_same_version_mixed/whole",
+      "order": "ACB"
+    },
+    {
+      "round": 9,
+      "cell": "C_same_version_mixed/cone",
+      "order": "ABC"
+    },
+    {
+      "round": 9,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "BAC"
+    },
+    {
+      "round": 10,
+      "cell": "A_same_valid/whole",
+      "order": "ABC"
+    },
+    {
+      "round": 10,
+      "cell": "A_same_valid/cone",
+      "order": "CBA"
+    },
+    {
+      "round": 10,
+      "cell": "A_same_valid/suspended",
+      "order": "CAB"
+    },
+    {
+      "round": 10,
+      "cell": "B_version_context_alternation/whole",
+      "order": "CAB"
+    },
+    {
+      "round": 10,
+      "cell": "B_version_context_alternation/cone",
+      "order": "ABC"
+    },
+    {
+      "round": 10,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "CBA"
+    },
+    {
+      "round": 10,
+      "cell": "C_same_version_mixed/whole",
+      "order": "CAB"
+    },
+    {
+      "round": 10,
+      "cell": "C_same_version_mixed/cone",
+      "order": "CBA"
+    },
+    {
+      "round": 10,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "CBA"
+    },
+    {
+      "round": 11,
+      "cell": "A_same_valid/whole",
+      "order": "ACB"
+    },
+    {
+      "round": 11,
+      "cell": "A_same_valid/cone",
+      "order": "CAB"
+    },
+    {
+      "round": 11,
+      "cell": "A_same_valid/suspended",
+      "order": "BAC"
+    },
+    {
+      "round": 11,
+      "cell": "B_version_context_alternation/whole",
+      "order": "CBA"
+    },
+    {
+      "round": 11,
+      "cell": "B_version_context_alternation/cone",
+      "order": "BAC"
+    },
+    {
+      "round": 11,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "CAB"
+    },
+    {
+      "round": 11,
+      "cell": "C_same_version_mixed/whole",
+      "order": "ACB"
+    },
+    {
+      "round": 11,
+      "cell": "C_same_version_mixed/cone",
+      "order": "CAB"
+    },
+    {
+      "round": 11,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "ACB"
+    },
+    {
+      "round": 12,
+      "cell": "A_same_valid/whole",
+      "order": "BAC"
+    },
+    {
+      "round": 12,
+      "cell": "A_same_valid/cone",
+      "order": "ACB"
+    },
+    {
+      "round": 12,
+      "cell": "A_same_valid/suspended",
+      "order": "ABC"
+    },
+    {
+      "round": 12,
+      "cell": "B_version_context_alternation/whole",
+      "order": "CBA"
+    },
+    {
+      "round": 12,
+      "cell": "B_version_context_alternation/cone",
+      "order": "CAB"
+    },
+    {
+      "round": 12,
+      "cell": "B_version_context_alternation/suspended",
+      "order": "BCA"
+    },
+    {
+      "round": 12,
+      "cell": "C_same_version_mixed/whole",
+      "order": "BAC"
+    },
+    {
+      "round": 12,
+      "cell": "C_same_version_mixed/cone",
+      "order": "ACB"
+    },
+    {
+      "round": 12,
+      "cell": "C_same_version_mixed/suspended",
+      "order": "ABC"
+    }
+  ],
+  "paired_unit": "one adjacent triplet of fresh Python subprocesses; all 6 orders twice per cell, no parallel measurement and no pooling cells",
+  "track_A": "each request actual native evaluate with cap4096",
+  "track_B": "own immediately preceding decided receipt native recheck, on UNKNOWN actual evaluate with remaining cap; reset after UNKNOWN and every stream",
+  "track_C": "actual fixed RecheckSelector, constructor per 8-request stream, serial trusted labels (series stream, finite-physical-fixture principal) and mode, step per request; decision and Selection.used consumed, no trusted shortcut to acceptance",
+  "preflight": "Before any timing, separate child verifies 72 rows for all 3 paths using independent facts/closure, binding and proof/cut/unknown reason, full direct/old/selector output equality, per-request and combined cap including remaining budget, exact two frozen row digests; expected 72×3, 66 decided/6 UNKNOWN each, false accepts0, actual recheck counts A0/B57/C24, native full A72/B48/C48, total ticks A22371/B15806/C15806; verify before any dispatch timing",
+  "cold": "one 8-request stream per child after fixed modules and spec prep",
+  "warmup_streams": 8,
+  "timed_streams": 32,
+  "requests_per_stream": 8,
+  "planned_triplets": 108,
+  "planned_benchmark_children": 324,
+  "planned_timed_requests": 82944,
+  "planned_timed_per_arm": 27648,
+  "planned_timed_decided_per_arm": 25344,
+  "planned_timed_unknown_per_arm": 2304,
+  "planned_cold_requests": 2592,
+  "planned_warmup_requests": 20736,
+  "planned_noop_consumptions": 82944,
+  "budget_seconds": 120,
+  "max_child_seconds": 20,
+  "total_budget_definition": "from parent before quality child spawn through all waits; stop before child when budget exhausted; retain every completed/partial triplet and all unrun schedule; no adaptive repeats or retries",
+  "instrumentation": "same fixed 6+selector import/module preparation bytes for all arms before cold. Include FieldInput creation, selector instance/key/scope compare/Selection/step, binding/compile/setup/solver/recheck/fallback/receipt reset and update, equal CRC consumption and each request combined cap guard, total ticks and decided per 8 requests. Do not exclude prep within request. Static module/payload/spec assembly outside cold/warm and measured separately; no-op uses cold outputs and same case creation/output CRC/cap check, no solver/selector/receipt updates; no subtraction. CRC/ticks/decided checked for each cold/warmup/timed/noop stream; raw representative tuple only, no fully independent grading of every timed request.",
+  "rss": "Linux RUSAGE_SELF ru_maxrss KiB includes Python/harness/payload/source/selector load/warmup; after warm and after noop; require same known Linux x86_64 environment and positive time resolution across children; no product-specific memory claim.",
+  "raw_columns": [
+    "payload_wall_ns",
+    "payload_cpu_ns",
+    "module_wall_ns",
+    "module_cpu_ns",
+    "spec_prep_wall_ns",
+    "spec_prep_cpu_ns",
+    "cold_wall_ns",
+    "cold_cpu_ns",
+    "warm_wall_ns",
+    "warm_cpu_ns",
+    "ru_maxrss_after_warm_kib",
+    "ru_maxrss_final_kib",
+    "noop_wall_ns",
+    "noop_cpu_ns",
+    "stream_quality_crc32",
+    "stream_ticks",
+    "stream_decided",
+    "parent_child_wall_ns"
+  ],
+  "bootstrap_seed": 20261227,
+  "bootstrap": "per cell 12 independent triplet units, 10000 fixed-seed index resamples; paired ratio median with inclusive linear 2.5/97.5 percentile intervals, descriptive small sample, no per-request pseudoreplication or claim of noninferiority; same draws across metrics and C/A,C/B,B/A; per-arm totals/median/range/p95-block as nearest rank=max of 12; partial cells no interval and preserve denominators. No pooling modes/series.",
+  "finite_screen": "All full cells C/A paired median descriptive CI upper <=1.00 for warm wall, CPU, RSS_warm and RSS_final; RSS additionally max paired ratio <=1.00 (no observed increase). At least predesignated A_same_valid/whole warm wall C/A median paired bootstrap upper<.95; every cell and metric must pass, failed/incomplete/UNKNOWN environment/interval >1 or spanning1/RSS uncertain gives NO_GO_HOLD. Descriptive screen only; product adoption requires additional real workloads, noninferiority and full lifecycle.",
+  "improvement_anchor_cell": "A_same_valid/whole",
+  "selector_value": "Report separate C/B across cells, particularly B_version_context_alternation, whether avoiding zero-metered refusals reduces physical overhead; do not assert benefit from logical tick equality or A-only improvement.",
+  "stop": "Any preflight equality/quality/dispatch/hash/cap mismatch, runtime CRC/ticks/coverage mismatch, unknown environment or telemetry, child failure, deadline or partial output stops remaining schedule immediately; record denominator and reason, no retry/selection.",
+  "scope": "Dedicated attached read-only Linux Dot Cloud; stdlib -I -S -B in-memory, no disk bytes/pycache/network/CI/Git/host settings/dependency changes/user PC. Do not run concurrent team heavy measurement; uncontrolled cloud load possible. Fixed finite fixture only, not SQLite/I/O/authorization/real product/performance generalization, no architecture promotion and no overwrite of r4."
+}

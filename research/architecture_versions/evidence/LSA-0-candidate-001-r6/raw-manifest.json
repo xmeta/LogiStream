@@ -1,0 +1,63 @@
+{
+  "raw_sha256": "792304292c470abd2f74f3d369b19e518c4a7131dd4b24cf25d49a93007786c6",
+  "raw_bytes": 56065,
+  "encoding": "UTF-8 exact JSON stdout payload, excluding terminal newline; concatenate the two parts in listed order with no delimiters/newline, uncompressed",
+  "parts": [
+    {
+      "original_part": 1,
+      "bytes": 30000,
+      "sha": "ee5d6811027f91bf5aa86658cb2142c1210d6fa32f6686a8fc76db8ebde4bb20"
+    },
+    {
+      "original_part": 2,
+      "bytes": 26065,
+      "sha": "af26f24153476a158e947ae0a08872fbc42ffe50c6e420af2f407d9727229491"
+    }
+  ],
+  "launch_utc": "2026-12-26T16:41:22.863Z",
+  "plan_sha256": "4643c3a0fe140ed1aad0f2ccb6e8164bdef6e99b8778fe57ddb2fd9d5510719f",
+  "raw_validation": {
+    "hash": {
+      "bytes": 56065,
+      "sha": "792304292c470abd2f74f3d369b19e518c4a7131dd4b24cf25d49a93007786c6"
+    },
+    "checks": 324,
+    "complete": 108,
+    "totals": {
+      "A": {
+        "count": 27648,
+        "decided": 25344,
+        "unknown": 2304
+      },
+      "B": {
+        "count": 27648,
+        "decided": 25344,
+        "unknown": 2304
+      },
+      "C": {
+        "count": 27648,
+        "decided": 25344,
+        "unknown": 2304
+      }
+    },
+    "dispatch": {
+      "A": {
+        "recheck": 0,
+        "eval": 72
+      },
+      "B": {
+        "recheck": 24,
+        "eval": 48
+      },
+      "C": {
+        "recheck": 24,
+        "eval": 48
+      }
+    },
+    "parents": 33714020373,
+    "preflight": 130983169,
+    "elapsed": 33869871913,
+    "parentResidual": 24868371
+  },
+  "raw_file": "raw.json"
+}

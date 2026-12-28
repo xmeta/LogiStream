@@ -1,0 +1,173 @@
+{
+  "github_fixed_ref_bytes": [
+    {
+      "path": "reproduction/cellxgene_sex_profile_dev.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "expect_blob": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220",
+      "returned_sha": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220",
+      "byte_exact": true,
+      "chars": 11211,
+      "returned_error": false,
+      "format": null
+    },
+    {
+      "path": "reproduction/horn_budget_solver.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "expect_blob": "db5908e663d9007e5a39425be1e3450a5a4ef9c5",
+      "returned_sha": "db5908e663d9007e5a39425be1e3450a5a4ef9c5",
+      "byte_exact": true,
+      "chars": 11912,
+      "returned_error": false,
+      "format": null
+    },
+    {
+      "path": "reproduction/horn_indexed_original_dev.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "expect_blob": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1",
+      "returned_sha": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1",
+      "byte_exact": true,
+      "chars": 3303,
+      "returned_error": false,
+      "format": null
+    },
+    {
+      "path": "reproduction/horn_original_check.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "expect_blob": "45c85dedc6c1507ff0f8a42437195303d973bac5",
+      "returned_sha": "45c85dedc6c1507ff0f8a42437195303d973bac5",
+      "byte_exact": true,
+      "chars": 1658,
+      "returned_error": false,
+      "format": null
+    },
+    {
+      "path": "logistream/core/_horn_original_evidence.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "expect_blob": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf",
+      "returned_sha": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf",
+      "byte_exact": true,
+      "chars": 1601,
+      "returned_error": false,
+      "format": null
+    },
+    {
+      "path": "logistream/core/semantic_core.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "expect_blob": "48374f835b3554c767af78c69c5a308b1169def4",
+      "returned_sha": "48374f835b3554c767af78c69c5a308b1169def4",
+      "byte_exact": true,
+      "chars": 6138,
+      "returned_error": false,
+      "format": null
+    },
+    {
+      "path": "research/architecture_versions/evidence/LSA-0-candidate-001-r3/plan.json",
+      "ref": "c2e66e2c528a73f243c54d7cd88c32712cffe788",
+      "expect_blob": "2ab8b93c39d3be4e40e6ca119ae7c510cf0cef9f",
+      "returned_sha": "2ab8b93c39d3be4e40e6ca119ae7c510cf0cef9f",
+      "byte_exact": true,
+      "chars": 6502,
+      "returned_error": false,
+      "format": null
+    }
+  ],
+  "content_hashes": {
+    "original_plan": "5134577132920de531948313ea07367b874a7edd456062ab83208a82ce6d67c8",
+    "worker": "1ac8e9f88bfb941fda19a2487a910123d15bb59c45070afbd49897563e5ed2a8",
+    "orchestrator": "d63170de0e83eb225478851f2fe2d694dba948e9ff3ac7e5558a0fc22a77301f",
+    "raw": "bd12c6647e5998e99e992946b030b9faa3e246fbd8afec900c3ee9251f243b00",
+    "original_analysis": "5a9c049814e352012a78c9bce7f07ba489dc8b8f4bd2a9c327598d54f3276ae5",
+    "public_summaries_ABC": [
+      "07515b68fdd6dcd83506d418c5dac58d0e1032a6f0e8d46e3bcc1f752c8ccbd1",
+      "45f690ba72d89e82b1ef8332f4df118ed404e477f88cec8faeb9e13336034d4e",
+      "098199181f83ada3f49538da7bf1d4633cd774272138df3e65a1ee860591aec8"
+    ]
+  },
+  "original_note_timestamps": {
+    "plan": "2026-12-26T15:38:02.984987Z",
+    "worker": "2026-12-26T15:38:03.089586Z",
+    "orchestrator": "2026-12-26T15:38:03.042478Z",
+    "raw": "2026-12-26T15:39:23.824679Z"
+  },
+  "before_repeat_separate_grade": {
+    "rows": 72,
+    "canonical_rows_sha256": "d19fd467f40c4b67751977f1d4daacd1a743d65adbfe63ffe766e93ad6469218",
+    "counts": {
+      "ALLOW": 54,
+      "DENY": 12,
+      "UNKNOWN": 6
+    },
+    "initial": 15,
+    "rechecks": 57,
+    "fallbacks": 33,
+    "ticks_and_decided": {
+      "A_same_valid/whole": [
+        [
+          2440,
+          494
+        ],
+        8
+      ],
+      "A_same_valid/cone": [
+        [
+          3160,
+          584
+        ],
+        8
+      ],
+      "A_same_valid/suspended": [
+        [
+          1576,
+          386
+        ],
+        8
+      ],
+      "B_version_context_alternation/whole": [
+        [
+          2552,
+          2552
+        ],
+        8
+      ],
+      "B_version_context_alternation/cone": [
+        [
+          3282,
+          3282
+        ],
+        8
+      ],
+      "B_version_context_alternation/suspended": [
+        [
+          1675,
+          1675
+        ],
+        8
+      ],
+      "C_same_version_mixed/whole": [
+        [
+          2585,
+          2295
+        ],
+        6
+      ],
+      "C_same_version_mixed/cone": [
+        [
+          3316,
+          2934
+        ],
+        6
+      ],
+      "C_same_version_mixed/suspended": [
+        [
+          1785,
+          1604
+        ],
+        6
+      ]
+    },
+    "source_hashes_independently_recomputed": 6,
+    "source_payload_sha256": "3e5ae8c26e6545af2ad42c55f708291cb52d69f738c633541ba2546be2199a06",
+    "published_plan_raw_sha256": "ea2451f9a929395e7f5b761d465f4eaa5dc10a88d8e0270c3a89a62a22e8a7e6",
+    "preregister_sha256": "e13d0b61d8053b6bca4453410fa454fccb45eef40574281e9443ced5efbba163"
+  }
+}

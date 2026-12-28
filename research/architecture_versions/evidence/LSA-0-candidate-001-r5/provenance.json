@@ -1,0 +1,39 @@
+{
+  "original_draft_sha256": "2d325eca27679d9a31457d0bafe157c0380d1a00037195574acb066c86311acd",
+  "selector_source_sha256": "963589357110c697698fc778e0753eeb205c6338d23e90a193d581c3431ec165",
+  "selector_test_sha256": "81d750136b1ec4d6bee0ac85443ab44d376e394ee074959dcf763b67955e1847",
+  "source_packet_sha256": "3e5ae8c26e6545af2ad42c55f708291cb52d69f738c633541ba2546be2199a06",
+  "published_r3_plan_sha256": "ea2451f9a929395e7f5b761d465f4eaa5dc10a88d8e0270c3a89a62a22e8a7e6",
+  "profile_original_report_sha256": "909895d0e6dd81a5e19af9a22767708643ac08248dd3d01a6de91c1cf69a0714",
+  "physical_original_raw_manifest_sha256": "ee500dcb5fdfe9a0c4ca13e50845d4d614de21d099f9a29b80ad338d0b54b1ff",
+  "physical_original_summary_manifest_sha256": "7b926f0ddd2e5d93f435437d5cdba0fbbb8defb4a6285d8f859b57af7d5b4a2a",
+  "physical_summary_sha256": "86fd39fd2eb29202ab77e9d1d69d215c1973c9182e00bd003a40c8d58a317dbe",
+  "physical_raw_sha256": "3b8710c0a14b6d4b7537d3e9965500c3f0ef632a9aeac44bb63c68bf759815f4",
+  "derivatives": {
+    "profile-result.md": {
+      "original_sha256": "909895d0e6dd81a5e19af9a22767708643ac08248dd3d01a6de91c1cf69a0714",
+      "public_sha256": "b4f9a84ec4fb784a287fa21c6dfd89b3a28aeb87d3e25e9ac36d307837fb0e47"
+    },
+    "functional-independent-report.md": {
+      "original_sha256": "246cc6baf9dd4a9836ab1e7eee0b68ee0890fe2f592418a4bffb039c75e718db",
+      "public_sha256": "a9e9908a7e33643be219e2f6e29f5eb9e8206f8f82245cdbc7e7717ce5d380ab"
+    },
+    "functional-input-validation.json": {
+      "original_sha256": "2b222fd496c2cb575fe7fb93a23f577ae855b406c0b67080fb350484f9954d6b",
+      "public_sha256": "67971fdd86f4952efdb744393858f70b33fc057161c68bd8a80f11a30c7739ff"
+    },
+    "physical-independent-report.md": {
+      "original_sha256": "7f8536d21608f6bbff934f1d793d6237f3d64a44c482fa7a5c3aa1e8ecba3af8",
+      "public_sha256": "3e32a063d6aa1ddbea4075a2d4665c9e5e975c787463abf760fbd34fa0a8a09e"
+    },
+    "physical-independent-audit.json": {
+      "original_sha256": "227ee2fcae9a5b49f7a193614ca203c10adde2db1ceb74b7d9078b68ada5d95d",
+      "public_sha256": "f0133b9d8e5d54ccc5082ae50716e12e1bdaa0c9cf30eb3ffdd4e1c03a3df9f3"
+    }
+  },
+  "profile_stdout_sha256": "df8d2097ddef58af797252251296d67eb44b8c4efe1223d47ee63daa905958c4",
+  "profile_payload_sha256": "705917e78989f4f49c440fd349f7c000be657277a6ce24b646e2f1a004a01527",
+  "profile_payload_bytes": 48318,
+  "profile_runner_sha256": "1d299eb22a401fb3c919fa2c355ae0cd75b1770d2767498285f8d7401795db67",
+  "profile_payload_note": "Reconstructed byte-exact from the ordered six historical Git source bytes, exact historical selector, and parsed r3 plan; not duplicated as a second source archive in this candidate."
+}

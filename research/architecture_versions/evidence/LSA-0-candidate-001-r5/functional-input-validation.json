@@ -1,0 +1,240 @@
+{
+  "source_path_ref_checks": [
+    {
+      "path": "reproduction/cellxgene_sex_profile_dev.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "sha": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/horn_budget_solver.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "sha": "db5908e663d9007e5a39425be1e3450a5a4ef9c5",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/horn_indexed_original_dev.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "sha": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/horn_original_check.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "sha": "45c85dedc6c1507ff0f8a42437195303d973bac5",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "logistream/core/_horn_original_evidence.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "sha": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "logistream/core/semantic_core.py",
+      "ref": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+      "sha": "48374f835b3554c767af78c69c5a308b1169def4",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/cellxgene_sex_profile_dev.py",
+      "ref": "c2e66e2c528a73f243c54d7cd88c32712cffe788",
+      "sha": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/horn_budget_solver.py",
+      "ref": "c2e66e2c528a73f243c54d7cd88c32712cffe788",
+      "sha": "db5908e663d9007e5a39425be1e3450a5a4ef9c5",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/horn_indexed_original_dev.py",
+      "ref": "c2e66e2c528a73f243c54d7cd88c32712cffe788",
+      "sha": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/horn_original_check.py",
+      "ref": "c2e66e2c528a73f243c54d7cd88c32712cffe788",
+      "sha": "45c85dedc6c1507ff0f8a42437195303d973bac5",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "logistream/core/_horn_original_evidence.py",
+      "ref": "c2e66e2c528a73f243c54d7cd88c32712cffe788",
+      "sha": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "logistream/core/semantic_core.py",
+      "ref": "c2e66e2c528a73f243c54d7cd88c32712cffe788",
+      "sha": "48374f835b3554c767af78c69c5a308b1169def4",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/cellxgene_sex_profile_dev.py",
+      "ref": "0c9cd285219b9018a819854363c31a5c626fd6e4",
+      "sha": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/horn_budget_solver.py",
+      "ref": "0c9cd285219b9018a819854363c31a5c626fd6e4",
+      "sha": "db5908e663d9007e5a39425be1e3450a5a4ef9c5",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/horn_indexed_original_dev.py",
+      "ref": "0c9cd285219b9018a819854363c31a5c626fd6e4",
+      "sha": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "reproduction/horn_original_check.py",
+      "ref": "0c9cd285219b9018a819854363c31a5c626fd6e4",
+      "sha": "45c85dedc6c1507ff0f8a42437195303d973bac5",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "logistream/core/_horn_original_evidence.py",
+      "ref": "0c9cd285219b9018a819854363c31a5c626fd6e4",
+      "sha": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    },
+    {
+      "path": "logistream/core/semantic_core.py",
+      "ref": "0c9cd285219b9018a819854363c31a5c626fd6e4",
+      "sha": "48374f835b3554c767af78c69c5a308b1169def4",
+      "blob_match": true,
+      "byte_match": true,
+      "isError": false
+    }
+  ],
+  "absent_candidate_paths": [
+    [
+      "reproduction/cellxgene_recheck_selector_dev.py",
+      true,
+      {
+        "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}",
+        "error_code": "NOT_FOUND",
+        "error_data": {
+          "message": "Not Found",
+          "documentation_url": "https://docs.github.com/rest/repos/contents#get-repository-content",
+          "status": "404"
+        }
+      }
+    ],
+    [
+      "tests/test_cellxgene_recheck_selector_dev.py",
+      true,
+      {
+        "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}",
+        "error_code": "NOT_FOUND",
+        "error_data": {
+          "message": "Not Found",
+          "documentation_url": "https://docs.github.com/rest/repos/contents#get-repository-content",
+          "status": "404"
+        }
+      }
+    ]
+  ],
+  "open_pr_file_checks": [
+    [
+      525,
+      {
+        "filenames": [
+          "docs/document-index.md",
+          "docs/integrated-order-dev.md",
+          "reproduction/integrated_order_dev.py",
+          "research/documents.json",
+          "tests/test_integrated_order_dev.py"
+        ]
+      }
+    ],
+    [
+      523,
+      {
+        "filenames": [
+          "README.md",
+          "docs/document-index.md",
+          "docs/folding-masks-dev.md",
+          "docs/horn-delta-dev.md",
+          "docs/horn-reserve-dev.md",
+          "docs/reachability-masks-dev.md",
+          "docs/target-cuts-dev.md",
+          "logistream/experiments/folding_masks.py",
+          "logistream/experiments/reachability_masks.py",
+          "logistream/experiments/target_cuts.py",
+          "logistream/experiments/two_hop_gate.py",
+          "reproduction/check_mask_budget.py",
+          "reproduction/folding_masks.py",
+          "reproduction/horn_delta.py",
+          "reproduction/horn_delta_time.py",
+          "reproduction/horn_reserve.py",
+          "reproduction/reachability_masks.py",
+          "reproduction/target_cut_checks.py",
+          "reproduction/target_cuts.py",
+          "reproduction/two_hop_gate.py",
+          "research/documents.json",
+          "results/folding-masks-dev.jsonl",
+          "results/horn-delta-dev.jsonl",
+          "results/horn-delta-time.jsonl",
+          "results/horn-reserve-dev.jsonl",
+          "results/reachability-masks-dev.jsonl",
+          "results/target-cuts-dev.jsonl",
+          "results/target-cuts-seeds.jsonl",
+          "results/two-hop-gate-dev.jsonl",
+          "results/two-hop-gate-seeds.jsonl",
+          "tests/test_folding_masks.py",
+          "tests/test_horn_delta.py",
+          "tests/test_horn_reserve.py",
+          "tests/test_reachability_masks.py",
+          "tests/test_target_cuts.py",
+          "tests/test_two_hop_gate.py"
+        ]
+      }
+    ]
+  ],
+  "source_draft_path": "functional-author.md",
+  "published_plan_path": "research/architecture_versions/evidence/LSA-0-candidate-001-r3/plan.json",
+  "published_plan_sha": "ea2451f9a929395e7f5b761d465f4eaa5dc10a88d8e0270c3a89a62a22e8a7e6",
+  "public_derivation": {
+    "original_sha256": "2b222fd496c2cb575fe7fb93a23f577ae855b406c0b67080fb350484f9954d6b",
+    "note": "Only source_draft_path replaced by public relative artifact; original source and all validation values retained."
+  }
+}

@@ -1,5 +1,7 @@
 //! End-to-end revision workload: no timing thresholds or mode selection.
-use logistream_semantic_kernel::prepared::{ClosureCache, PreparedIndex, UpdateStats};
+use logistream_semantic_kernel::prepared::{
+    verify_view, BorrowedOutcome, ClosureCache, PreparedIndex, UpdateStats,
+};
 use logistream_semantic_kernel::{
     verify, Atom, Edit, Limits, Mode, Outcome, Predicate, Rule, Snapshot,
 };
@@ -84,6 +86,13 @@ fn main() {
     };
     let queries: usize = args[3].parse().unwrap();
     assert!(matches!(queries, 1 | 16));
+    // Explicit opt-in; the existing four modes and Python runner stay owned.
+    // This immediate-use pilot does not retain proofs or serialize them.
+    let (engine_mode, borrowed) = match mode.as_str() {
+        "incremental_view" => ("incremental", true),
+        "rebuild_view" => ("rebuild", true),
+        _ => (mode.as_str(), false),
+    };
     let start = Instant::now();
     let mut facts = BTreeSet::from([atom("chain", 0)]);
     let mut rules = Vec::new();
@@ -101,7 +110,7 @@ fn main() {
         atom("chain", 0)
     };
     let targets = [atom("chain", 128), atom("noise", 0), atom("absent", 0)];
-    let mut engine = Engine::build(mode, Snapshot::new(0, facts, rules));
+    let mut engine = Engine::build(engine_mode, Snapshot::new(0, facts, rules));
     let setup_ns = start.elapsed().as_nanos();
     let (mut update_ns, mut infer_ns, mut verify_ns, mut drop_ns) = (0, 0, 0, 0);
     let (mut retained, mut invalidated, mut rule_visits, mut proof_nodes, mut positives) =
@@ -121,6 +130,45 @@ fn main() {
         retained += stats.retained;
         invalidated += stats.invalidated;
         rule_visits += stats.rule_visits;
+        if borrowed {
+            // Select outside the timed owned-query loop. Both view modes use
+            // the exact same cache build/update path as their owned controls.
+            let Engine::Closure(cache, _) = &engine else {
+                unreachable!("borrowed mode requires a closure cache");
+            };
+            for j in 0..queries {
+                let i = j % targets.len();
+                let expected = match i {
+                    0 => local || present,
+                    1 => !local || present,
+                    _ => false,
+                };
+                let q = &targets[i];
+                let start = Instant::now();
+                let result = cache.derive_view(black_box(q), L);
+                infer_ns += start.elapsed().as_nanos();
+                match result {
+                    BorrowedOutcome::Candidate(proof) => {
+                        let start = Instant::now();
+                        assert!(expected);
+                        assert!(verify_view(cache.snapshot(), q, &proof, L));
+                        verify_ns += start.elapsed().as_nanos();
+                        positives += 1;
+                        proof_nodes += proof.steps().len();
+                        let start = Instant::now();
+                        {
+                            // Release the temporary descriptor before the next
+                            // query or revision; no owned proof is materialized.
+                            let _view = proof;
+                        }
+                        drop_ns += start.elapsed().as_nanos();
+                    }
+                    BorrowedOutcome::Nonderived => assert!(!expected),
+                    BorrowedOutcome::Unknown => panic!("unexpected budget exhaustion"),
+                }
+            }
+            continue;
+        }
         for j in 0..queries {
             let i = j % targets.len();
             let expected = match i {

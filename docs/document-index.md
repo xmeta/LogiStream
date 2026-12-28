@@ -2,17 +2,17 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 180 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 203 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
-「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 100 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
+「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 123 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
-このうち開発記録は 96 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。
+このうち開発記録は 119 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。
 
 |順|未登録の開発記録|残り|
 |---|---|---|
 |1|能力マップか既存の成果から参照されている|4件|
-|2|保存結果へのリンクがある|6件|
-|3|それ以外|86件|
+|2|保存結果へのリンクがある|27件|
+|3|それ以外|88件|
 
 ## 全体の方針と論文（9件）
 
@@ -54,50 +54,72 @@
 |[役割実験の環境差検証（#47）](platform-replay.md)|結果報告|未登録|
 |[履歴ごとの証明再利用と総費用の比較（#44）](system-frontier.md)|結果報告|台帳 E-FRONTIER|
 
-## 改訂と到達性の再検査（19件）
+## 改訂と到達性の再検査（26件）
 
 |文書|種別|成果の記録|
 |---|---|---|
 |[検査済みの行をいつ捨てるか](adaptive-audit-dev.md)|開発記録|[開発成果 F-ADAPTIVE-ROWS](research-map.md#f-adaptive-rows)|
+|[再検査の状態を保存して途中から再開する（#520・#358 開発対照）](audit-checkpoint-dev.md)|開発記録|未登録|
 |[二つの分岐を共有し、撤回後に別の経路を選べるか](branch-suffix-dev.md)|開発記録|[開発成果 F-BRANCH-SUFFIX](research-map.md#f-branch-suffix)|
 |[始点別に検査した経路と未導出の共有（#74、#76）](checked-rows.md)|結果報告|台帳 E-ROWS|
 |[ENVO の公開版をまたぐ再照会（#46、#74、#76）](envo-revisions.md)|結果報告|台帳 E-ENVO|
+|[到達性の要約と経路を同じ容量で保持する](folding-masks-dev.md)|開発記録|未登録|
 |[登録済み基底証明を使う時点での再検査（#74 部分）](ground-revalidation.md)|開発記録|未登録|
 |[再検査で何を残すか](incremental-audit-dev.md)|開発記録|[開発成果 F-INCR-AUDIT](research-map.md#f-incr-audit)|
+|[逆辺表の寿命を出典の入れ替えから切り離す](live-reverse-dev.md)|開発記録|未登録|
+|[終点別の逆向き探索で索引を使い回す](packed-reverse-dev.md)|開発記録|未登録|
 |[改訂下の点対点探索（#76）](point-reachability.md)|結果報告|台帳 E-POINT|
 |[証拠キャッシュの容量を揃えたとき、何を保存するか](proof-budget-dev.md)|開発記録|[開発成果 F-PROOF-BUDGET](research-map.md#f-proof-budget)|
+|[更新後も共有できる到達性の要約](reachability-masks-dev.md)|開発記録|未登録|
 |[LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ](reachability-shortcuts-dev.md)|開発記録|[開発成果 F-REACH-GATE](research-map.md#f-reach-gate)|
 |[検査済み行の保持期間を照会履歴から選ぶ](retention-control-dev.md)|開発記録|[開発成果 F-RETENTION-CONTROL](research-map.md#f-retention-control)|
 |[撤回後に再利用できる到達不能の根拠（#74、#76）](reusable-cuts.md)|結果報告|台帳 E-CUTS|
 |[改訂をまたぐ探索木の保持（#76、#74 の部分実験）](revision-forest.md)|結果報告|台帳 E-REVISION|
 |[現行版の検査済み行を優先する到達性照会](row-first-dev.md)|開発記録|[開発成果 F-ROW-FIRST](research-map.md#f-row-first)|
 |[異なる始点から合流する経路の検査を共有する](shared-suffix-dev.md)|開発記録|[開発成果 F-SHARED-SUFFIX](research-map.md#f-shared-suffix)|
+|[照会が集中する終点のための逆向き探索](target-cuts-dev.md)|開発記録|未登録|
+|[逆向き探索をいつ休止し、いつ再開するか](target-sleep-dev.md)|開発記録|未登録|
 |[証明検査・保持方式の単独効果と統合効果（#505、事前登録）](unified-audit-protocol.md)|計画・事前登録|—|
 |[改訂をまたぐ検査済み経路の選択保持（#74、#90、#91、#96）](versioned-rows.md)|結果報告|台帳 E-VROWS|
 |[撤回・失効で検査済み証明を更新する有限監査（#74 部分）](withdrawal-audit.md)|開発記録|未登録|
 |[同一の撤回監査を3方式で比較する（#74 部分）](withdrawal-profile.md)|開発記録|未登録|
 |[#74 継続する撤回・訂正の小規模対照：実行前の固定条件](withdrawal-stream.md)|開発記録|未登録|
 
-## 証明の探索と保持（18件）
+## 証明の探索と保持（33件）
 
 |文書|種別|成果の記録|
 |---|---|---|
+|[版と文脈が交替する列で再検査候補を選ぶ](cellxgene-admission-dev.md)|開発記録|未登録|
+|[証拠を4枠に残すとき、5件目をいつ登録するか](cellxgene-bypass-dev.md)|開発記録|未登録|
+|[証拠を毎回登録し、入れ替える位置を切り替える](cellxgene-victim-dev.md)|開発記録|未登録|
+|[4枠の外にある証拠を、必要になってから保存する](evidence-spill-dev.md)|開発記録|未登録|
 |[#69 非導出証明書の検査と資源制約付き比較（実験用）](experimental-negative-certificate.md)|開発記録|未登録|
 |[複数前提の証明を撤回後に再検査する](horn-alternatives-dev.md)|開発記録|[開発成果 F-HORN-ALTERNATIVES](research-map.md#f-horn-alternatives)|
+|[探索と証明で異なる規則を使う](horn-backbone-dev.md)|開発記録|未登録|
 |[#69 正負証明書付きの索引再利用（合成 dev、固定条件）](horn-bind-dev.md)|開発記録|未登録|
 |[H系列の循環を含む証明探索：共通作業量上限での追試（#69）](horn-budget-h-followup.md)|開発記録|未登録|
+|[Horn の最小根拠をどこまで展開するか](horn-cdph-dev.md)|開発記録|未登録|
+|[更新列の特徴と過去の実測から Horn の推論方式を選ぶ](horn-choice-dev.md)|開発記録|未登録|
 |[Common-cap development comparison (#69)](horn-common-cap-dev.md)|開発記録|未登録|
 |[H系列の非導出検査：前提位置の再利用を試す（#69）](horn-cut-witness.md)|開発記録|未登録|
+|[事実の追加と撤回で Horn の証拠を使い分ける](horn-delta-dev.md)|開発記録|未登録|
+|[Horn の再探索に残す予算と、事実の参照履歴](horn-reserve-dev.md)|開発記録|未登録|
 |[#204 循環と前提共有を分けた手書きの開発例](horn-ring-dev.md)|開発記録|未登録|
 |[Closed wait SCC completion: matched non-SCC control (development)](horn-scc-peeling-control.md)|開発記録|未登録|
 |[#69 循環対応・継続型タブリングと証明検査費用を考慮した探索計画の開発比較](horn-suspension-dev.md)|開発記録|未登録|
 |[Trusted macro declaration check (development only)](horn-trusted-macro-dev.md)|開発記録|未登録|
+|[循環する Horn 規則で、結論を保ったまま証明を更新する](horn-version-scc-dev.md)|開発記録|未登録|
 |[#69 Python demand control: amortizing the rule-head map](index-reuse.md)|開発記録|未登録|
 |[#206 LSRA/1 のバイト会計と、永続容量を比較する前提](proof-root-frame-byte-accounting-dev.md)|開発記録|未登録|
 |[#206 直結証明に限った平坦・共有保存の往復試作](proof-root-layouts-dev.md)|開発記録|未登録|
 |[#206 保存方式に共通の意味マニフェスト（開発用）](proof-root-manifest-dev.md)|開発記録|未登録|
+|[書き込み上限を増やすと、証拠の再利用は増えるか](receipt-budget-dev.md)|開発記録|未登録|
+|[証拠を上書きするときに、戻すための予算を残す](receipt-reserve-dev.md)|開発記録|未登録|
+|[証拠を複製せずに二つの保存戦略を比較する](shadow-receipts-dev.md)|開発記録|未登録|
+|[読み出しを維持したまま、証拠の上書きを止める](spill-freeze-dev.md)|開発記録|未登録|
 |[#69: Stage B H-cell negative saturation diagnosis](stage-b-negative-diagnostic.md)|開発記録|未登録|
 |[#69: 時間制限下の循環対応と関連範囲探索（Linux試作）](timed-horn-pilot.md)|開発記録|未登録|
+|[保存方式をいつ切り替えるか](transfer-cost-dev.md)|開発記録|未登録|
 |[#69: varied queries over fact revisions (Rust control)](varied-revisions.md)|開発記録|未登録|
 |[Selected-witness label boundary (development only)](witness-label-boundary-dev.md)|開発記録|未登録|
 
@@ -173,7 +195,7 @@
 |[固定 parent 原本と GKR の照会（#358 / #86・開発対照）](parent-prefix-gkr-dev.md)|開発記録|境界試験の記録|
 |[Fixed parent history with commit-bound GKR annotations](parent-temporal-commit-dev.md)|開発記録|未登録|
 
-## AMC（記憶整理）・スナップショット・技能（31件）
+## AMC（記憶整理）・スナップショット・技能（32件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -195,6 +217,7 @@
 |[Offline ancestor-closure comparison (development only)](ancestor-closure-supervised-dev.md)|開発記録|未登録|
 |[Opt-in offline supervisor matrix](ancestor-closure-supervised-matrix-dev.md)|開発記録|未登録|
 |[Independent ordered ancestor-body comparator (development only)](ancestor-ordered-verifier-dev.md)|開発記録|未登録|
+|[統合系列の操作順序を乱数で変えて参照状態機械と照合する（#524・#358 開発対照）](integrated-order-dev.md)|開発記録|未登録|
 |[#95 原記録の可逆性：合成 dev 4 件](raw-record-dev.md)|開発記録|未登録|
 |[Synthetic raw-record sharing by scope](raw-record-scope-dev.md)|開発記録|未登録|
 |[Held-out applicability evidence for a fixed counter skill (#101 / R04)](skill-heldout-applicability-dev.md)|開発記録|未登録|

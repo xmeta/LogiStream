@@ -1,0 +1,72 @@
+{
+  "main": "8b6563569619293e07e4c111ed198d2b5f88cc09",
+  "fixed_sources": [
+    {
+      "path": "reproduction/horn_budget_solver.py",
+      "blob_match": true,
+      "byte_match": true,
+      "blob": "db5908e663d9007e5a39425be1e3450a5a4ef9c5"
+    },
+    {
+      "path": "logistream/core/_horn_original_evidence.py",
+      "blob_match": true,
+      "byte_match": true,
+      "blob": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf"
+    },
+    {
+      "path": "logistream/core/semantic_core.py",
+      "blob_match": true,
+      "byte_match": true,
+      "blob": "48374f835b3554c767af78c69c5a308b1169def4"
+    },
+    {
+      "path": "reproduction/horn_original_check.py",
+      "blob_match": true,
+      "byte_match": true,
+      "blob": "45c85dedc6c1507ff0f8a42437195303d973bac5"
+    },
+    {
+      "path": "reproduction/horn_indexed_original_dev.py",
+      "blob_match": true,
+      "byte_match": true,
+      "blob": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1"
+    },
+    {
+      "path": "reproduction/cellxgene_sex_profile_dev.py",
+      "blob_match": true,
+      "byte_match": true,
+      "blob": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220"
+    }
+  ],
+  "original_hashes": {
+    "note": "16976d5e36daaef22877a229ff6cfcc23e66bc5a37b3850e7e246c2c50e681aa",
+    "packet": "d65a58e1fec50258b9dbf486c00da7938fd24458a510f902899ceafca867ac47",
+    "runner": "b8955ff881f69881b5752135d61d0613fa042a8e940011f4793dfac4595cc5a7",
+    "stdout": "6436ee28c31c07a9f508a104f1acbb2f3f13ae8c9c63667bb1fa05977adb070b",
+    "new": "0dec9caeac0ad2c9339711d639934bf7a89c3465e79dc92bcaf117f0b056b6bc",
+    "old": "963589357110c697698fc778e0753eeb205c6338d23e90a193d581c3431ec165",
+    "tests": "81d750136b1ec4d6bee0ac85443ab44d376e394ee074959dcf763b67955e1847"
+  },
+  "r5_manifest_sha256": "18ae9ca6c5f0d4d02de847662e3a11ca2d91926802b01d117a19bbf208538860",
+  "r5_unchanged_entries": [
+    {
+      "file_path": "reproduction/cellxgene_recheck_selector_dev.py",
+      "sha": "963589357110c697698fc778e0753eeb205c6338d23e90a193d581c3431ec165",
+      "bytes": 5636,
+      "exact": true,
+      "source": "old"
+    },
+    {
+      "file_path": "tests/test_cellxgene_recheck_selector_dev.py",
+      "sha": "81d750136b1ec4d6bee0ac85443ab44d376e394ee074959dcf763b67955e1847",
+      "bytes": 20623,
+      "exact": true,
+      "source": "test"
+    }
+  ],
+  "old_note_sha": "2d325eca27679d9a31457d0bafe157c0380d1a00037195574acb066c86311acd",
+  "r5_publication_status": "PRIVATE_UNPUBLISHED",
+  "r5_other_paths": "not independently re-audited (outside early candidate task)",
+  "actual_rerun_json_equal": true,
+  "host": "Dedicated attached read-only Dot Cloud, Linux, Python3.12.16 -I -S -B"
+}

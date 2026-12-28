@@ -1,0 +1,341 @@
+{
+  "fixed_main": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+  "cap": 4096,
+  "modes": [
+    "whole",
+    "cone",
+    "suspended"
+  ],
+  "cases": {
+    "old_worm_female": {
+      "input": [
+        "5.2.0",
+        "tissue",
+        "NCBITaxon:6239",
+        "PRESENT",
+        "PATO:0000383",
+        "AVAILABLE",
+        true
+      ],
+      "expect": "ALLOW",
+      "positive_rule": 0,
+      "facts": [
+        1,
+        3,
+        4,
+        6,
+        9,
+        12,
+        14,
+        15,
+        18
+      ]
+    },
+    "new_worm_female": {
+      "input": [
+        "7.1.0",
+        "tissue",
+        "NCBITaxon:6239",
+        "PRESENT",
+        "PATO:0000383",
+        "AVAILABLE",
+        true
+      ],
+      "expect": "DENY",
+      "positive_rule": 5,
+      "facts": [
+        2,
+        3,
+        4,
+        6,
+        9,
+        13,
+        16,
+        17,
+        18
+      ]
+    },
+    "new_human_female": {
+      "input": [
+        "7.1.0",
+        "tissue",
+        "NCBITaxon:9606",
+        "PRESENT",
+        "PATO:0000383",
+        "AVAILABLE",
+        true
+      ],
+      "expect": "ALLOW",
+      "positive_rule": 4,
+      "facts": [
+        2,
+        3,
+        5,
+        6,
+        9,
+        13,
+        16,
+        17,
+        18
+      ]
+    },
+    "new_explicit_unknown": {
+      "input": [
+        "7.1.0",
+        "tissue",
+        "NCBITaxon:6239",
+        "PRESENT",
+        "unknown",
+        "UNAVAILABLE",
+        true
+      ],
+      "expect": "ALLOW",
+      "positive_rule": 7,
+      "facts": [
+        2,
+        3,
+        4,
+        8,
+        10,
+        13,
+        16,
+        17,
+        18
+      ]
+    },
+    "new_observed_absence": {
+      "input": [
+        "7.1.0",
+        "tissue",
+        "NCBITaxon:6239",
+        "ABSENT",
+        null,
+        "UNASSESSED",
+        true
+      ],
+      "expect": "DENY",
+      "positive_rule": 8,
+      "facts": [
+        2,
+        3,
+        4,
+        11,
+        13,
+        16,
+        17,
+        18
+      ]
+    },
+    "new_unobserved_field": {
+      "input": [
+        "7.1.0",
+        "tissue",
+        "NCBITaxon:6239",
+        "UNOBSERVED",
+        null,
+        "UNASSESSED",
+        true
+      ],
+      "expect": "UNKNOWN",
+      "positive_rule": null,
+      "facts": [
+        2,
+        3,
+        4,
+        13,
+        16,
+        17,
+        18
+      ]
+    },
+    "new_unobserved_organism_female": {
+      "input": [
+        "7.1.0",
+        "tissue",
+        null,
+        "PRESENT",
+        "PATO:0000383",
+        "AVAILABLE",
+        true
+      ],
+      "expect": "UNKNOWN",
+      "positive_rule": null,
+      "facts": [
+        2,
+        3,
+        6,
+        9,
+        13,
+        16,
+        17,
+        18
+      ]
+    }
+  },
+  "sequences": {
+    "A_same_valid": [
+      "old_worm_female",
+      "old_worm_female",
+      "old_worm_female",
+      "old_worm_female",
+      "old_worm_female",
+      "old_worm_female",
+      "old_worm_female",
+      "old_worm_female"
+    ],
+    "B_version_context_alternation": [
+      "old_worm_female",
+      "new_worm_female",
+      "new_human_female",
+      "old_worm_female",
+      "new_human_female",
+      "new_worm_female",
+      "old_worm_female",
+      "new_human_female"
+    ],
+    "C_same_version_mixed": [
+      "new_human_female",
+      "new_human_female",
+      "new_explicit_unknown",
+      "new_worm_female",
+      "new_unobserved_organism_female",
+      "new_observed_absence",
+      "new_unobserved_field",
+      "new_human_female"
+    ]
+  },
+  "rules": [
+    [
+      20,
+      [
+        1,
+        3,
+        6,
+        9,
+        12,
+        14,
+        18
+      ]
+    ],
+    [
+      20,
+      [
+        1,
+        3,
+        7,
+        9,
+        12,
+        15,
+        18
+      ]
+    ],
+    [
+      20,
+      [
+        1,
+        3,
+        8,
+        10,
+        12,
+        18
+      ]
+    ],
+    [
+      21,
+      [
+        1,
+        3,
+        11,
+        12,
+        18
+      ]
+    ],
+    [
+      20,
+      [
+        2,
+        3,
+        5,
+        6,
+        9,
+        13,
+        16,
+        18
+      ]
+    ],
+    [
+      21,
+      [
+        2,
+        3,
+        4,
+        6,
+        9,
+        13,
+        16,
+        18
+      ]
+    ],
+    [
+      20,
+      [
+        2,
+        3,
+        7,
+        9,
+        13,
+        17,
+        18
+      ]
+    ],
+    [
+      20,
+      [
+        2,
+        3,
+        8,
+        10,
+        13,
+        18
+      ]
+    ],
+    [
+      21,
+      [
+        2,
+        3,
+        11,
+        13,
+        18
+      ]
+    ]
+  ],
+  "comparison": "Always evaluate vs immediately preceding positive or negative Decision if available: actual recheck under total cap; on UNKNOWN only evaluate with remaining cap. No previous Decision if preceding final UNKNOWN. No cross-track/mode/series receipt sharing. Include initial/fallback/recheck separately. No external file, network, wall time, physical RSS/CPU, binding/preparation costs or product claim.",
+  "acceptance": "All requests final status equals pre-labelled case; each decided result bound to expected input facts/goals/schema/rules and positive rule correct, negative cut valid by independent finite checks; unknown exports no evidence. Sum actual used within 4096 per request. No false accept/quality degradation. No performance promotion.",
+  "source_sha": {
+    "reproduction/cellxgene_sex_profile_dev.py": {
+      "blob": "b949e18c7a07187b7cb0ae1bb79a411fccfdd220",
+      "sha256": "602596184bd4eb11913fc6fc377830e07e224acfa3d20c590b5e71a966b1a2b4"
+    },
+    "reproduction/horn_budget_solver.py": {
+      "blob": "db5908e663d9007e5a39425be1e3450a5a4ef9c5",
+      "sha256": "3b69f4adf9923dfcaf89a8bd00e77d9bf45ce2bed9f453fadefb247d7bee1eb2"
+    },
+    "reproduction/horn_indexed_original_dev.py": {
+      "blob": "52b2a4b7d63134c49483c363b2335d8c88f7d0b1",
+      "sha256": "9aa7353f8a44fb42d2d6465f8849a8ce28588a0a6e449eb51aef185aa76a072e"
+    },
+    "reproduction/horn_original_check.py": {
+      "blob": "45c85dedc6c1507ff0f8a42437195303d973bac5",
+      "sha256": "08720c1e474b94b6da2bf4418e611c2987ce3b85a0620b57eb87cc999619d1ab"
+    },
+    "logistream/core/_horn_original_evidence.py": {
+      "blob": "2755ab3b8cf2a865fb274454dcb4cc490d4a8faf",
+      "sha256": "570e4eb8f4b52d9d45d13fa73475c691283026b635d2c5072e44039b844de17f"
+    },
+    "logistream/core/semantic_core.py": {
+      "blob": "48374f835b3554c767af78c69c5a308b1169def4",
+      "sha256": "19cb4f2a078a84d2dbacc74ae37c6d84866e434fbec4cf1a91a884ea755274fa"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "summary_sha256": "15bf76b806689867faacd1a96ee27d30acb273f66026925adce539d84e35ec56",
+  "summary_bytes": 151118,
+  "encoding": "UTF-8 JSON payload, original stdout terminal LF excluded, concatenate exact parts with no delimiter/additional newline",
+  "parts": [
+    {
+      "file": "summary-part-1.txt",
+      "bytes": 40000,
+      "sha": "fa5f64a69ddc9d7e53022c9198ebf8152bf37dc6a42532761d89cead48942168"
+    },
+    {
+      "file": "summary-part-2.txt",
+      "bytes": 40000,
+      "sha": "f191dfa4bf4b667435e136c871e8c081754aefc212e5b71f7ae03aea3d9bd555"
+    },
+    {
+      "file": "summary-part-3.txt",
+      "bytes": 40000,
+      "sha": "0660081c0f13e10e303c368529ca33c2c141f2f43e4fdff17f762ffcae52db5e"
+    },
+    {
+      "file": "summary-part-4.txt",
+      "bytes": 31118,
+      "sha": "e43165362820590c7834c0944224f67476d4acbbb7b6d61ba6811e2144ef3f6e"
+    }
+  ],
+  "raw_sha256": "792304292c470abd2f74f3d369b19e518c4a7131dd4b24cf25d49a93007786c6",
+  "analysis_sha256": "9cc9ee21c6bff5106da479c6c76f174c89a4091a05044b6a93be5a0edd3e8a7c",
+  "screen": "NO_GO_HOLD",
+  "anchor_A_whole": true,
+  "anchor_B_alternation_suspended": false,
+  "policy": "terminate micro-refinement direction; no same-condition physical retest",
+  "scope": "fixed descriptive block statistics only; no production/adoption"
+}

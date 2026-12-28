@@ -1,0 +1,265 @@
+{
+  "candidate": "LSA-0-candidate-001-r6",
+  "historical_base": "f06caa62b418f3c6d280a46b4362709b1b485c9c",
+  "prior": "LSA-0-candidate-001-r5",
+  "physical_attempts": 1,
+  "independent_physical_retest": "PROHIBITED_NOT_RUN",
+  "default": "LSA-0 direct",
+  "disposition": "NO_GO_HOLD",
+  "role_separation": "Early-exit implementation and functional author, physical runner/measurement author, independent functional/independent static verifier, archival author are evidence contributors. Formal independent acceptance requires another un-involved reviewer.",
+  "archival_policy": "Original SHA-256 pins identify the preserved source records. Exact artifacts retain byte identity. A derived document identifies the original/source SHA separately from the public-relative derivative SHA, and transforms references only. No source record overwritten.",
+  "artifacts": [
+    {
+      "file": "analysis.py",
+      "kind": "exact",
+      "original_sha256": "9cc9ee21c6bff5106da479c6c76f174c89a4091a05044b6a93be5a0edd3e8a7c",
+      "archive_sha256": "9cc9ee21c6bff5106da479c6c76f174c89a4091a05044b6a93be5a0edd3e8a7c",
+      "transform": null
+    },
+    {
+      "file": "functional-author-payload.json",
+      "kind": "exact",
+      "original_sha256": "d65a58e1fec50258b9dbf486c00da7938fd24458a510f902899ceafca867ac47",
+      "archive_sha256": "d65a58e1fec50258b9dbf486c00da7938fd24458a510f902899ceafca867ac47",
+      "transform": null
+    },
+    {
+      "file": "functional-author-rerun-log.txt",
+      "kind": "exact",
+      "original_sha256": "d5c619a18a4d0569d1ffd12c1052f33e08c5405007746dffa9f1a18954175e36",
+      "archive_sha256": "d5c619a18a4d0569d1ffd12c1052f33e08c5405007746dffa9f1a18954175e36",
+      "transform": null
+    },
+    {
+      "file": "functional-author-rerun-result.json",
+      "kind": "exact",
+      "original_sha256": "87fa4bd8aea0663a94d4ee515b3043fc77fdf218d6ce606cd71350b44f6ffadd",
+      "archive_sha256": "87fa4bd8aea0663a94d4ee515b3043fc77fdf218d6ce606cd71350b44f6ffadd",
+      "transform": null
+    },
+    {
+      "file": "functional-author-runner.py",
+      "kind": "exact",
+      "original_sha256": "b8955ff881f69881b5752135d61d0613fa042a8e940011f4793dfac4595cc5a7",
+      "archive_sha256": "b8955ff881f69881b5752135d61d0613fa042a8e940011f4793dfac4595cc5a7",
+      "transform": null
+    },
+    {
+      "file": "functional-author-stdout.txt",
+      "kind": "exact",
+      "original_sha256": "6436ee28c31c07a9f508a104f1acbb2f3f13ae8c9c63667bb1fa05977adb070b",
+      "archive_sha256": "6436ee28c31c07a9f508a104f1acbb2f3f13ae8c9c63667bb1fa05977adb070b",
+      "transform": null
+    },
+    {
+      "file": "functional-author.md",
+      "kind": "derived",
+      "original_sha256": "16976d5e36daaef22877a229ff6cfcc23e66bc5a37b3850e7e246c2c50e681aa",
+      "archive_sha256": "120172223e30881fed9a092f71615a70eb175cda92a26a53025f62307740ede9",
+      "transform": "Replaced private materialization references with public relative artifact paths; code and output unchanged."
+    },
+    {
+      "file": "functional-independent-report.md",
+      "kind": "derived",
+      "original_sha256": "3070c7685c5b2949e3cd319697ba7105336fa6a47a5e276b97718bca2423497c",
+      "archive_sha256": "83ac06d08653754b53dc6e472428e18fa98b8b3fc9cecc54be4322f364a2b61f",
+      "transform": "Replaced internal note references with public relative paths; original report SHA preserved."
+    },
+    {
+      "file": "functional-independent-result.json",
+      "kind": "exact",
+      "original_sha256": "892adcc26c598e7cc757bd11f6aef70b6f5aae9cfaf43556c997bfa00571619d",
+      "archive_sha256": "892adcc26c598e7cc757bd11f6aef70b6f5aae9cfaf43556c997bfa00571619d",
+      "transform": null
+    },
+    {
+      "file": "functional-independent-verify.py",
+      "kind": "exact",
+      "original_sha256": "484c285977b6134b46d972e88be243c1257fe8b992e933fa29596da1014f8e46",
+      "archive_sha256": "484c285977b6134b46d972e88be243c1257fe8b992e933fa29596da1014f8e46",
+      "transform": null
+    },
+    {
+      "file": "functional-input-checks.json",
+      "kind": "exact",
+      "original_sha256": "fb45dd5169de7778a2738d040ec57697f412754322bd4c2a2299f5ee997bf2ab",
+      "archive_sha256": "fb45dd5169de7778a2738d040ec57697f412754322bd4c2a2299f5ee997bf2ab",
+      "transform": null
+    },
+    {
+      "file": "independent-audit.json",
+      "kind": "derived",
+      "original_sha256": "bb1e6e6b0a196a9b013e92d4df487f73b2866ac0f7cbe3f4065cf35a50bc85b3",
+      "archive_sha256": "525fe8c5b14b915be57fac43258ea4690e1a182504c18f7e2b10854c0fbc6ef6",
+      "transform": "Replaced internal chunk path with relative file."
+    },
+    {
+      "file": "independent-cell-1.json",
+      "kind": "exact",
+      "original_sha256": "0ce4775c2950e3347f21beeaef7ec66d96730dc9d1d58b9b608602817dcb6a7b",
+      "archive_sha256": "0ce4775c2950e3347f21beeaef7ec66d96730dc9d1d58b9b608602817dcb6a7b",
+      "transform": null
+    },
+    {
+      "file": "independent-cell-2.json",
+      "kind": "exact",
+      "original_sha256": "6e07aaa1c3f3a4a24bca4ea7142a5b1eed4e108770ff3a75af8a94905ec32e7c",
+      "archive_sha256": "6e07aaa1c3f3a4a24bca4ea7142a5b1eed4e108770ff3a75af8a94905ec32e7c",
+      "transform": null
+    },
+    {
+      "file": "independent-cell-3.json",
+      "kind": "exact",
+      "original_sha256": "49df29a5315615b0b7f8a7b593d96dd44cedebf5a17bd613f693d855f05b8fe8",
+      "archive_sha256": "49df29a5315615b0b7f8a7b593d96dd44cedebf5a17bd613f693d855f05b8fe8",
+      "transform": null
+    },
+    {
+      "file": "independent-cell-4.json",
+      "kind": "exact",
+      "original_sha256": "e1e2549d32af2b138ed01b23b578a1111292cd3753b03fca70fd2a8b066231d0",
+      "archive_sha256": "e1e2549d32af2b138ed01b23b578a1111292cd3753b03fca70fd2a8b066231d0",
+      "transform": null
+    },
+    {
+      "file": "independent-cell-5.json",
+      "kind": "exact",
+      "original_sha256": "f348e11db36ecb17b71e73d4443ca5900346d308570b1fa3f88bbe0e50cfbf08",
+      "archive_sha256": "f348e11db36ecb17b71e73d4443ca5900346d308570b1fa3f88bbe0e50cfbf08",
+      "transform": null
+    },
+    {
+      "file": "independent-cell-6.json",
+      "kind": "exact",
+      "original_sha256": "2bbc1d3a010078a07c6f98c3eab20f988bc3757dfa028107e563a24b7d5b8338",
+      "archive_sha256": "2bbc1d3a010078a07c6f98c3eab20f988bc3757dfa028107e563a24b7d5b8338",
+      "transform": null
+    },
+    {
+      "file": "independent-cell-7.json",
+      "kind": "exact",
+      "original_sha256": "e5885015e5a35cf3673013844d7b76d4d225cb0e3b63169c8ac7ac19a87e07da",
+      "archive_sha256": "e5885015e5a35cf3673013844d7b76d4d225cb0e3b63169c8ac7ac19a87e07da",
+      "transform": null
+    },
+    {
+      "file": "independent-cell-8.json",
+      "kind": "exact",
+      "original_sha256": "0616ef8e0b5088c9bae9ee4d1fa773f9627197518ba7df613e9fd995248e4558",
+      "archive_sha256": "0616ef8e0b5088c9bae9ee4d1fa773f9627197518ba7df613e9fd995248e4558",
+      "transform": null
+    },
+    {
+      "file": "independent-cell-9.json",
+      "kind": "exact",
+      "original_sha256": "253f4626d2ba756b08210a7af86f4faeebf952ab61efecc112d651b395dc8e81",
+      "archive_sha256": "253f4626d2ba756b08210a7af86f4faeebf952ab61efecc112d651b395dc8e81",
+      "transform": null
+    },
+    {
+      "file": "independent-recalculate-cell.py",
+      "kind": "exact",
+      "original_sha256": "d2588b41f1791fcb26f5dcb73d1817fc07de3fbd2335722ca3d9757666b99ac2",
+      "archive_sha256": "d2588b41f1791fcb26f5dcb73d1817fc07de3fbd2335722ca3d9757666b99ac2",
+      "transform": null
+    },
+    {
+      "file": "new-selector.py",
+      "kind": "exact",
+      "original_sha256": "0dec9caeac0ad2c9339711d639934bf7a89c3465e79dc92bcaf117f0b056b6bc",
+      "archive_sha256": "0dec9caeac0ad2c9339711d639934bf7a89c3465e79dc92bcaf117f0b056b6bc",
+      "transform": null
+    },
+    {
+      "file": "old-selector.py",
+      "kind": "exact",
+      "original_sha256": "963589357110c697698fc778e0753eeb205c6338d23e90a193d581c3431ec165",
+      "archive_sha256": "963589357110c697698fc778e0753eeb205c6338d23e90a193d581c3431ec165",
+      "transform": null
+    },
+    {
+      "file": "orchestrator.py",
+      "kind": "exact",
+      "original_sha256": "3657ddb6f253f25f3ca11eef23110205d669ba2f8f9b6c74441771aa9343854d",
+      "archive_sha256": "3657ddb6f253f25f3ca11eef23110205d669ba2f8f9b6c74441771aa9343854d",
+      "transform": null
+    },
+    {
+      "file": "physical-independent-report.md",
+      "kind": "derived",
+      "original_sha256": "c278d72cd0de80cd1e17d57db92adaf6e4af524a8c5330f1e763a0e7e70270ed",
+      "archive_sha256": "5745538b7ed647e7e72a001d710fce9fbdf35ded44c701d6825fa5a7d5c9d37b",
+      "transform": "Replaced internal paths with public relative filenames."
+    },
+    {
+      "file": "physical-plan.json",
+      "kind": "exact",
+      "original_sha256": "4643c3a0fe140ed1aad0f2ccb6e8164bdef6e99b8778fe57ddb2fd9d5510719f",
+      "archive_sha256": "4643c3a0fe140ed1aad0f2ccb6e8164bdef6e99b8778fe57ddb2fd9d5510719f",
+      "transform": null
+    },
+    {
+      "file": "physical-report.md",
+      "kind": "exact",
+      "original_sha256": "ac3c93a59f56e009e69221de86f2d43fa0698a20bd33768e8b772ec4eb1359bb",
+      "archive_sha256": "ac3c93a59f56e009e69221de86f2d43fa0698a20bd33768e8b772ec4eb1359bb",
+      "transform": null
+    },
+    {
+      "file": "raw-manifest.json",
+      "kind": "derived",
+      "original_sha256": "8663def3835fa60341496c6ea04bfb41dc1c92a85c2da8f97624a2fcd45a9ba6",
+      "archive_sha256": "417c70e1090ad24a115716abfb353696881b3d04a5e81536d221ae3e97e2e45a",
+      "transform": "Replaced internal parts paths with original part number, archived exact concatenated raw.json."
+    },
+    {
+      "file": "raw.json",
+      "kind": "exact",
+      "original_sha256": "792304292c470abd2f74f3d369b19e518c4a7131dd4b24cf25d49a93007786c6",
+      "archive_sha256": "792304292c470abd2f74f3d369b19e518c4a7131dd4b24cf25d49a93007786c6",
+      "transform": null
+    },
+    {
+      "file": "summary-manifest.json",
+      "kind": "derived",
+      "original_sha256": "5460c331bc6b761eb9235ebd4307b25eb406b2e2e46153634e659b470bdbbd1c",
+      "archive_sha256": "d1021cf24d8ca34a79acac0afb9631dc2b2ffa99d2e809e303dc420730e0e7dd",
+      "transform": "Replaced internal paths with public relative filenames."
+    },
+    {
+      "file": "summary-part-1.txt",
+      "kind": "exact",
+      "original_sha256": "fa5f64a69ddc9d7e53022c9198ebf8152bf37dc6a42532761d89cead48942168",
+      "archive_sha256": "fa5f64a69ddc9d7e53022c9198ebf8152bf37dc6a42532761d89cead48942168",
+      "transform": null
+    },
+    {
+      "file": "summary-part-2.txt",
+      "kind": "exact",
+      "original_sha256": "f191dfa4bf4b667435e136c871e8c081754aefc212e5b71f7ae03aea3d9bd555",
+      "archive_sha256": "f191dfa4bf4b667435e136c871e8c081754aefc212e5b71f7ae03aea3d9bd555",
+      "transform": null
+    },
+    {
+      "file": "summary-part-3.txt",
+      "kind": "exact",
+      "original_sha256": "0660081c0f13e10e303c368529ca33c2c141f2f43e4fdff17f762ffcae52db5e",
+      "archive_sha256": "0660081c0f13e10e303c368529ca33c2c141f2f43e4fdff17f762ffcae52db5e",
+      "transform": null
+    },
+    {
+      "file": "summary-part-4.txt",
+      "kind": "exact",
+      "original_sha256": "e43165362820590c7834c0944224f67476d4acbbb7b6d61ba6811e2144ef3f6e",
+      "archive_sha256": "e43165362820590c7834c0944224f67476d4acbbb7b6d61ba6811e2144ef3f6e",
+      "transform": null
+    },
+    {
+      "file": "worker.py",
+      "kind": "exact",
+      "original_sha256": "38a5790d9ed71cb28f2e6eca7f40caf2f8a4985ce7ef272dc18e6f5131ff1f81",
+      "archive_sha256": "38a5790d9ed71cb28f2e6eca7f40caf2f8a4985ce7ef272dc18e6f5131ff1f81",
+      "transform": null
+    }
+  ]
+}

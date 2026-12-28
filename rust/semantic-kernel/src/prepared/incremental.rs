@@ -246,4 +246,266 @@ impl ClosureCache {
             steps,
         })
     }
+
+    /// Return the same full witness prefix as `derive`, borrowing the cache
+    /// rather than cloning its steps. Fuel and node decisions are identical;
+    /// no partial view is returned on exhaustion. This does not verify the
+    /// proof, transfer ownership or establish currentness beyond its snapshot.
+    ///
+    /// The cache must outlive the view:
+    ///
+    /// ```compile_fail
+    /// use logistream_semantic_kernel::{Atom, Limits};
+    /// use logistream_semantic_kernel::prepared::{BorrowedOutcome, ClosureCache};
+    ///
+    /// fn bad(cache: ClosureCache, query: &Atom) {
+    ///     let limits = Limits { fuel: 1000, nodes: 100 };
+    ///     let BorrowedOutcome::Candidate(view) = cache.derive_view(query, limits) else {
+    ///         return;
+    ///     };
+    ///     drop(cache);
+    ///     let _ = view.steps().len();
+    /// }
+    /// ```
+    pub fn derive_view(&self, query: &Atom, limits: Limits) -> BorrowedOutcome<'_> {
+        let mut fuel = limits.fuel;
+        if !charge(&mut fuel) {
+            return BorrowedOutcome::Unknown;
+        }
+        let Some(&i) = self.seen.get(query) else {
+            return BorrowedOutcome::Nonderived;
+        };
+        if i >= limits.nodes {
+            return BorrowedOutcome::Unknown;
+        }
+        for step in &self.steps[..=i] {
+            if !charge(&mut fuel) {
+                return BorrowedOutcome::Unknown;
+            }
+            if let Step::Rule { premises, .. } = step {
+                for _ in premises {
+                    if !charge(&mut fuel) {
+                        return BorrowedOutcome::Unknown;
+                    }
+                }
+            }
+        }
+        BorrowedOutcome::Candidate(ProofView {
+            snapshot: self.snapshot().as_ref(),
+            steps: &self.steps[..=i],
+        })
+    }
+}
+
+/// An immutable, owner-bound full witness prefix. For retained proofs,
+/// serialization or transfer independent of the cache, use the owned API.
+#[derive(Debug)]
+pub struct ProofView<'cache> {
+    snapshot: &'cache Snapshot,
+    steps: &'cache [Step],
+}
+
+impl ProofView<'_> {
+    pub fn snapshot(&self) -> &Snapshot {
+        self.snapshot
+    }
+
+    pub fn steps(&self) -> &[Step] {
+        self.steps
+    }
+}
+
+#[derive(Debug)]
+pub enum BorrowedOutcome<'cache> {
+    Candidate(ProofView<'cache>),
+    Nonderived,
+    Unknown,
+}
+
+/// Independently check every visible step of a borrowed proof. This deliberately
+/// retains the owned checker's structural snapshot equality, limits, original
+/// ordered premises and terminal query checks; borrowing confers no authority.
+pub fn verify_view(
+    snapshot: &Snapshot,
+    query: &Atom,
+    proof: &ProofView<'_>,
+    limits: Limits,
+) -> bool {
+    if snapshot != proof.snapshot || proof.steps.is_empty() || proof.steps.len() > limits.nodes {
+        return false;
+    }
+    let mut fuel = limits.fuel;
+    for (i, step) in proof.steps.iter().enumerate() {
+        if !charge(&mut fuel) {
+            return false;
+        }
+        match step {
+            Step::Fact(atom) => {
+                if !snapshot.facts.contains(atom) {
+                    return false;
+                }
+            }
+            Step::Rule {
+                atom,
+                rule,
+                premises,
+            } => {
+                let Some(expected) = snapshot.rules.get(*rule) else {
+                    return false;
+                };
+                if atom != &expected.head || premises.len() != expected.body.len() {
+                    return false;
+                }
+                for (index, premise) in premises.iter().zip(&expected.body) {
+                    if !charge(&mut fuel) || *index >= i || proof.steps[*index].atom() != premise {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    proof.steps.last().is_some_and(|step| step.atom() == query)
+}
+
+#[cfg(test)]
+mod borrowed_view_tests {
+    use super::*;
+    use crate::{verify, Predicate, Rule};
+
+    fn atom(name: &str) -> Atom {
+        Atom::new(Predicate::Likes, name, "target").unwrap()
+    }
+
+    #[test]
+    fn borrowed_prefix_points_into_complete_cache() {
+        let (a, b, c) = (atom("a"), atom("b"), atom("c"));
+        let snapshot = Snapshot::new(
+            1,
+            BTreeSet::from([a.clone(), c]),
+            vec![Rule::new(b.clone(), vec![a.clone(), a]).unwrap()],
+        );
+        let limits = Limits {
+            fuel: 100,
+            nodes: 10,
+        };
+        let (cache, _) = ClosureCache::build(snapshot, limits.fuel, limits).unwrap();
+        let BorrowedOutcome::Candidate(view) = cache.derive_view(&b, limits) else {
+            panic!("missing view");
+        };
+        // Includes the unrelated sorted factual seed as in the owned prefix.
+        assert_eq!(view.steps().len(), 3);
+        assert!(std::ptr::eq(view.steps(), &cache.steps[..3]));
+        assert!(std::ptr::eq(view.snapshot(), cache.snapshot().as_ref()));
+        assert!(verify_view(cache.snapshot(), &b, &view, limits));
+    }
+
+    #[test]
+    fn malformed_full_prefix_is_rejected_independently() {
+        let (a, b, c, x) = (atom("a"), atom("b"), atom("c"), atom("x"));
+        let rules = vec![
+            Rule::new(c.clone(), vec![a.clone(), b.clone()]).unwrap(),
+            Rule::new(c.clone(), vec![a.clone(), a.clone()]).unwrap(),
+            Rule::new(x.clone(), vec![x.clone()]).unwrap(),
+        ];
+        let snapshot = Snapshot::new(1, BTreeSet::from([a.clone(), b.clone()]), rules);
+        let valid = vec![
+            Step::Fact(a.clone()),
+            Step::Fact(b.clone()),
+            Step::Rule {
+                atom: c.clone(),
+                rule: 1,
+                premises: vec![0, 0],
+            },
+        ];
+        let view = ProofView {
+            snapshot: snapshot.as_ref(),
+            steps: &valid,
+        };
+        let owned = Proof {
+            snapshot: Arc::clone(&snapshot),
+            steps: valid.clone(),
+        };
+        let limits = Limits { fuel: 5, nodes: 3 };
+        assert!(verify_view(&snapshot, &c, &view, limits));
+        assert!(verify(&snapshot, &c, &owned, limits));
+        assert!(!verify_view(&snapshot, &a, &view, limits));
+
+        let malformed = [
+            vec![],
+            vec![
+                Step::Fact(x.clone()),
+                Step::Fact(a.clone()),
+                Step::Rule {
+                    atom: c.clone(),
+                    rule: 1,
+                    premises: vec![1, 1],
+                },
+            ],
+            vec![
+                Step::Fact(a.clone()),
+                Step::Fact(b.clone()),
+                Step::Rule {
+                    atom: c.clone(),
+                    rule: 99,
+                    premises: vec![0, 1],
+                },
+            ],
+            vec![
+                Step::Fact(a.clone()),
+                Step::Fact(b.clone()),
+                Step::Rule {
+                    atom: c.clone(),
+                    rule: 0,
+                    premises: vec![1, 0],
+                },
+            ],
+            vec![
+                Step::Fact(a.clone()),
+                Step::Rule {
+                    atom: c.clone(),
+                    rule: 1,
+                    premises: vec![0],
+                },
+            ],
+            vec![
+                Step::Fact(a.clone()),
+                Step::Rule {
+                    atom: c.clone(),
+                    rule: 1,
+                    premises: vec![0, 1],
+                },
+            ],
+            vec![Step::Rule {
+                atom: x.clone(),
+                rule: 2,
+                premises: vec![0],
+            }],
+            vec![Step::Fact(a)],
+        ];
+        let sufficient = Limits {
+            fuel: 100,
+            nodes: 100,
+        };
+        for steps in malformed {
+            let local = ProofView {
+                snapshot: snapshot.as_ref(),
+                steps: &steps,
+            };
+            let copy = Proof {
+                snapshot: Arc::clone(&snapshot),
+                steps: steps.clone(),
+            };
+            for fuel in 0..=sufficient.fuel {
+                let cap = Limits {
+                    fuel,
+                    nodes: sufficient.nodes,
+                };
+                assert_eq!(
+                    verify_view(&snapshot, &c, &local, cap),
+                    verify(&snapshot, &c, &copy, cap)
+                );
+            }
+            assert!(!verify_view(&snapshot, &c, &local, sufficient));
+        }
+    }
 }
