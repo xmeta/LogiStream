@@ -1,0 +1,412 @@
+"""Retrieval of this repository's own research findings under a fixed reading budget (#507).
+
+No language model is involved. Every route ranks text with the same BM25 and
+is judged by fixed tokens, so the comparison is about the material that is
+read, not about a reader. Development questions run freely; the frozen
+questions need --confirm. See docs/self-retrieval-protocol.md.
+"""
+import argparse
+from collections import Counter
+import json
+import math
+from pathlib import Path
+import platform
+import posixpath
+import random
+import re
+import statistics
+import subprocess
+import sys
+import time
+import unicodedata
+
+ROOT = Path(__file__).resolve().parents[1]
+PANEL = "reproduction/self_retrieval_panel.json"
+GENERATED = ("docs/research-map.md", "docs/document-index.md")
+BUDGETS = (800, 2000, 4000)
+PRIMARY_BUDGET = 800
+GUIDE_SHARE = 0.25  # largest part of the budget spent on the guide before the documents
+UNIT = 800
+ROUTES = ("readme", "fulltext", "map", "records", "okf", "records_only")
+COVERED = ("REPORT_INDEXED", "REGISTRY")
+
+
+def git(root, *args):
+    return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True).stdout.decode("utf-8")
+
+
+class Tree:
+    """Files of one commit, read from the object store and never from the working tree."""
+    def __init__(self, root, commit):
+        self.root, self.commit = root, commit
+        self.paths = git(root, "ls-tree", "-r", "--name-only", commit).splitlines()
+
+    def read(self, path):
+        return git(self.root, "show", f"{self.commit}:{path}")
+
+
+# --- units ---------------------------------------------------------------
+
+def pieces(block):
+    """Split one block to at most UNIT characters; a table keeps its header in every part."""
+    lines = block.split("\n")
+    head = lines[:2] if len(lines) > 2 and lines[0].startswith("|") and set(lines[1]) <= set("|-: ") else []
+    size = max(UNIT - sum(len(x) + 1 for x in head), UNIT // 2)
+    parts = []
+    for line in lines[len(head):]:
+        while len(line) > size:
+            cut = max(line.rfind("。", 0, size), line.rfind(". ", 0, size)) + 1 or size
+            parts.append(line[:cut])
+            line = line[cut:]
+        parts.append(line)
+    out, now = [], []
+    for part in parts:
+        if now and sum(len(x) + 1 for x in now) + len(part) > size:
+            out.append("\n".join(head + now))
+            now = []
+        now.append(part)
+    return out + ["\n".join(head + now)]
+
+
+def markdown_units(path, text):
+    trail, blocks, now, fence = [], [], [], False
+
+    def close():
+        if now:
+            blocks.append((" > ".join([path] + [t for _, t in trail]), "\n".join(now)))
+            now.clear()
+
+    for line in text.splitlines():
+        if re.match(r"\s*(```|~~~)", line):
+            fence = not fence
+        heading = None if fence else re.match(r"(#+) +(.+?)\s*$", line)
+        if heading:
+            close()
+            level = len(heading[1])
+            trail[:] = [t for t in trail if t[0] < level] + [(level, heading[2])]
+        elif not line.strip() and not fence:
+            close()
+        else:
+            now.append(line)
+    close()
+    return [{"text": f"[{where}]\n{part}", "links": links(path, part)}
+            for where, block in blocks for part in pieces(block)]
+
+
+def links(path, text):
+    found = (posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
+             for target in re.findall(r"\]\(([^)#\s]+\.md)", text) if "://" not in target)
+    return list(dict.fromkeys(found))
+
+
+def record_units(tree):
+    """One unit per queryable statement. Quotes from the reports are left out."""
+    load = lambda name: json.loads(tree.read(f"research/{name}.json"))
+    out = []
+
+    def add(label, text, documents):
+        out.append({"text": f"[{label}]\n{text}\n出典: {' '.join(documents)}", "links": list(documents)})
+
+    for f in load("findings")["findings"]:
+        name, report = f"{f['id']} {f['title']}", [f["report"]["path"]]
+        add(name, f"問題: {f['problem']}\n状態: " + ", ".join(f"{k}={v}" for k, v in f["status"].items()), report)
+        for m in f["measurements"]:
+            add(name, f"測定 {m['kind']}: {m['result']}（条件: {m['condition']}）", report)
+        for c in f["counterexamples"]:
+            after = c.get("followup")
+            add(name, f"反例: {c['text']}" + (f"\nその後 {after['outcome']}: {after['text']}" if after else ""), report)
+        add(name, "限界: " + "。".join(f["limits"]), report)
+    registry = load("registry")
+    documents = {e["id"]: e["path"] for e in registry["experiments"]}
+    for c in registry["claims"]:
+        add(f"{c['id']} {c['status']}", c["statement"], [documents[e] for e in c["evidence"] if e in documents])
+    for h in registry["hypotheses"]:
+        add(f"{h['id']} {h['status']}", h["scope"], [documents[e] for e in h["evidence"] if e in documents])
+    for r in load("promotions")["reviews"]:
+        add(f"{r['finding']} 昇格審査 {r['decision']}", f"{r['statement']}\n理由: {r['reason']}",
+            [p for p in r["pins"] if p.endswith(".md")])
+    for r in load("development_evidence")["rows"]:
+        add(f"PR #{r['pr']} #{r['issue']}", f"{r['control']}\n反例: {r['negative']}",
+            [p for p in r["files"] if p.endswith(".md")])
+    return out
+
+
+def okf_bundle(tree):
+    """OKF v0.3 export of the same records: an index and one concept per finding or claim."""
+    load = lambda name: json.loads(tree.read(f"research/{name}.json"))
+    text = lambda value: json.dumps(value, ensure_ascii=False)
+    bundle, index = {}, ['---\nokf_version: "0.3"\ntitle: LogiStream research\n---']
+
+    def concept(folder, key, kind, title, description, sources, body):
+        path = f"{folder}/{key.lower()}.md"
+        front = ["---", f"type: {kind}", f"title: {text(title)}", f"description: {text(description)}", "sources:"]
+        front += [f"  - resource: {text(s)}" for s in sources] or ["  []"]
+        bundle[path] = {"text": "\n".join(front + ["---", ""] + body), "links": list(sources)}
+        index.append(f"* [{title}]({path}) - {description}")
+
+    index.append("\n# Findings\n")
+    for f in load("findings")["findings"]:
+        body = ["# Status", ""] + [f"- {k}: {v}" for k, v in f["status"].items()] + ["", "# Measurements", ""]
+        body += [f"- {m['result']}（{m['condition']}）" for m in f["measurements"]] + ["", "# Counterexamples", ""]
+        for c in f["counterexamples"]:
+            body.append(f"- {c['text']}" + (f" → {c['followup']['text']}" if "followup" in c else ""))
+        body += ["", "# Limits", ""] + [f"- {x}" for x in f["limits"]]
+        concept("findings", f["id"], "Finding", f["title"], f["problem"], [f["report"]["path"]], body)
+    registry = load("registry")
+    documents = {e["id"]: e["path"] for e in registry["experiments"]}
+    index.append("\n# Claims\n")
+    for c in registry["claims"]:
+        concept("claims", c["id"], "Claim", f"{c['id']} {c['status']}", c["statement"],
+                [documents[e] for e in c["evidence"] if e in documents], [c["statement"]])
+    bundle["index.md"] = {"text": "\n".join(index) + "\n", "links": []}
+    return bundle
+
+
+# --- ranking -------------------------------------------------------------
+
+def words(text):
+    text = unicodedata.normalize("NFKC", text).lower()
+    out = re.findall(r"[a-z]+|\d+(?:[.,]\d+)*", text)
+    for run in re.findall(r"[\u3040-\u30ff\u3400-\u9fff々ー]+", text):
+        out += [run[i:i + 2] for i in range(len(run) - 1)] or [run]
+    return out
+
+
+class Ranker:
+    def __init__(self, units, k1=1.2, b=0.75):
+        self.units = units
+        self.counts = [Counter(words(u["text"])) for u in units]
+        self.sizes = [sum(c.values()) for c in self.counts]
+        self.mean = statistics.fmean(self.sizes) if units else 1
+        self.seen = Counter(w for c in self.counts for w in c)
+        self.k1, self.b = k1, b
+
+    def rank(self, query, keep=None):
+        terms, n, scored = set(words(query)), len(self.units), []
+        for i, (count, size) in enumerate(zip(self.counts, self.sizes)):
+            if keep is not None and not keep(self.units[i]):
+                continue
+            score = sum(math.log(1 + (n - self.seen[t] + 0.5) / (self.seen[t] + 0.5)) * count[t] * (self.k1 + 1)
+                        / (count[t] + self.k1 * (1 - self.b + self.b * size / self.mean)) for t in terms if t in count)
+            if score > 0:
+                scored.append((-score, i))
+        return [self.units[i] for _, i in sorted(scored)]
+
+
+class Library:
+    def __init__(self, tree):
+        started = time.perf_counter_ns()
+        texts = {p: tree.read(p) for p in tree.paths
+                 if p == "README.md" or p.startswith("docs/") and p.endswith(".md")}
+        units = {p: [dict(u, path=p) for u in markdown_units(p, t)] for p, t in texts.items()}
+        documents = [u for p, us in units.items() if p not in GENERATED for u in us]
+        self.documents = Ranker(documents)
+        self.readme = Ranker(units["README.md"])
+        self.map = Ranker([u for p in GENERATED for u in units[p]])
+        self.records = Ranker(record_units(tree))
+        self.bundle = okf_bundle(tree)
+        entries = [line for line in self.bundle["index.md"]["text"].splitlines() if line.startswith("* ")]
+        self.okf_index = Ranker([{"text": line, "links": links("index.md", line)} for line in entries])
+        self.build_ns = time.perf_counter_ns() - started
+
+    def guide(self, route, query):
+        if route == "okf":  # open the index entry, then the whole concept behind it
+            for entry in self.okf_index.rank(query):
+                yield {"text": entry["text"], "links": []}
+                for path in entry["links"]:
+                    yield self.bundle[path]
+        else:
+            yield from getattr(self, "records" if route == "records_only" else route).rank(query)
+
+    def read(self, route, query, budget):
+        """Passages in reading order. The last one is cut where the budget ends."""
+        if route in ("readme", "fulltext"):
+            source = self.readme if route == "readme" else self.documents
+            return take(source.rank(query), budget)
+        if route == "records_only":
+            return take(self.guide(route, query), budget)
+        first = take(self.guide(route, query), int(budget * GUIDE_SHARE))
+        linked = {p for u in first for p in u["links"]}
+        near = self.documents.rank(query, lambda u: u["path"] in linked)
+        everywhere = self.documents.rank(query)
+        return first + take(alternate(near, everywhere), budget - sum(len(u["text"]) for u in first))
+
+
+def alternate(a, b):
+    done = set()
+    for i in range(max(len(a), len(b))):
+        for source in (a, b):
+            if i < len(source) and id(source[i]) not in done:
+                done.add(id(source[i]))
+                yield source[i]
+
+
+def take(units, budget):
+    out = []
+    for unit in units:
+        if budget <= 0:
+            break
+        out.append(dict(unit, text=unit["text"][:budget]))
+        budget -= len(unit["text"])
+    return out
+
+
+# --- judging -------------------------------------------------------------
+
+def plain(text):
+    text = unicodedata.normalize("NFKC", text).lower().replace("〜", "~").replace("−", "-")
+    return re.sub(r"(?<=\d),(?=\d{3})", "", re.sub(r"[\s*`]", "", text))
+
+
+def has(text, token):
+    """Substring match on plain text, without cutting a number in half."""
+    token = plain(token)
+    left = r"(?<![\d.])" if token[0].isdigit() else ""
+    right = r"(?!\.?\d)" if token[-1].isdigit() else ""
+    return re.search(left + re.escape(token) + right, text) is not None
+
+
+def supports(text, need):
+    """need is a list of groups; one token of every group must be in the same passage."""
+    text = plain(text)
+    return all(any(has(text, token) for token in group) for group in need)
+
+
+def judge(passages, need):
+    used = 0
+    for i, p in enumerate(passages):
+        used += len(p["text"])
+        if supports(p["text"], need):
+            return {"found": True, "first": i == 0, "characters": used}
+    return {"found": False, "first": False, "characters": used}
+
+
+def judge_stale(passages, item):
+    """Which comes first: the outdated statement, the current one, or neither."""
+    for p in passages:
+        if supports(p["text"], item["current"]["need"]):
+            return "CURRENT"
+        if supports(p["text"], item["stale"]["need"]):
+            return "STALE"
+    return "NEITHER"
+
+
+def run(library, questions, stale):
+    rows = []
+    for item in questions + stale:
+        query = f"{item['question']} {item['keywords']}"
+        for route in ROUTES:
+            for budget in BUDGETS:
+                started = time.perf_counter_ns()
+                passages = library.read(route, query, budget)
+                row = {"id": item["id"], "route": route, "budget": budget,
+                       "ns": time.perf_counter_ns() - started}
+                if "need" in item:
+                    row.update(stratum=item["stratum"], document=item["document"], kind=item["kind"],
+                               **judge(passages, item["need"]))
+                else:
+                    row["outcome"] = judge_stale(passages, item)
+                rows.append(row)
+    return rows
+
+
+# --- decision ------------------------------------------------------------
+
+def difference(rows, field, strata, budget=PRIMARY_BUDGET, routes=("records", "fulltext"), draws=10_000):
+    """Mean over documents of (first route - second route), resampling documents within each stratum."""
+    value = {(r["route"], r["id"]): r for r in rows if r["budget"] == budget and "stratum" in r}
+    groups = {s: {} for s in strata}
+    for (route, key), r in value.items():
+        if route == routes[0] and r["stratum"] in groups:
+            groups[r["stratum"]].setdefault(r["document"], []).append(
+                int(r[field]) - int(value[routes[1], key][field]))
+    means = [[statistics.fmean(v) for v in docs.values()] for docs in groups.values()]
+    rng = random.Random(507)
+    samples = sorted(statistics.fmean([x for g in means for x in rng.choices(g, k=len(g))]) for _ in range(draws))
+    return {"difference": statistics.fmean([x for g in means for x in g]),
+            "interval95": [samples[int(draws * 0.025)], samples[int(draws * 0.975) - 1]],
+            "documents": sum(len(g) for g in means)}
+
+
+def improvement(d, low, high):
+    """d is oriented so that positive is better for the records."""
+    if d >= 0.10 and low > 0:
+        return "SUPPORTED"
+    return "REFUTED" if d <= 0 or high < 0.10 else "UNRESOLVED"
+
+
+def sign_test(better, worse):
+    n = better + worse
+    return min(1.0, 2 * sum(math.comb(n, k) for k in range(max(better, worse), n + 1)) / 2 ** n) if n else 1.0
+
+
+def decide(rows):
+    recall = difference(rows, "found", COVERED)
+    recall["status"] = improvement(recall["difference"], *recall["interval95"])
+    first = difference(rows, "first", COVERED)
+    first["status"] = improvement(first["difference"], *first["interval95"])
+    outcome = {(r["route"], r["id"]): r["outcome"] == "STALE" for r in rows
+               if r["budget"] == PRIMARY_BUDGET and "outcome" in r}
+    keys = [k for route, k in outcome if route == "records"]
+    better = sum(outcome["fulltext", k] and not outcome["records", k] for k in keys)
+    worse = sum(outcome["records", k] and not outcome["fulltext", k] for k in keys)
+    p = sign_test(better, worse)
+    stale = {"fewer": better, "more": worse, "questions": len(keys), "p": p,
+             "status": "REFUTED" if better <= worse else "SUPPORTED" if p < 0.05 else "UNRESOLVED"}
+    parts = (recall["status"], first["status"], stale["status"])
+    outside = difference(rows, "found", ("DOCUMENT_ONLY",))
+    outside["worse"] = outside["difference"] <= -0.10
+    return {"status": "SUPPORTED" if set(parts) == {"SUPPORTED"} else
+            "REFUTED" if recall["status"] == "REFUTED" else "UNRESOLVED",
+            "recall": recall, "first_passage": first, "stale": stale, "document_only_recall": outside}
+
+
+def summary(rows):
+    out = []
+    for budget in BUDGETS:
+        for route in ROUTES:
+            mine = [r for r in rows if r["route"] == route and r["budget"] == budget]
+            facts = [r for r in mine if "found" in r]
+            line = {"budget": budget, "route": route, "median_ms": statistics.median(r["ns"] for r in mine) / 1e6}
+            for name in dict.fromkeys(r["stratum"] for r in facts):
+                part = [r for r in facts if r["stratum"] == name]
+                line[name] = f"{sum(r['found'] for r in part)}/{len(part)}"
+            for name, part in (("counterexamples", [r for r in facts if r["kind"] == "COUNTEREXAMPLE"]), ("all", facts)):
+                line[name] = f"{sum(r['found'] for r in part)}/{len(part)}"
+            line["first_unsupported"] = f"{sum(not r['first'] for r in facts)}/{len(facts)}"
+            line["mean_characters"] = round(statistics.fmean(r["characters"] for r in facts))
+            line["stale"] = dict(Counter(r["outcome"] for r in mine if "outcome" in r))
+            out.append(line)
+    return out
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--confirm", metavar="OUTPUT", help="run the frozen questions once and save them to a new file")
+    args = parser.parse_args(argv)
+    panel = json.loads((ROOT / PANEL).read_text(encoding="utf-8"))
+    head = git(ROOT, "rev-parse", "HEAD").strip()
+    if args.confirm:
+        if git(ROOT, "status", "--porcelain").strip():
+            parser.error("--confirm needs a clean checkout")
+        if Path(args.confirm).exists():
+            parser.error("the output already exists; the frozen questions run once")
+    library = Library(Tree(ROOT, panel["corpus_commit"]))
+    if not args.confirm:
+        rows = run(library, panel["development"], [])
+        for line in summary(rows):
+            print(json.dumps(line, ensure_ascii=False))
+        return 0
+    rows = run(library, panel["questions"], panel["stale"])
+    result = {"head": head, "corpus_commit": panel["corpus_commit"], "python": platform.python_version(),
+              "platform": platform.platform(), "build_ns": library.build_ns, "decision": decide(rows),
+              "summary": summary(rows), "rows": rows}
+    with open(args.confirm, "x", encoding="utf-8", newline="\n") as f:
+        json.dump(result, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print(json.dumps(result["decision"], ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
