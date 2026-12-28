@@ -79,6 +79,17 @@ def rows(covered, outside=(0, 0), stale=(), first=None):
     return out
 
 
+def saved_result(full, key, size=None):
+    """A complete result in which every route read the same unrelated passage."""
+    size = size or min(sr.PRIMARY_BUDGET, len(full[key]["text"]))
+    read = sr.seen(full[key], size)
+    made = [{"id": item["id"], "route": route, "budget": budget, "ns": 0,
+             **sr.verdict([sr.label(read, item)], [size], item), "passages": [[key, size, read["about"]]]}
+            for item in PANEL["questions"] + PANEL["stale"] for route in sr.ROUTES for budget in sr.BUDGETS]
+    return {"head": "", **sr.identity(PANEL), "wording_decision": sr.decide(made), "wording_summary": sr.summary(made),
+            "rows": made, "units": {key: full[key]}}
+
+
 FEWER = [("CURRENT", "STALE")] * 6 + [("NEITHER", "NEITHER")] * 2
 
 
@@ -312,7 +323,9 @@ class ReadingTests(unittest.TestCase):
         sheet = sr.sheet(rows, units, [item])
         self.assertEqual([set(line) for line in sheet.values()], [{"question", "text", "label", "reason"}])
         key, line = next(iter(sheet.items()))
-        for bad in (line, dict(line, label="NONE"), dict(line, label="ANSWER", reason="x"), dict(line, text="y")):
+        for bad in (line, dict(line, label="NONE"), dict(line, label="ANSWER", reason="x"),
+                    dict(line, label="NONE", reason="否定", text="y"),
+                    dict(line, label="NONE", reason="否定", question="別の問い")):
             with self.assertRaises(ValueError):
                 sr.by_meaning(rows, units, [item], {key: bad})
         with self.assertRaises(ValueError):
@@ -382,28 +395,73 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual([sr.conclude(a, b) for a, b in ((yes, yes), (no, no), (yes, no), (no, yes))],
                          ["SUPPORTED", "REFUTED", "UNRESOLVED", "UNRESOLVED"])
 
+    @unittest.skipUnless(HAS_CORPUS, "the frozen commit is not in this shallow checkout")
     def test_a_saved_result_is_labelled_and_concluded(self):
+        made = saved_result(sr.Library(sr.Tree(sr.ROOT, PANEL["corpus_commit"])).full, "document:0")
         with tempfile.TemporaryDirectory() as folder:
-            result, blank, labelled, output = (str(Path(folder) / n) for n in "rslo")
-            items = PANEL["questions"] + PANEL["stale"]
-            text = "無関係な段落"
-            made = []
-            for item in items:
-                for route in sr.ROUTES:
-                    for budget in sr.BUDGETS:
-                        made.append({"id": item["id"], "route": route, "budget": budget, "ns": 0,
-                                     **sr.verdict(["NONE"], [len(text)], item), "passages": [["k", len(text), []]]})
-            sr.save(result, {"rows": made, "units": {"k": {"text": text, "about": {}}}, "wording_decision": sr.decide(made)})
+            result, blank, labelled, output, broken = (str(Path(folder) / n) for n in "rslob")
+            sr.save(result, made)
             sr.main(["--sheet", result, blank])
             sheet = sr.read_json(blank)
-            self.assertEqual(len(sheet), len(items))
+            self.assertEqual(len(sheet), len(PANEL["questions"] + PANEL["stale"]))
             with self.assertRaises(ValueError):
                 sr.main(["--conclude", result, blank, output])
             sr.save(labelled, {k: dict(v, label="NONE", reason="無関係") for k, v in sheet.items()})
+            sr.save(broken, dict(made, rows=made["rows"][1:]))
+            with self.assertRaises(ValueError):
+                sr.main(["--conclude", broken, labelled, output])
             sr.main(["--conclude", result, labelled, output])
-            self.assertEqual(sr.read_json(output)["status"], "REFUTED")
+            got = sr.read_json(output)
+            self.assertEqual((got["status"], got["independent_labels"]), ("REFUTED", False))
+            self.assertEqual((got["result_sha256"], got["sheet_sha256"]), (sr.digest(result), sr.digest(labelled)))
             with self.assertRaises(FileExistsError):
                 sr.main(["--conclude", result, labelled, output])
+
+    def test_an_incomplete_or_altered_result_is_refused(self):
+        full = {"k": {"text": "無関係な段落", "about": {}}, "other": {"text": "別の段落", "about": {}}}
+        good = json.dumps(saved_result(full, "k"))
+        sr.check(json.loads(good), PANEL, full)
+
+        def same_question(result):  # the pair the comparison rests on, removed from both routes
+            result["rows"] = [r for r in result["rows"] if (r["id"], r["budget"]) != ("A01", 800)
+                              or r["route"] not in sr.COMPARED]
+
+        def passages(*values):
+            def change(result):
+                result["rows"][0].update(passages=[list(v) for v in values], characters=sum(v[1] for v in values))
+            return change
+
+        changes = {  # each is refused for its own reason
+            "missing": ("rows are", lambda x: x["rows"].pop()),
+            "missing pair": ("rows are", same_question),
+            "repeated": ("rows are", lambda x: x["rows"].append(x["rows"][0])),
+            "replaced": ("rows are", lambda x: x["rows"].__setitem__(1, x["rows"][0])),
+            "unknown route": ("rows are", lambda x: x["rows"][0].update(route="web")),
+            "unknown budget": ("rows are", lambda x: x["rows"][0].update(budget=801)),
+            "text": ("units differ", lambda x: x["units"]["k"].update(text="無関係な文章")),
+            "unread unit": ("units differ", lambda x: x["units"].update(other=full["other"])),
+            "size over the text": ("impossible", passages(["k", 7, []])),
+            "empty passage": ("impossible", passages(["k", 0, []])),
+            "passage twice": ("impossible", passages(["k", 6, []], ["k", 6, []])),
+            "verdict": ("reproduce", lambda x: x["rows"][0].update(found=True)),
+            "source": ("reproduce", lambda x: x["rows"][0]["passages"][0].__setitem__(2, ["docs/a.md"])),
+            "decision": ("follow", lambda x: x["wording_decision"].update(status="SUPPORTED")),
+            "summary": ("follow", lambda x: x["wording_summary"][0].update(all="60/60")),
+            **{name: ("belongs to", lambda x, name=name: x.update({name: "0" * 40})) for name in sr.identity(PANEL)},
+            "no identity": ("belongs to", lambda x: x.pop("runner_sha256")),
+        }
+        for name, (reason, change) in changes.items():
+            result = json.loads(good)
+            change(result)
+            with self.subTest(name), self.assertRaisesRegex(ValueError, reason):
+                sr.check(result, PANEL, full)
+        long = {"k": {"text": "長" * 900, "about": {}}}
+        result = saved_result(long, "k", size=800)
+        sr.check(result, PANEL, long)
+        for row in result["rows"]:
+            row["passages"][0][1] = 801
+        with self.assertRaisesRegex(ValueError, "impossible"):
+            sr.check(result, PANEL, long)
 
     def test_loss_outside_the_records_is_reported(self):
         d = sr.decide(rows((2, 1), outside=(0, 1), stale=FEWER))

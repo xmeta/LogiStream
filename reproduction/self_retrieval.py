@@ -41,11 +41,18 @@ def git(root, *args):
 class Tree:
     """Files of one commit, read from the object store and never from the working tree."""
     def __init__(self, root, commit):
-        self.root, self.commit = root, commit
         self.paths = git(root, "ls-tree", "-r", "--name-only", commit).splitlines()
+        wanted = [p for p in self.paths if p == "README.md" or p.startswith(("docs/", "research/"))]
+        data = subprocess.run(["git", "cat-file", "--batch"], cwd=root, check=True, capture_output=True,
+                              input="".join(f"{commit}:{p}\n" for p in wanted).encode("utf-8")).stdout
+        self.files, at = {}, 0
+        for path in wanted:  # "<object> blob <size>", the content and a line feed
+            start = data.index(b"\n", at) + 1
+            at = start + int(data[at:start].split()[-1]) + 1
+            self.files[path] = data[start:at - 1]
 
     def read(self, path):
-        return git(self.root, "show", f"{self.commit}:{path}")
+        return self.files[path].decode("utf-8")
 
 
 # --- units ---------------------------------------------------------------
@@ -405,6 +412,41 @@ def replay(rows, units, items):
     return wrong
 
 
+def digest(path):
+    """SHA-256 of a text file, independent of the line endings of the checkout."""
+    return hashlib.sha256(Path(path).read_text(encoding="utf-8").encode("utf-8")).hexdigest()
+
+
+def identity(panel):
+    """What a result belongs to: the corpus, the frozen questions and this program."""
+    return {"corpus_commit": panel["corpus_commit"], "panel_sha256": digest(ROOT / PANEL),
+            "runner_sha256": digest(__file__)}
+
+
+def check(result, panel, full):
+    """Refuse a result that is not the complete, unchanged output of --confirm. Nothing is searched.
+
+    full holds every unit rebuilt from the frozen corpus.
+    """
+    items, rows, units = panel["questions"] + panel["stale"], result["rows"], result["units"]
+    if {k: result.get(k) for k in identity(panel)} != identity(panel):
+        raise ValueError("the result belongs to another corpus, panel or program")
+    if Counter((r["id"], r["route"], r["budget"]) for r in rows) != Counter(
+            (i["id"], route, budget) for i in items for route in ROUTES for budget in BUDGETS):
+        raise ValueError("rows are missing, repeated or unknown")
+    if units != {key: full.get(key) for r in rows for key, _, _ in r["passages"]}:
+        raise ValueError("the saved units differ from the frozen corpus")
+    for row in rows:
+        keys, sizes = [x[0] for x in row["passages"]], [x[1] for x in row["passages"]]
+        if (len(set(keys)) != len(keys) or sum(sizes) > row["budget"]
+                or any(not 0 < n <= len(units[k]["text"]) for k, n in zip(keys, sizes))):
+            raise ValueError(f"impossible reading in {row['id']} {row['route']} {row['budget']}")
+    if replay(rows, units, items):
+        raise ValueError("the saved passages do not reproduce the wording matches")
+    if result["wording_summary"] != summary(rows) or result["wording_decision"] != decide(rows):
+        raise ValueError("the saved decision or summary does not follow from the rows")
+
+
 # --- meaning -------------------------------------------------------------
 
 def compared(rows):
@@ -431,8 +473,7 @@ def sheet(rows, units, items):
 
 def by_meaning(rows, units, items, labelled):
     """The rows of the main comparison, decided by the labels on the sheet."""
-    blank = sheet(rows, units, items)
-    if blank.keys() != labelled.keys() or any(labelled[k]["text"] != v["text"] for k, v in blank.items()):
+    if sheet(rows, units, items) != {k: dict(v, label=None, reason=None) for k, v in labelled.items()}:
         raise ValueError("the sheet does not belong to this result")
     items, out = {i["id"]: i for i in items}, []
     for key, line in labelled.items():
@@ -542,16 +583,17 @@ def main(argv=None):
     panel = read_json(ROOT / PANEL)
     items = panel["questions"] + panel["stale"]
     if args.sheet or args.conclude:
-        result = read_json((args.sheet or args.conclude)[0])
-        if replay(result["rows"], result["units"], items):
-            raise RuntimeError("the saved passages do not reproduce the wording matches")
+        source = (args.sheet or args.conclude)[0]
+        result = read_json(source)
+        check(result, panel, Library(Tree(ROOT, panel["corpus_commit"])).full)
         if args.sheet:
             save(args.sheet[1], sheet(result["rows"], result["units"], items), indent=1)
             return 0
         rows = by_meaning(result["rows"], result["units"], items, read_json(args.conclude[1]))
-        meaning = decide(rows)
-        save(args.conclude[2], {"status": conclude(result["wording_decision"], meaning), "meaning_decision": meaning,
-                                "wording_decision": result["wording_decision"], "rows": rows}, indent=1)
+        wording, meaning = decide(result["rows"]), decide(rows)
+        save(args.conclude[2], {"status": conclude(wording, meaning), "independent_labels": False,
+                                "result_sha256": digest(source), "sheet_sha256": digest(args.conclude[1]),
+                                "meaning_decision": meaning, "wording_decision": wording, "rows": rows}, indent=1)
         return 0
     head = git(ROOT, "rev-parse", "HEAD").strip()
     if args.confirm:
@@ -566,11 +608,10 @@ def main(argv=None):
             print(json.dumps(line, ensure_ascii=False))
         return 0
     rows, units = run(library, items)
-    if replay(rows, units, items):
-        raise RuntimeError("the saved passages do not reproduce the wording matches")
-    result = {"head": head, "corpus_commit": panel["corpus_commit"], "python": platform.python_version(),
+    result = {"head": head, **identity(panel), "python": platform.python_version(),
               "platform": platform.platform(), "build_ns": library.build_ns, "wording_decision": decide(rows),
               "wording_summary": summary(rows), "rows": rows, "units": units}
+    check(result, panel, library.full)
     save(args.confirm, result, separators=(",", ":"))
     print("saved; label the sheet before looking at the decision")
     return 0
