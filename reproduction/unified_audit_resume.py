@@ -30,21 +30,44 @@ def environment(commit):
                 python=sys.version.split()[0], platform=platform.platform())
 
 
-def written(output, env):
-    """Cells already in output. Drops a half-written last line, as the runner does."""
+def cells(graph, memory):
+    """The cells the runner plans for graph in this mode, in its order."""
+    from reproduction.unified_audit import plan
+    planned = plan(graph, True)
+    if memory and graph != "synthetic":
+        planned = [(k, s, b) for k, s, b in planned if k == "mixed" and s == planned[0][1]]
+    return planned
+
+
+def written(output, env, graph, memory):
+    """Cells already in output. Drops a half-written last line, as the runner does.
+
+    Every row must belong to this run, this graph and this mode, name a planned
+    cell and appear once, or nothing is measured.
+    """
     from reproduction.unified_audit_decision import same_run
     done = set()
     if not output.exists():
         return done
     text = output.read_text(encoding="utf8")
     whole = text[:text.rfind("\n") + 1]
-    if whole != text:
-        output.write_text(whole, encoding="utf8", newline="\n")
-    for line in whole.splitlines():
-        row = json.loads(line)
+    rows = [json.loads(line) for line in whole.splitlines()]
+    planned = set(cells(graph, memory))
+    for row in rows:
         if not same_run(row["environment"], env):
             raise SystemExit("output belongs to another run")
-        done.add((row["kind"], row["seed"], row["budget"]))
+        if row["graph"] != graph:
+            raise SystemExit("output belongs to another graph")
+        if ("memory" in row, "configs" in row) != (memory, not memory):
+            raise SystemExit("output belongs to another mode")
+        cell = (row["kind"], row["seed"], row["budget"])
+        if cell not in planned:
+            raise SystemExit("output has an unplanned cell")
+        if cell in done:
+            raise SystemExit("output has a cell twice")
+        done.add(cell)
+    if whole != text:  # Only after every whole row has been checked.
+        output.write_text(whole, encoding="utf8", newline="\n")
     return done
 
 
@@ -100,7 +123,7 @@ def main():
     commit = git("rev-parse", "--verify", args.commit + "^{commit}")
     env = environment(commit)
     output = args.output.resolve()
-    written(output, env)  # Refuse another run's rows before anything is measured.
+    written(output, env, args.graph, args.memory)  # Refuse before anything is measured.
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as directory:
         tree = Path(directory)
