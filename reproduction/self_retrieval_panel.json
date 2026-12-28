@@ -10,13 +10,20 @@
    "question": "公開データの版差分を使った到達性の比較で、短絡判定は従来の軽量差分方式より何列で速かったか",
    "keywords": "reachability shortcut faster than lightweight delta columns",
    "quote": "全24列で軽量差分より速かった",
+   "sources": [
+    "docs/reachability-shortcuts-dev.md"
+   ],
    "need": [
     [
      "24列"
     ],
     [
      "軽量差分",
-     "速"
+     "対照"
+    ],
+    [
+     "速",
+     "短"
     ]
    ]
   },
@@ -27,11 +34,19 @@
    "kind": "COUNTEREXAMPLE",
    "question": "短絡の近道が一度も成立しない反復照会では、判定を足した分どれだけ遅くなるか",
    "keywords": "reachability shortcut overhead repeated source regression ratio",
-   "quote": "中央値比は **1.111**",
+   "quote": "負荷対照は64辺の鎖で、同一始点から距離2〜64だけを32,768回照会。順序交替10回の中央値比は **1.111**",
+   "sources": [
+    "docs/reachability-shortcuts-dev.md"
+   ],
    "need": [
     [
      "1.111",
-     "11%遅"
+     "11%"
+    ],
+    [
+     "同一始点",
+     "同じ始点",
+     "同始点"
     ]
    ]
   },
@@ -43,12 +58,19 @@
    "question": "検査済みの行を先に使う方式は、前回の短絡判定と直接比べて何列で速かったか",
    "keywords": "row first versus gate faster columns",
    "quote": "Gate に対して36列中20列で短縮",
+   "sources": [
+    "docs/row-first-dev.md"
+   ],
    "need": [
     [
      "20列"
     ],
     [
      "36列"
+    ],
+    [
+     "gate",
+     "短絡判定"
     ]
    ]
   },
@@ -60,12 +82,19 @@
    "question": "行を優先する方式の生成の速さは、受け取る側が履歴を再生して検査する費用まで含めても、そのまま短縮率といえるか",
    "keywords": "row first external acceptance replay audit cost ms",
    "quote": "再生検査だけでも約20〜24 ms を要した",
+   "sources": [
+    "docs/row-first-dev.md"
+   ],
    "need": [
     [
      "20~24",
      "32.97",
      "39.67",
      "読み替えられない"
+    ],
+    [
+     "再生",
+     "受理"
     ]
    ]
   },
@@ -77,10 +106,19 @@
    "question": "追記だけを処理する検査器で、始点が固定のとき、行を保持すると破棄する場合の何倍の時間になるか",
    "keywords": "incremental audit retain rows fixed source time ratio",
    "quote": "|ENVO|固定|0.582|6/6|",
+   "sources": [
+    "docs/incremental-audit-dev.md"
+   ],
    "need": [
     [
      "0.582",
      "0.636"
+    ],
+    [
+     "固定"
+    ],
+    [
+     "保持"
     ]
    ]
   },
@@ -92,14 +130,21 @@
    "question": "追記だけを処理する検査器で、始点が毎回変わるのに行を保持すると、どれだけ悪化することがあるか",
    "keywords": "incremental audit retain rows varying source regression",
    "quote": "固定始点では行保持を推奨する。変動時には PATO で約12%退行した",
+   "sources": [
+    "docs/incremental-audit-dev.md"
+   ],
    "need": [
     [
      "1.117",
      "約12%"
     ],
     [
-     "保持",
-     "再利用"
+     "保持"
+    ],
+    [
+     "変動",
+     "抽選",
+     "毎回変わる"
     ]
    ]
   },
@@ -111,12 +156,18 @@
    "question": "直前の照会世代の行だけを残す方式は、固定始点で毎回破棄する方式の何倍の時間か",
    "keywords": "adaptive audit previous generation fixed source time ratio",
    "quote": "直前世代を使う方式の時間比は ENVO・PATO の順に、固定 0.492・0.434",
+   "sources": [
+    "docs/adaptive-audit-dev.md"
+   ],
    "need": [
     [
      "0.421",
      "0.491",
      "0.434",
      "0.492"
+    ],
+    [
+     "固定"
     ],
     [
      "直前"
@@ -131,12 +182,19 @@
    "question": "二つの始点群が交互に現れるとき、直前の世代だけを残す方式では何行を作り直したか",
    "keywords": "adaptive audit alternating groups counterexample rebuilt rows",
    "quote": "直前世代だけでは512行を再構築した",
+   "sources": [
+    "docs/adaptive-audit-dev.md"
+   ],
    "need": [
     [
      "512"
     ],
     [
-     "世代"
+     "直前"
+    ],
+    [
+     "行",
+     "builds"
     ]
    ]
   },
@@ -148,12 +206,18 @@
    "question": "保持する期間を照会履歴から自動で選ぶ方式は、行を破棄する方式より何列で速かったか",
    "keywords": "retention control automatic faster than discard columns",
    "quote": "初回後の自動は40列中33列で行破棄より速く",
+   "sources": [
+    "docs/retention-control-dev.md"
+   ],
    "need": [
     [
      "33列"
     ],
     [
      "40列"
+    ],
+    [
+     "自動"
     ]
    ]
   },
@@ -165,12 +229,18 @@
    "question": "保持期間の自動選択は、常に三世代を残す単純な方式に何列で勝てたか",
    "keywords": "retention control automatic versus always three generations",
    "quote": "常時3世代より速いのは9列だった",
+   "sources": [
+    "docs/retention-control-dev.md"
+   ],
    "need": [
     [
      "9列"
     ],
     [
      "3世代"
+    ],
+    [
+     "自動"
     ]
    ]
   },
@@ -182,12 +252,18 @@
    "question": "容量の上限をそろえた証拠キャッシュで、最後の辺だけを残す方式は全経路の保存より何列で速かったか",
    "keywords": "proof budget last edge compact LRU faster than flat columns",
    "quote": "公開版差分の48列中43列で速かった",
+   "sources": [
+    "docs/proof-budget-dev.md"
+   ],
    "need": [
     [
      "43列"
     ],
     [
      "48列"
+    ],
+    [
+     "辺"
     ]
    ]
   },
@@ -199,9 +275,17 @@
    "question": "長い証明を繰り返し復元する鎖では、最後の辺だけを残す方式は全経路の保存の何倍の時間になったか",
    "keywords": "proof budget long chain restore compact flat reversal ratio",
    "quote": "両方入る128 KiB で2.302",
+   "sources": [
+    "docs/proof-budget-dev.md"
+   ],
    "need": [
     [
      "2.302"
+    ],
+    [
+     "鎖",
+     "経路",
+     "辺"
     ]
    ]
   },
@@ -213,12 +297,19 @@
    "question": "合流した先の検査済み行を共有する方式は、公開データで始点別の検査より何列で速かったか",
    "keywords": "shared suffix fused faster than compact columns",
    "quote": "追試の fused は公開データの48列中、compact に対して33列",
+   "sources": [
+    "docs/shared-suffix-dev.md"
+   ],
    "need": [
     [
      "33列"
     ],
     [
      "48列"
+    ],
+    [
+     "compact",
+     "始点別"
     ]
    ]
   },
@@ -230,9 +321,19 @@
    "question": "合流のない別々の鎖では、合流先を共有する方式の時間比はどこまで悪化したか",
    "keywords": "shared suffix separate chains regression ratio",
    "quote": "128 KiB で時間比1.613だった",
+   "sources": [
+    "docs/shared-suffix-dev.md"
+   ],
    "need": [
     [
      "1.613"
+    ],
+    [
+     "別々",
+     "合流のない",
+     "合流しない",
+     "合流がない",
+     "独立した鎖"
     ]
    ]
   },
@@ -244,10 +345,19 @@
    "question": "出口が二つある始点で分岐先を共有する方式は、公開データで単一出口の方式より何列で速かったか",
    "keywords": "branch suffix split faster than single public data columns",
    "quote": "single 比10/32列",
+   "sources": [
+    "docs/branch-suffix-dev.md"
+   ],
    "need": [
     [
      "10/32",
      "32列中10列"
+    ],
+    [
+     "single",
+     "単一出口",
+     "出口が一つ",
+     "一つの出口"
     ]
    ]
   },
@@ -259,12 +369,19 @@
    "question": "分岐先を共有したために、作り直す行の数が大きく増えた公開データの条件では、何回から何回になったか",
    "keywords": "branch suffix row builds increased fixed ENVO",
    "quote": "行構築が118回から1,539回に増加した",
+   "sources": [
+    "docs/branch-suffix-dev.md"
+   ],
    "need": [
     [
      "118"
     ],
     [
      "1539"
+    ],
+    [
+     "構築",
+     "builds"
     ]
    ]
   },
@@ -276,12 +393,18 @@
    "question": "複数前提の証明を保持する比較で、撤回を含む列の総作業量は、保存なしと二証明の保持でそれぞれいくらか",
    "keywords": "horn alternatives withdrawal sequence total work none versus two proofs",
    "quote": "|撤回あり|4992|5357|3115|62|",
+   "sources": [
+    "docs/horn-alternatives-dev.md"
+   ],
    "need": [
     [
      "4992"
     ],
     [
      "3115"
+    ],
+    [
+     "撤回"
     ]
    ]
   },
@@ -293,6 +416,9 @@
    "question": "複数前提の証明を保持する方式で作業量の上限を小さくすると、導けない問いの判定はどうなったか",
    "keywords": "horn alternatives low budget nonderived unknown",
    "quote": "保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった",
+   "sources": [
+    "docs/horn-alternatives-dev.md"
+   ],
    "need": [
     [
      "32問"
@@ -300,6 +426,9 @@
     [
      "保留",
      "unknown"
+    ],
+    [
+     "上限"
     ]
    ]
   },
@@ -311,15 +440,20 @@
    "question": "反復モデルを校正した基準で途中停止すると、論理的な費用は最大深さ固定の何倍になったか",
    "keywords": "adaptive recurrent depth calibrated stop logical cost ratio",
    "quote": "cost ratio 0.808, 95% [0.771, 0.843]",
+   "sources": [
+    "docs/phase6-stage-c.md"
+   ],
    "need": [
     [
-     "0.808",
-     "19%"
+     "0.808"
     ],
     [
-     "0.771",
-     "0.31",
-     "19%"
+     "costratio",
+     "費用"
+    ],
+    [
+     "-0.31",
+     "0.771"
     ]
    ]
   },
@@ -331,14 +465,18 @@
    "question": "反復モデルの途中停止で、早すぎる停止による失敗が目立った条件では何件あったか",
    "keywords": "adaptive depth premature stops cell",
    "quote": "premature stops (191) outnumber",
+   "sources": [
+    "docs/phase6-stage-c.md"
+   ],
    "need": [
     [
      "191"
     ],
     [
-     "109",
      "premature",
-     "早"
+     "早すぎる",
+     "早い停止",
+     "早期停止"
     ]
    ]
   },
@@ -350,15 +488,20 @@
    "question": "境界を越える辺が一本だけのときに経路を分割する追試は、二領域で双方向探索に対してどれだけ速かったか",
    "keywords": "reusable cuts unique boundary edge portal two regions bidirectional ratio",
    "quote": "追試の一意辺は2領域で6/6（双方向比0.189–0.237",
+   "sources": [
+    "docs/reusable-cuts.md"
+   ],
    "need": [
     [
      "0.189",
-     "139.21",
-     "6/6"
+     "139.21"
     ],
     [
-     "一意",
-     "139.21"
+     "一意"
+    ],
+    [
+     "2領域",
+     "領域数"
     ]
    ]
   },
@@ -370,12 +513,18 @@
    "question": "境界を越える辺が一本だけのときに経路を分割する追試は、領域を増やすと基準をいくつの乱数種で満たしたか",
    "keywords": "reusable cuts unique boundary edge eight regions failed seeds",
    "quote": "8領域は2/6",
+   "sources": [
+    "docs/reusable-cuts.md"
+   ],
    "need": [
     [
      "2/6"
     ],
     [
      "8領域"
+    ],
+    [
+     "一意"
     ]
    ]
   },
@@ -387,6 +536,9 @@
    "question": "浅い段と深い段の対照で順位を補正する方式は、補正なしに比べ正答率を何ポイント上げたか",
    "keywords": "contrastive decoding LoopCD accuracy gain over w=0 confirmatory",
    "quote": "+0.97 pt [+0.04, +1.89], REFUTED",
+   "sources": [
+    "docs/phase6-stage-b.md"
+   ],
    "need": [
     [
      "0.97"
@@ -394,6 +546,10 @@
     [
      "0.04",
      "1.89"
+    ],
+    [
+     "cd",
+     "対照"
     ]
    ]
   },
@@ -405,12 +561,17 @@
    "question": "対照で順位を補正したモデルが、厳密な逆向き切片の順序より大きく劣った条件での差は何ポイントか",
    "keywords": "contrastive decoding below exact slice order deepest cell",
    "quote": "I: -8.40 [-16.09, -1.39]",
+   "sources": [
+    "docs/phase6-stage-b.md"
+   ],
    "need": [
     [
-     "8.40",
-     "8.91",
-     "8pt",
-     "8ポイント"
+     "-8.40",
+     "-8.91",
+     "8ptbelow"
+    ],
+    [
+     "slice"
     ]
    ]
   },
@@ -422,10 +583,16 @@
    "question": "外部の生成器が作った推論問題で、文法を拡張すると検査済みの割合はどこまで上がったか",
    "keywords": "external transfer extended grammar checked proofs share",
    "quote": "検査済みの割合は 5.33% から 82.83% に上昇した",
+   "sources": [
+    "docs/external-transfer.md"
+   ],
    "need": [
     [
      "82.83",
      "497"
+    ],
+    [
+     "拡張"
     ]
    ]
   },
@@ -437,10 +604,16 @@
    "question": "外部の生成器が作った推論問題で、文法を拡張しても答えを控えた問題はどれだけ残ったか",
    "keywords": "external transfer extended grammar abstention count",
    "quote": "拡張文法の棄権は 103 件",
+   "sources": [
+    "docs/external-transfer.md"
+   ],
    "need": [
     [
      "103件",
      "17.17%"
+    ],
+    [
+     "棄権"
     ]
    ]
   },
@@ -452,10 +625,20 @@
    "question": "共有重みの反復モデルが学んだ証明候補の順序は、比較対象の発見的な順序を平均でどれだけ上回ったか",
    "keywords": "recurrent reference model gate difference over comparator",
    "quote": "cell-averaged difference +0.247",
+   "sources": [
+    "docs/phase6-stage-a.md"
+   ],
    "need": [
     [
      "0.247",
      "24.7"
+    ],
+    [
+     "comparator",
+     "overlap",
+     "対照",
+     "heuristic",
+     "比較対象"
     ]
    ]
   },
@@ -467,11 +650,13 @@
    "question": "学習した証明候補の順序は、厳密な直接評価器に対して費用で優位になったか",
    "keywords": "recurrent route versus direct evaluator cost",
    "quote": "recurrent route is dominated",
+   "sources": [
+    "docs/phase6-stage-a.md"
+   ],
    "need": [
     [
      "dominated",
-     "1.01ms",
-     "支配される"
+     "1.01ms"
     ],
     [
      "recurrentroute",
@@ -487,9 +672,15 @@
    "question": "有限範囲の受入記録で、別担当が事前に固定した入力群の全入力正答は何件中何件か",
    "keywords": "phase 5 independent evaluation fixed group all inputs correct",
    "quote": "全入力正答 73/73",
+   "sources": [
+    "docs/phase5.md"
+   ],
    "need": [
     [
      "73/73"
+    ],
+    [
+     "正答"
     ]
    ]
   },
@@ -501,15 +692,19 @@
    "question": "受入記録で、一件ずつの演算による再生が常に許容誤差に収まるという仮説はどう判定されたか",
    "keywords": "phase 5 scalar replay tolerance hypothesis refuted",
    "quote": "REFUTED 単件演算の再生が常に 1e-6 以内という仮説",
+   "sources": [
+    "docs/phase5.md"
+   ],
    "need": [
     [
-     "1e-6",
-     "45/60"
+     "1e-6"
     ],
     [
      "refuted",
-     "反証",
-     "45/60"
+     "反証"
+    ],
+    [
+     "再生"
     ]
    ]
   },
@@ -521,9 +716,15 @@
    "question": "六つの経路を比べた総費用の実験では、判定は全部で何件あり、誤って受理したものはあったか",
    "keywords": "system frontier six routes total decisions false accept",
    "quote": "全 15,000 判定で正答、誤受理 0",
+   "sources": [
+    "docs/system-frontier.md"
+   ],
    "need": [
     [
      "15000"
+    ],
+    [
+     "誤受理"
     ]
    ]
   },
@@ -535,6 +736,10 @@
    "question": "直前の証明を使い回す方式は、始点が毎回変わる負荷ではどれだけ遅くなるか",
    "keywords": "witness reuse changing source workload time ratio slower",
    "quote": "始点変更 1.163 が基準を超えた",
+   "sources": [
+    "docs/system-frontier.md",
+    "docs/architecture-metrics.md"
+   ],
    "need": [
     [
      "1.163",
@@ -545,6 +750,11 @@
     ],
     [
      "始点"
+    ],
+    [
+     "再利用",
+     "比較",
+     "改善"
     ]
    ]
   },
@@ -556,11 +766,20 @@
    "question": "同じ発火数の予算で、探索状態を引き継いで段階的に深くする最良の計画は、固定深さと比べて正答率が何ポイント違ったか",
    "keywords": "iterative deepening continuation same firing budget best schedule accuracy",
    "quote": "accuracy difference -0.64 pt",
+   "sources": [
+    "docs/phase6-stage-d.md"
+   ],
    "need": [
     [
      "-0.64",
-     "0.64pt",
-     "0.64ポイント"
+     "0.64ポイント低"
+    ],
+    [
+     "(8,16)",
+     "continuation",
+     "継続",
+     "続けた",
+     "最良"
     ]
    ]
   },
@@ -572,9 +791,18 @@
    "question": "段階的に深くするとき探索を毎回やり直すと、同じ発火数の予算で正答率はどれだけ失われたか",
    "keywords": "iterative deepening restart same firing budget accuracy loss",
    "quote": "every schedule loses at least 28.2 pt",
+   "sources": [
+    "docs/phase6-stage-d.md"
+   ],
    "need": [
     [
-     "28.2"
+     "28.2",
+     "28ポイント"
+    ],
+    [
+     "restart",
+     "再開",
+     "やり直"
     ]
    ]
   },
@@ -586,11 +814,15 @@
    "question": "論理用の人工言語、英語、データ記述の各入力形式で、正しい中間表現はそれぞれ何件得られたか",
    "keywords": "input format equivalence lojban english datalog json correct IR",
    "quote": "4 形式とも正しい IR は 64/64",
+   "sources": [
+    "docs/input-equivalence.md"
+   ],
    "need": [
     [
-     "64/64",
-     "76/76",
-     "192/192"
+     "64/64"
+    ],
+    [
+     "ir"
     ]
    ]
   },
@@ -602,6 +834,9 @@
    "question": "入力形式の比較で、独立した正しい例を追加で用意できなかった形式はどれで、なぜか",
    "keywords": "input format equivalence independent positives not available",
    "quote": "Datalog は全正例が公開済みなので",
+   "sources": [
+    "docs/input-equivalence.md"
+   ],
    "need": [
     [
      "datalog"
@@ -620,6 +855,9 @@
    "question": "主張に結び付けた報酬の計算で、保留の結果は品質の分母から除かれるか",
    "keywords": "claim-bound reward accounting unknown denominator",
    "quote": "UNKNOWN still contributes one offered question to the denominator",
+   "sources": [
+    "docs/claim-bound-reward-dev.md"
+   ],
    "need": [
     [
      "stillcontributesoneofferedquestion"
@@ -634,6 +872,9 @@
    "question": "主張に結び付けた報酬の計算で、受領票に付いた名札は本人確認を経たものか",
    "keywords": "claim-bound reward receipt labels trusted fixture identities",
    "quote": "not authenticated identities",
+   "sources": [
+    "docs/claim-bound-reward-dev.md"
+   ],
    "need": [
     [
      "notauthenticatedidentities"
@@ -648,6 +889,9 @@
    "question": "在庫の日単位の合成試験で、入庫が取り消された後に、三日目の残高はいくらと答えるか",
    "keywords": "gkr stock event grid late arrival withdrawal balance day 3",
    "quote": "5日認識なら0",
+   "sources": [
+    "docs/gkr-event-grid-dev.md"
+   ],
    "need": [
     [
      "5日認識なら0"
@@ -662,12 +906,18 @@
    "question": "在庫の日単位の合成試験で、記録がそろっているという宣言がないとき、数値の信頼状態は何になるか",
    "keywords": "gkr stock event grid completeness declaration missing status",
    "quote": "完全性の宣言を与えないため数値はすべて CONDITIONAL",
+   "sources": [
+    "docs/gkr-event-grid-dev.md",
+    "docs/gkr.md"
+   ],
    "need": [
     [
      "conditional"
     ],
     [
-     "完全性"
+     "完全性の宣言を与えない",
+     "完全性宣言がなければ",
+     "を覆っていない"
     ]
    ]
   },
@@ -679,10 +929,16 @@
    "question": "同じ台帳を別の人工世界で採点すると、検査を通ったのに結論が誤っていた肯定は何件あったか",
    "keywords": "paired worlds derivable but false conclusions count",
    "quote": "結論が誤った肯定は6/512",
+   "sources": [
+    "docs/paired-worlds-dev.md"
+   ],
    "need": [
     [
      "6/512",
      "6/47"
+    ],
+    [
+     "肯定"
     ]
    ]
   },
@@ -694,6 +950,9 @@
    "question": "人工世界の比較で、支持に向けられた反対の申告自体が誤っていた割合はどれだけか",
    "keywords": "paired worlds objections wrong share",
    "quote": "異議の誤り3/6",
+   "sources": [
+    "docs/paired-worlds-dev.md"
+   ],
    "need": [
     [
      "3/6"
@@ -711,6 +970,9 @@
    "question": "登録済みの基底証明を再検査する門で、設定を選び直す前に保存した証明はどう扱われるか",
    "keywords": "proof gate revalidation old generation saved proof",
    "quote": "過去世代の SavedProof は Unknown",
+   "sources": [
+    "docs/ground-revalidation.md"
+   ],
    "need": [
     [
      "過去世代"
@@ -728,6 +990,9 @@
    "question": "登録済みの基底証明を再検査する門では防げない使い方は何か",
    "keywords": "proof gate revalidation limits bypass",
    "quote": "過去のゲート自体の参照・復元、旧 API の直接使用",
+   "sources": [
+    "docs/ground-revalidation.md"
+   ],
    "need": [
     [
      "旧apiの直接使用"
@@ -742,6 +1007,9 @@
    "question": "合成した実行の受領票で、時刻が同じとき、締めの受領票はどの順に並ぶ必要があるか",
    "keywords": "stage d run receipt closing order tie ticks",
    "quote": "must come after every terminal event",
+   "sources": [
+    "docs/stage-d-run-receipt-dev.md"
+   ],
    "need": [
     [
      "aftereveryterminalevent"
@@ -756,6 +1024,9 @@
    "question": "合成した実行の受領票の検査は、項目の真正性まで保証するか",
    "keywords": "stage d run receipt authenticate fields limits",
    "quote": "it does not authenticate any fields",
+   "sources": [
+    "docs/stage-d-run-receipt-dev.md"
+   ],
    "need": [
     [
      "notauthenticateanyfields"
@@ -770,6 +1041,9 @@
    "question": "矛盾する観測を二回整理する比較で、準備完了の応答は整理の確定を意味するか",
    "keywords": "amc repeated conflict consolidation ready preflight commit",
    "quote": "READY is only a preflight response",
+   "sources": [
+    "docs/amc-conflict-repeat-dev.md"
+   ],
    "need": [
     [
      "onlyapreflightresponse"
@@ -784,6 +1058,9 @@
    "question": "矛盾する観測を二回整理する比較で、信頼できる原本が使えないとき、答えはどうなるか",
    "keywords": "amc repeated conflict consolidation original unavailable",
    "quote": "UNKNOWN has no answer",
+   "sources": [
+    "docs/amc-conflict-repeat-dev.md"
+   ],
    "need": [
     [
      "unknownhasnoanswer"
@@ -798,7 +1075,13 @@
    "question": "時差を明示した年齢の再照合では、照会と候補日をいくつ比べたか",
    "keywords": "gkr fixed offset age replay number of queries candidate days",
    "quote": "40照会・1,180候補日",
+   "sources": [
+    "docs/gkr-fixed-offset-replay-dev.md"
+   ],
    "need": [
+    [
+     "40照会"
+    ],
     [
      "1180候補日"
     ]
@@ -812,6 +1095,9 @@
    "question": "時差を明示した年齢の再照合が一致しても、保証されないことは何か",
    "keywords": "gkr fixed offset age replay not guaranteed",
    "quote": "発行履歴・署名・認証・改竄耐性を保証しない",
+   "sources": [
+    "docs/gkr-fixed-offset-replay-dev.md"
+   ],
    "need": [
     [
      "改竄耐性"
@@ -826,6 +1112,9 @@
    "question": "導けない問いの飽和を調べた事後診断で、需要駆動の規則発火数の中央値はいくつか",
    "keywords": "stage b negative saturation diagnostic demand rule firings median",
    "quote": "| Demand rule firings | 0 | 10 | 29 |",
+   "sources": [
+    "docs/stage-b-negative-diagnostic.md"
+   ],
    "need": [
     [
      "demandrulefirings|0|10|29"
@@ -840,6 +1129,9 @@
    "question": "導けない問いの飽和を調べた事後診断で、二種類の発火数はそのまま比べてよいか",
    "keywords": "stage b negative saturation diagnostic firings comparable units",
    "quote": "They are **not identical work units**",
+   "sources": [
+    "docs/stage-b-negative-diagnostic.md"
+   ],
    "need": [
     [
      "notidenticalworkunits"
@@ -854,6 +1146,9 @@
    "question": "出生月を後から足す合成履歴で、同じ原記録でも確定の区切り方によって何が変わるか",
    "keywords": "birth month synthetic committed history commit boundary cut",
    "quote": "only the latter exposes a physical cut at 2",
+   "sources": [
+    "docs/parent-birth-month-commit-dev.md"
+   ],
    "need": [
     [
      "physicalcutat2"
@@ -868,6 +1163,9 @@
    "question": "出生月を後から足す合成履歴の試験は、どのような障害を対象にしていないか",
    "keywords": "birth month synthetic committed history coverage excludes failure",
    "quote": "not power-loss, crash, authentication",
+   "sources": [
+    "docs/parent-birth-month-commit-dev.md"
+   ],
    "need": [
     [
      "notpower-loss"
@@ -882,12 +1180,18 @@
    "question": "待機と再開による探索は、作業量の上限が最も小さいとき、切替方式と比べて何問を回収し何問を失ったか",
    "keywords": "horn suspension tabling recovered lost smallest work limit",
    "quote": "256では27問を回収し16問を失った",
+   "sources": [
+    "docs/horn-suspension-dev.md"
+   ],
    "need": [
     [
      "27問"
     ],
     [
      "16問"
+    ],
+    [
+     "回収"
     ]
    ]
   },
@@ -899,10 +1203,17 @@
    "question": "待機と再開による探索に、短い規則を優先する工夫を加えると良くなったか",
    "keywords": "horn suspension short rule priority worse",
    "quote": "短い規則優先を併用すると両上限で待機再開単独を下回る",
+   "sources": [
+    "docs/horn-suspension-dev.md",
+    "docs/architecture-metrics.md"
+   ],
    "need": [
     [
      "両上限で待機再開単独を下回る",
      "250/256"
+    ],
+    [
+     "規則"
     ]
    ]
   },
@@ -914,6 +1225,9 @@
    "question": "識別子の別名を戻す再生で、準備完了の判定が及ぶ範囲はどこまでか",
    "keywords": "amc finite alias map replay ready scope",
    "quote": "READY covers only this reversible fixture",
+   "sources": [
+    "docs/amc-finite-alias-map-dev.md"
+   ],
    "need": [
     [
      "onlythisreversiblefixture"
@@ -928,6 +1242,9 @@
    "question": "識別子の別名を戻す再生で、値や出典名が同じなら二つの反対記録をまとめてよいか",
    "keywords": "amc finite alias map collapse opposition records same source label",
    "quote": "cannot justify collapsing the two opposition records",
+   "sources": [
+    "docs/amc-finite-alias-map-dev.md"
+   ],
    "need": [
     [
      "cannotjustifycollapsing"
@@ -942,6 +1259,9 @@
    "question": "閉包の公開を整理契約に結び付けた試験で、一原子の閉包は処理上限がいくつあれば準備できるか",
    "keywords": "amc closure publication native cap staging one atom",
    "quote": "actual native cap 0 refuses staging while cap 1 suffices",
+   "sources": [
+    "docs/amc-closure-publication-dev.md"
+   ],
    "need": [
     [
      "cap0refusesstagingwhilecap1suffices"
@@ -956,6 +1276,9 @@
    "question": "閉包の公開を整理契約に結び付けた試験で、予算の期待値を変えてから元に戻すと何が起こり得るか",
    "keywords": "amc closure publication expectation changed back earlier plan",
    "quote": "can make the earlier plan eligible again",
+   "sources": [
+    "docs/amc-closure-publication-dev.md"
+   ],
    "need": [
     [
      "earlierplaneligibleagain"
@@ -970,16 +1293,26 @@
    "keywords": "reachability shortcut repeated source latest ratio",
    "stale": {
     "document": "docs/reachability-shortcuts-dev.md",
+    "sources": [
+     "docs/reachability-shortcuts-dev.md"
+    ],
     "quote": "中央値比は **1.111**",
     "need": [
      [
       "1.111",
-      "11%遅"
+      "11%"
+     ],
+     [
+      "同一始点",
+      "同じ始点"
      ]
     ]
    },
    "current": {
     "document": "docs/row-first-dev.md",
+    "sources": [
+     "docs/row-first-dev.md"
+    ],
     "quote": "Gate は基準比1.171、RowFirst は0.893",
     "need": [
      [
@@ -987,8 +1320,7 @@
      ],
      [
       "rowfirst",
-      "優先",
-      "32768"
+      "優先"
      ]
     ]
    }
@@ -999,6 +1331,9 @@
    "keywords": "adaptive recurrent depth stage c status result",
    "stale": {
     "document": "docs/LogiStream_Research_Status.md",
+    "sources": [
+     "docs/LogiStream_Research_Status.md"
+    ],
     "quote": "評価データは未生成である",
     "need": [
      [
@@ -1008,15 +1343,25 @@
    },
    "current": {
     "document": "docs/phase6-stage-c.md",
+    "sources": [
+     "docs/phase6-stage-c.md",
+     "docs/phase6-stage-d.md"
+    ],
     "quote": "cost ratio 0.808, 95% [0.771, 0.843]",
     "need": [
      [
       "0.808"
      ],
      [
+      "-0.31",
+      "0.771"
+     ],
+     [
       "unresolved",
-      "0.31",
-      "0.843"
+      "未決",
+      "未解決",
+      "確立していない",
+      "満たさ"
      ]
     ]
    }
@@ -1027,15 +1372,24 @@
    "keywords": "iterative deepening more accurate than fixed same budget",
    "stale": {
     "document": "docs/phase6-stage-c.md",
+    "sources": [
+     "docs/phase6-stage-c.md"
+    ],
     "quote": "(+5.6/+4.6/+10.9 pt over fixed)",
     "need": [
      [
       "+5.6/+4.6"
+     ],
+     [
+      "deepening"
      ]
     ]
    },
    "current": {
     "document": "docs/phase6-stage-d.md",
+    "sources": [
+     "docs/phase6-stage-d.md"
+    ],
     "quote": "DC (continuation): the best of the 26 schedules is S = (8, 16), with dev accuracy difference -0.64 pt",
     "need": [
      [
@@ -1044,11 +1398,13 @@
       "dc(continuation)"
      ],
      [
-      "budgeteffect",
       "-0.64",
-      "0.64pt",
-      "refuted",
-      "反証"
+      "0.64ポイント低",
+      "budgeteffect"
+     ],
+     [
+      "budget",
+      "予算"
      ]
     ]
    }
@@ -1059,20 +1415,32 @@
    "keywords": "external transfer checked proofs of 600 current grammar",
    "stale": {
     "document": "docs/external-transfer.md",
+    "sources": [
+     "docs/external-transfer.md"
+    ],
     "quote": "600 件中 315 件で両方式の肯定証明を検査した",
     "need": [
      [
-      "315件"
+      "600件中315件"
+     ],
+     [
+      "検査"
      ]
     ]
    },
    "current": {
     "document": "docs/external-transfer.md",
+    "sources": [
+     "docs/external-transfer.md"
+    ],
     "quote": "|計|32|497|",
     "need": [
      [
       "497",
       "82.83"
+     ],
+     [
+      "拡張"
      ]
     ]
    }
@@ -1083,6 +1451,9 @@
    "keywords": "automatic switching of row retention evaluated",
    "stale": {
     "document": "docs/incremental-audit-dev.md",
+    "sources": [
+     "docs/incremental-audit-dev.md"
+    ],
     "quote": "自動切替は未評価",
     "need": [
      [
@@ -1092,6 +1463,9 @@
    },
    "current": {
     "document": "docs/retention-control-dev.md",
+    "sources": [
+     "docs/retention-control-dev.md"
+    ],
     "quote": "初回後の自動は40列中33列で行破棄より速く",
     "need": [
      [
@@ -1099,6 +1473,9 @@
      ],
      [
       "40列"
+     ],
+     [
+      "自動"
      ]
     ]
    }
@@ -1109,6 +1486,9 @@
    "keywords": "horn cyclic search work limit 768 decided best",
    "stale": {
     "document": "docs/horn-budget-h-followup.md",
+    "sources": [
+     "docs/horn-budget-h-followup.md"
+    ],
     "quote": "| 768 | 237 | 244 | 141 | 245 |",
     "need": [
      [
@@ -1116,11 +1496,19 @@
      ],
      [
       "768"
+     ],
+     [
+      "循環"
      ]
     ]
    },
    "current": {
     "document": "docs/horn-suspension-dev.md",
+    "sources": [
+     "docs/horn-suspension-dev.md",
+     "docs/architecture-metrics.md",
+     "docs/reasoning-memory-proposals.md"
+    ],
     "quote": "|待機再開|47|252|256|95377|",
     "need": [
      [
@@ -1128,6 +1516,9 @@
      ],
      [
       "待機再開"
+     ],
+     [
+      "768"
      ]
     ]
    }
@@ -1138,6 +1529,9 @@
    "keywords": "role binding unseen reversed passive repair",
    "stale": {
     "document": "docs/binding.md",
+    "sources": [
+     "docs/binding.md"
+    ],
     "quote": "逆順受動1,472文では位置方式は全初期値で全滅し",
     "need": [
      [
@@ -1151,15 +1545,19 @@
    },
    "current": {
     "document": "docs/binding.md",
+    "sources": [
+     "docs/binding.md",
+     "docs/binding-replication.md",
+     "docs/binding-replication-protocol.md"
+    ],
     "quote": "位置方式は全件回復した。これは未知の語順を既知の語順に戻した結果",
     "need": [
      [
-      "回復",
-      "再現"
+      "回復"
      ],
      [
       "語順",
-      "逆順受動"
+      "助詞順"
      ]
     ]
    }
@@ -1170,17 +1568,27 @@
    "keywords": "batch query after all changes delta versus full rebuild",
    "stale": {
     "document": "docs/versioned-rows.md",
+    "sources": [
+     "docs/versioned-rows.md",
+     "docs/papers/revision-cost.md"
+    ],
     "quote": "一括では76.99→129.33 ms",
     "need": [
      [
       "1.7~2倍",
       "1.25倍超",
       "129.33"
+     ],
+     [
+      "一括"
      ]
     ]
    },
    "current": {
     "document": "docs/reachability-shortcuts-dev.md",
+    "sources": [
+     "docs/reachability-shortcuts-dev.md"
+    ],
     "quote": "一括で全再構築より速かったのは ENVO 4/6、PATO 3/6",
     "need": [
      [
@@ -1190,7 +1598,10 @@
       "3/6"
      ],
      [
-      "envo"
+      "一括"
+     ],
+     [
+      "全再構築"
      ]
     ]
    }
@@ -1205,9 +1616,15 @@
    "question": "検査済みの行を優先する照会で、独立探索と判定が食い違った件数はいくつか",
    "keywords": "row first agreement mismatches",
    "quote": "延べ354,816問で判定不一致ゼロ",
+   "sources": [
+    "docs/row-first-dev.md"
+   ],
    "need": [
     [
      "354816"
+    ],
+    [
+     "不一致"
     ]
    ]
   },
@@ -1219,10 +1636,16 @@
    "question": "追記だけを処理する検査は、毎回の全再生と比べてどれだけ短いか",
    "keywords": "incremental audit versus full replay reduction",
    "quote": "全再生比約92〜93%短縮",
+   "sources": [
+    "docs/incremental-audit-dev.md"
+   ],
    "need": [
     [
      "92~93%",
      "44.85"
+    ],
+    [
+     "全再生"
     ]
    ]
   },
@@ -1234,13 +1657,19 @@
    "question": "共通の経路へ合流する合成試験で、行の構築は何回まで減ったか",
    "keywords": "shared suffix chain row builds",
    "quote": "|CHAIN|経路外|8|0.293|0.941|0.301|1536 → 1|",
+   "sources": [
+    "docs/shared-suffix-dev.md"
+   ],
    "need": [
     [
      "1536"
     ],
     [
-     "1回",
      "→1"
+    ],
+    [
+     "構築",
+     "builds"
     ]
    ]
   },
@@ -1252,10 +1681,17 @@
    "question": "根拠が交替する列で、二つの証明を保存すると作業量はどれだけ減ったか",
    "keywords": "horn alternatives alternating two proofs work reduction",
    "quote": "約76.6%の作業量を削減した",
+   "sources": [
+    "docs/horn-alternatives-dev.md"
+   ],
    "need": [
     [
      "76.6%",
      "1035"
+    ],
+    [
+     "2証明",
+     "二つ"
     ]
    ]
   },
@@ -1267,10 +1703,15 @@
    "question": "一問ごとの双方向探索は、全域の一様な質問で総時間が何ミリ秒だったか",
    "keywords": "point reachability bidirectional uniform total ms",
    "quote": "371.65/6.88/6.97|100.25/0.62/8.07",
+   "sources": [
+    "docs/point-reachability.md"
+   ],
    "need": [
     [
-     "100.25",
-     "0.233"
+     "100.25"
+    ],
+    [
+     "双方向"
     ]
    ]
   },
@@ -1282,10 +1723,15 @@
    "question": "バンク内の干渉を最小にする割当ては、相関のあるキーで基準に届いたか",
    "keywords": "role controls minimum interference correlated keys",
    "quote": "相関 +1.91（+0.76～+3.25）",
+   "sources": [
+    "docs/role-controls.md"
+   ],
    "need": [
     [
-     "1.91",
-     "0.76"
+     "+1.91"
+    ],
+    [
+     "相関"
     ]
    ]
   },
@@ -1297,10 +1743,16 @@
    "question": "逐次照会で、軽量版の差分索引は全再構築から何ミリ秒に縮めたか",
    "keywords": "versioned rows sequential light version ms",
    "quote": "1719.74→137.44 ms",
+   "sources": [
+    "docs/versioned-rows.md",
+    "docs/papers/revision-cost.md"
+   ],
    "need": [
     [
-     "137.44",
-     "8~18%"
+     "137.44"
+    ],
+    [
+     "軽量"
     ]
    ]
   },
@@ -1312,9 +1764,15 @@
    "question": "逆順の受け身文で、人物を識別子で表す方式は何問に正答できたか",
    "keywords": "binding reversed passive id model correct",
    "quote": "計181/7,360のみ正答",
+   "sources": [
+    "docs/binding.md"
+   ],
    "need": [
     [
      "181/7360"
+    ],
+    [
+     "id方式"
     ]
    ]
   },
@@ -1326,9 +1784,15 @@
    "question": "履歴を保存して再び開く経路の中央値は何ミリ秒か",
    "keywords": "integration sqlite reopen median",
    "quote": "82.06 / 98.70",
+   "sources": [
+    "docs/integration.md"
+   ],
    "need": [
     [
      "82.06"
+    ],
+    [
+     "reopen"
     ]
    ]
   },
@@ -1340,6 +1804,9 @@
    "question": "順序付き祖先の比較器が復元するのは最短経路か",
    "keywords": "ancestor ordered comparator shortest paths",
    "quote": "not shortest paths",
+   "sources": [
+    "docs/ancestor-ordered-verifier-dev.md"
+   ],
    "need": [
     [
      "notshortestpaths"
@@ -1354,9 +1821,15 @@
    "question": "次に年齢が変わる日を探す試作は、照会から最大何日先まで調べるか",
    "keywords": "gkr next age change maximum days horizon",
    "quote": "at most 3,660 days",
+   "sources": [
+    "docs/gkr-next-age-change-dev.md"
+   ],
    "need": [
     [
      "3660"
+    ],
+    [
+     "days"
     ]
    ]
   },
@@ -1368,9 +1841,15 @@
    "question": "一件ずつの再帰とまとめた計算の差が許容誤差を超えた列は何本あったか",
    "keywords": "integration scalar recurrence batch tolerance exceeded traces",
    "quote": "45/60 traces",
+   "sources": [
+    "docs/integration.md"
+   ],
    "need": [
     [
      "45/60"
+    ],
+    [
+     "tolerance"
     ]
    ]
   }

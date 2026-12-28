@@ -89,14 +89,27 @@ def markdown_units(path, text):
         else:
             now.append(line)
     close()
-    return [{"text": f"[{where}]\n{part}", "links": links(path, part)}
-            for where, block in blocks for part in pieces(block)]
+    out = []
+    for where, block in blocks:
+        for part in pieces(block):
+            text = f"[{where}]\n{part}"
+            found = links(path, text)
+            out.append({"text": text, "links": found, "about": [path, *found]})
+    return out
 
 
 def links(path, text):
-    found = (posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
-             for target in re.findall(r"\]\(([^)#\s]+\.md)", text) if "://" not in target)
-    return list(dict.fromkeys(found))
+    """Linked documents and the position at which a reader has seen the whole link."""
+    found = {}
+    for m in re.finditer(r"\]\(([^)#\s]+\.md)[^)\s]*\)", text):
+        if "://" not in m[1]:
+            found.setdefault(posixpath.normpath(posixpath.join(posixpath.dirname(path), m[1])), m.end())
+    return found
+
+
+def named(text, documents):
+    """The same for documents written as plain paths."""
+    return {p: text.index(p) + len(p) for p in documents}
 
 
 def record_units(tree):
@@ -105,7 +118,8 @@ def record_units(tree):
     out = []
 
     def add(label, text, documents):
-        out.append({"text": f"[{label}]\n{text}\n出典: {' '.join(documents)}", "links": list(documents)})
+        text = f"[{label}]\n出典: {' '.join(documents)}\n{text}"
+        out.append({"text": text, "links": named(text, documents), "about": list(documents)})
 
     for f in load("findings")["findings"]:
         name, report = f"{f['id']} {f['title']}", [f["report"]["path"]]
@@ -141,7 +155,8 @@ def okf_bundle(tree):
         path = f"{folder}/{key.lower()}.md"
         front = ["---", f"type: {kind}", f"title: {text(title)}", f"description: {text(description)}", "sources:"]
         front += [f"  - resource: {text(s)}" for s in sources] or ["  []"]
-        bundle[path] = {"text": "\n".join(front + ["---", ""] + body), "links": list(sources)}
+        whole = "\n".join(front + ["---", ""] + body)
+        bundle[path] = {"text": whole, "links": named(whole, sources), "about": list(sources)}
         index.append(f"* [{title}]({path}) - {description}")
 
     index.append("\n# Findings\n")
@@ -158,7 +173,7 @@ def okf_bundle(tree):
     for c in registry["claims"]:
         concept("claims", c["id"], "Claim", f"{c['id']} {c['status']}", c["statement"],
                 [documents[e] for e in c["evidence"] if e in documents], [c["statement"]])
-    bundle["index.md"] = {"text": "\n".join(index) + "\n", "links": []}
+    bundle["index.md"] = {"text": "\n".join(index) + "\n", "links": {}, "about": []}
     return bundle
 
 
@@ -182,7 +197,7 @@ class Ranker:
         self.k1, self.b = k1, b
 
     def rank(self, query, keep=None):
-        terms, n, scored = set(words(query)), len(self.units), []
+        terms, n, scored = sorted(set(words(query))), len(self.units), []
         for i, (count, size) in enumerate(zip(self.counts, self.sizes)):
             if keep is not None and not keep(self.units[i]):
                 continue
@@ -191,6 +206,26 @@ class Ranker:
             if score > 0:
                 scored.append((-score, i))
         return [self.units[i] for _, i in sorted(scored)]
+
+
+def aliases(tree):
+    """Identifiers of findings, claims and evidence, with the reports they stand for."""
+    registry, findings = (json.loads(tree.read(f"research/{n}.json")) for n in ("registry", "findings"))
+    documents = {e["id"]: e["path"] for e in registry["experiments"]}
+    names = {k: [p] for k, p in documents.items()}
+    names |= {c["id"]: [documents[e] for e in c["evidence"] if e in documents] for c in registry["claims"]}
+    names |= {f["id"]: [f["report"]["path"]] for f in findings["findings"]}
+    return {k.lower(): v for k, v in names.items()}, {f["title"]: f["report"]["path"] for f in findings["findings"]}
+
+
+def attribute(unit, names, titles):
+    """Add the reports a passage speaks for. Used for judging only, never for reading."""
+    about = list(unit["about"])
+    for name in re.findall(r"(?<![a-z0-9])(?:ls|e|f)-[a-z0-9-]+", unit["text"].lower()):
+        about += names.get(name, [])
+    if unit.get("path") in GENERATED:
+        about += [p for title, p in titles.items() if unit["text"].split("\n")[0].endswith(f"> {title}]")]
+    unit["about"] = sorted(set(about))
 
 
 class Library:
@@ -206,20 +241,28 @@ class Library:
         self.records = Ranker(record_units(tree))
         self.bundle = okf_bundle(tree)
         entries = [line for line in self.bundle["index.md"]["text"].splitlines() if line.startswith("* ")]
-        self.okf_index = Ranker([{"text": line, "links": links("index.md", line)} for line in entries])
+        self.okf_index = Ranker([{"text": line, "links": {}, "concept": path, "about": self.bundle[path]["about"]}
+                                 for line in entries for path in links("index.md", line)])
+        names, titles = aliases(tree)
+        groups = {"document": documents, "map": self.map.units, "record": self.records.units,
+                  "okf-entry": self.okf_index.units, "okf": list(self.bundle.values())}
+        for group, members in groups.items():
+            for i, unit in enumerate(members):
+                attribute(unit, names, titles)
+                unit["key"] = f"{group}:{i}"
+        self.full = {u["key"]: u["text"] for members in groups.values() for u in members}
         self.build_ns = time.perf_counter_ns() - started
 
     def guide(self, route, query):
         if route == "okf":  # open the index entry, then the whole concept behind it
             for entry in self.okf_index.rank(query):
-                yield {"text": entry["text"], "links": []}
-                for path in entry["links"]:
-                    yield self.bundle[path]
+                yield entry
+                yield self.bundle[entry["concept"]]
         else:
             yield from getattr(self, "records" if route == "records_only" else route).rank(query)
 
     def read(self, route, query, budget):
-        """Passages in reading order. The last one is cut where the budget ends."""
+        """Passages in reading order. The last one is cut where the budget ends, and so are its links."""
         if route in ("readme", "fulltext"):
             source = self.readme if route == "readme" else self.documents
             return take(source.rank(query), budget)
@@ -246,37 +289,47 @@ def take(units, budget):
     for unit in units:
         if budget <= 0:
             break
-        out.append(dict(unit, text=unit["text"][:budget]))
+        text = unit["text"][:budget]
+        out.append(dict(unit, text=text, links=[p for p, end in unit["links"].items() if end <= len(text)]))
         budget -= len(unit["text"])
     return out
 
 
 # --- judging -------------------------------------------------------------
 
+MINUS = "\u00ac"  # a sign, as opposed to a hyphen or a range
+
+
 def plain(text):
-    text = unicodedata.normalize("NFKC", text).lower().replace("〜", "~").replace("−", "-")
+    text = unicodedata.normalize("NFKC", text).lower().replace("〜", "~")
+    text = re.sub(r"\u2212(?=\d)|(?<![a-z0-9.)])-(?=\d)", MINUS, text)
     return re.sub(r"(?<=\d),(?=\d{3})", "", re.sub(r"[\s*`]", "", text))
 
 
 def has(text, token):
-    """Substring match on plain text, without cutting a number in half."""
+    """Substring match on plain text that neither cuts a number in half nor drops its sign."""
     token = plain(token)
-    left = r"(?<![\d.])" if token[0].isdigit() else ""
+    left = rf"(?<![\d.{MINUS}])" if token[0].isdigit() else ""
     right = r"(?!\.?\d)" if token[-1].isdigit() else ""
     return re.search(left + re.escape(token) + right, text) is not None
 
 
-def supports(text, need):
-    """need is a list of groups; one token of every group must be in the same passage."""
-    text = plain(text)
-    return all(any(has(text, token) for token in group) for group in need)
+def supports(passage, answer):
+    """The passage must speak for an accepted source and hold one token of every group.
+
+    At least one group of every answer is wording rather than a number, so a
+    number that happens to appear in the right document is not enough.
+    """
+    text = plain(passage["text"])
+    return (not set(passage["about"]).isdisjoint(answer["sources"])
+            and all(any(has(text, token) for token in group) for group in answer["need"]))
 
 
-def judge(passages, need):
+def judge(passages, answer):
     used = 0
     for i, p in enumerate(passages):
         used += len(p["text"])
-        if supports(p["text"], need):
+        if supports(p, answer):
             return {"found": True, "first": i == 0, "characters": used}
     return {"found": False, "first": False, "characters": used}
 
@@ -284,30 +337,42 @@ def judge(passages, need):
 def judge_stale(passages, item):
     """Which comes first: the outdated statement, the current one, or neither."""
     for p in passages:
-        if supports(p["text"], item["current"]["need"]):
+        if supports(p, item["current"]):
             return "CURRENT"
-        if supports(p["text"], item["stale"]["need"]):
+        if supports(p, item["stale"]):
             return "STALE"
     return "NEITHER"
 
 
-def run(library, questions, stale):
-    rows = []
-    for item in questions + stale:
+def verdict(passages, item):
+    if "stale" in item:
+        return {"outcome": judge_stale(passages, item)}
+    return {"stratum": item["stratum"], "document": item["document"], "kind": item["kind"], **judge(passages, item)}
+
+
+def run(library, items):
+    """Rows, plus the full text of every passage read. A row keeps [key, characters read] in reading order."""
+    rows, units = [], {}
+    for item in items:
         query = f"{item['question']} {item['keywords']}"
         for route in ROUTES:
             for budget in BUDGETS:
                 started = time.perf_counter_ns()
                 passages = library.read(route, query, budget)
-                row = {"id": item["id"], "route": route, "budget": budget,
-                       "ns": time.perf_counter_ns() - started}
-                if "need" in item:
-                    row.update(stratum=item["stratum"], document=item["document"], kind=item["kind"],
-                               **judge(passages, item["need"]))
-                else:
-                    row["outcome"] = judge_stale(passages, item)
-                rows.append(row)
-    return rows
+                spent = time.perf_counter_ns() - started
+                for p in passages:
+                    units.setdefault(p["key"], {"about": p["about"], "text": library.full[p["key"]]})
+                rows.append({"id": item["id"], "route": route, "budget": budget, "ns": spent, **verdict(passages, item),
+                             "passages": [[p["key"], len(p["text"])] for p in passages]})
+    return rows, units
+
+
+def replay(rows, units, items):
+    """Judge the saved passages again, without searching. Returns the rows that differ."""
+    items = {i["id"]: i for i in items}
+    def saved(row):
+        return [dict(units[key], text=units[key]["text"][:size]) for key, size in row["passages"]]
+    return [r for r in rows if any(r[k] != v for k, v in verdict(saved(r), items[r["id"]]).items())]
 
 
 # --- decision ------------------------------------------------------------
@@ -393,16 +458,19 @@ def main(argv=None):
             parser.error("the output already exists; the frozen questions run once")
     library = Library(Tree(ROOT, panel["corpus_commit"]))
     if not args.confirm:
-        rows = run(library, panel["development"], [])
+        rows, _ = run(library, panel["development"])
         for line in summary(rows):
             print(json.dumps(line, ensure_ascii=False))
         return 0
-    rows = run(library, panel["questions"], panel["stale"])
+    items = panel["questions"] + panel["stale"]
+    rows, units = run(library, items)
+    if replay(rows, units, items):
+        raise RuntimeError("the saved passages do not reproduce the verdicts")
     result = {"head": head, "corpus_commit": panel["corpus_commit"], "python": platform.python_version(),
               "platform": platform.platform(), "build_ns": library.build_ns, "decision": decide(rows),
-              "summary": summary(rows), "rows": rows}
+              "summary": summary(rows), "rows": rows, "units": units}
     with open(args.confirm, "x", encoding="utf-8", newline="\n") as f:
-        json.dump(result, f, ensure_ascii=False, indent=1)
+        json.dump(result, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
     print(json.dumps(result["decision"], ensure_ascii=False, indent=1))
     return 0
