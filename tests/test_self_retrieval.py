@@ -3,7 +3,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from reproduction import self_retrieval as sr
 
@@ -96,13 +98,13 @@ class PanelTests(unittest.TestCase):
     def test_answers_are_absent_from_the_question(self):
         for key, question, answer in answers():
             text = question["question"] + " " + question["keywords"]
-            self.assertFalse(sr.supports({"text": text, "about": answer["sources"]}, answer), key)
+            self.assertFalse(sr.matches({"text": text, "about": answer["sources"]}, answer), key)
             self.assertEqual(answer["sources"][0], answer["document"], key)
 
     def test_numbers_alone_are_not_an_answer(self):
         for key, _, answer in answers():
             bare = " | ".join(t for group in answer["need"] for t in group if BARE.fullmatch(t))
-            self.assertFalse(sr.supports({"text": bare, "about": answer["sources"]}, answer), key)
+            self.assertFalse(sr.matches({"text": bare, "about": answer["sources"]}, answer), key)
 
     def test_signs_are_part_of_every_number(self):
         for key, _, answer in answers():
@@ -128,14 +130,14 @@ class PanelTests(unittest.TestCase):
                 seen[path] = sr.markdown_units(path, tree.read(path))
             quoted = [u for u in seen[path] if flat(answer["quote"]) in flat(u["text"])]
             with self.subTest(key):
-                self.assertTrue(any(sr.supports(u, answer) for u in quoted))
-                self.assertFalse(any(sr.supports(dict(u, about=["docs/other.md"]), answer) for u in quoted))
+                self.assertTrue(any(sr.matches(u, answer) for u in quoted))
+                self.assertFalse(any(sr.matches(dict(u, about=["docs/other.md"]), answer) for u in quoted))
                 self.assertTrue(set(answer["sources"]) <= set(tree.paths))
 
 
 class ReadingTests(unittest.TestCase):
     def ask(self, text, need, about=("docs/a.md",)):
-        return sr.supports({"text": text, "about": about}, {"sources": ["docs/a.md"], "need": need})
+        return sr.matches({"text": text, "about": about}, {"sources": ["docs/a.md"], "need": need})
 
     def test_numbers_are_not_cut(self):
         self.assertTrue(self.ask("延べ1,539回", [["1539"]]))
@@ -151,19 +153,31 @@ class ReadingTests(unittest.TestCase):
         self.assertTrue(self.ask("+0.64", [["0.64"]]))
         self.assertTrue(self.ask("比は 0.1-0.64", [["0.64"]]))
 
+    def test_a_dash_before_a_number(self):
+        for text in ("value-0.64", "(x)-0.64", "delta=-0.64", "差は–0.64", "差は－0.64", "**-0.64**", "-**0.64**", "1 -0.64"):
+            self.assertTrue(self.ask(text, [["-0.64"]]), text)
+            self.assertFalse(self.ask(text, [["0.64"]]), text)
+        for text in ("0.1–0.64", "5%-0.64", "- 0.64"):
+            self.assertTrue(self.ask(text, [["0.64"]]), text)
+
+    def test_neighbouring_numbers_are_not_joined(self):
+        for text in ("4 97件", "4**97**件", "4\n97件"):
+            self.assertFalse(self.ask(text, [["497"]]), text)
+        self.assertTrue(self.ask("手順2 497件", [["497"]]))
+
     def test_the_source_and_the_wording_must_match(self):
         current = PANEL["stale"][3]["current"]
         source = current["sources"][0]
-        self.assertTrue(sr.supports({"text": "拡張文法で検査済みは497件", "about": [source]}, current))
-        self.assertFalse(sr.supports({"text": "拡張文法で検査済みは497件", "about": ["docs/b.md"]}, current))
-        self.assertFalse(sr.supports({"text": "別の表では497件、割合は82.83%", "about": [source]}, current))
-        self.assertFalse(sr.supports({"text": "拡張文法で検査済みは4970件", "about": [source]}, current))
+        self.assertTrue(sr.matches({"text": "拡張文法で検査済みは497件", "about": [source]}, current))
+        self.assertFalse(sr.matches({"text": "拡張文法で検査済みは497件", "about": ["docs/b.md"]}, current))
+        self.assertFalse(sr.matches({"text": "別の表では497件、割合は82.83%", "about": [source]}, current))
+        self.assertFalse(sr.matches({"text": "拡張文法で検査済みは4970件", "about": [source]}, current))
 
     def test_units_keep_headings_tables_and_links(self):
         table = "|a|b|\n|---|---|\n" + "\n".join(f"|row{i}|{'x' * 90}|" for i in range(20))
         units = sr.markdown_units("docs/a.md", f"# T\n\n## S\n\nsee [b](b.md#x) and [w](https://e.org/c.md)\n\n"
                                   f"```\n# not a heading\n\nstill code\n```\n\n{table}\n")
-        self.assertEqual(units[0]["about"], ["docs/a.md", "docs/b.md"])
+        self.assertEqual(units[0]["about"], {"docs/a.md": 10, "docs/b.md": units[0]["links"]["docs/b.md"]})
         self.assertEqual(units[0]["text"][:units[0]["links"]["docs/b.md"]], "[docs/a.md > T > S]\nsee [b](b.md#x)")
         self.assertTrue(units[0]["text"].startswith("[docs/a.md > T > S]\n"))
         self.assertIn("# not a heading\n\nstill code", units[1]["text"])
@@ -172,11 +186,54 @@ class ReadingTests(unittest.TestCase):
             self.assertIn("]\n|a|b|\n|---|---|\n|row", u["text"])
         self.assertEqual(sum(u["text"].count("|row") for u in units), 20)
 
-    def test_budget_cuts_the_text_and_the_links_after_it(self):
+    def test_a_long_line_is_not_split_inside_a_number(self):
+        parts = sr.pieces("検" * (sr.UNIT - 2) + "4970件")
+        self.assertEqual(parts[1], "4970件")
+
+    def test_budget_cuts_the_text_and_the_references_after_it(self):
         def unit(text, **links):
-            return {"text": text, "links": links}
-        got = sr.take([unit("a" * 5, x=5), unit("b" * 5, y=2, z=3), unit("c")], 7)
-        self.assertEqual([(u["text"], u["links"]) for u in got], [("aaaaa", ["x"]), ("bb", ["y"])])
+            return {"key": text, "text": text, "links": links, "about": links}
+        got = sr.take([unit("あ" * 5, x=5), unit("い" * 5, y=2, z=3), unit("c")], 7)
+        self.assertEqual([(u["text"], u["size"], u["links"], u["about"]) for u in got],
+                         [("あ" * 5, 5, ["x"], ["x"]), ("い" * 2, 2, ["y"], ["y"])])
+
+    def test_a_number_cut_by_the_budget_is_not_read(self):
+        for text, answer in (("検査は4970件", "497"), ("検査は497.5件", "497"), ("検査は1,539件", "1"), ("検査は-0.64", "-0.6"),
+                             ("検査は４９７０件", "497"), ("検査はROW_BUILDS", "row")):
+            unit = {"key": "k", "text": text, "links": {}, "about": {"docs/a.md": 0}}
+            need = {"sources": ["docs/a.md"], "need": [[answer], ["検査"]]}
+            for size in range(len(text) + 1):
+                self.assertFalse(size < len(text) and sr.matches(sr.seen(unit, size), need), (text, size))
+        unit["text"] = "検査は497件"
+        need["need"][0] = ["497"]
+        self.assertEqual([sr.matches(sr.seen(unit, n), need) for n in (5, 6, 7)], [False, False, True])
+
+    def test_an_unread_reference_is_not_a_source(self):
+        tree = SmallTree()
+        tree.text = dict(tree.text, **{"docs/b.md": "# 報告B\n\n検査の時間比 0.582 だった。詳細は[報告A](a.md)と LS-A を参照。\n"})
+        unit = next(u for u in sr.Library(tree).documents.units if u["path"] == "docs/b.md")
+        link, name = unit["text"].index("a.md)") + 5, unit["text"].index("LS-A") + 4
+        self.assertEqual(unit["about"], {"docs/a.md": link, "docs/b.md": 10})
+        self.assertIn("0.582", sr.seen(unit, link - 1)["text"])
+        self.assertFalse(sr.matches(sr.seen(unit, link - 1), ITEM))
+        self.assertTrue(sr.matches(sr.seen(unit, link), ITEM))
+        del unit["about"]["docs/a.md"]
+        sr.attribute(unit, {"ls-a": ["docs/a.md"]}, {})
+        self.assertEqual(unit["about"]["docs/a.md"], name)
+        self.assertFalse(sr.matches(sr.seen(unit, name - 1), ITEM))
+        self.assertTrue(sr.matches(sr.seen(unit, name + 1), ITEM))
+
+    def test_a_concept_opens_only_after_its_index_entry_was_read(self):
+        library = sr.Library(SmallTree())
+        entry = next(u for u in library.okf_index.units if "f-a.md" in u["text"])
+        self.assertEqual(list(entry["links"]), ["findings/f-a.md"])
+        end, concept = entry["links"]["findings/f-a.md"], library.bundle["findings/f-a.md"]
+        self.assertEqual(sr.seen(entry, end - 5)["about"], [])
+        self.assertEqual([p["key"] for p in sr.take([entry, concept], len(entry["text"]) + 9)], [entry["key"], concept["key"]])
+        self.assertEqual([p["key"] for p in sr.take([entry, concept], end - 1)], [entry["key"]])
+        self.assertEqual(sr.take([dict(entry, links={}), concept], 999)[1:], [])
+        first = concept["about"]["docs/a.md"]
+        self.assertEqual([sr.seen(concept, n)["about"] for n in (first - 1, first + 1)], [[], ["docs/a.md"]])
 
     def test_an_unread_link_does_not_steer_the_reading(self):
         library = sr.Library(SmallTree())
@@ -195,12 +252,12 @@ class ReadingTests(unittest.TestCase):
         library = sr.Library(SmallTree())
         for units in (library.records.units, library.okf_index.units):
             for u in units:
-                self.assertEqual(u["about"], [] if "H-A" in u["text"] else ["docs/a.md"], u["text"])
+                self.assertEqual(list(u["about"]), [] if "H-A" in u["text"] else ["docs/a.md"], u["text"])
         for key in ("> 検査の試作]", "LS-A"):
             unit = next(u for u in library.map.units if key in u["text"])
             self.assertIn("docs/a.md", unit["about"])
-        self.assertEqual(library.readme.units[0]["about"], ["README.md", "docs/a.md"])
-        self.assertTrue(all(u["about"] == ["docs/b.md"] for u in library.documents.units if u["path"] == "docs/b.md"))
+        self.assertEqual(list(library.readme.units[0]["about"]), ["README.md", "docs/a.md"])
+        self.assertTrue(all(list(u["about"]) == ["docs/b.md"] for u in library.documents.units if u["path"] == "docs/b.md"))
 
     def test_alternate_reads_every_unit_once(self):
         a, b, c = {"text": "a"}, {"text": "b"}, {"text": "c"}
@@ -211,31 +268,68 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual([u["text"] for u in ranker.rank("検査の保持")][0], "証明の検査と保持")
         self.assertEqual(ranker.rank("zebra"), [])
 
-    def test_judging(self):
+    def test_the_first_labelled_passage_decides(self):
         about = ["docs/a.md"]
-        passages = [{"text": t, "about": about} for t in ("x", "old 1.1", "new 0.9")]
         def answer(token):
-            return {"sources": about, "need": [[token]]}
-        self.assertEqual(sr.judge(passages, answer("0.9")), {"found": True, "first": False, "characters": 15})
-        self.assertEqual(sr.judge(passages, answer("7")), {"found": False, "first": False, "characters": 15})
+            return {"sources": about, "need": [[token]], "stratum": "REGISTRY", "document": "docs/a.md", "kind": "RESULT"}
+        def judge(item, *texts, about=about):
+            return sr.verdict([sr.label({"text": t, "about": about}, item) for t in texts], [len(t) for t in texts], item)
+        texts = "x", "old 1.1", "new 0.9"
+        got = judge(answer("0.9"), *texts)
+        self.assertEqual((got["found"], got["first"], got["characters"]), (True, False, 15))
+        got = judge(answer("7"), *texts)
+        self.assertEqual((got["found"], got["first"], got["characters"]), (False, False, 15))
         item = {"stale": answer("1.1"), "current": answer("0.9")}
-        self.assertEqual(sr.judge_stale(passages, item), "STALE")
-        self.assertEqual(sr.judge_stale([{"text": "1.1 then 0.9", "about": about}], item), "CURRENT")
-        self.assertEqual(sr.judge_stale([{"text": "new 0.9", "about": ["docs/b.md"]}], item), "NEITHER")
+        self.assertEqual(judge(item, *texts), {"outcome": "STALE"})
+        self.assertEqual(judge(item, "1.1 then 0.9"), {"outcome": "CURRENT"})
+        self.assertEqual(judge(item, "new 0.9", about=["docs/b.md"]), {"outcome": "NONE"})
 
-    def test_saved_passages_reproduce_the_verdicts(self):
+    def test_saved_passages_reproduce_the_matches(self):
         library = sr.Library(SmallTree())
         rows, units = sr.run(library, [ITEM])
         self.assertEqual(len(rows), len(sr.ROUTES) * len(sr.BUDGETS))
         for row in rows:
-            texts = [units[key]["text"][:size] for key, size in row["passages"]]
-            self.assertEqual(texts, [u["text"] for u in library.read(row["route"], "検査の時間比と差 ratio", row["budget"])])
+            read = library.read(row["route"], "検査の時間比と差 ratio", row["budget"])
+            self.assertEqual(row["passages"], [[p["key"], p["size"], p["about"]] for p in read])
+            self.assertEqual([sr.seen(units[k], n)["text"] for k, n, _ in row["passages"]], [p["text"] for p in read])
         self.assertEqual(sr.replay(rows, units, [ITEM]), [])
         hit = next(r for r in rows if r["route"] == "fulltext" and r["found"])
-        self.assertTrue(any(units[k]["about"] == ["docs/a.md"] for k, _ in hit["passages"]))
+        self.assertTrue(any(about == ["docs/a.md"] for _, _, about in hit["passages"]))
+        hit["passages"][0][2] = ["docs/other.md"]
+        self.assertEqual(sr.replay(rows, units, [ITEM]), [hit])
         for unit in units.values():
-            unit["about"] = ["docs/b.md"]
+            unit["about"] = {"docs/b.md": 0}
         self.assertIn(hit, sr.replay(rows, units, [ITEM]))
+
+    def test_wording_cannot_see_a_negation_but_the_sheet_can(self):
+        item = PANEL["stale"][3]
+        text = "拡張文法で検査済みは497件ではない"
+        units = {"k": {"text": text, "about": {item["current"]["sources"][0]: 0}}}
+        passage = sr.seen(units["k"], len(text))
+        self.assertEqual(sr.label(passage, item), "CURRENT")
+        rows = [{"id": item["id"], "route": route, "budget": sr.PRIMARY_BUDGET, "outcome": "CURRENT",
+                 "passages": [["k", len(text), passage["about"]]]} for route in sr.COMPARED]
+        sheet = sr.sheet(rows, units, [item])
+        self.assertEqual([set(line) for line in sheet.values()], [{"question", "text", "label", "reason"}])
+        key, line = next(iter(sheet.items()))
+        for bad in (line, dict(line, label="NONE"), dict(line, label="ANSWER", reason="x"), dict(line, text="y")):
+            with self.assertRaises(ValueError):
+                sr.by_meaning(rows, units, [item], {key: bad})
+        with self.assertRaises(ValueError):
+            sr.by_meaning(rows, units, [item], {})
+        got = sr.by_meaning(rows, units, [item], {key: dict(line, label="NONE", reason="否定")})
+        self.assertEqual([r["outcome"] for r in got], ["NONE", "NONE"])
+
+    def test_the_sheet_covers_only_the_main_comparison(self):
+        rows, units = sr.run(sr.Library(SmallTree()), [ITEM])
+        sheet = sr.sheet(rows, units, [ITEM])
+        read = {sr.seen(units[k], n)["text"] for r in rows if r["route"] in sr.COMPARED and r["budget"] == 800
+                for k, n, _ in r["passages"]}
+        self.assertEqual({line["text"] for line in sheet.values()}, read)
+        self.assertEqual(len(sheet), len(read))
+        labelled = {k: dict(v, label="ANSWER", reason="x") for k, v in sheet.items()}
+        got = sr.by_meaning(rows, units, [ITEM], labelled)
+        self.assertEqual([(r["route"], r["first"]) for r in got], [("fulltext", True), ("records", True)])
 
     def test_reading_order_does_not_depend_on_the_hash_seed(self):
         jobs = [subprocess.Popen([sys.executable, "-c", "from tests.test_self_retrieval import small_run; print(small_run())"],
@@ -261,7 +355,7 @@ class ReadingTests(unittest.TestCase):
         for route in sr.ROUTES:
             for budget in sr.BUDGETS:
                 passages = library.read(route, q["question"], budget)
-                self.assertLessEqual(sum(len(u["text"]) for u in passages), budget)
+                self.assertLessEqual(sum(u["size"] for u in passages), budget)
                 self.assertEqual(passages, library.read(route, q["question"], budget))
 
 
@@ -282,6 +376,34 @@ class DecisionTests(unittest.TestCase):
         d = sr.decide(rows((2, 1), stale=few))
         self.assertEqual((d["status"], d["stale"]["status"]), ("UNRESOLVED", "UNRESOLVED"))
         self.assertEqual(sr.decide(rows((2, 1), stale=[("STALE", "CURRENT")] * 8))["stale"]["status"], "REFUTED")
+
+    def test_wording_and_meaning_must_agree(self):
+        yes, no = {"status": "SUPPORTED"}, {"status": "REFUTED"}
+        self.assertEqual([sr.conclude(a, b) for a, b in ((yes, yes), (no, no), (yes, no), (no, yes))],
+                         ["SUPPORTED", "REFUTED", "UNRESOLVED", "UNRESOLVED"])
+
+    def test_a_saved_result_is_labelled_and_concluded(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result, blank, labelled, output = (str(Path(folder) / n) for n in "rslo")
+            items = PANEL["questions"] + PANEL["stale"]
+            text = "無関係な段落"
+            made = []
+            for item in items:
+                for route in sr.ROUTES:
+                    for budget in sr.BUDGETS:
+                        made.append({"id": item["id"], "route": route, "budget": budget, "ns": 0,
+                                     **sr.verdict(["NONE"], [len(text)], item), "passages": [["k", len(text), []]]})
+            sr.save(result, {"rows": made, "units": {"k": {"text": text, "about": {}}}, "wording_decision": sr.decide(made)})
+            sr.main(["--sheet", result, blank])
+            sheet = sr.read_json(blank)
+            self.assertEqual(len(sheet), len(items))
+            with self.assertRaises(ValueError):
+                sr.main(["--conclude", result, blank, output])
+            sr.save(labelled, {k: dict(v, label="NONE", reason="無関係") for k, v in sheet.items()})
+            sr.main(["--conclude", result, labelled, output])
+            self.assertEqual(sr.read_json(output)["status"], "REFUTED")
+            with self.assertRaises(FileExistsError):
+                sr.main(["--conclude", result, labelled, output])
 
     def test_loss_outside_the_records_is_reported(self):
         d = sr.decide(rows((2, 1), outside=(0, 1), stale=FEWER))

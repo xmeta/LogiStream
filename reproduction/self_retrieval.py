@@ -1,12 +1,14 @@
 """Retrieval of this repository's own research findings under a fixed reading budget (#507).
 
-No language model is involved. Every route ranks text with the same BM25 and
-is judged by fixed tokens, so the comparison is about the material that is
-read, not about a reader. Development questions run freely; the frozen
-questions need --confirm. See docs/self-retrieval-protocol.md.
+Every route ranks text with the same BM25 and no reader model is involved.
+Fixed tokens decide whether a passage matches the wording of an answer; they
+cannot see a negation, so the passages of the main comparison are also labelled
+by meaning on a sheet that hides the route. Development questions run freely;
+the frozen questions need --confirm. See docs/self-retrieval-protocol.md.
 """
 import argparse
 from collections import Counter
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -29,6 +31,7 @@ GUIDE_SHARE = 0.25  # largest part of the budget spent on the guide before the d
 UNIT = 800
 ROUTES = ("readme", "fulltext", "map", "records", "okf", "records_only")
 COVERED = ("REPORT_INDEXED", "REGISTRY")
+COMPARED = ("records", "fulltext")
 
 
 def git(root, *args):
@@ -46,6 +49,17 @@ class Tree:
 
 
 # --- units ---------------------------------------------------------------
+# A unit is {"text", "links", "about"}: links are the documents it leads to and
+# about the documents it speaks for, both with the position at which a reader
+# has seen the whole reference.
+
+TAIL = re.compile(r"(?:[^\W\u3040-\u30ff\u3400-\u9fff々]|[-+.,%*`\u2010-\u2013\u2212．，％－])+$")
+
+
+def whole(text):
+    """Text cut at an arbitrary place, without the number or word that may continue after the cut."""
+    return TAIL.sub("", text)
+
 
 def pieces(block):
     """Split one block to at most UNIT characters; a table keeps its header in every part."""
@@ -55,7 +69,7 @@ def pieces(block):
     parts = []
     for line in lines[len(head):]:
         while len(line) > size:
-            cut = max(line.rfind("。", 0, size), line.rfind(". ", 0, size)) + 1 or size
+            cut = max(line.rfind("。", 0, size), line.rfind(". ", 0, size)) + 1 or len(whole(line[:size])) or size
             parts.append(line[:cut])
             line = line[cut:]
         parts.append(line)
@@ -94,7 +108,7 @@ def markdown_units(path, text):
         for part in pieces(block):
             text = f"[{where}]\n{part}"
             found = links(path, text)
-            out.append({"text": text, "links": found, "about": [path, *found]})
+            out.append({"text": text, "links": found, "about": {**found, path: 1 + len(path)}})
     return out
 
 
@@ -119,7 +133,7 @@ def record_units(tree):
 
     def add(label, text, documents):
         text = f"[{label}]\n出典: {' '.join(documents)}\n{text}"
-        out.append({"text": text, "links": named(text, documents), "about": list(documents)})
+        out.append({"text": text, "links": named(text, documents), "about": named(text, documents)})
 
     for f in load("findings")["findings"]:
         name, report = f"{f['id']} {f['title']}", [f["report"]["path"]]
@@ -155,8 +169,8 @@ def okf_bundle(tree):
         path = f"{folder}/{key.lower()}.md"
         front = ["---", f"type: {kind}", f"title: {text(title)}", f"description: {text(description)}", "sources:"]
         front += [f"  - resource: {text(s)}" for s in sources] or ["  []"]
-        whole = "\n".join(front + ["---", ""] + body)
-        bundle[path] = {"text": whole, "links": named(whole, sources), "about": list(sources)}
+        page = "\n".join(front + ["---", ""] + body)
+        bundle[path] = {"text": page, "links": named(page, sources), "about": named(page, sources), "behind": path}
         index.append(f"* [{title}]({path}) - {description}")
 
     index.append("\n# Findings\n")
@@ -173,7 +187,7 @@ def okf_bundle(tree):
     for c in registry["claims"]:
         concept("claims", c["id"], "Claim", f"{c['id']} {c['status']}", c["statement"],
                 [documents[e] for e in c["evidence"] if e in documents], [c["statement"]])
-    bundle["index.md"] = {"text": "\n".join(index) + "\n", "links": {}, "about": []}
+    bundle["index.md"] = {"text": "\n".join(index) + "\n", "links": {}, "about": {}}
     return bundle
 
 
@@ -219,13 +233,16 @@ def aliases(tree):
 
 
 def attribute(unit, names, titles):
-    """Add the reports a passage speaks for. Used for judging only, never for reading."""
-    about = list(unit["about"])
-    for name in re.findall(r"(?<![a-z0-9])(?:ls|e|f)-[a-z0-9-]+", unit["text"].lower()):
-        about += names.get(name, [])
+    """Add the reports named by an identifier or a map heading. Used for judging only, never for reading."""
+    found = [(p, m.end()) for m in re.finditer(r"(?<![a-z0-9])(?:ls|e|f)-[a-z0-9-]+", unit["text"], re.I)
+             for p in names.get(m[0].lower(), [])]
     if unit.get("path") in GENERATED:
-        about += [p for title, p in titles.items() if unit["text"].split("\n")[0].endswith(f"> {title}]")]
-    unit["about"] = sorted(set(about))
+        label = unit["text"].split("\n")[0]
+        found += [(p, len(label)) for title, p in titles.items() if label.endswith(f"> {title}]")]
+    about = dict(unit["about"])
+    for p, end in found:
+        about[p] = min(end, about.get(p, end))
+    unit["about"] = dict(sorted(about.items()))
 
 
 class Library:
@@ -241,8 +258,7 @@ class Library:
         self.records = Ranker(record_units(tree))
         self.bundle = okf_bundle(tree)
         entries = [line for line in self.bundle["index.md"]["text"].splitlines() if line.startswith("* ")]
-        self.okf_index = Ranker([{"text": line, "links": {}, "concept": path, "about": self.bundle[path]["about"]}
-                                 for line in entries for path in links("index.md", line)])
+        self.okf_index = Ranker([{"text": line, "links": links("index.md", line), "about": {}} for line in entries])
         names, titles = aliases(tree)
         groups = {"document": documents, "map": self.map.units, "record": self.records.units,
                   "okf-entry": self.okf_index.units, "okf": list(self.bundle.values())}
@@ -250,19 +266,20 @@ class Library:
             for i, unit in enumerate(members):
                 attribute(unit, names, titles)
                 unit["key"] = f"{group}:{i}"
-        self.full = {u["key"]: u["text"] for members in groups.values() for u in members}
+        self.full = {u["key"]: {"text": u["text"], "about": u["about"]} for members in groups.values() for u in members}
         self.build_ns = time.perf_counter_ns() - started
 
     def guide(self, route, query):
         if route == "okf":  # open the index entry, then the whole concept behind it
             for entry in self.okf_index.rank(query):
                 yield entry
-                yield self.bundle[entry["concept"]]
+                for path in entry["links"]:
+                    yield self.bundle[path]
         else:
             yield from getattr(self, "records" if route == "records_only" else route).rank(query)
 
     def read(self, route, query, budget):
-        """Passages in reading order. The last one is cut where the budget ends, and so are its links."""
+        """Passages in reading order. The last one is cut where the budget ends, and so are its references."""
         if route in ("readme", "fulltext"):
             source = self.readme if route == "readme" else self.documents
             return take(source.rank(query), budget)
@@ -272,7 +289,7 @@ class Library:
         linked = {p for u in first for p in u["links"]}
         near = self.documents.rank(query, lambda u: u["path"] in linked)
         everywhere = self.documents.rank(query)
-        return first + take(alternate(near, everywhere), budget - sum(len(u["text"]) for u in first))
+        return first + take(alternate(near, everywhere), budget - sum(u["size"] for u in first))
 
 
 def alternate(a, b):
@@ -284,14 +301,26 @@ def alternate(a, b):
                 yield source[i]
 
 
+def seen(unit, size):
+    """What a reader knows after the first characters of a unit: readable text and complete references."""
+    text = unit["text"] if size >= len(unit["text"]) else whole(unit["text"][:size])
+    return {"text": text, "about": [p for p, end in unit["about"].items() if end <= len(text)]}
+
+
 def take(units, budget):
-    out = []
+    """Read units in order until the budget ends. A page behind a link opens only after its link was read."""
+    out, opened = [], set()
     for unit in units:
         if budget <= 0:
             break
-        text = unit["text"][:budget]
-        out.append(dict(unit, text=text, links=[p for p, end in unit["links"].items() if end <= len(text)]))
-        budget -= len(unit["text"])
+        if "behind" in unit and unit["behind"] not in opened:
+            continue
+        size = min(budget, len(unit["text"]))
+        part = seen(unit, size)
+        found = [p for p, end in unit["links"].items() if end <= len(part["text"])]
+        opened.update(found)
+        out.append({"key": unit["key"], "size": size, "links": found, **part})
+        budget -= size
     return out
 
 
@@ -301,9 +330,16 @@ MINUS = "\u00ac"  # a sign, as opposed to a hyphen or a range
 
 
 def plain(text):
+    """Normalize, but keep digits apart that were apart and mark every sign.
+
+    A dash before a number is a sign unless a number or a percent sign touches it from the left.
+    """
     text = unicodedata.normalize("NFKC", text).lower().replace("〜", "~")
-    text = re.sub(r"\u2212(?=\d)|(?<![a-z0-9.)])-(?=\d)", MINUS, text)
-    return re.sub(r"(?<=\d),(?=\d{3})", "", re.sub(r"[\s*`]", "", text))
+    text = re.sub(r"(?<=\d)[*`]+(?=\d)", " ", text)
+    text = re.sub(r"[\u2010-\u2013]", "-", re.sub(r"[*`]", "", text))
+    text = re.sub(r"\u2212(?=\d)|(?<![\d%])-(?=\d)", MINUS, text)
+    text = re.sub(r"(?<=\d)\s+(?=\d)", "\0", text)
+    return re.sub(r"(?<=\d),(?=\d{3})", "", re.sub(r"\s", "", text)).replace("\0", " ")
 
 
 def has(text, token):
@@ -314,44 +350,34 @@ def has(text, token):
     return re.search(left + re.escape(token) + right, text) is not None
 
 
-def supports(passage, answer):
-    """The passage must speak for an accepted source and hold one token of every group.
+def matches(passage, answer):
+    """The wording matches: an accepted source and one token of every group.
 
-    At least one group of every answer is wording rather than a number, so a
-    number that happens to appear in the right document is not enough.
+    This is not a judgement of meaning; "not 497" matches as well as "497".
     """
     text = plain(passage["text"])
     return (not set(passage["about"]).isdisjoint(answer["sources"])
             and all(any(has(text, token) for token in group) for group in answer["need"]))
 
 
-def judge(passages, answer):
-    used = 0
-    for i, p in enumerate(passages):
-        used += len(p["text"])
-        if supports(p, answer):
-            return {"found": True, "first": i == 0, "characters": used}
-    return {"found": False, "first": False, "characters": used}
+def label(passage, item):
+    """ANSWER or NONE; for an outdated conclusion CURRENT, STALE or NONE."""
+    if "stale" not in item:
+        return "ANSWER" if matches(passage, item) else "NONE"
+    return next((name.upper() for name in ("current", "stale") if matches(passage, item[name])), "NONE")
 
 
-def judge_stale(passages, item):
-    """Which comes first: the outdated statement, the current one, or neither."""
-    for p in passages:
-        if supports(p, item["current"]):
-            return "CURRENT"
-        if supports(p, item["stale"]):
-            return "STALE"
-    return "NEITHER"
-
-
-def verdict(passages, item):
+def verdict(labels, sizes, item):
+    """The first passage with a label decides, whether the labels come from wording or from the sheet."""
+    at = next((i for i, x in enumerate(labels) if x != "NONE"), None)
     if "stale" in item:
-        return {"outcome": judge_stale(passages, item)}
-    return {"stratum": item["stratum"], "document": item["document"], "kind": item["kind"], **judge(passages, item)}
+        return {"outcome": "NONE" if at is None else labels[at]}
+    return {"stratum": item["stratum"], "document": item["document"], "kind": item["kind"],
+            "found": at is not None, "first": at == 0, "characters": sum(sizes if at is None else sizes[:at + 1])}
 
 
 def run(library, items):
-    """Rows, plus the full text of every passage read. A row keeps [key, characters read] in reading order."""
+    """Rows, plus every unit read. A row keeps [key, characters read, sources seen] in reading order."""
     rows, units = [], {}
     for item in items:
         query = f"{item['question']} {item['keywords']}"
@@ -360,24 +386,75 @@ def run(library, items):
                 started = time.perf_counter_ns()
                 passages = library.read(route, query, budget)
                 spent = time.perf_counter_ns() - started
-                for p in passages:
-                    units.setdefault(p["key"], {"about": p["about"], "text": library.full[p["key"]]})
-                rows.append({"id": item["id"], "route": route, "budget": budget, "ns": spent, **verdict(passages, item),
-                             "passages": [[p["key"], len(p["text"])] for p in passages]})
+                units.update((p["key"], library.full[p["key"]]) for p in passages)
+                rows.append({"id": item["id"], "route": route, "budget": budget, "ns": spent,
+                             **verdict([label(p, item) for p in passages], [p["size"] for p in passages], item),
+                             "passages": [[p["key"], p["size"], p["about"]] for p in passages]})
     return rows, units
 
 
 def replay(rows, units, items):
     """Judge the saved passages again, without searching. Returns the rows that differ."""
-    items = {i["id"]: i for i in items}
-    def saved(row):
-        return [dict(units[key], text=units[key]["text"][:size]) for key, size in row["passages"]]
-    return [r for r in rows if any(r[k] != v for k, v in verdict(saved(r), items[r["id"]]).items())]
+    items, wrong = {i["id"]: i for i in items}, []
+    for row in rows:
+        item = items[row["id"]]
+        read = [seen(units[key], size) for key, size, _ in row["passages"]]
+        again = verdict([label(p, item) for p in read], [size for _, size, _ in row["passages"]], item)
+        if any(row[k] != v for k, v in again.items()) or [p["about"] for p in read] != [x[2] for x in row["passages"]]:
+            wrong.append(row)
+    return wrong
+
+
+# --- meaning -------------------------------------------------------------
+
+def compared(rows):
+    return [r for r in rows if r["budget"] == PRIMARY_BUDGET and r["route"] in COMPARED]
+
+
+def sheet_key(item, text):
+    return item["id"] + "-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def sheet(rows, units, items):
+    """Every distinct passage of the main comparison, to be labelled by meaning.
+
+    The order comes from a hash; the route, the position and the wording match are left out.
+    """
+    items, lines = {i["id"]: i for i in items}, {}
+    for row in compared(rows):
+        item = items[row["id"]]
+        for key, size, _ in row["passages"]:
+            text = seen(units[key], size)["text"]
+            lines[sheet_key(item, text)] = {"question": item["question"], "text": text, "label": None, "reason": None}
+    return dict(sorted(lines.items()))
+
+
+def by_meaning(rows, units, items, labelled):
+    """The rows of the main comparison, decided by the labels on the sheet."""
+    blank = sheet(rows, units, items)
+    if blank.keys() != labelled.keys() or any(labelled[k]["text"] != v["text"] for k, v in blank.items()):
+        raise ValueError("the sheet does not belong to this result")
+    items, out = {i["id"]: i for i in items}, []
+    for key, line in labelled.items():
+        allowed = {"CURRENT", "STALE", "NONE"} if "stale" in items[key.split("-")[0]] else {"ANSWER", "NONE"}
+        if line["label"] not in allowed or not line["reason"]:
+            raise ValueError(f"{key} needs a reason and one label of {sorted(allowed)}")
+    for row in compared(rows):
+        item = items[row["id"]]
+        labels = [labelled[sheet_key(item, seen(units[key], size)["text"])]["label"] for key, size, _ in row["passages"]]
+        out.append({k: row[k] for k in ("id", "route", "budget")}
+                   | verdict(labels, [size for _, size, _ in row["passages"]], item))
+    return out
+
+
+def conclude(wording, meaning):
+    """The registered verdict. The two judgements must agree; otherwise nothing is concluded."""
+    return meaning["status"] if meaning["status"] == wording["status"] else "UNRESOLVED"
 
 
 # --- decision ------------------------------------------------------------
 
-def difference(rows, field, strata, budget=PRIMARY_BUDGET, routes=("records", "fulltext"), draws=10_000):
+def difference(rows, field, strata, budget=PRIMARY_BUDGET, routes=COMPARED, draws=10_000):
     """Mean over documents of (first route - second route), resampling documents within each stratum."""
     value = {(r["route"], r["id"]): r for r in rows if r["budget"] == budget and "stratum" in r}
     groups = {s: {} for s in strata}
@@ -438,18 +515,44 @@ def summary(rows):
                 line[name] = f"{sum(r['found'] for r in part)}/{len(part)}"
             for name, part in (("counterexamples", [r for r in facts if r["kind"] == "COUNTEREXAMPLE"]), ("all", facts)):
                 line[name] = f"{sum(r['found'] for r in part)}/{len(part)}"
-            line["first_unsupported"] = f"{sum(not r['first'] for r in facts)}/{len(facts)}"
+            line["first_without_match"] = f"{sum(not r['first'] for r in facts)}/{len(facts)}"
             line["mean_characters"] = round(statistics.fmean(r["characters"] for r in facts))
             line["stale"] = dict(Counter(r["outcome"] for r in mine if "outcome" in r))
             out.append(line)
     return out
 
 
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def save(path, value, **style):
+    with open(path, "x", encoding="utf-8", newline="\n") as f:
+        json.dump(value, f, ensure_ascii=False, **style)
+        f.write("\n")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--confirm", metavar="OUTPUT", help="run the frozen questions once and save them to a new file")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--confirm", metavar="RESULT", help="run the frozen questions once and save them to a new file")
+    mode.add_argument("--sheet", nargs=2, metavar=("RESULT", "SHEET"), help="write the blank sheet of a saved result")
+    mode.add_argument("--conclude", nargs=3, metavar=("RESULT", "SHEET", "OUTPUT"), help="decide from a labelled sheet")
     args = parser.parse_args(argv)
-    panel = json.loads((ROOT / PANEL).read_text(encoding="utf-8"))
+    panel = read_json(ROOT / PANEL)
+    items = panel["questions"] + panel["stale"]
+    if args.sheet or args.conclude:
+        result = read_json((args.sheet or args.conclude)[0])
+        if replay(result["rows"], result["units"], items):
+            raise RuntimeError("the saved passages do not reproduce the wording matches")
+        if args.sheet:
+            save(args.sheet[1], sheet(result["rows"], result["units"], items), indent=1)
+            return 0
+        rows = by_meaning(result["rows"], result["units"], items, read_json(args.conclude[1]))
+        meaning = decide(rows)
+        save(args.conclude[2], {"status": conclude(result["wording_decision"], meaning), "meaning_decision": meaning,
+                                "wording_decision": result["wording_decision"], "rows": rows}, indent=1)
+        return 0
     head = git(ROOT, "rev-parse", "HEAD").strip()
     if args.confirm:
         if git(ROOT, "status", "--porcelain").strip():
@@ -462,17 +565,14 @@ def main(argv=None):
         for line in summary(rows):
             print(json.dumps(line, ensure_ascii=False))
         return 0
-    items = panel["questions"] + panel["stale"]
     rows, units = run(library, items)
     if replay(rows, units, items):
-        raise RuntimeError("the saved passages do not reproduce the verdicts")
+        raise RuntimeError("the saved passages do not reproduce the wording matches")
     result = {"head": head, "corpus_commit": panel["corpus_commit"], "python": platform.python_version(),
-              "platform": platform.platform(), "build_ns": library.build_ns, "decision": decide(rows),
-              "summary": summary(rows), "rows": rows, "units": units}
-    with open(args.confirm, "x", encoding="utf-8", newline="\n") as f:
-        json.dump(result, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
-    print(json.dumps(result["decision"], ensure_ascii=False, indent=1))
+              "platform": platform.platform(), "build_ns": library.build_ns, "wording_decision": decide(rows),
+              "wording_summary": summary(rows), "rows": rows, "units": units}
+    save(args.confirm, result, separators=(",", ":"))
+    print("saved; label the sheet before looking at the decision")
     return 0
 
 
