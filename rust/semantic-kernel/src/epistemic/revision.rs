@@ -8,7 +8,10 @@
 //! cache, not an authority: [`EvidenceBase::ask`] admits a proof against the
 //! current theory and snapshot every time.
 //!
-//! No persistence, Lean certificates, probabilities or performance claim.
+//! [`journal`] stores the commits. No Lean certificates, probabilities or
+//! performance claim.
+pub mod journal;
+
 use super::{admit, Confidence, ProvenCert, Reject, Theory, TrustedKernel};
 use crate::{Atom, Limits, Proof, Rule, Snapshot, Step};
 use std::cmp::Ordering;

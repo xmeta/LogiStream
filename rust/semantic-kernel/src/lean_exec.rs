@@ -1512,10 +1512,7 @@ mod tests {
         crate::epistemic::Theory,
         crate::Atom,
     ) {
-        use crate::epistemic::TrustedKernel;
-        // `bootstrap` succeeds once per process.
-        static KERNEL: std::sync::OnceLock<TrustedKernel> = std::sync::OnceLock::new();
-        let kernel = KERNEL.get_or_init(|| TrustedKernel::bootstrap().unwrap());
+        let kernel = crate::epistemic::test_kernel();
         let q = crate::Atom::new(crate::Predicate::Parent, "a", "b").unwrap();
         let theory = kernel.theory([q.clone()].into(), Vec::new()).unwrap();
         (kernel, theory, q)
