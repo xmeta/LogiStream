@@ -11,18 +11,60 @@
 //! No persistence, Lean certificates, probabilities or performance claim.
 use super::{admit, Confidence, ProvenCert, Reject, Theory, TrustedKernel};
 use crate::{Atom, Limits, Proof, Rule, Snapshot, Step};
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
-/// Number of one evidence record inside its base, in order of recording.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub struct EvidenceId(usize);
+/// Identity of one base. Compared by address, never by content.
+struct Owner;
+
+/// Position of a record in its base, in order of recording. Internal only.
+type Local = usize;
+
+/// Handle of one evidence record, bound to the base that issued it. Every
+/// other base refuses it, also a past view from [`EvidenceBase::at`].
+#[derive(Clone)]
+pub struct EvidenceId {
+    owner: Arc<Owner>,
+    local: Local,
+}
 
 impl EvidenceId {
-    /// Display value only; another base may use the same number.
-    pub fn value(self) -> usize {
-        self.0
+    /// Position in the history of its base. For the same record in a past
+    /// view, pass it to [`EvidenceBase::evidence_id`] of that view.
+    pub fn value(&self) -> usize {
+        self.local
+    }
+    /// Within one base this orders by position.
+    fn key(&self) -> (Local, *const Owner) {
+        (self.local, Arc::as_ptr(&self.owner))
+    }
+}
+
+impl PartialEq for EvidenceId {
+    fn eq(&self, other: &Self) -> bool {
+        self.key() == other.key()
+    }
+}
+
+impl Eq for EvidenceId {}
+
+impl PartialOrd for EvidenceId {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for EvidenceId {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.key().cmp(&other.key())
+    }
+}
+
+impl fmt::Debug for EvidenceId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "EvidenceId({})", self.local)
     }
 }
 
@@ -58,7 +100,7 @@ pub enum Change {
 }
 
 /// Why a commit was refused. A refused commit changes nothing.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ReviseError {
     /// The writer saw another revision than the current one.
     Conflict {
@@ -67,6 +109,7 @@ pub enum ReviseError {
     Empty,
     BlankOrigin,
     DuplicateOrigin,
+    /// Not issued by this base.
     UnknownEvidence(EvidenceId),
     AlreadyWithdrawn(EvidenceId),
     /// The clock must move forward.
@@ -80,8 +123,8 @@ impl fmt::Display for ReviseError {
             Self::Empty => write!(f, "empty commit"),
             Self::BlankOrigin => write!(f, "blank origin"),
             Self::DuplicateOrigin => write!(f, "origin already recorded"),
-            Self::UnknownEvidence(id) => write!(f, "unknown evidence {}", id.0),
-            Self::AlreadyWithdrawn(id) => write!(f, "evidence {} already withdrawn", id.0),
+            Self::UnknownEvidence(id) => write!(f, "evidence {} is not from this base", id.local),
+            Self::AlreadyWithdrawn(id) => write!(f, "evidence {} already withdrawn", id.local),
             Self::ClockNotAdvanced => write!(f, "the clock must move forward"),
         }
     }
@@ -141,8 +184,6 @@ pub enum Verdict {
     NotDerived,
     Unknown(Hold),
 }
-
-struct Owner;
 
 /// Answer for one revision of one base.
 #[derive(Clone)]
@@ -354,8 +395,14 @@ impl Layer {
         true
     }
 
-    /// Proof steps for `query`, premises first, or `None` over `max` steps.
-    fn steps(&self, rules: &Rules, query: &Atom, max: usize) -> Option<Vec<Step>> {
+    /// Proof steps for `query`, premises first. The limits are charged as in
+    /// [`admit`], before an atom is expanded, so they also bound the search:
+    /// at most `nodes` atoms and `fuel` atoms plus premises.
+    fn steps(&self, rules: &Rules, query: &Atom, limits: Limits) -> Result<Vec<Step>, Hold> {
+        let Limits {
+            mut fuel,
+            mut nodes,
+        } = limits;
         let mut steps = Vec::new();
         let mut index: BTreeMap<&Atom, usize> = BTreeMap::new();
         // An atom is expanded once to push its premises, then emitted.
@@ -364,30 +411,38 @@ impl Layer {
             if index.contains_key(atom) {
                 continue;
             }
-            let step = match self.witnesses.get(atom)? {
+            let witness = self.witnesses.get(atom).ok_or(Hold::Refused)?;
+            let premises: &[Atom] = match witness {
+                Witness::Base => &[],
+                Witness::Rule(key) => &key.1,
+            };
+            if !expanded {
+                nodes = nodes.checked_sub(1).ok_or(Hold::Exhausted)?;
+                let rest = fuel
+                    .checked_sub(1)
+                    .and_then(|f| f.checked_sub(premises.len()));
+                fuel = rest.ok_or(Hold::Exhausted)?;
+            }
+            let step = match witness {
                 Witness::Base => Step::Fact(atom.clone()),
-                Witness::Rule(key) if expanded => Step::Rule {
-                    atom: atom.clone(),
-                    rule: *rules.position.get(key)?,
-                    premises: key
-                        .1
-                        .iter()
-                        .map(|p| index.get(p).copied())
-                        .collect::<Option<_>>()?,
-                },
-                Witness::Rule(key) => {
+                Witness::Rule(key) if expanded => {
+                    let found = premises.iter().map(|p| index.get(p).copied());
+                    Step::Rule {
+                        atom: atom.clone(),
+                        rule: *rules.position.get(key).ok_or(Hold::Refused)?,
+                        premises: found.collect::<Option<_>>().ok_or(Hold::Refused)?,
+                    }
+                }
+                Witness::Rule(_) => {
                     stack.push((atom, true));
-                    stack.extend(key.1.iter().map(|p| (p, false)));
+                    stack.extend(premises.iter().map(|p| (p, false)));
                     continue;
                 }
             };
-            if steps.len() >= max {
-                return None;
-            }
             index.insert(atom, steps.len());
             steps.push(step);
         }
-        Some(steps)
+        Ok(steps)
     }
 }
 
@@ -425,9 +480,9 @@ pub struct EvidenceBase<'k> {
     entries: Vec<Entry>,
     origins: BTreeSet<String>,
     /// Active evidence by atom, and evidence that will expire, by tick.
-    supports: AtomIndex<EvidenceId>,
-    disputes: AtomIndex<EvidenceId>,
-    expiring: BTreeMap<u64, Vec<EvidenceId>>,
+    supports: AtomIndex<Local>,
+    disputes: AtomIndex<Local>,
+    expiring: BTreeMap<u64, Vec<Local>>,
 
     rules: Rules,
     certain: Layer,
@@ -499,12 +554,33 @@ impl<'k> EvidenceBase<'k> {
     pub fn commits(&self) -> &[Vec<Change>] {
         &self.commits
     }
-    /// The record as reported, also after its withdrawal or expiry.
-    pub fn evidence(&self, id: EvidenceId) -> Option<&Evidence> {
-        self.entries.get(id.0).map(|e| &e.evidence)
+    /// Handle of the record at a position of this history.
+    pub fn evidence_id(&self, position: usize) -> Option<EvidenceId> {
+        (position < self.entries.len()).then(|| self.id(position))
     }
-    pub fn is_active(&self, id: EvidenceId) -> bool {
-        self.entries.get(id.0).is_some_and(|e| e.active(self.clock))
+    /// The record as reported, also after its withdrawal or expiry. `None`
+    /// for a handle of another base.
+    pub fn evidence(&self, id: &EvidenceId) -> Option<&Evidence> {
+        self.entry(id).map(|e| &e.evidence)
+    }
+    /// False for a handle of another base.
+    pub fn is_active(&self, id: &EvidenceId) -> bool {
+        self.entry(id).is_some_and(|e| e.active(self.clock))
+    }
+
+    fn id(&self, local: Local) -> EvidenceId {
+        EvidenceId {
+            owner: Arc::clone(&self.owner),
+            local,
+        }
+    }
+
+    /// The only way from a handle to a record: it checks the owner.
+    fn entry(&self, id: &EvidenceId) -> Option<&Entry> {
+        if !Arc::ptr_eq(&self.owner, &id.owner) {
+            return None;
+        }
+        self.entries.get(id.local)
     }
 
     fn validate(&self, seen: usize, changes: &[Change]) -> Result<(), ReviseError> {
@@ -529,10 +605,10 @@ impl<'k> EvidenceBase<'k> {
                     }
                 }
                 Change::Withdraw(id) => {
-                    let entry = self.entries.get(id.0);
-                    let entry = entry.ok_or(ReviseError::UnknownEvidence(*id))?;
+                    let entry = self.entry(id);
+                    let entry = entry.ok_or_else(|| ReviseError::UnknownEvidence(id.clone()))?;
                     if entry.withdrawn || !withdrawn.insert(id) {
-                        return Err(ReviseError::AlreadyWithdrawn(*id));
+                        return Err(ReviseError::AlreadyWithdrawn(id.clone()));
                     }
                 }
                 Change::Clock(tick) => {
@@ -549,8 +625,8 @@ impl<'k> EvidenceBase<'k> {
 
     /// End the effect of one active record; true if its atom lost its last
     /// support.
-    fn deactivate(&mut self, id: EvidenceId) -> bool {
-        let entry = &self.entries[id.0];
+    fn deactivate(&mut self, id: Local) -> bool {
+        let entry = &self.entries[id];
         let atom = &entry.evidence.atom;
         match entry.side {
             Side::For => {
@@ -593,11 +669,11 @@ impl<'k> EvidenceBase<'k> {
                 Change::Support(e) => self.record(Side::For, e),
                 Change::Dispute(e) => self.record(Side::Against, e),
                 Change::Withdraw(id) => {
-                    let active = self.is_active(*id);
-                    self.entries[id.0].withdrawn = true;
-                    if active && self.deactivate(*id) {
-                        let atom = self.entries[id.0].evidence.atom.clone();
-                        lost.push((atom, Cause::Withdrawn(*id)));
+                    let active = self.is_active(id);
+                    self.entries[id.local].withdrawn = true;
+                    if active && self.deactivate(id.local) {
+                        let atom = self.entries[id.local].evidence.atom.clone();
+                        lost.push((atom, Cause::Withdrawn(id.clone())));
                     }
                 }
                 Change::Clock(tick) => {
@@ -607,9 +683,9 @@ impl<'k> EvidenceBase<'k> {
                             break;
                         }
                         for id in due.remove() {
-                            if !self.entries[id.0].withdrawn && self.deactivate(id) {
-                                let atom = self.entries[id.0].evidence.atom.clone();
-                                lost.push((atom, Cause::Expired(id)));
+                            if !self.entries[id].withdrawn && self.deactivate(id) {
+                                let atom = self.entries[id].evidence.atom.clone();
+                                lost.push((atom, Cause::Expired(self.id(id))));
                             }
                         }
                     }
@@ -669,7 +745,7 @@ impl<'k> EvidenceBase<'k> {
         let settled = self.settle(&mut fuel);
         Ok(Report {
             revision: self.revision(),
-            recorded: (first..self.entries.len()).map(EvidenceId).collect(),
+            recorded: (first..self.entries.len()).map(|i| self.id(i)).collect(),
             certain,
             supported,
             fuel_used: budget - fuel,
@@ -678,7 +754,7 @@ impl<'k> EvidenceBase<'k> {
     }
 
     fn record(&mut self, side: Side, evidence: &Evidence) {
-        let id = EvidenceId(self.entries.len());
+        let id = self.entries.len();
         let entry = Entry {
             side,
             evidence: evidence.clone(),
@@ -728,9 +804,9 @@ impl<'k> EvidenceBase<'k> {
                 self.world
                     .get_or_init(|| snapshot(self.revision(), &self.theory, self.supports.keys()))
             };
-            match layer.steps(&self.rules, query, limits.nodes) {
-                None => Verdict::Unknown(Hold::Exhausted),
-                Some(found) => {
+            match layer.steps(&self.rules, query, limits) {
+                Err(hold) => Verdict::Unknown(hold),
+                Ok(found) => {
                     let proof = Proof {
                         snapshot: Arc::clone(facts),
                         steps: found,
@@ -751,7 +827,7 @@ impl<'k> EvidenceBase<'k> {
             owner: Arc::clone(&self.owner),
             revision: self.revision(),
             query: query.clone(),
-            disputes: disputes.flatten().copied().collect(),
+            disputes: disputes.flatten().map(|&i| self.id(i)).collect(),
             verdict,
         }
     }
@@ -769,7 +845,10 @@ impl<'k> EvidenceBase<'k> {
         let evidence: Option<BTreeMap<_, _>> = cert
             .empirical()
             .iter()
-            .map(|a| Some((a.clone(), self.supports.get(a)?.clone())))
+            .map(|a| {
+                let ids = self.supports.get(a)?.iter().map(|&i| self.id(i));
+                Some((a.clone(), ids.collect()))
+            })
             .collect();
         match evidence {
             Some(evidence) if cert.unapproved().next().is_none() => {
@@ -791,8 +870,70 @@ impl<'k> EvidenceBase<'k> {
         let commits = self.commits.get(..revision)?;
         let mut past = Self::new(self.kernel, Arc::clone(&self.initial));
         for (i, changes) in commits.iter().enumerate() {
-            past.revise(capability, i, changes.clone(), 0).ok()?;
+            let mut changes = changes.clone();
+            for change in &mut changes {
+                // The same position names the same record in the replay.
+                if let Change::Withdraw(id) = change {
+                    *id = past.evidence_id(id.local)?;
+                }
+            }
+            past.revise(capability, i, changes, 0).ok()?;
         }
         Some(past)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{epistemic::TheoryId, Predicate};
+
+    fn atom(i: usize) -> Atom {
+        Atom::new(Predicate::Parent, &format!("n{i}"), "x").unwrap()
+    }
+
+    /// R20. The far end of the chain has no witness, so a search that gets
+    /// there reports `Refused`. One that stops at its limits never does.
+    #[test]
+    fn limits_stop_the_search_before_the_end_of_a_deep_chain() {
+        const DEPTH: usize = 1_000;
+        let theory = Theory {
+            id: TheoryId(0),
+            axioms: [atom(0)].into(),
+            rules: (1..=DEPTH)
+                .map(|i| (atom(i), [vec![atom(i - 1)]].into()))
+                .collect(),
+        };
+        let rules = Rules::new(&theory);
+        let mut layer = Layer::default();
+        let delta = Delta {
+            gained: vec![atom(0)],
+            gained_rules: rules.position.keys().collect(),
+            ..Delta::default()
+        };
+        layer.apply(&rules, &delta, |_| false);
+        let mut enough = usize::MAX;
+        assert!(layer.settle(&rules, &mut enough));
+        let run = |layer: &Layer, nodes, fuel| {
+            let found = layer.steps(&rules, &atom(DEPTH), Limits { fuel, nodes });
+            found.map(|steps| steps.len())
+        };
+        // DEPTH rules with one premise each, and one fact.
+        let (nodes, fuel) = (DEPTH + 1, 2 * DEPTH + 1);
+        assert_eq!(run(&layer, nodes, fuel), Ok(nodes));
+        assert_eq!(run(&layer, nodes - 1, fuel), Err(Hold::Exhausted));
+        assert_eq!(run(&layer, nodes, fuel - 1), Err(Hold::Exhausted));
+
+        layer.witnesses.remove(&atom(0));
+        assert_eq!(run(&layer, nodes, fuel), Err(Hold::Refused));
+        for (nodes, fuel) in [
+            (0, fuel),
+            (1, fuel),
+            (DEPTH - 1, fuel),
+            (nodes, 0),
+            (nodes, 3),
+        ] {
+            assert_eq!(run(&layer, nodes, fuel), Err(Hold::Exhausted));
+        }
     }
 }

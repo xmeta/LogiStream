@@ -1,4 +1,4 @@
-//! Counterexamples R1 to R18 of docs/evidence-revision-contract.md, and an
+//! Counterexamples R1 to R19 (R20 is a unit test) of docs/evidence-revision-contract.md, and an
 //! independent model-enumeration oracle over random histories.
 use logistream_semantic_kernel::{
     epistemic::{
@@ -56,6 +56,10 @@ fn support(origin: &str, x: &str) -> Change {
     Change::Support(evidence(origin, x, None))
 }
 
+fn withdraw(id: &EvidenceId) -> Change {
+    Change::Withdraw(id.clone())
+}
+
 fn revise(b: &mut EvidenceBase<'_>, changes: Vec<Change>) -> Report {
     let report = b.revise(kernel(), b.revision(), changes, FUEL).unwrap();
     assert!(report.settled);
@@ -93,25 +97,26 @@ fn premises(answer: &Answer) -> BTreeMap<Atom, BTreeSet<EvidenceId>> {
 fn r1_r2_withdrawal_needs_every_support_gone() {
     let mut b = base(&[], &[("q", &["a"])]);
     let r = revise(&mut b, vec![support("1", "a"), support("2", "a")]);
-    let [one, two] = r.recorded[..] else {
-        panic!("two records expected: {r:?}")
-    };
-    assert_eq!(premises(&ask(&b, "q"))[&atom("a")], [one, two].into());
+    let [one, two] = r.recorded.clone().try_into().unwrap();
+    assert_eq!(
+        premises(&ask(&b, "q"))[&atom("a")],
+        [one.clone(), two.clone()].into()
+    );
 
-    let r = revise(&mut b, vec![Change::Withdraw(one)]);
+    let r = revise(&mut b, vec![withdraw(&one)]);
     assert!(r.supported.is_empty() && r.fuel_used == 0, "{r:?}");
-    assert_eq!(premises(&ask(&b, "q"))[&atom("a")], [two].into());
+    assert_eq!(premises(&ask(&b, "q"))[&atom("a")], [two.clone()].into());
 
-    let r = revise(&mut b, vec![Change::Withdraw(two)]);
-    let cause = Cause::Withdrawn(two);
+    let r = revise(&mut b, vec![withdraw(&two)]);
+    let cause = Cause::Withdrawn(two.clone());
     assert_eq!(
         r.supported,
         [(atom("a"), cause.clone()), (atom("q"), cause)].into()
     );
     assert_eq!(kinds(&b, &["a", "q"]), "NN");
     // The raw record outlives its withdrawal.
-    assert_eq!(b.evidence(two), Some(&evidence("2", "a", None)));
-    assert!(!b.is_active(two));
+    assert_eq!(b.evidence(&two), Some(&evidence("2", "a", None)));
+    assert!(!b.is_active(&two));
 }
 
 #[test]
@@ -121,11 +126,11 @@ fn r3_another_proof_keeps_the_conclusion() {
     let used = premises(&ask(&b, "r"));
     assert_eq!(used.len(), 1);
     let (gone, kept) = if used.contains_key(&atom("a")) {
-        (ids[0], ("b", ids[1]))
+        (ids[0].clone(), ("b", ids[1].clone()))
     } else {
-        (ids[1], ("a", ids[0]))
+        (ids[1].clone(), ("a", ids[0].clone()))
     };
-    let r = revise(&mut b, vec![Change::Withdraw(gone)]);
+    let r = revise(&mut b, vec![withdraw(&gone)]);
     assert!(r.supported.contains_key(&atom("r")));
     let expected = BTreeMap::from([(atom(kept.0), [kept.1].into())]);
     assert_eq!(premises(&ask(&b, "r")), expected);
@@ -135,9 +140,9 @@ fn r3_another_proof_keeps_the_conclusion() {
 fn r4_a_cycle_does_not_support_itself() {
     let rules: [(&str, &[&str]); 4] = [("p", &["a"]), ("q", &["p"]), ("r", &["q"]), ("p", &["r"])];
     let mut b = base(&[], &rules);
-    let id = revise(&mut b, vec![support("1", "a")]).recorded[0];
+    let id = revise(&mut b, vec![support("1", "a")]).recorded[0].clone();
     assert_eq!(kinds(&b, &["p", "q", "r"]), "SSS");
-    revise(&mut b, vec![Change::Withdraw(id)]);
+    revise(&mut b, vec![withdraw(&id)]);
     assert_eq!(kinds(&b, &["p", "q", "r"]), "NNN");
 }
 
@@ -146,7 +151,7 @@ fn r5_r6_expiry_is_exact_and_final() {
     for end in [7, u64::MAX] {
         let mut b = base(&[], &[("q", &["a"])]);
         let changes = vec![Change::Support(evidence("1", "a", Some(end)))];
-        let id = revise(&mut b, changes).recorded[0];
+        let id = revise(&mut b, changes).recorded[0].clone();
         revise(&mut b, vec![Change::Clock(end - 1)]);
         assert_eq!(kinds(&b, &["a", "q"]), "SS");
         let r = revise(&mut b, vec![Change::Clock(end)]);
@@ -160,8 +165,8 @@ fn r5_r6_expiry_is_exact_and_final() {
         }
         // A report that arrives after its expiry is recorded, not used.
         let late = vec![Change::Support(evidence("late", "a", Some(3)))];
-        let late = revise(&mut b, late).recorded[0];
-        assert!(b.evidence(late).is_some() && !b.is_active(late));
+        let late = revise(&mut b, late).recorded[0].clone();
+        assert!(b.evidence(&late).is_some() && !b.is_active(&late));
         assert_eq!(kinds(&b, &["a", "q"]), "NN");
     }
 }
@@ -217,13 +222,13 @@ fn r9_retired_verifier_holds_every_answer() {
 fn r10_to_r13_refused_commits_change_nothing() {
     let mut b = base(&[], &[("q", &["a"])]);
     let ids = revise(&mut b, vec![support("1", "a"), support("2", "b")]).recorded;
-    revise(&mut b, vec![Change::Withdraw(ids[1]), Change::Clock(5)]);
+    revise(&mut b, vec![withdraw(&ids[1]), Change::Clock(5)]);
     let mut other = base(&[], &[]);
     let many = ["1", "2", "3"].map(|o| support(o, "a")).to_vec();
-    let foreign = revise(&mut other, many).recorded[2];
+    let foreign = revise(&mut other, many).recorded[2].clone();
     let before = ask(&b, "q");
 
-    let first = Change::Withdraw(ids[0]);
+    let first = withdraw(&ids[0]);
     let same = ReviseError::DuplicateOrigin;
     let cases = [
         (1, vec![first.clone()], ReviseError::Conflict { current: 2 }),
@@ -231,24 +236,28 @@ fn r10_to_r13_refused_commits_change_nothing() {
         (2, vec![], ReviseError::Empty),
         (2, vec![support(" ", "a")], ReviseError::BlankOrigin),
         // Resent, resent after withdrawal, resent as a dispute, twice at once.
-        (2, vec![support("1", "a")], same),
-        (2, vec![support("2", "b")], same),
-        (2, vec![Change::Dispute(evidence("1", "a", None))], same),
-        (2, vec![support("3", "a"), support("3", "a")], same),
+        (2, vec![support("1", "a")], same.clone()),
+        (2, vec![support("2", "b")], same.clone()),
         (
             2,
-            vec![Change::Withdraw(ids[1])],
-            ReviseError::AlreadyWithdrawn(ids[1]),
+            vec![Change::Dispute(evidence("1", "a", None))],
+            same.clone(),
+        ),
+        (2, vec![support("3", "a"), support("3", "a")], same.clone()),
+        (
+            2,
+            vec![withdraw(&ids[1])],
+            ReviseError::AlreadyWithdrawn(ids[1].clone()),
         ),
         (
             2,
             vec![first.clone(), first.clone()],
-            ReviseError::AlreadyWithdrawn(ids[0]),
+            ReviseError::AlreadyWithdrawn(ids[0].clone()),
         ),
         (
             2,
-            vec![Change::Withdraw(foreign)],
-            ReviseError::UnknownEvidence(foreign),
+            vec![withdraw(&foreign)],
+            ReviseError::UnknownEvidence(foreign.clone()),
         ),
         (
             2,
@@ -265,9 +274,9 @@ fn r10_to_r13_refused_commits_change_nothing() {
             Change::Verifier(Verifier::Retired),
         ];
         mixed.extend(bad.iter().cloned());
-        assert_eq!(b.revise(kernel(), seen, bad, FUEL), Err(error));
+        assert_eq!(b.revise(kernel(), seen, bad, FUEL), Err(error.clone()));
         if error != ReviseError::Empty {
-            assert_eq!(b.revise(kernel(), seen, mixed, FUEL), Err(error));
+            assert_eq!(b.revise(kernel(), seen, mixed, FUEL), Err(error.clone()));
         }
         assert!(b.is_current(&before));
         assert_eq!((b.clock(), b.commits().len()), (5, 2));
@@ -322,13 +331,11 @@ fn r14_exhausted_search_never_reuses_the_old_proof() {
     )
     .recorded;
     let gone = if premises(&ask(&b, "q")).contains_key(&atom("a")) {
-        ids[0]
+        ids[0].clone()
     } else {
-        ids[1]
+        ids[1].clone()
     };
-    let r = b
-        .revise(kernel(), 1, vec![Change::Withdraw(gone)], 0)
-        .unwrap();
+    let r = b.revise(kernel(), 1, vec![withdraw(&gone)], 0).unwrap();
     assert!(!r.settled && r.fuel_used == 0);
     for x in ["q", "r", "none"] {
         let answer = ask(&b, x);
@@ -368,12 +375,10 @@ fn r15_disputes_accompany_the_conclusion() {
     ];
     let r = revise(&mut b, changes);
     assert!(r.supported.is_empty() && r.certain.is_empty());
-    let [a, x, none] = r.recorded[..] else {
-        panic!("three records expected: {r:?}")
-    };
+    let [a, x, none] = r.recorded.clone().try_into().unwrap();
     for (query, expected_kind, expected) in [
-        ("a", 'S', BTreeSet::from([a])),
-        ("q", 'S', [a].into()),
+        ("a", 'S', BTreeSet::from([a.clone()])),
+        ("q", 'S', [a.clone()].into()),
         ("c", 'S', [].into()),
         ("y", 'C', [x].into()),
         ("none", 'N', [none].into()),
@@ -385,7 +390,7 @@ fn r15_disputes_accompany_the_conclusion() {
             "{query}"
         );
     }
-    revise(&mut b, vec![Change::Withdraw(a), Change::Clock(9)]);
+    revise(&mut b, vec![withdraw(&a), Change::Clock(9)]);
     assert!(ask(&b, "q").disputes().is_empty() && ask(&b, "y").disputes().is_empty());
 }
 
@@ -416,16 +421,62 @@ fn r17_r18_unrelated_evidence_costs_no_search() {
     revise(&mut b, vec![support("1", "a")]);
     let r = revise(&mut b, vec![support("2", "lone")]);
     assert_eq!((r.fuel_used, r.supported.len()), (0, 0));
-    let r = revise(&mut b, vec![Change::Withdraw(r.recorded[0])]);
+    let r = revise(&mut b, vec![withdraw(&r.recorded[0])]);
     assert_eq!((r.fuel_used, r.supported.len(), r.certain.len()), (0, 1, 0));
     assert_eq!(kinds(&b, &["q", "y"]), "SC");
 }
 
 #[test]
+fn r19_evidence_ids_belong_to_one_base() {
+    let build = |x| {
+        let mut b = base(&[], &[("q", &["a"]), ("q", &["b"])]);
+        let id = revise(&mut b, vec![support("1", x)]).recorded[0].clone();
+        (b, id)
+    };
+    let (mut b, own) = build("a");
+    let (_, other) = build("b");
+    let (_, twin) = build("a");
+    let mut past = b.at(kernel(), 1).unwrap();
+    assert!(past.settle(&mut FUEL.clone()));
+    let replayed = past.evidence_id(own.value()).unwrap();
+    let from_answer = premises(&ask(&past, "q"))[&atom("a")].first().cloned();
+    assert_eq!(from_answer.as_ref(), Some(&replayed));
+
+    // Every one has position 0, and only `own` is from this base.
+    let answer = ask(&b, "q");
+    for foreign in [&other, &twin, &replayed] {
+        assert_eq!(foreign.value(), own.value());
+        assert_ne!(foreign, &own);
+        assert!(b.evidence(foreign).is_none() && !b.is_active(foreign));
+        let changes = vec![support("2", "c"), withdraw(foreign)];
+        assert_eq!(
+            b.revise(kernel(), 1, changes, FUEL),
+            Err(ReviseError::UnknownEvidence(foreign.clone()))
+        );
+        assert!(b.is_current(&answer) && b.is_active(&own));
+        assert_eq!((b.revision(), b.commits().len()), (1, 1));
+        assert_eq!(kinds(&b, &["q", "a", "b", "c"]), "SSNN");
+    }
+    assert!(past.evidence(&own).is_none() && !past.is_active(&own));
+    assert_eq!(
+        past.revise(kernel(), 1, vec![withdraw(&own)], FUEL),
+        Err(ReviseError::UnknownEvidence(own.clone()))
+    );
+    assert_eq!(kinds(&past, &["q"]), "S");
+
+    // A withdrawal is replayed on the matching record of the new base.
+    revise(&mut b, vec![withdraw(&own)]);
+    let past = b.at(kernel(), 2).unwrap();
+    let replayed = past.evidence_id(own.value()).unwrap();
+    assert!(past.evidence(&replayed).is_some() && !past.is_active(&replayed));
+    assert!(past.evidence_id(1).is_none());
+}
+
+#[test]
 fn one_commit_replaces_support_without_a_gap() {
     let mut b = base(&[], &[("q", &["a"])]);
-    let id = revise(&mut b, vec![support("1", "a")]).recorded[0];
-    let r = revise(&mut b, vec![Change::Withdraw(id), support("2", "a")]);
+    let id = revise(&mut b, vec![support("1", "a")]).recorded[0].clone();
+    let r = revise(&mut b, vec![withdraw(&id), support("2", "a")]);
     assert!(r.supported.is_empty());
     assert_eq!(
         premises(&ask(&b, "q"))[&atom("a")],
@@ -437,7 +488,7 @@ fn one_commit_replaces_support_without_a_gap() {
         Change::Clock(4),
     ];
     let r = revise(&mut b, changes);
-    assert!(!b.is_active(r.recorded[0]));
+    assert!(!b.is_active(&r.recorded[0]));
     assert_eq!(kinds(&b, &["b"]), "N");
 }
 
@@ -615,8 +666,7 @@ fn random_histories_agree_with_model_enumeration() {
                         let i = rng.below(old);
                         if !told[i].withdrawn {
                             told[i].withdrawn = true;
-                            // IDs count the records of the whole history.
-                            changes.push(Change::Withdraw(nth_id(&b, i)));
+                            changes.push(Change::Withdraw(b.evidence_id(i).unwrap()));
                         }
                     }
                     15 | 16 => {
@@ -673,16 +723,4 @@ fn random_histories_agree_with_model_enumeration() {
         "{seen:?} {pending}"
     );
     println!("certain/supported/not derived/unknown {seen:?}, unfinished {pending}");
-}
-
-/// ID of the `i`-th record, taken from the base through its commits.
-fn nth_id(b: &EvidenceBase<'_>, i: usize) -> EvidenceId {
-    static IDS: OnceLock<Vec<EvidenceId>> = OnceLock::new();
-    let ids = IDS.get_or_init(|| {
-        let mut b = base(&[], &[]);
-        let many = (0..500).map(|n| support(&n.to_string(), "a")).collect();
-        revise(&mut b, many).recorded
-    });
-    assert!(b.evidence(ids[i]).is_some(), "record {i} is missing");
-    ids[i]
 }
