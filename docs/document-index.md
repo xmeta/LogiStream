@@ -124,13 +124,14 @@
 |[#69: varied queries over fact revisions (Rust control)](varied-revisions.md)|開発記録|未登録|
 |[Selected-witness label boundary (development only)](witness-label-boundary-dev.md)|開発記録|未登録|
 
-## 証拠・確率・証明の信頼管理（16件）
+## 証拠・確率・証明の信頼管理（17件）
 
 |文書|種別|成果の記録|
 |---|---|---|
 |[#72 依存する証拠の確率境界：有限参照実験](dependent-bounds.md)|開発記録|未登録|
 |[#72 同一の合成入力に対する手法別の計測](dependent-profile.md)|開発記録|未登録|
 |[型付き信頼状態の契約（#71、仕様と反例の事前固定）](epistemic-contract.md)|契約・仕様|—|
+|[証拠の改訂と証明の失効の契約（#74、仕様と反例の事前固定）](evidence-revision-contract.md)|契約・仕様|—|
 |[#72 明示された有限分布に限った独立性検査](finite-independence.md)|開発記録|未登録|
 |[#73 FLP-0 の出現位置と基底 IR の手動対応](flp-alignment.md)|開発記録|未登録|
 |[#75：同一の合成群の将来区間（事前条件）](group-time-dev.md)|開発記録|未登録|
