@@ -1,9 +1,10 @@
 """Development only. Shrink the search program, never the checking program."""
 from collections import Counter, defaultdict
+from itertools import groupby
 from reproduction.horn_version_scc import Session as Tables
 
 
-def omissions(rules, *, work=100000, threshold=8, forward=True):
+def omissions(rules, *, work=100000, threshold=8, forward=True, adaptive=False, spread=False):
     """Only omit rules entailed by permanently retained rules.
 
     Bound graph visits, not Python time or memory. At exhaustion retain the
@@ -59,10 +60,31 @@ def omissions(rules, *, work=100000, threshold=8, forward=True):
     for i in range(len(rules)):
         if i not in pending:
             keep(i)
+    if spread:
+        ordered = []
+        for _, group in groupby(candidates, key=lambda i: (rules[i][0], len(rules[i][1]))):
+            ids = [i for i in group if i not in omitted]
+            n = min(len(ids), 8)
+            picks = {j * len(ids) // n for j in range(n)}
+            ordered.extend(i for j, i in enumerate(ids) if j in picks)
+            ordered.extend(i for j, i in enumerate(ids) if j not in picks)
+        candidates = ordered
+    probes = removed = 0
+    previous_group = None
     for i in candidates:
         if i in omitted:
             continue
         h, body = rules[i]
+        group = (h, len(body))
+        if group != previous_group:
+            previous_group = group
+            probes = removed = 0
+        # Measure a prefix per conclusion. Skipped rules stay available as
+        # witnesses, just like any other permanently retained rule.
+        if adaptive and probes == 8 and removed < 2:
+            keep(i)
+            continue
+        probes += 1
         work -= len(axioms) + len(body)
         if work < 0:
             break
@@ -81,6 +103,7 @@ def omissions(rules, *, work=100000, threshold=8, forward=True):
                     known.add(head)
                     todo.append(head)
         if h in known:
+            removed += 1
             omitted.add(i)
         else:
             keep(i)
