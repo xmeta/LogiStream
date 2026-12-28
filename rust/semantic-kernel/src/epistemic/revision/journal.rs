@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 use std::fmt::{self, Write as _};
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write as _};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 const MAGIC: &str = "logistream-evidence/1\n";
@@ -32,6 +32,17 @@ pub struct Tip {
 #[derive(Debug)]
 pub enum JournalError {
     Io(io::Error),
+    /// [`Journal::create`] made the file but could not confirm its content.
+    /// It may be incomplete, which [`Journal::open`] refuses, or hold the
+    /// whole first revision, which opens.
+    CreateUnconfirmed(io::Error),
+    /// [`Journal::open`] was cutting off an interrupted write and could not
+    /// confirm it. The bytes may or may not still be in the file; both open
+    /// at the same revision.
+    CutUnconfirmed {
+        discarded: Vec<u8>,
+        error: io::Error,
+    },
     /// The commit is invalid; nothing was written.
     Refused(ReviseError),
     /// An earlier write failed, so the stored state is not known. Open the
@@ -52,6 +63,14 @@ impl fmt::Display for JournalError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Io(e) => write!(f, "journal i/o: {e}"),
+            Self::CreateUnconfirmed(e) => write!(f, "journal creation not confirmed: {e}"),
+            Self::CutUnconfirmed { discarded, error } => {
+                let n = discarded.len();
+                write!(
+                    f,
+                    "cutting {n} bytes off the journal not confirmed: {error}"
+                )
+            }
             Self::Refused(e) => write!(f, "commit refused: {e}"),
             Self::Stopped => write!(f, "journal stopped after a failed write"),
             Self::ChangedByOthers => write!(f, "journal file changed by another writer"),
@@ -64,7 +83,8 @@ impl fmt::Display for JournalError {
 impl std::error::Error for JournalError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Io(e) => Some(e),
+            Self::Io(e) | Self::CreateUnconfirmed(e) => Some(e),
+            Self::CutUnconfirmed { error, .. } => Some(error),
             Self::Refused(e) => Some(e),
             _ => None,
         }
@@ -77,20 +97,58 @@ impl From<io::Error> for JournalError {
     }
 }
 
-/// Where frames go. `Ok` means the bytes are durable.
-trait Sink: Send + Sync {
+/// The operations on a journal file, each of which can fail on its own.
+trait Storage: Send + Sync {
     fn len(&self) -> io::Result<u64>;
+    fn read(&mut self) -> io::Result<Vec<u8>>;
+    /// Write at the end. Not durable before [`Self::sync`].
     fn append(&mut self, bytes: &[u8]) -> io::Result<()>;
+    fn truncate(&mut self, len: u64) -> io::Result<()>;
+    fn sync(&mut self) -> io::Result<()>;
+    /// Make the directory entry of the file durable.
+    fn sync_directory(&mut self) -> io::Result<()>;
 }
 
-impl Sink for File {
+struct Disk {
+    file: File,
+    directory: PathBuf,
+}
+
+impl Disk {
+    fn open(path: &Path, options: &mut OpenOptions) -> io::Result<Self> {
+        let parent = path.parent().filter(|p| !p.as_os_str().is_empty());
+        Ok(Self {
+            file: options.read(true).write(true).open(path)?,
+            directory: parent.unwrap_or(Path::new(".")).into(),
+        })
+    }
+}
+
+impl Storage for Disk {
     fn len(&self) -> io::Result<u64> {
-        Ok(self.metadata()?.len())
+        Ok(self.file.metadata()?.len())
+    }
+    fn read(&mut self) -> io::Result<Vec<u8>> {
+        let mut bytes = Vec::new();
+        self.file.seek(SeekFrom::Start(0))?;
+        self.file.read_to_end(&mut bytes)?;
+        Ok(bytes)
     }
     fn append(&mut self, bytes: &[u8]) -> io::Result<()> {
-        self.seek(SeekFrom::End(0))?;
-        self.write_all(bytes)?;
-        self.sync_all()
+        self.file.seek(SeekFrom::End(0))?;
+        self.file.write_all(bytes)
+    }
+    fn truncate(&mut self, len: u64) -> io::Result<()> {
+        self.file.set_len(len)
+    }
+    fn sync(&mut self) -> io::Result<()> {
+        self.file.sync_all()
+    }
+    fn sync_directory(&mut self) -> io::Result<()> {
+        if cfg!(unix) {
+            File::open(&self.directory)?.sync_all()?;
+        }
+        Ok(())
     }
 }
 
@@ -98,7 +156,7 @@ impl Sink for File {
 ///
 /// One process may write a file at a time; the caller sees to that.
 pub struct Journal<'k> {
-    sink: Box<dyn Sink>,
+    storage: Box<dyn Storage>,
     len: u64,
     tip: Tip,
     base: EvidenceBase<'k>,
@@ -111,11 +169,20 @@ impl<'k> Journal<'k> {
     ///
     /// # Errors
     ///
-    /// Fails if the file exists or cannot be made durable. A file left by a
-    /// failed or interrupted call holds no history and does not open.
+    /// [`JournalError::Io`] if the file exists or cannot be made; nothing
+    /// changed. [`JournalError::CreateUnconfirmed`] if a later step failed.
     pub fn create(
         kernel: &'k TrustedKernel,
         path: &Path,
+        theory: Arc<Theory>,
+    ) -> Result<Self, JournalError> {
+        let disk = Disk::open(path, OpenOptions::new().create_new(true))?;
+        Self::create_on(Box::new(disk), kernel, theory)
+    }
+
+    fn create_on(
+        mut storage: Box<dyn Storage>,
+        kernel: &'k TrustedKernel,
         theory: Arc<Theory>,
     ) -> Result<Self, JournalError> {
         let mut body = String::new();
@@ -123,15 +190,13 @@ impl<'k> Journal<'k> {
         let (frame, digest) = frame(&sha256_hex(MAGIC.as_bytes()), &body);
         let mut bytes = MAGIC.as_bytes().to_vec();
         bytes.extend(frame);
-        let mut file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create_new(true)
-            .open(path)?;
-        file.append(&bytes)?;
-        sync_directory(path)?;
+        storage
+            .append(&bytes)
+            .and_then(|()| storage.sync())
+            .and_then(|()| storage.sync_directory())
+            .map_err(JournalError::CreateUnconfirmed)?;
         Ok(Self {
-            sink: Box::new(file),
+            storage,
             len: bytes.len() as u64,
             tip: Tip {
                 revision: 0,
@@ -152,15 +217,24 @@ impl<'k> Journal<'k> {
     ///
     /// # Errors
     ///
-    /// Fails without changing the file if anything else is wrong with it.
+    /// [`JournalError::CutUnconfirmed`] if cutting off an interrupted write
+    /// failed on the way; it carries the bytes. Every other error leaves the
+    /// content of the file as it was.
     pub fn open(
         kernel: &'k TrustedKernel,
         path: &Path,
         known: Option<&Tip>,
     ) -> Result<Self, JournalError> {
-        let mut file = OpenOptions::new().read(true).write(true).open(path)?;
-        let mut bytes = Vec::new();
-        file.read_to_end(&mut bytes)?;
+        let disk = Disk::open(path, &mut OpenOptions::new())?;
+        Self::open_on(Box::new(disk), kernel, known)
+    }
+
+    fn open_on(
+        mut storage: Box<dyn Storage>,
+        kernel: &'k TrustedKernel,
+        known: Option<&Tip>,
+    ) -> Result<Self, JournalError> {
+        let mut bytes = storage.read()?;
         if !bytes.starts_with(MAGIC.as_bytes()) {
             return Err(JournalError::Corrupt { offset: 0 });
         }
@@ -184,17 +258,27 @@ impl<'k> Journal<'k> {
         if known.is_some() && !found {
             return Err(JournalError::TipMismatch);
         }
-        // `create` never succeeded without the first frame.
+        // No `create` returned success without the first frame.
         let base = base.ok_or(JournalError::Corrupt { offset: at })?;
         let discarded = bytes.split_off(at);
-        if !discarded.is_empty() {
-            file.set_len(at as u64)?;
-        }
+        let cut = if discarded.is_empty() {
+            Ok(())
+        } else {
+            storage.truncate(at as u64)
+        };
         // A frame may be complete but not yet durable if its writer died.
-        file.sync_all()?;
-        sync_directory(path)?;
+        let durable = cut
+            .and_then(|()| storage.sync())
+            .and_then(|()| storage.sync_directory());
+        if let Err(error) = durable {
+            return Err(if discarded.is_empty() {
+                JournalError::Io(error)
+            } else {
+                JournalError::CutUnconfirmed { discarded, error }
+            });
+        }
         Ok(Self {
-            sink: Box::new(file),
+            storage,
             len: at as u64,
             tip: Tip {
                 revision: base.revision(),
@@ -248,10 +332,11 @@ impl<'k> Journal<'k> {
             .map_err(JournalError::Refused)?;
         let (frame, digest) = frame(&self.tip.digest, &encode(&changes));
         self.stopped = true;
-        if self.sink.len()? != self.len {
+        if self.storage.len()? != self.len {
             return Err(JournalError::ChangedByOthers);
         }
-        self.sink.append(&frame)?;
+        self.storage.append(&frame)?;
+        self.storage.sync()?;
         self.len += frame.len() as u64;
         let report = self
             .base
@@ -264,15 +349,6 @@ impl<'k> Journal<'k> {
         self.stopped = false;
         Ok(report)
     }
-}
-
-/// Make a new directory entry durable.
-fn sync_directory(path: &Path) -> io::Result<()> {
-    if cfg!(unix) {
-        let parent = path.parent().filter(|p| !p.as_os_str().is_empty());
-        File::open(parent.unwrap_or(Path::new(".")))?.sync_all()?;
-    }
-    Ok(())
 }
 
 /// Header and body of one frame, and its digest.
@@ -495,78 +571,223 @@ fn replay<'k>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::epistemic::revision::Verdict;
+    use crate::epistemic::{revision::Verdict, test_kernel};
     use crate::Limits;
-    use std::path::PathBuf;
+    use std::fs;
 
-    /// Writes only the first bytes, then fails; or writes all, then fails to
-    /// make them durable.
-    struct Failing {
-        file: File,
-        keep: usize,
+    /// The one operation that fails. The others work on the real file.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    enum Fault {
+        /// Only the first bytes get written.
+        Append(usize),
+        /// Before or after the file got shorter.
+        TruncateBefore,
+        TruncateAfter,
+        /// The bytes are written, but no sync takes place.
+        Sync,
+        SyncDirectory,
     }
 
-    impl Sink for Failing {
+    struct Faulty {
+        disk: Disk,
+        fault: Fault,
+    }
+
+    fn fail() -> io::Result<()> {
+        Err(io::Error::other("injected"))
+    }
+
+    impl Storage for Faulty {
         fn len(&self) -> io::Result<u64> {
-            Sink::len(&self.file)
+            self.disk.len()
+        }
+        fn read(&mut self) -> io::Result<Vec<u8>> {
+            self.disk.read()
         }
         fn append(&mut self, bytes: &[u8]) -> io::Result<()> {
-            self.file.append(&bytes[..self.keep.min(bytes.len())])?;
-            Err(io::Error::other("injected"))
+            let Fault::Append(keep) = self.fault else {
+                return self.disk.append(bytes);
+            };
+            self.disk.append(&bytes[..keep])?;
+            fail()
+        }
+        fn truncate(&mut self, len: u64) -> io::Result<()> {
+            if self.fault != Fault::TruncateBefore {
+                self.disk.truncate(len)?;
+            }
+            match self.fault {
+                Fault::TruncateBefore | Fault::TruncateAfter => fail(),
+                _ => Ok(()),
+            }
+        }
+        fn sync(&mut self) -> io::Result<()> {
+            if self.fault == Fault::Sync {
+                return fail();
+            }
+            self.disk.sync()
+        }
+        fn sync_directory(&mut self) -> io::Result<()> {
+            if self.fault == Fault::SyncDirectory {
+                return fail();
+            }
+            self.disk.sync_directory()
         }
     }
 
     struct Scratch(PathBuf);
 
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_file(&self.0);
+    impl Scratch {
+        fn new(name: &str) -> Self {
+            let name = format!("logistream-journal-{name}-{}", std::process::id());
+            let path = std::env::temp_dir().join(name);
+            let _ = fs::remove_file(&path);
+            Self(path)
+        }
+        fn faulty(&self, options: &mut OpenOptions, fault: Fault) -> Box<Faulty> {
+            let disk = Disk::open(&self.0, options).unwrap();
+            Box::new(Faulty { disk, fault })
         }
     }
 
-    /// R25: at every byte of the write, and at the fsync after it.
-    #[test]
-    fn failed_writes_stop_the_journal_and_leave_one_whole_revision() {
-        let kernel = crate::epistemic::test_kernel();
-        let atom = Atom::new(Predicate::Parent, "a", "b").unwrap();
-        let limits = Limits { fuel: 9, nodes: 9 };
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    fn atom() -> Atom {
+        Atom::new(Predicate::Parent, "a", "b").unwrap()
+    }
+
+    fn theory() -> Arc<Theory> {
+        let theory = test_kernel().theory(BTreeSet::new(), Vec::new());
+        Arc::new(theory.unwrap())
+    }
+
+    /// A file at revision 1, where `atom()` is supported by record 0.
+    fn supported(path: &Scratch) -> Journal<'static> {
+        let kernel = test_kernel();
+        let mut journal = Journal::create(kernel, &path.0, theory()).unwrap();
         let support = Change::Support(Evidence {
             origin: "1".into(),
-            atom: atom.clone(),
+            atom: atom(),
             expires_at: None,
         });
-        let name = format!("logistream-journal-unit-{}", std::process::id());
-        let path = Scratch(std::env::temp_dir().join(name));
-        let _ = std::fs::remove_file(&path.0);
-        let theory = kernel.theory(BTreeSet::new(), Vec::new()).unwrap();
-        let mut journal = Journal::create(kernel, &path.0, Arc::new(theory)).unwrap();
         journal.commit(kernel, 0, vec![support], 0).unwrap();
-        let before = std::fs::read(&path.0).unwrap();
+        journal
+    }
+
+    /// R25: writing fails after every number of bytes, or only the sync does.
+    #[test]
+    fn failed_commits_stop_the_journal_and_leave_one_whole_revision() {
+        let kernel = test_kernel();
+        let limits = Limits { fuel: 9, nodes: 9 };
+        let path = Scratch::new("commit");
+        let journal = supported(&path);
+        let before = fs::read(&path.0).unwrap();
         let withdraw = encode(&[Change::Withdraw(journal.base.evidence_id(0).unwrap())]);
         let size = frame(&journal.tip.digest, &withdraw).0.len();
-        for keep in 0..=size {
-            std::fs::write(&path.0, &before).unwrap();
+        let faults = (0..=size).map(Fault::Append).chain([Fault::Sync]);
+        for fault in faults {
+            fs::write(&path.0, &before).unwrap();
             let mut journal = Journal::open(kernel, &path.0, None).unwrap();
             let id = journal.base().unwrap().evidence_id(0).unwrap();
-            let file = OpenOptions::new().write(true).open(&path.0).unwrap();
-            journal.sink = Box::new(Failing { file, keep });
+            journal.storage = path.faulty(&mut OpenOptions::new(), fault);
             let failed = journal.commit(kernel, 1, vec![Change::Withdraw(id.clone())], 9);
             assert!(matches!(failed, Err(JournalError::Io(_))));
-            // The withdrawal may be stored, so `a` is not answered any more.
+            // The withdrawal may be stored, so nothing is answered any more.
             assert!(journal.base().is_none());
             let again = journal.commit(kernel, 1, vec![Change::Withdraw(id)], 9);
             assert!(matches!(again, Err(JournalError::Stopped)));
 
             let journal = Journal::open(kernel, &path.0, None).unwrap();
-            let stored = keep == size;
+            let kept = match fault {
+                Fault::Append(keep) if keep < size => keep,
+                _ => 0,
+            };
+            let stored = matches!(fault, Fault::Sync) || fault == Fault::Append(size);
             assert_eq!(journal.tip().revision, 1 + usize::from(stored));
-            assert_eq!(journal.discarded().len(), if stored { 0 } else { keep });
-            let answer = journal.base().unwrap().ask(&atom, limits);
-            assert_eq!(matches!(answer.verdict(), Verdict::NotDerived), stored);
-            assert_eq!(
-                matches!(answer.verdict(), Verdict::Supported { .. }),
-                !stored
-            );
+            assert_eq!(journal.discarded().len(), kept);
+            let answer = journal.base().unwrap().ask(&atom(), limits);
+            match answer.verdict() {
+                Verdict::NotDerived => assert!(stored),
+                Verdict::Supported { .. } => assert!(!stored),
+                other => panic!("{fault:?}: {other:?}"),
+            }
+        }
+    }
+
+    /// R30: a failed creation leaves an incomplete file, which does not open,
+    /// or the whole first revision, which does.
+    #[test]
+    fn failed_creation_is_unconfirmed() {
+        let kernel = test_kernel();
+        let path = Scratch::new("create");
+        let size = {
+            Journal::create(kernel, &path.0, theory()).unwrap();
+            fs::read(&path.0).unwrap().len()
+        };
+        let appends = (0..=size).map(Fault::Append);
+        for fault in appends.chain([Fault::Sync, Fault::SyncDirectory]) {
+            fs::remove_file(&path.0).unwrap();
+            let storage = path.faulty(OpenOptions::new().create_new(true), fault);
+            let failed = Journal::create_on(storage, kernel, theory());
+            assert!(matches!(failed, Err(JournalError::CreateUnconfirmed(_))));
+            let whole = !matches!(fault, Fault::Append(keep) if keep < size);
+            match Journal::open(kernel, &path.0, None) {
+                Ok(journal) => assert!(whole && journal.tip().revision == 0),
+                Err(JournalError::Corrupt { .. }) => assert!(!whole),
+                Err(e) => panic!("{fault:?}: {e}"),
+            }
+            // Never overwritten, whatever it holds.
+            let left = fs::read(&path.0).unwrap();
+            let again = Journal::create(kernel, &path.0, theory());
+            assert!(matches!(again, Err(JournalError::Io(_))));
+            assert_eq!(fs::read(&path.0).unwrap(), left);
+        }
+    }
+
+    /// R31: the bytes of an interrupted write are handed over even if cutting
+    /// them off fails, and the next opening finds the same revision.
+    #[test]
+    fn failed_recovery_returns_the_bytes_and_can_be_repeated() {
+        const FAULTS: [Fault; 4] = [
+            Fault::TruncateBefore,
+            Fault::TruncateAfter,
+            Fault::Sync,
+            Fault::SyncDirectory,
+        ];
+        let kernel = test_kernel();
+        let path = Scratch::new("recover");
+        let tip = supported(&path).tip().clone();
+        let whole = fs::read(&path.0).unwrap();
+        let (next, _) = frame(&tip.digest, "clock 5\n");
+        for torn in [&next[..1], &next[..HEADER], &next[..next.len() - 1]] {
+            let bytes = [&whole, torn].concat();
+            for fault in FAULTS {
+                fs::write(&path.0, &bytes).unwrap();
+                let storage = path.faulty(&mut OpenOptions::new(), fault);
+                match Journal::open_on(storage, kernel, Some(&tip)) {
+                    Err(JournalError::CutUnconfirmed { discarded, .. }) => {
+                        assert_eq!(discarded, torn);
+                    }
+                    Err(e) => panic!("{fault:?}: {e}"),
+                    Ok(_) => panic!("{fault:?} was not reported"),
+                }
+                let uncut = fault == Fault::TruncateBefore;
+                let left = fs::read(&path.0).unwrap();
+                assert_eq!(left, if uncut { &bytes[..] } else { &whole[..] });
+                let journal = Journal::open(kernel, &path.0, Some(&tip)).unwrap();
+                assert_eq!(*journal.tip(), tip);
+                assert_eq!(journal.discarded(), if uncut { torn } else { &[] });
+            }
+        }
+        // Without an interrupted write there is nothing to cut or to return.
+        for fault in [Fault::Sync, Fault::SyncDirectory] {
+            let storage = path.faulty(&mut OpenOptions::new(), fault);
+            let failed = Journal::open_on(storage, kernel, Some(&tip));
+            assert!(matches!(failed, Err(JournalError::Io(_))));
+            assert_eq!(fs::read(&path.0).unwrap(), whole);
         }
     }
 }

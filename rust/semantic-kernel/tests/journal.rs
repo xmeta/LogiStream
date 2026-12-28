@@ -1,5 +1,5 @@
-//! Counterexamples R21 to R29 of docs/evidence-revision-contract.md. R25
-//! needs an injected failure and is a unit test.
+//! Counterexamples R21 to R31 of docs/evidence-revision-contract.md. R25, R30
+//! and R31 need injected failures and are unit tests.
 use logistream_semantic_kernel::{
     epistemic::{
         revision::{
