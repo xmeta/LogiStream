@@ -78,6 +78,8 @@ python -m reproduction.run routing budget --run-id trial-01
 
 [探索と証明で異なる規則を使う](docs/horn-backbone-dev.md)では、推論上は不要な規則を依存グラフから外し、短い証明を作るときに再利用した。合成例では最大256原子の循環を8原子ずつに分離できた。
 
+[規則削減を途中で打ち切る](docs/horn-adaptive-reduction-dev.md)では、試行位置を分散させ、冗長な規則が後半に偏る場合の取りこぼしを合成例で減らした。
+
 [更新後も共有できる到達性の要約](docs/reachability-masks-dev.md)では、公開版の一括更新後に行構築を約96%削減した。旧版で到達できた組を中心に照会すると、行を多く保持する方式が速かった。
 
 [同じ容量での要約と経路の配分](docs/folding-masks-dev.md)では、最後の辺の候補を数える約8 KiBの表で行構築が減る条件と、旧版で到達できた組が多いと増える条件を確認した。
