@@ -3,6 +3,7 @@
 //! persistence, external authority, or claim about real-world truth.
 //! Bootstrap before untrusted inputs; never give the capability to learners.
 pub mod revalidation;
+pub mod revision;
 
 use crate::{verify, Atom, Limits, Proof, Rule, Snapshot, Step};
 use std::collections::{BTreeMap, BTreeSet};
@@ -40,6 +41,7 @@ impl TheoryId {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CalibrationId(u64);
 
+#[derive(Debug)]
 pub struct Theory {
     id: TheoryId,
     axioms: BTreeSet<Atom>,
