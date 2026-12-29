@@ -425,7 +425,8 @@ impl Confidence {
             Self::Axiomatic(a) => a.theory == t.id,
             Self::Proven(p) => {
                 p.theory == t.id
-                    && p.snapshot.as_ref() == s
+                    // Usually the same object, which needs no comparison.
+                    && (std::ptr::eq(p.snapshot.as_ref(), s) || p.snapshot.as_ref() == s)
                     && p.empirical.is_empty()
                     && p.unapproved.is_empty()
             }

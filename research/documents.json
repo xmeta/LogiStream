@@ -60,6 +60,7 @@
   "docs/dependent-profile.md": ["TRUST", "DEV"],
   "docs/envo-revisions.md": ["REVISION", "RESULT"],
   "docs/epistemic-contract.md": ["TRUST", "CONTRACT"],
+  "docs/evidence-cost-protocol.md": ["REVISION", "PLAN"],
   "docs/evidence-revision-contract.md": ["TRUST", "CONTRACT"],
   "docs/evidence-spill-dev.md": ["PROOF", "DEV"],
   "docs/experimental-negative-certificate.md": ["PROOF", "DEV"],

@@ -1005,8 +1005,22 @@ impl<'k> EvidenceBase<'k> {
             Some(cert) => self.compare(query, horn, self.grade(cert, &self.formal)),
             None => horn,
         };
+        let disputes = self.disputes_behind(query, &verdict);
+        Answer {
+            stamp: self.stamp(),
+            query: query.clone(),
+            disputes,
+            verdict,
+        }
+    }
+
+    /// Active disputes of the query and of every atom its proof mentions.
+    fn disputes_behind(&self, query: &Atom, verdict: &Verdict) -> BTreeSet<EvidenceId> {
+        if self.disputes.is_empty() {
+            return BTreeSet::new();
+        }
         let mut atoms = BTreeSet::from([query]);
-        if let Verdict::Certain(cert) | Verdict::Supported { cert, .. } = &verdict {
+        if let Verdict::Certain(cert) | Verdict::Supported { cert, .. } = verdict {
             atoms.extend(cert.axioms().iter().chain(cert.empirical()));
             for rule in cert.rules() {
                 atoms.insert(&rule.head);
@@ -1014,12 +1028,7 @@ impl<'k> EvidenceBase<'k> {
             }
         }
         let disputes = atoms.into_iter().filter_map(|a| self.disputes.get(a));
-        Answer {
-            stamp: self.stamp(),
-            query: query.clone(),
-            disputes: disputes.flatten().map(|&i| self.id(i)).collect(),
-            verdict,
-        }
+        disputes.flatten().map(|&i| self.id(i)).collect()
     }
 
     fn ask_horn(&self, query: &Atom, limits: Limits) -> Verdict {
