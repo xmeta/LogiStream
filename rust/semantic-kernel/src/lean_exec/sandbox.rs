@@ -269,4 +269,3 @@ pub(super) fn read_output(path: &Path) -> io::Result<Result<Vec<u8>, String>> {
     };
     Ok(read().unwrap_or_else(|e| Err(format!("the .olean cannot be read ({:?})", e.kind()))))
 }
-

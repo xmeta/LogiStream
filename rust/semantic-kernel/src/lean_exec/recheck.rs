@@ -29,7 +29,10 @@ pub(super) struct RecheckReport {
 /// The reported axiom names, if each approved name was declared where it has
 /// to be: a prelude axiom in the prelude, and no other axiom under its name.
 /// A name alone does not identify an axiom.
-pub(super) fn axiom_names(axioms: &[String], g: &crate::lean::Generated) -> Result<Vec<String>, String> {
+pub(super) fn axiom_names(
+    axioms: &[String],
+    g: &crate::lean::Generated,
+) -> Result<Vec<String>, String> {
     let mut names = Vec::new();
     for line in axioms {
         let (origin, name) = line.split_once(' ').ok_or("malformed AXIOM line")?;
@@ -113,4 +116,3 @@ pub(super) fn finish_recheck(
     };
     None
 }
-

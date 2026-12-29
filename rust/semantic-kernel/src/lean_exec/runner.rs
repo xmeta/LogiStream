@@ -63,7 +63,12 @@ pub(super) fn classify(exit: Option<Exit>, seen: Observed) -> (Outcome, bool) {
 
 /// Runs a step once. The compile steps use this: their output directory is
 /// writable, so a second attempt could read what a crashed one left there.
-pub(super) fn run(name: &'static str, mut cmd: Command, work: &Path, limits: &Limits) -> io::Result<Step> {
+pub(super) fn run(
+    name: &'static str,
+    mut cmd: Command,
+    work: &Path,
+    limits: &Limits,
+) -> io::Result<Step> {
     Ok(run_once(name, &mut cmd, work, limits)?.0)
 }
 

@@ -3,13 +3,14 @@ use super::recheck::{axiom_names, finish_recheck, RecheckReport};
 use super::runner::{classify, run, run_retrying, Exit, Limits, Observed, ATTEMPTS};
 use super::sandbox::{compile_mounts, read_output, source_path, work_dir, Mount, Sandbox};
 use super::*;
-use crate::lean::{check_envelope, sha256_hex, AuditVerdict, LeanEnvelope, LeanProfile, LeanReject};
+use crate::lean::{
+    check_envelope, sha256_hex, AuditVerdict, LeanEnvelope, LeanProfile, LeanReject,
+};
 use std::fs;
 use std::io;
 use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
-
 
 #[test]
 fn manifest_lists_init_modules_and_extra_ones_are_found() {
@@ -208,9 +209,8 @@ fn a_crash_in_the_sandbox_is_retried_from_a_clean_state() {
     let Some(sb) = sandbox(Vec::new()) else {
         return;
     };
-    let sh = |script: &str, mounts: &[Mount]| {
-        sb.command("/bin/sh", &["-c", script], &[], mounts, "/")
-    };
+    let sh =
+        |script: &str, mounts: &[Mount]| sb.command("/bin/sh", &["-c", script], &[], mounts, "/");
     let retrying = |cmd| run_retrying("crash", cmd, &work.0, &long_limits()).unwrap();
     let s = retrying(sh(
         "test -e /tmp/left && echo LEFT; : > /tmp/left; echo try; kill -SEGV $$",
@@ -321,8 +321,7 @@ fn execute_scripts(lean: &str, leanchecker: &str) -> Option<(Execution, String)>
     };
     let sha = tools.fingerprint();
     let none = std::collections::BTreeMap::new;
-    let profile =
-        LeanProfile::new(kernel, &theory, toolchain, sha, none(), &[], limits).unwrap();
+    let profile = LeanProfile::new(kernel, &theory, toolchain, sha, none(), &[], limits).unwrap();
     let g = generate(&theory, &q, &[]);
     let art = format!("import {}\n", g.module());
     let env = LeanEnvelope {

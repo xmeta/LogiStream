@@ -1,9 +1,9 @@
+use super::sandbox::{source_path, Mount, Sandbox};
+use super::SANDBOX_ROOT;
 use crate::lean::sha256_hex;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use super::sandbox::{source_path, Mount, Sandbox};
-use super::SANDBOX_ROOT;
 use std::process::Stdio;
 
 /// Pinned manifest of the toolchain (`sha256sum` format). CI checks every
@@ -115,11 +115,13 @@ pub(super) fn manifest_entries() -> impl Iterator<Item = (&'static str, &'static
 /// are bound one by one, so nothing else of the toolchain is visible.
 pub(super) const BOUND_TREES: [&str; 3] = ["lib/lean/Init", "lib/lean/Lean", "lib/lean/Std"];
 
-
 /// Entries under [`BOUND_TREES`] that are not regular manifest files:
 /// files the manifest does not list, symbolic links, and anything else
 /// that is neither a file nor a directory.
-pub(super) fn unpinned(root: &Path, pinned: &std::collections::BTreeSet<&str>) -> io::Result<Vec<String>> {
+pub(super) fn unpinned(
+    root: &Path,
+    pinned: &std::collections::BTreeSet<&str>,
+) -> io::Result<Vec<String>> {
     let mut extra = Vec::new();
     let mut todo: Vec<PathBuf> = BOUND_TREES.iter().map(|t| root.join(t)).collect();
     while let Some(dir) = todo.pop() {
@@ -257,7 +259,10 @@ impl LeanTools {
 
 /// The frozen directory holds exactly the two copies written there, so no
 /// module (in particular no `Init` module) can resolve to it otherwise.
-pub(super) fn frozen_only(dir: &Path, frozen: &[(PathBuf, String)]) -> io::Result<Result<(), String>> {
+pub(super) fn frozen_only(
+    dir: &Path,
+    frozen: &[(PathBuf, String)],
+) -> io::Result<Result<(), String>> {
     let mut found = Vec::new();
     let mut todo = vec![dir.to_path_buf()];
     while let Some(d) = todo.pop() {

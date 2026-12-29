@@ -62,7 +62,6 @@ use std::time::Duration;
 
 const VERIFY: &str = include_str!("../lean/verify.lean");
 
-
 mod manifest;
 mod recheck;
 mod runner;
@@ -70,8 +69,8 @@ mod sandbox;
 #[cfg(test)]
 mod tests;
 
-pub use manifest::{manifest_sha256, LeanTools};
 use manifest::{extra_init_oleans, frozen_only, init_modules, provenance};
+pub use manifest::{manifest_sha256, LeanTools};
 use recheck::{axiom_names, fail_integrity, finish_recheck, report_name};
 use runner::{run, run_retrying, Limits};
 use sandbox::{compile_mounts, read_output, source_path, work_dir, Mount};
@@ -426,4 +425,3 @@ pub fn admit_lean(
         theory, snapshot, query, axioms, rules, empirical, receipt,
     )))
 }
-
