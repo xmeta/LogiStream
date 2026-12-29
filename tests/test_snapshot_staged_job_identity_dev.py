@@ -74,16 +74,19 @@ class StagedJobIdentityTests(TestCase):
         path, s, tip, history = self.fixture()
         second = s.stage("second", tip)
         genuine = self.stage_row(s, "second")
-        write = s._write_body
+        check = s._check
 
-        def stage_elsewhere(body_digest, body):
-            write(body_digest, body)
+        # The last step before stage takes the writer lock. Since #586 the
+        # body file is written under that lock, so it is no longer the gap.
+        def stage_elsewhere(manifest, tip, body):
+            result = check(manifest, tip, body)
             with sqlite3.connect(path) as other:
                 other.execute("INSERT INTO staged VALUES (?,?,?)", ("first", *genuine))
             other.close()
+            return result
 
         prior = self.state(s, tip)
-        with patch.object(s, "_write_body", side_effect=stage_elsewhere):
+        with patch.object(s, "_check", side_effect=stage_elsewhere):
             self.assertEqual(s.stage("first", tip),
                              Outcome("REJECTED", "staged manifest belongs to another job"))
         self.assertEqual(self.state(s, tip)[:4], prior[:4])
