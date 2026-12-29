@@ -249,7 +249,9 @@ pub fn derive(snapshot: &Arc<Snapshot>, query: &Atom, limits: Limits) -> Outcome
 /// In-process binding is exact structural equality, not a portable digest.
 /// Fuel counts proof steps and references, not snapshot comparison or bytes.
 pub fn verify(snapshot: &Snapshot, query: &Atom, proof: &Proof, limits: Limits) -> bool {
-    if snapshot != proof.snapshot.as_ref()
+    // Usually the same object, which needs no comparison.
+    let same = std::ptr::eq(snapshot, proof.snapshot.as_ref());
+    if !(same || snapshot == proof.snapshot.as_ref())
         || proof.steps.is_empty()
         || proof.steps.len() > limits.nodes
     {

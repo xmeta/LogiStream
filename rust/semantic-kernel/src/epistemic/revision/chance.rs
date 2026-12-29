@@ -5,7 +5,7 @@
 //! nothing is assumed independent. An approved rule is a certain implication:
 //! its head is at least as probable as all its premises together, which is at
 //! least `1 - sum(1 - lower)`. It says nothing about the head from above.
-use super::{ranges, unlink, AtomIndex, Cause, EvidenceBase, EvidenceId, Hold};
+use super::{burn, ranges, unlink, visit, AtomIndex, Cause, EvidenceBase, EvidenceId, Hold};
 use super::{RuleKey, Rules, Stamp, Standing};
 use crate::{Atom, Limits};
 use std::collections::{BTreeMap, BTreeSet};
@@ -93,17 +93,6 @@ impl Estimate {
     pub fn disputes(&self) -> &BTreeSet<EvidenceId> {
         &self.disputes
     }
-}
-
-/// Take one node and `fuel` from what is left for a whole estimate.
-fn visit(left: &mut Limits, fuel: usize) -> Result<(), Hold> {
-    left.nodes = left.nodes.checked_sub(1).ok_or(Hold::Exhausted)?;
-    burn(left, fuel)
-}
-
-fn burn(left: &mut Limits, fuel: usize) -> Result<(), Hold> {
-    left.fuel = left.fuel.checked_sub(fuel).ok_or(Hold::Exhausted)?;
-    Ok(())
 }
 
 /// Where a lower bound comes from.
