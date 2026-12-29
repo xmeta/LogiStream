@@ -157,25 +157,85 @@ class Run(unittest.TestCase):
         self.assertEqual((len(rows), damaged), (2, "damaged record on line 2"))
         self.assertEqual(R.read_rows(""), ([], None, False))
 
-    def test_over_limit_return_is_not_a_decision(self):
-        """A method that returns a decision after the limit (native code can delay the alarm) is
-        UNKNOWN. Run in a separate process, since the child lowers the memory limit for good."""
-        import json, subprocess, sys, tempfile
-        indices = list(nc.index_range("C00", "dev"))[:3]
+    def _child_rows(self, prelude, n=3):
+        """Run ``child`` in a separate process after ``prelude`` (the child lowers the memory
+        limit for good, so never in this one)."""
+        import subprocess, sys, tempfile
+        from pathlib import Path
+        indices = list(nc.index_range("C00", "dev"))[:n]
         with tempfile.TemporaryDirectory() as d:
             out = f"{d}/rows.jsonl"
             code = ("import sys; sys.path.insert(0, sys.argv[2]); "
-                    "from reproduction import neural_crossover_run as R; R.QUERY_NS = 1; "
+                    "from reproduction import neural_crossover_run as R; " + prelude + "; "
                     f"R.child('S-demand', 'C00', 'dev', {indices!r}, 0, 16, sys.argv[1])")
             subprocess.run([sys.executable, "-I", "-c", code, out, str(R.ROOT)], cwd=R.ROOT,
                            check=True, env={"PATH": "/usr/bin:/bin"})
-            rows, damaged, partial = R.read_rows(open(out, encoding="utf-8").read())
-        qs = [r for r in rows if r["kind"] == "query"]
-        self.assertEqual((len(qs), damaged, partial), (3, None, False))
-        self.assertTrue(all(r["status"] == "UNKNOWN" and (r["over_limit"] or r["timeout"]) for r in qs))
-        self.assertTrue(any(r["over_limit"] and r["returned"] in ("VERIFIED", "NONDERIVED") for r in qs)
-                        or all(r["timeout"] for r in qs))
+            rows, damaged, partial = R.read_rows(Path(out).read_text(encoding="utf-8"))
+        self.assertEqual((damaged, partial), (None, False))
+        return [r for r in rows if r["kind"] == "query"]
 
+    def test_late_return_is_not_a_decision(self):
+        """A decision returned after the limit (native code can delay the alarm) is UNKNOWN. The
+        alarm is switched off, so every query takes the late-return path, not the interruption."""
+        qs = self._child_rows("import signal; R.signal.setitimer = lambda *a: None; R.QUERY_NS = 1")
+        self.assertEqual(len(qs), 3)
+        for r in qs:
+            self.assertEqual((r["status"], r["over_limit"], r["timeout"]), ("UNKNOWN", True, False))
+            self.assertIn(r["returned"], ("VERIFIED", "NONDERIVED"))
+            self.assertGreaterEqual(r["ns"], 1)
+            self.assertEqual(r["rejected"], 0)
+        s = R.summarize(qs, None, [r["index"] for r in qs])
+        self.assertEqual((s["decided"], s["over_limit"], s["timeouts"]), (0, 3, 0))
+
+    def test_interrupted_query_leaves_no_outcome(self):
+        """With the alarm on and a limit of 1 ns, an interrupted query records no check work and
+        no rejections (unknown, not zero)."""
+        qs = self._child_rows("R.QUERY_NS = 1")
+        self.assertTrue(all(r["status"] == "UNKNOWN" for r in qs))
+        for r in qs:
+            if r["timeout"]:
+                self.assertEqual((r["rejected"], r["check_ticks"], r["returned"]), (None, None, None))
+        s = R.summarize(qs, None, [r["index"] for r in qs])
+        self.assertEqual(s["rejected_unknown"], s["timeouts"])
+
+
+class Rounds(unittest.TestCase):
+    def fake(self, log):
+        def run(method, condition, split, indices, seed, budget):
+            log.append(method)
+            rows = [{"kind": "query", "index": i, "status": "VERIFIED", "gold": "VERIFIED", "ns": 1,
+                     "timeout": False, "false_acceptance": False} for i in indices]
+            return rows, None, 10
+        return run
+
+    def test_every_method_once_per_round_in_a_new_order(self):
+        log, methods = [], ["S-demand", "S-cut", "H-order", "H-slice", "N-guided", "N-slice"]
+        runs = R.rounds("C00", [1, 2], methods, 0, 16, run=self.fake(log))
+        self.assertEqual(len(runs), 5 * len(methods))
+        orders = [log[i:i + len(methods)] for i in range(0, len(log), len(methods))]
+        self.assertTrue(all(sorted(o) == sorted(methods) for o in orders))
+        self.assertGreater(len({tuple(o) for o in orders}), 1)
+        self.assertEqual(orders, [R.round_order("C00", r, methods) for r in range(5)])
+        self.assertEqual([(s["round"], s["position"]) for s in runs[:2]], [(0, 0), (0, 1)])
+
+    def test_environment_is_stable_and_complete(self):
+        a, b = R.environment(), R.environment()
+        self.assertEqual(a, b)
+        for k in ("commit", "dirty", "host", "kernel", "python", "executable", "numpy", "torch",
+                  "processors", "memory"):
+            self.assertIn(k, a)
+
+    def test_written_keeps_only_the_same_environment(self):
+        import json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "out.jsonl"
+            p.write_text(json.dumps({"environment": {"a": 1}, "condition": "C00"}) + "\n"
+                         + '{"environment": {"a": 1}, "cond', encoding="utf-8")
+            self.assertEqual(R.written(p, {"a": 1}), {"C00"})
+            self.assertTrue(p.read_text(encoding="utf-8").endswith("\n"))
+            with self.assertRaises(SystemExit):
+                R.written(p, {"a": 2})
 
 if __name__ == "__main__":
     unittest.main()
