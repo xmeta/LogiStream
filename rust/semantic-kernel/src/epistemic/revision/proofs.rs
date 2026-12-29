@@ -4,14 +4,14 @@
 //! A submission is a record: it holds all that a check needs and concludes
 //! nothing. Only a run of [`admit_lean`] against the current theory gives it a
 //! certificate, which lives in memory and is dropped with that theory.
-use super::{unlink, AtomIndex, Cause, EvidenceBase, EvidenceId, Local, Standing};
+use super::{burn, unlink, AtomIndex, Cause, EvidenceBase, EvidenceId, Hold, Local, Standing};
 use crate::epistemic::{ProvenCert, Theory, TrustedKernel};
 use crate::lean::{
     check_numbered, generate, generate_numbered, sha256_hex, Generated, LeanEnvelope, LeanProfile,
     LeanReject, Limits,
 };
 use crate::lean_exec::{admit_lean, LeanTools};
-use crate::{Atom, Rule, Snapshot};
+use crate::{Atom, Limits as Search, Rule, Snapshot};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::io;
@@ -206,17 +206,28 @@ impl Proofs {
     }
 
     /// A certificate for `query` whose premises all have active evidence, one
-    /// without premises if possible.
+    /// without premises if possible. Every certificate for `query` takes one
+    /// unit of fuel, and one more for each of its premises.
     pub(super) fn applying(
         &self,
         query: &Atom,
         supports: &AtomIndex<Local>,
-    ) -> Option<Arc<ProvenCert>> {
-        let ids = self.by_query.get(query)?.iter();
-        ids.filter_map(|&id| self.filed[id].cert.as_ref())
-            .filter(|cert| cert.empirical().iter().all(|a| supports.contains_key(a)))
-            .min_by_key(|cert| cert.empirical().len())
-            .cloned()
+        left: &mut Search,
+    ) -> Result<Option<Arc<ProvenCert>>, Hold> {
+        let mut best: Option<&Arc<ProvenCert>> = None;
+        for &id in self.by_query.get(query).into_iter().flatten() {
+            let Some(cert) = &self.filed[id].cert else {
+                continue;
+            };
+            let premises = cert.empirical();
+            burn(left, 1 + premises.len())?;
+            if premises.iter().all(|a| supports.contains_key(a))
+                && best.is_none_or(|b| premises.len() < b.empirical().len())
+            {
+                best = Some(cert);
+            }
+        }
+        Ok(best.cloned())
     }
 }
 
@@ -865,9 +876,82 @@ mod tests {
         assert_eq!(kind(&base, "q"), 'C');
         // Nor are limits too small for the Horn proof.
         assert!(base.settle(&mut 100));
-        let none = Search { fuel: 0, nodes: 0 };
-        let answer = base.ask(&atom("q"), none);
+        let lean_only = Search { fuel: 4, nodes: 0 };
+        let answer = base.ask(&atom("q"), lean_only);
         assert!(matches!(answer.verdict(), Verdict::Certain(c) if c.lean().is_some()));
+    }
+
+    /// R59. The certificates come before the Horn proof, all from one budget.
+    #[test]
+    fn r59_certificates_are_charged_and_outlast_an_exhausted_horn_proof() {
+        let mut base = EvidenceBase::new(test_kernel(), theory(&["a"], q_from_a()));
+        assert!(base.settle(&mut 100));
+        let run = |base: &EvidenceBase<'_>, fuel, nodes| {
+            let answer = base.ask(&atom("q"), Search { fuel, nodes });
+            let kind = match answer.verdict() {
+                Verdict::Certain(c) if c.lean().is_some() => 'L',
+                Verdict::Certain(_) => 'H',
+                Verdict::Unknown(Hold::Exhausted) => 'E',
+                other => panic!("{other:?}"),
+            };
+            (kind, answer.disputes().len())
+        };
+        // The Horn proof: two atoms and one premise.
+        assert_eq!((run(&base, 2, 2), run(&base, 3, 2)), (('E', 0), ('H', 0)));
+        // The certificate: itself, one axiom, one rule of one premise.
+        let id = file(&mut base, "q", &[]);
+        attach(&mut base, &id, &["a"], q_from_a());
+        assert_eq!((run(&base, 3, 2), run(&base, 4, 2)), (('E', 0), ('L', 0)));
+        assert_eq!((run(&base, 6, 2), run(&base, 7, 2)), (('L', 0), ('H', 0)));
+        assert_eq!(run(&base, 7, 1), ('L', 0));
+        // Ten disputes, read for each answer that is worked out.
+        let dispute = |i| {
+            Change::Dispute(Evidence {
+                origin: format!("d{i}"),
+                atom: atom("a"),
+                expires_at: None,
+            })
+        };
+        revise(&mut base, (0..10).map(dispute).collect());
+        assert_eq!(
+            (run(&base, 13, 2), run(&base, 14, 2)),
+            (('E', 0), ('L', 10))
+        );
+        assert_eq!(
+            (run(&base, 26, 2), run(&base, 27, 2)),
+            (('L', 10), ('H', 10))
+        );
+        // Twenty more proofs of the query count once they have a certificate.
+        let more: Vec<_> = (0..20).map(|_| file(&mut base, "q", &[])).collect();
+        assert_eq!(run(&base, 14, 2), ('L', 10));
+        for id in &more {
+            attach(&mut base, id, &["a"], q_from_a());
+        }
+        assert_eq!(
+            (run(&base, 33, 2), run(&base, 34, 2)),
+            (('E', 0), ('L', 10))
+        );
+    }
+
+    /// R59 for a conditional certificate and the evidence of its premise.
+    #[test]
+    fn r59_evidence_of_a_conditional_certificate_is_charged() {
+        let mut base = lean_only(theory(&[], q_from_a()));
+        let id = file(&mut base, "q", &["a"]);
+        attach(&mut base, &id, &[], q_from_a());
+        let many = (0..50).map(|i| support(&format!("s{i}"), "a", None));
+        revise(&mut base, many.collect());
+        // The certificate with its premise, its rule, fifty records.
+        for (fuel, enough) in [(53, false), (54, true)] {
+            let answer = base.ask(&atom("q"), Search { fuel, nodes: 0 });
+            match answer.verdict() {
+                Verdict::Supported { evidence, .. } => {
+                    assert!(enough && evidence[&atom("a")].len() == 50);
+                }
+                Verdict::Unknown(Hold::Exhausted) => assert!(!enough),
+                other => panic!("{other:?}"),
+            }
+        }
     }
 
     /// Random histories against a model that keeps plain lists and looks at

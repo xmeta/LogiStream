@@ -1,4 +1,4 @@
-//! Counterexamples R1 to R19 (R20 is a unit test) of docs/evidence-revision-contract.md, and an
+//! Counterexamples R1 to R19, R57 and R58 (R20 is a unit test) of docs/evidence-revision-contract.md, and an
 //! independent model-enumeration oracle over random histories.
 use logistream_semantic_kernel::{
     epistemic::{
@@ -368,6 +368,48 @@ fn query_limits_hold_without_a_partial_answer() {
     }
     let exact = Limits { fuel: 3, nodes: 2 };
     assert_eq!(kind(&b.ask(&atom("q"), exact)), 'C');
+}
+
+/// The kind of answer for `x` and how many disputes it lists.
+fn within(b: &EvidenceBase<'_>, x: &str, fuel: usize, nodes: usize) -> (char, usize) {
+    let answer = b.ask(&atom(x), Limits { fuel, nodes });
+    let exhausted = matches!(answer.verdict(), Verdict::Unknown(Hold::Exhausted));
+    let kind = if exhausted { 'E' } else { kind(&answer) };
+    (kind, answer.disputes().len())
+}
+
+#[test]
+fn r57_every_evidence_id_read_is_charged() {
+    let mut b = base(&[], &[("q", &["a", "b"])]);
+    let many = |x: &'static str, n: usize| (0..n).map(move |i| support(&format!("{x}{i}"), x));
+    revise(&mut b, many("a", 50).chain(many("b", 7)).collect());
+    assert_eq!(within(&b, "a", 1, 1), ('E', 0));
+    assert_eq!(within(&b, "a", 50, 1), ('E', 0));
+    assert_eq!(within(&b, "a", 51, 1), ('S', 0));
+    // Three atoms, two premises and the records of both premises.
+    assert_eq!(within(&b, "q", 61, 3), ('E', 0));
+    assert_eq!(within(&b, "q", 62, 3), ('S', 0));
+    let exact = Limits { fuel: 62, nodes: 3 };
+    let found = premises(&b.ask(&atom("q"), exact));
+    assert_eq!((found[&atom("a")].len(), found[&atom("b")].len()), (50, 7));
+}
+
+#[test]
+fn r58_every_dispute_read_is_charged() {
+    let mut b = base(&["x"], &[("y", &["x"])]);
+    let against = |x: &str, n: usize| {
+        let one = |i| Change::Dispute(evidence(&format!("{x}{i}"), x, None));
+        (0..n).map(one).collect::<Vec<_>>()
+    };
+    revise(&mut b, against("x", 20));
+    // Certain conclusions too: two atoms, one premise, twenty disputes.
+    assert_eq!(within(&b, "y", 3, 2), ('E', 0));
+    assert_eq!(within(&b, "y", 22, 2), ('E', 0));
+    assert_eq!(within(&b, "y", 23, 2), ('C', 20));
+    // An atom that is not derived has no proof to pay for.
+    revise(&mut b, against("none", 20));
+    assert_eq!(within(&b, "none", 19, 0), ('E', 0));
+    assert_eq!(within(&b, "none", 20, 0), ('N', 20));
 }
 
 #[test]

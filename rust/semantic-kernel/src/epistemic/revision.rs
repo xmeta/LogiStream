@@ -217,7 +217,8 @@ pub enum Hold {
     Pending,
     /// `ground::verify/v1` is retired and no Lean certificate applies.
     VerifierRetired,
-    /// The proof exceeds the limits of this query.
+    /// The limits of this query do not cover the proof with its evidence and
+    /// disputes.
     Exhausted,
     /// The kernel refused the proof built from the witnesses (a defect).
     Refused,
@@ -471,11 +472,7 @@ impl Layer {
     /// Proof steps for `query`, premises first. The limits are charged as in
     /// [`admit`], before an atom is expanded, so they also bound the search:
     /// at most `nodes` atoms and `fuel` atoms plus premises.
-    fn steps(&self, rules: &Rules, query: &Atom, limits: Limits) -> Result<Vec<Step>, Hold> {
-        let Limits {
-            mut fuel,
-            mut nodes,
-        } = limits;
+    fn steps(&self, rules: &Rules, query: &Atom, left: &mut Limits) -> Result<Vec<Step>, Hold> {
         let mut steps = Vec::new();
         let mut index: BTreeMap<&Atom, usize> = BTreeMap::new();
         // An atom is expanded once to push its premises, then emitted.
@@ -490,11 +487,7 @@ impl Layer {
                 Witness::Rule(key) => &key.1,
             };
             if !expanded {
-                nodes = nodes.checked_sub(1).ok_or(Hold::Exhausted)?;
-                let rest = fuel
-                    .checked_sub(1)
-                    .and_then(|f| f.checked_sub(premises.len()));
-                fuel = rest.ok_or(Hold::Exhausted)?;
+                visit(left, 1 + premises.len())?;
             }
             let step = match witness {
                 Witness::Base => Step::Fact(atom.clone()),
@@ -999,13 +992,29 @@ impl<'k> EvidenceBase<'k> {
     ///
     /// A Horn proof is checked anew. A Lean certificate is used as issued, and
     /// only if the Horn verifier gives no answer or a weaker one.
+    ///
+    /// `limits` holds for the whole call. A Horn proof is charged once, as in
+    /// [`admit`], for building and checking it. Fuel also pays for the Lean
+    /// certificates of the query with their premises, for the axioms and rules
+    /// of the one used, and for every evidence ID and dispute read, one unit
+    /// each. Lean certificates come first, so that a Horn proof beyond the
+    /// limits leaves their answer. If the limits do not cover the certificates,
+    /// or no answer at all, the verdict is [`Hold::Exhausted`] and no dispute
+    /// is listed.
     pub fn ask(&self, query: &Atom, limits: Limits) -> Answer {
-        let horn = self.ask_horn(query, limits);
-        let verdict = match self.proofs.applying(query, &self.supports) {
-            Some(cert) => self.compare(query, horn, self.grade(cert, &self.formal)),
-            None => horn,
+        let mut left = limits;
+        let (verdict, disputes) = match self.ask_lean(query, &mut left) {
+            Err(hold) => (Verdict::Unknown(hold), BTreeSet::new()),
+            Ok(None) => self.ask_horn(query, &mut left),
+            Ok(Some(lean)) => {
+                let horn = self.ask_horn(query, &mut left);
+                match self.compare(query, &horn.0, &lean.0) {
+                    Ok(Preferred::Horn) => horn,
+                    Ok(Preferred::Lean) => lean,
+                    Err(hold) => self.complete(query, Verdict::Unknown(hold), &mut left),
+                }
+            }
         };
-        let disputes = self.disputes_behind(query, &verdict);
         Answer {
             stamp: self.stamp(),
             query: query.clone(),
@@ -1014,10 +1023,33 @@ impl<'k> EvidenceBase<'k> {
         }
     }
 
-    /// Active disputes of the query and of every atom its proof mentions.
-    fn disputes_behind(&self, query: &Atom, verdict: &Verdict) -> BTreeSet<EvidenceId> {
+    /// `verdict` with its disputes, or `Exhausted` with none.
+    fn complete(
+        &self,
+        query: &Atom,
+        verdict: Verdict,
+        left: &mut Limits,
+    ) -> (Verdict, BTreeSet<EvidenceId>) {
+        let disputes = match verdict {
+            Verdict::Unknown(Hold::Exhausted) => Err(Hold::Exhausted),
+            _ => self.disputes_behind(query, &verdict, left),
+        };
+        match disputes {
+            Ok(disputes) => (verdict, disputes),
+            Err(hold) => (Verdict::Unknown(hold), BTreeSet::new()),
+        }
+    }
+
+    /// Active disputes of the query and of every atom its proof mentions. The
+    /// proof is already paid for, the disputes are not.
+    fn disputes_behind(
+        &self,
+        query: &Atom,
+        verdict: &Verdict,
+        left: &mut Limits,
+    ) -> Result<BTreeSet<EvidenceId>, Hold> {
         if self.disputes.is_empty() {
-            return BTreeSet::new();
+            return Ok(BTreeSet::new());
         }
         let mut atoms = BTreeSet::from([query]);
         if let Verdict::Certain(cert) | Verdict::Supported { cert, .. } = verdict {
@@ -1027,20 +1059,50 @@ impl<'k> EvidenceBase<'k> {
                 atoms.extend(&rule.body);
             }
         }
-        let disputes = atoms.into_iter().filter_map(|a| self.disputes.get(a));
-        disputes.flatten().map(|&i| self.id(i)).collect()
+        let mut disputes = BTreeSet::new();
+        for ids in atoms.into_iter().filter_map(|a| self.disputes.get(a)) {
+            burn(left, ids.len())?;
+            disputes.extend(ids.iter().map(|&i| self.id(i)));
+        }
+        Ok(disputes)
     }
 
-    fn ask_horn(&self, query: &Atom, limits: Limits) -> Verdict {
+    /// The answer of the Lean certificate that applies, if there is one.
+    /// `Err` if the limits do not cover it.
+    fn ask_lean(
+        &self,
+        query: &Atom,
+        left: &mut Limits,
+    ) -> Result<Option<(Verdict, BTreeSet<EvidenceId>)>, Hold> {
+        let Some(cert) = self.proofs.applying(query, &self.supports, left)? else {
+            return Ok(None);
+        };
+        burn(left, cert.axioms().len())?;
+        for rule in cert.rules() {
+            burn(left, 1 + rule.body.len())?;
+        }
+        let verdict = self.grade(cert, &self.formal, left);
+        match self.complete(query, verdict, left) {
+            (Verdict::Unknown(Hold::Exhausted), _) => Err(Hold::Exhausted),
+            answer => Ok(Some(answer)),
+        }
+    }
+
+    fn ask_horn(&self, query: &Atom, left: &mut Limits) -> (Verdict, BTreeSet<EvidenceId>) {
+        let verdict = self.prove(query, left).unwrap_or_else(Verdict::Unknown);
+        self.complete(query, verdict, left)
+    }
+
+    fn prove(&self, query: &Atom, left: &mut Limits) -> Result<Verdict, Hold> {
         if self.horn == Standing::Retired {
-            return Verdict::Unknown(Hold::VerifierRetired);
+            return Err(Hold::VerifierRetired);
         }
         let layers = [&self.certain, &self.supported];
         let Some(layer) = layers.into_iter().find(|l| l.witnesses.contains_key(query)) else {
             return if self.is_searched() {
-                Verdict::NotDerived
+                Ok(Verdict::NotDerived)
             } else {
-                Verdict::Unknown(Hold::Pending)
+                Err(Hold::Pending)
             };
         };
         let snapshot = if std::ptr::eq(layer, &self.certain) {
@@ -1049,60 +1111,61 @@ impl<'k> EvidenceBase<'k> {
             self.world
                 .get_or_init(|| snapshot(self.revision(), &self.theory, self.supports.keys()))
         };
-        let steps = match layer.steps(&self.rules, query, limits) {
-            Ok(steps) => steps,
-            Err(hold) => return Verdict::Unknown(hold),
-        };
+        // `admit` counts the same steps again, so what covers them here
+        // covers them there.
+        let limits = *left;
         let proof = Proof {
             snapshot: Arc::clone(snapshot),
-            steps,
+            steps: layer.steps(&self.rules, query, left)?,
         };
         match admit(self.kernel, &self.theory, snapshot, query, &proof, limits) {
-            Ok(cert) => self.grade(Arc::new(cert), snapshot),
-            Err(Reject::Exhausted) => Verdict::Unknown(Hold::Exhausted),
-            Err(Reject::Invalid | Reject::WrongSnapshot) => Verdict::Unknown(Hold::Refused),
+            Ok(cert) => Ok(self.grade(Arc::new(cert), snapshot, left)),
+            Err(Reject::Exhausted) => Err(Hold::Exhausted),
+            Err(Reject::Invalid | Reject::WrongSnapshot) => Err(Hold::Refused),
         }
     }
 
     /// What a certificate for `snapshot` says under the active evidence.
-    fn grade(&self, cert: Arc<ProvenCert>, snapshot: &Snapshot) -> Verdict {
+    fn grade(&self, cert: Arc<ProvenCert>, snapshot: &Snapshot, left: &mut Limits) -> Verdict {
         if Confidence::Proven(Arc::clone(&cert)).is_certain(&self.theory, snapshot) {
             return Verdict::Certain(cert);
         }
-        let evidence: Option<BTreeMap<_, _>> = cert
-            .empirical()
-            .iter()
-            .map(|a| {
-                let ids = self.supports.get(a)?.iter().map(|&i| self.id(i));
-                Some((a.clone(), ids.collect()))
-            })
-            .collect();
-        match evidence {
-            // Without a premise it should have been certain.
-            Some(evidence) if !evidence.is_empty() && cert.unapproved().next().is_none() => {
-                Verdict::Supported { cert, evidence }
+        let mut evidence = BTreeMap::new();
+        for atom in cert.empirical() {
+            let Some(ids) = self.supports.get(atom) else {
+                return Verdict::Unknown(Hold::Refused);
+            };
+            if let Err(hold) = burn(left, ids.len()) {
+                return Verdict::Unknown(hold);
             }
-            _ => Verdict::Unknown(Hold::Refused),
+            evidence.insert(atom.clone(), ids.iter().map(|&i| self.id(i)).collect());
         }
+        // Without a premise it should have been certain.
+        if evidence.is_empty() || cert.unapproved().next().is_some() {
+            return Verdict::Unknown(Hold::Refused);
+        }
+        Verdict::Supported { cert, evidence }
     }
 
-    /// The stronger of two answers. The least model of the axioms, the rules
-    /// and the evidence satisfies the whole prelude, so Lean proves no atom
-    /// that a finished search lacks. If it seems to, neither is given.
-    fn compare(&self, query: &Atom, horn: Verdict, lean: Verdict) -> Verdict {
+    /// Which of two answers is the stronger. The least model of the axioms,
+    /// the rules and the evidence satisfies the whole prelude, so Lean proves
+    /// no atom that a finished search lacks. If it seems to, neither is given.
+    fn compare(&self, query: &Atom, horn: &Verdict, lean: &Verdict) -> Result<Preferred, Hold> {
         let layer = match lean {
             Verdict::Certain(_) => &self.certain,
             _ => &self.supported,
         };
         let finished = self.horn == Standing::Accepted && self.is_searched();
         if finished && !layer.witnesses.contains_key(query) {
-            return Verdict::Unknown(Hold::Disagreement);
+            return Err(Hold::Disagreement);
         }
-        match (&horn, &lean) {
-            (Verdict::Unknown(Hold::Refused), _) => horn,
-            (Verdict::Unknown(_), _) | (Verdict::Supported { .. }, Verdict::Certain(_)) => lean,
-            _ => horn,
-        }
+        Ok(match (horn, lean) {
+            (Verdict::Unknown(Hold::Refused), _) => Preferred::Horn,
+            (Verdict::Unknown(_), _) | (Verdict::Supported { .. }, Verdict::Certain(_)) => {
+                Preferred::Lean
+            }
+            _ => Preferred::Horn,
+        })
     }
 
     /// True only for an answer given by this base at this revision, with no
@@ -1141,6 +1204,23 @@ impl<'k> EvidenceBase<'k> {
     }
 }
 
+/// Which verifier's answer to give.
+enum Preferred {
+    Horn,
+    Lean,
+}
+
+/// Take one node and `fuel` from what is left for a whole query.
+fn visit(left: &mut Limits, fuel: usize) -> Result<(), Hold> {
+    left.nodes = left.nodes.checked_sub(1).ok_or(Hold::Exhausted)?;
+    burn(left, fuel)
+}
+
+fn burn(left: &mut Limits, fuel: usize) -> Result<(), Hold> {
+    left.fuel = left.fuel.checked_sub(fuel).ok_or(Hold::Exhausted)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1173,7 +1253,7 @@ mod tests {
         let mut enough = usize::MAX;
         assert!(layer.settle(&rules, &mut enough));
         let run = |layer: &Layer, nodes, fuel| {
-            let found = layer.steps(&rules, &atom(DEPTH), Limits { fuel, nodes });
+            let found = layer.steps(&rules, &atom(DEPTH), &mut Limits { fuel, nodes });
             found.map(|steps| steps.len())
         };
         // DEPTH rules with one premise each, and one fact.
