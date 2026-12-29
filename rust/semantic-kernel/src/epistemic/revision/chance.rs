@@ -95,6 +95,17 @@ impl Estimate {
     }
 }
 
+/// Take one node and `fuel` from what is left for a whole estimate.
+fn visit(left: &mut Limits, fuel: usize) -> Result<(), Hold> {
+    left.nodes = left.nodes.checked_sub(1).ok_or(Hold::Exhausted)?;
+    burn(left, fuel)
+}
+
+fn burn(left: &mut Limits, fuel: usize) -> Result<(), Hold> {
+    left.fuel = left.fuel.checked_sub(fuel).ok_or(Hold::Exhausted)?;
+    Ok(())
+}
+
 /// Where a lower bound comes from.
 enum Source {
     /// An axiom or an assessment of the atom itself.
@@ -267,16 +278,12 @@ impl Bounds {
     }
 
     /// The atoms that the bound of `query` rests on, premises first, with the rule
-    /// of those not told directly. Limits are charged as in the search for proofs.
+    /// of those not told directly. Charged as the search for proofs.
     fn cone<'a>(
         &'a self,
         query: &'a Atom,
-        limits: Limits,
+        left: &mut Limits,
     ) -> Result<Vec<(&'a Atom, Option<&'a RuleKey>)>, Hold> {
-        let Limits {
-            mut fuel,
-            mut nodes,
-        } = limits;
         let (mut found, mut seen) = (Vec::new(), BTreeSet::new());
         let mut stack = vec![(query, false)];
         while let Some((atom, expanded)) = stack.pop() {
@@ -292,9 +299,7 @@ impl Bounds {
                 continue;
             }
             let premises = key.map_or(&[][..], |k| &k.1);
-            nodes = nodes.checked_sub(1).ok_or(Hold::Exhausted)?;
-            let rest = fuel.checked_sub(1 + premises.len());
-            fuel = rest.ok_or(Hold::Exhausted)?;
+            visit(left, 1 + premises.len())?;
             stack.push((atom, true));
             stack.extend(premises.iter().map(|p| (p, false)));
         }
@@ -308,24 +313,20 @@ fn conflicts(
     rules: &Rules,
     conflicts: &BTreeSet<Atom>,
     query: &Atom,
-    limits: Limits,
+    left: &mut Limits,
 ) -> Result<(), Hold> {
     if conflicts.is_empty() {
         return Ok(());
     }
-    let Limits {
-        mut fuel,
-        mut nodes,
-    } = limits;
     let mut seen = BTreeSet::from([query]);
     let mut stack = vec![query];
     while let Some(atom) = stack.pop() {
         if conflicts.contains(atom) {
             return Err(Hold::Inconsistent);
         }
-        nodes = nodes.checked_sub(1).ok_or(Hold::Exhausted)?;
+        visit(left, 0)?;
         for key in rules.by_head.get(atom).into_iter().flatten() {
-            fuel = fuel.checked_sub(1 + key.1.len()).ok_or(Hold::Exhausted)?;
+            burn(left, 1 + key.1.len())?;
             stack.extend(key.1.iter().filter(|p| seen.insert(p)));
         }
     }
@@ -338,60 +339,80 @@ impl EvidenceBase<'_> {
     ///
     /// The bounds are computed again from the assessments along the kept
     /// derivation. They are safe, not the tightest possible.
+    ///
+    /// `limits` holds for the whole call. Every atom visited takes a node.
+    /// Fuel pays for the atoms and premises of the derivation, for the rules
+    /// and premises searched for contradictions, and for every assessment and
+    /// dispute read, one unit each. Without enough, the finding is
+    /// [`Hold::Exhausted`] and no dispute is listed.
     pub fn estimate(&self, query: &Atom, limits: Limits) -> Estimate {
+        let mut left = limits;
         let mut atoms = BTreeSet::from([query]);
-        let finding = if self.horn == Standing::Retired {
+        let mut finding = if self.horn == Standing::Retired {
             Finding::Unknown(Hold::VerifierRetired)
         } else if !self.is_settled() {
             Finding::Unknown(Hold::Pending)
         } else {
-            let sound = conflicts(&self.rules, &self.bounds.conflicts, query, limits);
-            match sound.and_then(|()| self.bounds.cone(query, limits)) {
-                Ok(cone) => {
-                    atoms.extend(cone.iter().map(|(a, _)| *a));
-                    self.weigh(query, &cone)
-                }
-                Err(hold) => Finding::Unknown(hold),
-            }
+            let sound = conflicts(&self.rules, &self.bounds.conflicts, query, &mut left);
+            let cone = sound.and_then(|()| self.bounds.cone(query, &mut left));
+            let found = cone.and_then(|cone| {
+                atoms.extend(cone.iter().map(|(a, _)| *a));
+                self.weigh(query, &cone, &mut left)
+            });
+            found.unwrap_or_else(Finding::Unknown)
         };
         let disputes = atoms.into_iter().filter_map(|a| self.disputes.get(a));
+        let mut disputes: Vec<_> = disputes.collect();
+        let count = disputes.iter().map(|ids| ids.len()).sum();
+        if matches!(finding, Finding::Unknown(Hold::Exhausted)) || burn(&mut left, count).is_err() {
+            finding = Finding::Unknown(Hold::Exhausted);
+            disputes.clear();
+        }
         Estimate {
             stamp: self.stamp(),
             query: query.clone(),
             finding,
-            disputes: disputes.flatten().map(|&i| self.id(i)).collect(),
+            disputes: disputes
+                .into_iter()
+                .flatten()
+                .map(|&i| self.id(i))
+                .collect(),
         }
     }
 
-    fn weigh(&self, query: &Atom, cone: &[(&Atom, Option<&RuleKey>)]) -> Finding {
+    fn weigh(
+        &self,
+        query: &Atom,
+        cone: &[(&Atom, Option<&RuleKey>)],
+        left: &mut Limits,
+    ) -> Result<Finding, Hold> {
         let mut lowers: BTreeMap<&Atom, u64> = BTreeMap::new();
         let mut upper = ONE;
         let mut evidence = BTreeSet::new();
         for &(atom, key) in cone {
+            let ids = self.assessments.get(atom);
+            burn(left, ids.map_or(0, BTreeSet::len))?;
             let told = ranges(&self.entries, &self.assessments, atom);
             let (mut lower, top) = Range::told(self.theory.axioms.contains(atom), told);
             if let Some(key) = key {
                 if !self.rules.position.contains_key(key) {
-                    return Finding::Unknown(Hold::Refused);
+                    return Err(Hold::Refused);
                 }
                 let offer = together(&key.1, |a| lowers.get(a).copied().unwrap_or(0));
                 lower = lower.max(offer);
             }
             if lower != self.bounds.lower(atom) {
-                return Finding::Unknown(Hold::Refused);
+                return Err(Hold::Refused);
             }
             if atom == query {
                 upper = top;
             }
             lowers.insert(atom, lower);
-            let ids = self.assessments.get(atom).into_iter().flatten();
-            evidence.extend(ids.map(|&i| self.id(i)));
+            evidence.extend(ids.into_iter().flatten().map(|&i| self.id(i)));
         }
         let lower = lowers.get(query).copied().unwrap_or(0);
-        match Range::new(lower, upper) {
-            Some(range) => Finding::Within { range, evidence },
-            None => Finding::Unknown(Hold::Refused),
-        }
+        let range = Range::new(lower, upper).ok_or(Hold::Refused)?;
+        Ok(Finding::Within { range, evidence })
     }
 
     /// As [`Self::is_current`].

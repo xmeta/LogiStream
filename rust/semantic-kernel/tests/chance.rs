@@ -1,4 +1,4 @@
-//! Counterexamples R45 to R53 of docs/evidence-revision-contract.md: bounds of
+//! Counterexamples R45 to R56 of docs/evidence-revision-contract.md: bounds of
 //! probabilities under revision, with two independent checks.
 use logistream_semantic_kernel::{
     epistemic::{
@@ -276,14 +276,69 @@ fn r53_limits_and_ranges_are_checked() {
         let found = b.estimate(&atom("r"), Limits { fuel, nodes });
         matches!(found.finding(), Finding::Within { .. })
     };
-    assert!(run(&b, 5, 3) && !run(&b, 4, 3) && !run(&b, 5, 2));
+    assert!(run(&b, 6, 3) && !run(&b, 5, 3) && !run(&b, 6, 2));
     // With a conflict somewhere, the search for one behind the query is
     // limited as well.
     revise(&mut b, vec![assess("2", "z", 1, 2), assess("3", "z", 3, 4)]);
-    assert!(run(&b, 5, 3) && !run(&b, 3, 3) && !run(&b, 5, 2));
+    assert!(run(&b, 10, 6) && !run(&b, 9, 6) && !run(&b, 10, 5));
 }
 
 /// R54: the journal keeps assessments and calibrations.
+/// The finding under these limits, or `None` if they do not suffice. Then
+/// nothing else may be listed either.
+fn within(b: &EvidenceBase<'_>, x: &str, fuel: usize, nodes: usize) -> Option<Finding> {
+    let found = b.estimate(&atom(x), Limits { fuel, nodes });
+    if matches!(found.finding(), Finding::Unknown(Hold::Exhausted)) {
+        assert!(found.disputes().is_empty());
+        return None;
+    }
+    Some(found.finding().clone())
+}
+
+#[test]
+fn r55_one_budget_covers_the_whole_estimate() {
+    let rules: [(&str, &[&str]); 2] = [("q", &["m"]), ("m", &["a"])];
+    let mut b = base(&[], &rules);
+    revise(&mut b, vec![assess("1", "a", 5, 10)]);
+    // The derivation: three atoms, two premises, one assessment.
+    assert!(within(&b, "q", 6, 3).is_some());
+    assert!(within(&b, "q", 5, 3).is_none());
+    assert!(within(&b, "q", 6, 2).is_none());
+    // A conflict elsewhere adds a walk over three atoms and two rules of one
+    // premise. Either walk alone fits in the limits above.
+    let conflict = vec![assess("2", "z", 0, 1), assess("3", "z", 2, 3)];
+    revise(&mut b, conflict);
+    assert!(within(&b, "q", 10, 6).is_some());
+    assert!(within(&b, "q", 9, 6).is_none());
+    assert!(within(&b, "q", 10, 5).is_none());
+    assert!(within(&b, "q", 6, 3).is_none());
+}
+
+#[test]
+fn r56_every_assessment_and_dispute_read_is_charged() {
+    let mut b = base(&[], &[("q", &["a"])]);
+    let many = (0..50).map(|i| assess(&format!("a{i}"), "a", 5, 10));
+    revise(&mut b, many.collect());
+    assert!(within(&b, "a", 1, 1).is_none());
+    assert!(within(&b, "a", 50, 1).is_none());
+    let Some(Finding::Within { evidence, .. }) = within(&b, "a", 51, 1) else {
+        panic!("51 units are enough")
+    };
+    assert_eq!(evidence.len(), 50);
+    // The same behind a rule, and for disputes.
+    assert!(within(&b, "q", 52, 2).is_none());
+    assert!(within(&b, "q", 53, 2).is_some());
+    let against = (0..20).map(|i| Change::Dispute(told(&format!("d{i}"), "a")));
+    revise(&mut b, against.collect());
+    assert!(within(&b, "q", 72, 2).is_none());
+    assert!(within(&b, "q", 73, 2).is_some());
+    // Disputes of an atom without a bound, too.
+    let against = (0..20).map(|i| Change::Dispute(told(&format!("e{i}"), "x")));
+    revise(&mut b, against.collect());
+    assert!(within(&b, "x", 20, 1).is_none());
+    assert!(within(&b, "x", 21, 1).is_some());
+}
+
 #[test]
 fn r54_assessments_are_stored() {
     let name = format!("logistream-chance-{}", std::process::id());
