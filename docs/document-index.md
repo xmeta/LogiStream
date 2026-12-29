@@ -56,7 +56,7 @@
 |[自分の研究記録から成果を探せるか：結果（#507）](self-retrieval.md)|結果報告|未登録|
 |[履歴ごとの証明再利用と総費用の比較（#44）](system-frontier.md)|結果報告|台帳 E-FRONTIER|
 
-## 改訂と到達性の再検査（26件）
+## 改訂と到達性の再検査（27件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -65,6 +65,7 @@
 |[二つの分岐を共有し、撤回後に別の経路を選べるか](branch-suffix-dev.md)|開発記録|[開発成果 F-BRANCH-SUFFIX](research-map.md#f-branch-suffix)|
 |[始点別に検査した経路と未導出の共有（#74、#76）](checked-rows.md)|結果報告|台帳 E-ROWS|
 |[ENVO の公開版をまたぐ再照会（#46、#74、#76）](envo-revisions.md)|結果報告|台帳 E-ENVO|
+|[証拠の改訂に従う三方式の総費用（#74 段階3b、事前登録）](evidence-cost-protocol.md)|計画・事前登録|—|
 |[到達性の要約と経路を同じ容量で保持する](folding-masks-dev.md)|開発記録|未登録|
 |[登録済み基底証明を使う時点での再検査（#74 部分）](ground-revalidation.md)|開発記録|未登録|
 |[再検査で何を残すか](incremental-audit-dev.md)|開発記録|[開発成果 F-INCR-AUDIT](research-map.md#f-incr-audit)|

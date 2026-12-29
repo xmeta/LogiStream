@@ -11,3 +11,7 @@ publish = false
 [[example]]
 name = "varied_revisions"
 test = true
+
+[[example]]
+name = "evidence_cost"
+test = true
