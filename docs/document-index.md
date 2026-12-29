@@ -43,7 +43,7 @@
 |[受理を条件付けたときの全変動上界](selection-risk-tv-annex-dev.md)|監査・注記|—|
 |[Finite domains and units in the v0.2 resource formulas](v02-resource-scope-dev.md)|監査・注記|—|
 
-## 統合評価と再現（9件）
+## 統合評価と再現（10件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -55,6 +55,7 @@
 |[役割実験の環境差検証（#47）](platform-replay.md)|結果報告|未登録|
 |[自分の研究記録から成果を探せるか（#507、事前登録）](self-retrieval-protocol.md)|計画・事前登録|—|
 |[自分の研究記録から成果を探せるか：結果（#507）](self-retrieval.md)|結果報告|未登録|
+|[到達性と証明の負荷で、統合構成を通常の記号方式と比べる（#588、事前登録）](symbolic-frontier-protocol.md)|計画・事前登録|—|
 |[履歴ごとの証明再利用と総費用の比較（#44）](system-frontier.md)|結果報告|台帳 E-FRONTIER|
 
 ## 改訂と到達性の再検査（27件）
