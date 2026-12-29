@@ -1,6 +1,6 @@
 # 証明検査・保持方式の単独効果と統合効果（#505、事前登録）
 
-状態：**未実行**。この文書と実行コードを main に統合した後、確認用データで一度だけ測る。既定の推論経路、研究台帳の判断、既存の実測記録は変更しない。
+状態：**実行中**（main `479b61f` で 2026-12-26 に開始し、46/104 条件の後に中断。[予定外の変更](#予定外の変更2026-12-28)を参照）。確認用データで一度だけ測る。既定の推論経路、研究台帳の判断、既存の実測記録は変更しない。
 
 ## 問い
 
@@ -108,3 +108,30 @@ python -m reproduction.unified_audit_decision results/unified-audit/{doid,cl,hp,
 ```
 
 出力ファイルはコミットするまで未追跡なので、実行条件の検査では追跡済みファイルの変更だけを見る。
+
+## 予定外の変更（2026-12-28）
+
+[#578](https://github.com/xmeta/LogiStream/issues/578)。確認用の測定は main `479b61f1a77a34bb4c5fc23498ea60b2474a6d3a` のクリーンな作業木で、2026-12-26 08:34 UTC に上の手順どおり始めた。DOID の24条件と CL の22条件を書き終えたところで、実行していたセッションが切れ、測定も止まった。書き終えた46条件では、判定不一致、正しい証拠の拒否、改変の受理、例外はいずれも0件だった。時間の値は、この変更を決めるまで見ていない。
+
+再開しようとした環境では、`platform.platform()` のカーネル版だけが変わっていた（`Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39` から `Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39`）。実行コードは記録との完全一致を求めるので、残りの条件を測れない。所有者の判断で、測り直さずに次のとおり続ける。
+
+- 残りの条件は、[再開用の入口](../reproduction/unified_audit_resume.py)が `479b61f` の木をそのまま一時ディレクトリに取り出し、そのコミットの測定コードで測る。入口が行うのは、書き終えた条件の読み取りと、未完了の条件を順に測る繰り返しだけで、繰り返しの中身は `479b61f` の `main` と同じである。
+- 再開の入口は、書き終えた行がこの走行・このグラフ・この測定モード（時間かメモリか）のもので、計画にある条件を一度ずつしか含まないことを確かめてから測る。一つでも外れれば何も測らずに止まる。
+- 記録との照合で違いを認めるのは、`platform` が上の二つの値（`fc-v5705` と `fc-v5796`）の間で変わった場合だけとする。ほかのカーネル版、OS、CPU アーキテクチャ、C ライブラリ、Python の版、コミット、`confirm`、`dirty` は一致を求める。再び別のカーネルで中断した場合は、新たな例外を査読を経て加えるまで続けない。各行の `environment` には、その条件を測ったときの実際の値を残す。
+- [判定コード](../reproduction/unified_audit_decision.py)も同じ条件で行を一つの走行とみなし、カーネル版が複数あるときは、版ごとにグラフ別の条件数を `platforms` に記録する。
+- 判定基準、seed、条件、反復回数、測定の順序の規則は変えない。書き終えた条件は測り直さない。
+
+評価上の限界。比は同じ条件の中で構成どうしを比べるので、カーネルの違いが全構成に同じように効くなら判定には入らない。しかしカーネルの違いが構成ごとに違う効き方をする（環境と手法の交互作用）可能性は排除できない。DOID は全条件が `fc-v5705`、CL は22条件が `fc-v5705`、残りは再開後のカーネルで測られる。グラフ別の判定がカーネルの違いと重なるので、グラフ間の差を手法の差としてだけ読むことはできない。
+再開後の手順は次のとおり。中断した場合も同じコマンドで続ける。
+
+```bash
+set -e
+c=479b61f1a77a34bb4c5fc23498ea60b2474a6d3a
+for g in doid cl hp obi synthetic; do
+  python -m reproduction.unified_audit_resume $c $g results/unified-audit/$g.jsonl
+done
+for g in doid cl hp obi synthetic; do
+  python -m reproduction.unified_audit_resume $c $g results/unified-audit/$g-memory.jsonl --memory
+done
+python -m reproduction.unified_audit_decision results/unified-audit/{doid,cl,hp,obi,synthetic}.jsonl > results/unified-audit/decision.json
+```

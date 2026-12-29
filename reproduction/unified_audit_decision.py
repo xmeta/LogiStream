@@ -42,6 +42,26 @@ def failures(name, cell):
     return count
 
 
+# The one kernel change accepted, for the #505 run resumed under #578. The run
+# stopped on the first and resumed on the second. Any other change needs a new
+# reviewed exception, as timing may interact with the kernel.
+RESUMED_PLATFORMS = frozenset((
+    "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+))
+
+
+def same_platform(a, b):
+    """Equal, or the two kernels of the #578 exception."""
+    return a == b or {a, b} <= RESUMED_PLATFORMS
+
+
+def same_run(a, b):
+    """Rows of one run: every recorded field equal, the platform within #578."""
+    return (set(a) == set(b) and all(a[k] == b[k] for k in a if k != "platform")
+            and same_platform(a["platform"], b["platform"]))
+
+
 def cost(cell, warm):
     return median(sum(t[2:] if warm else t) for t in cell["times_ns"])
 
@@ -56,9 +76,9 @@ def decide(rows):
     table = {(r["graph"], r["kind"], r["seed"], r["budget"]): r for r in rows}
     if len(rows) != len(table) or set(table) != wanted:
         raise ValueError("incomplete or duplicate cells")
-    if len({json.dumps(r["environment"], sort_keys=True) for r in rows}) != 1:
-        raise ValueError("mixed runs")
     environment = rows[0]["environment"]
+    if not all(same_run(r["environment"], environment) for r in rows):
+        raise ValueError("mixed runs")
     if not environment["confirm"] or environment["dirty"]:
         raise ValueError("not a confirmatory run")
     bad = dict.fromkeys(CONFIGS, 0)
@@ -74,6 +94,12 @@ def decide(rows):
             bad[name] += count
     excluded = sorted(n for n, k in bad.items() if k)
     result = dict(environment=environment, failures={n: bad[n] for n in excluded})
+    if len({r["environment"]["platform"] for r in rows}) > 1:  # Resumed under #578.
+        counts = {}
+        for r in rows:
+            graphs = counts.setdefault(r["environment"]["platform"], {})
+            graphs[r["graph"]] = graphs.get(r["graph"], 0) + 1
+        result["platforms"] = counts  # Cells per graph on each kernel.
     needed = {FULL, FULL + "/again", *SINGLES}
     if needed & set(excluded):
         return dict(result, status="INVALID")
