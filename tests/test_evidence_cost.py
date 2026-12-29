@@ -8,7 +8,7 @@ from unittest.mock import patch
 from reproduction import evidence_cost as study
 from reproduction.evidence_cost import (ARMS, CONDITIONS, CONFIRM_SEEDS, DEV_SEEDS, REPEATS,
                                         TIMES_OF_CHANCE, resume)
-from reproduction.evidence_cost_decision import TIMES, decide, dominates
+from reproduction.evidence_cost_decision import TIMES, decide, dominates, load
 
 ENV = dict(commit="c", dirty=False, confirm=True)
 
@@ -84,6 +84,15 @@ class DecisionTests(unittest.TestCase):
         broken(lambda c, t: [r.update(environment=dict(ENV, dirty=True)) for r in c])
         # The checks and the timings of two hosts, each complete.
         broken(lambda c, t: [r.update(environment=dict(ENV, host="other")) for r in t])
+
+
+class ResultTests(unittest.TestCase):
+    def test_decision_follows_from_the_raw_rows(self):
+        folder = study.ROOT / "results" / "evidence-cost"
+        stored = json.loads((folder / "decision.json").read_text(encoding="utf8"))
+        rows = (load(folder / f"{name}.jsonl") for name in ("checks", "times"))
+        self.assertEqual(decide(*rows), stored)
+        self.assertEqual(stored["counts"], dict(undominated=7, dominated=59, unresolved=6))
 
 
 class RunnerTests(unittest.TestCase):
