@@ -340,33 +340,55 @@ class CommonVerifier:
 class RawLog:
     """Durable copy of the trusted raw records, shared by every route in H-A3.
 
-    One record per line. ``flush`` ends a version: the lines are written and
-    fsync'd. ``load`` returns the records of the last complete line, so a torn
-    final line is dropped and the ledger is rebuilt from what was flushed.
+    One record per line. ``flush`` ends a version: it writes a commit line,
+    then fsyncs. Only versions followed by a commit line are complete, so a
+    crash in the middle of a version loses that whole version and nothing
+    else. Opening a log cuts it back to the last commit line and fsyncs before
+    anything is appended, so a torn tail never joins the next record.
     """
+
+    COMMIT = b"."
 
     def __init__(self, path):
         self.path = path
-        self.file = open(path, "ab")
+        self.file = open(path, "a+b")
+        self.file.seek(0)
+        end = self._complete(self.file.read())
+        self.file.truncate(end)
+        self.file.flush()
+        os.fsync(self.file.fileno())
+        self.file.seek(end)
+
+    @classmethod
+    def _complete(cls, data):
+        """Length of the prefix that ends with the last commit line."""
+        end = pos = 0
+        for line in data.split(b"\n")[:-1]:  # the part after the last newline is torn
+            pos += len(line) + 1
+            if line == cls.COMMIT:
+                end = pos
+        return end
 
     def append(self, records):
         for raw in records:
-            if b"\n" in raw:
-                raise ValueError("record contains a newline")
+            if b"\n" in raw or raw == self.COMMIT:
+                raise ValueError("record cannot be stored as one line")
             self.file.write(raw + b"\n")
 
     def flush(self):
+        self.file.write(self.COMMIT + b"\n")
         self.file.flush()
         os.fsync(self.file.fileno())
 
     def close(self):
         self.file.close()
 
-    @staticmethod
-    def load(path):
+    @classmethod
+    def load(cls, path):
         with open(path, "rb") as f:
             data = f.read()
-        return data[:data.rfind(b"\n") + 1].splitlines()
+        return [line for line in data[:cls._complete(data)].splitlines()
+                if line != cls.COMMIT]
 
 
 def restore(route, records):

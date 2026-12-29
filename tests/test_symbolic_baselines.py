@@ -212,16 +212,41 @@ class Restart(unittest.TestCase):
                 for q, answer in expected.items():
                     self.assertEqual(again.ask(*q), answer)
 
-    def test_a_torn_last_line_is_dropped(self):
+    def test_a_torn_version_is_dropped_and_cut_before_appending(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "ledger.log"
             route, log = SearchRoute(), RawLog(path)
             route.update(0, (False, 1, 2))
             log.append(route.history)
             log.flush()
-            log.file.write(b'[1,[false,2')
+            first = list(route.history)
+            # A crash inside the next version: one whole record, one torn.
+            route.update(1, (False, 2, 3))
+            route.update(2, (False, 3, 4))
+            log.append(route.history[1:2])
+            log.file.write(route.history[2][:7])
+            log.file.flush()
             log.close()
-            self.assertEqual(RawLog.load(path), route.history)
+            self.assertEqual(RawLog.load(path), first)
+            # Recover, append the next version, recover again.
+            again = restore(SearchRoute(), RawLog.load(path))
+            log = RawLog(path)
+            again.update(1, (False, 2, 5))
+            log.append(again.history[1:])
+            log.flush()
+            log.close()
+            self.assertEqual(RawLog.load(path), again.history)
+            third = restore(SearchRoute(), RawLog.load(path))
+            self.assertEqual(third.tip, again.tip)
+            self.assertTrue(third.ask(1, 5).path)
+
+    def test_an_uncommitted_log_is_empty(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "ledger.log"
+            path.write_bytes(b'[0,[false,1,2]]\n[1,[fal')
+            self.assertEqual(RawLog.load(path), [])
+            RawLog(path).close()
+            self.assertEqual(path.read_bytes(), b"")
 
     def test_sqlite_refuses_a_table_that_disagrees_with_the_ledger(self):
         with tempfile.TemporaryDirectory() as d:
