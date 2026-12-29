@@ -122,6 +122,8 @@ impl Sandbox {
     }
 }
 
+/// Work directory removed on drop, after [`reclaim`] (and, if removal still
+/// fails, `chmod -R` and one more attempt). Best effort: a failure is not
 /// reported, and the directory may then remain (it is `0o700`).
 pub(super) struct Work(pub(super) PathBuf);
 

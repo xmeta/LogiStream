@@ -12,9 +12,6 @@ pub(super) struct Limits {
     pub(super) heartbeats: u64,
 }
 
-/// Work directory removed on drop, after [`reclaim`] (and, if removal still
-/// fails, `chmod -R` and one more attempt). Best effort: a failure is not
-
 /// A replay or recheck whose process was killed by a signal without any
 /// resource limit being reached (a crash, not a verdict; seen rarely from
 /// `leanchecker`) is run again, at most [`ATTEMPTS`] times in all (see
