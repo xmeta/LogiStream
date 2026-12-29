@@ -52,6 +52,7 @@
   "docs/claim-section-check.md": ["GOVERNANCE", "GUIDE"],
   "docs/commit-day-hme-live-spike.md": ["COORDINATION", "DEV"],
   "docs/compact-study.md": ["EVALUATION", "RESULT"],
+  "docs/concurrent-writers-dev.md": ["AMC", "DEV"],
   "docs/context-research-plan.md": ["OVERVIEW", "PLAN"],
   "docs/continual-score-reference-dev.md": ["NEURAL", "DEV"],
   "docs/decoupled-affine-reference-dev.md": ["NEURAL", "DEV"],
