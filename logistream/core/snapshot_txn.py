@@ -177,13 +177,15 @@ class SnapshotStore:
         manifest["checks"] = {"replay": self._check(manifest, tip, body)}
         if not manifest["checks"]["replay"]:
             return Outcome("REJECTED", "replay check failed")
-        self._write_body(body_digest, body)
         snapshot = _digest(_canon(manifest).encode())
         with self.db:
+            # The body file shares the SQLite writer lock: its temporary name is
+            # fixed per digest, so concurrent writers must not interleave (#586).
             self.db.execute("BEGIN IMMEDIATE")
             resumed = self._resume_staged(job)
             if resumed is not None:
                 return resumed
+            self._write_body(body_digest, body)
             self.db.execute("INSERT INTO staged VALUES (?,?,?)", (job, _canon(manifest), snapshot))
         return Outcome("STAGED", "", snapshot)
 
@@ -316,7 +318,9 @@ class SnapshotStore:
         body = _canon({"operator": manifest["operator"], "facts": closure(active, 1 << 30)}).encode()
         if digest != manifest["raw_tip"] or _digest(body) != manifest["body"]:
             return Outcome("REJECTED", "raw history does not reproduce snapshot")
-        self._write_body(manifest["body"], body)
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")  # same body-file lock as stage (#586)
+            self._write_body(manifest["body"], body)
         return Outcome("COMMITTED", "rebuilt", snapshot)
 
     def answer(self, snapshot, text, tip, principal="public"):

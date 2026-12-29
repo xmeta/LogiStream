@@ -55,16 +55,21 @@ def rows(db):
                       "(SELECT coalesce(sum(units),0) FROM settlement)").fetchone()
 
 
+def create_schema(db):
+    """Two relational tables; also reused on a file by the #586 multi-process control."""
+    db.execute("PRAGMA foreign_keys=ON")
+    db.execute("CREATE TABLE settlement(attempt TEXT PRIMARY KEY, logical TEXT NOT NULL UNIQUE,"
+               "units INTEGER NOT NULL CHECK(units>0), UNIQUE(attempt,logical))")
+    db.execute("CREATE TABLE handoff(attempt TEXT PRIMARY KEY, logical TEXT NOT NULL,"
+               "raw_tip TEXT NOT NULL, body BLOB NOT NULL,"
+               "FOREIGN KEY(attempt,logical) REFERENCES settlement(attempt,logical))")
+
+
 def demonstration():
     if not __debug__:
         raise RuntimeError("run this fixture without -O; its internal checks use assert")
     with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
-        db.execute("PRAGMA foreign_keys=ON")
-        db.execute("CREATE TABLE settlement(attempt TEXT PRIMARY KEY, logical TEXT NOT NULL UNIQUE,"
-                   "units INTEGER NOT NULL CHECK(units>0), UNIQUE(attempt,logical))")
-        db.execute("CREATE TABLE handoff(attempt TEXT PRIMARY KEY, logical TEXT NOT NULL,"
-                   "raw_tip TEXT NOT NULL, body BLOB NOT NULL,"
-                   "FOREIGN KEY(attempt,logical) REFERENCES settlement(attempt,logical))")
+        create_schema(db)
         for phase in ("after-settlement", "before-commit"):
             try:
                 receive(db, PIN, interrupt=phase)
