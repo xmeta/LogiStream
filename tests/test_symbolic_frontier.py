@@ -85,11 +85,16 @@ def rows(time=None, rss=None, broken=(), graphs=GRAPHS):
                                        seed=s, budget=b,
                                        rss={n: [sample(v * 2**20)] * sd.RSS_REPEATS
                                             for n, v in m.items()}))
+    for k in ua.SYNTHETIC:
+        for b in ua.BUDGETS:
+            routes = {n: cell(100) for n in (*sd.REQUIRED, *sd.REFERENCES)}
+            times.append(dict(environment=dict(env), graph="synthetic", mode="time", kind=k,
+                              seed=0, budget=b, routes=routes))
     return times, memory
 
 
-def sample(peak, ok=True, elapsed=10**9):
-    return dict(before=0, peak=peak, ok=ok, elapsed_ns=elapsed)
+def sample(peak, ok=True, elapsed=10**9, error=False):
+    return dict(before=0, peak=peak, ok=ok, error=error, elapsed_ns=elapsed)
 
 
 def decide(times, memory, graphs=GRAPHS):
@@ -136,8 +141,11 @@ class Decision(unittest.TestCase):
         result = decide(*rows(time={self.first: {"L/again": 103}}))
         self.assertEqual((result["status"], result["aa_out_of_band"]),
                          ("UNRESOLVED", ["g1/mixed/%d" % ua.BUDGETS[0]]))
-        times, memory = rows(broken=[("L/again", self.first)])
+        times, memory = rows()
+        times[0]["routes"]["L/again"]["errors"] = 1  # not measured: uncovered
         self.assertEqual(decide(times, memory)["status"], "UNRESOLVED")
+        times, memory = rows(broken=[("L/again", self.first)])  # the same L answered wrongly
+        self.assertEqual(decide(times, memory)["status"], "INVALID")
 
     def test_missing_rows_and_unsteady_memory_are_undecidable(self):
         times, memory = rows()
@@ -182,6 +190,39 @@ class Decision(unittest.TestCase):
                 self.assertEqual(result["status"], "UNRESOLVED")
                 self.assertEqual(len(result["undecidable"]), 1)
 
+    def test_environment_fields_must_be_present_typed_and_not_empty(self):
+        for key, bad in (("commit", None), ("machine", ""), ("python", 3), ("dirty", "no"),
+                         ("l", "unknown"), ("platform", None)):
+            times, memory = rows()
+            for r in times + memory:  # missing everywhere would look consistent
+                if bad is None:
+                    del r["environment"][key]
+                else:
+                    r["environment"][key] = bad
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                decide(times, memory)
+
+    def test_a_verification_failure_of_l_in_a_memory_run_is_invalid(self):
+        times, memory = rows()
+        memory[0]["rss"]["L"] = [sample(10 * 2**20, ok=False)] * sd.RSS_REPEATS
+        self.assertEqual(decide(times, memory)["status"], "INVALID")
+        times, memory = rows()
+        memory[0]["rss"]["L"] = [sample(10 * 2**20, ok=None, error=True)] * sd.RSS_REPEATS
+        self.assertEqual(decide(times, memory)["status"], "UNRESOLVED")
+
+    def test_synthetic_rows_are_required(self):
+        times, memory = rows()
+        times = [r for r in times if not (r["graph"] == "synthetic" and r["kind"] == "chain")]
+        result = decide(times, memory)
+        self.assertEqual(result["status"], "UNRESOLVED")
+        self.assertTrue(result["synthetic_gaps"])
+        times, memory = rows()
+        times[-1]["routes"]["B3c"]["timeout"] = True
+        self.assertEqual(decide(times, memory)["status"], "UNRESOLVED")
+        times, memory = rows()
+        times[-1]["routes"]["L"]["check"]["wrong"] = 1
+        self.assertEqual(decide(times, memory)["status"], "INVALID")
+
     def test_an_execution_failure_of_l_is_unresolved_not_invalid(self):
         times, memory = rows()
         times[0]["routes"]["L"]["errors"] = 1
@@ -211,6 +252,7 @@ class Runner(unittest.TestCase):
             self.assertEqual(len(samples), sf.RSS_REPEATS)
             for x in samples:
                 self.assertTrue(x["ok"])
+                self.assertFalse(x["error"])
                 self.assertGreater(x["peak"], 0)
                 self.assertGreater(x["elapsed_ns"], 0)
 

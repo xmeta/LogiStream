@@ -209,9 +209,13 @@ def memory_child(path, budget, l_name, name):
     Path("/proc/self/clear_refs").write_text("5")  # Reset the peak resident size.
     before = ua.peak_resident()
     start = clock()
-    _, ok = run(routes(l_name)[name], history, work, budget)
+    try:
+        _, ok = run(routes(l_name)[name], history, work, budget)
+        error = False
+    except Exception:  # An execution failure; ok is then unknown.
+        ok, error = None, True
     elapsed = clock() - start
-    return dict(before=before, peak=ua.peak_resident(), ok=ok, elapsed_ns=elapsed)
+    return dict(before=before, peak=ua.peak_resident(), ok=ok, error=error, elapsed_ns=elapsed)
 
 
 def memory(history, work, budget, l_name):

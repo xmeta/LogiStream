@@ -86,7 +86,8 @@ def peak(samples):
     """Median peak RSS and whether the repeats are usable and agree within the band.
     A sample counts only if its run verified and finished within the time limit."""
     if (samples is None or len(samples) != RSS_REPEATS
-            or any(x is None or not x["ok"] or x["elapsed_ns"] > TIMEOUT_NS for x in samples)):
+            or any(x is None or x["error"] or x["ok"] is not True or x["elapsed_ns"] > TIMEOUT_NS
+                   for x in samples)):
         return None, False
     values = [x["peak"] for x in samples]
     m = median(values)
@@ -94,11 +95,23 @@ def peak(samples):
 
 
 SAME_EVERYWHERE = ("commit", "dirty", "confirm", "l", "python", "machine")
+FIELDS = dict(commit=str, dirty=bool, confirm=bool, l=str, python=str, machine=str, platform=str)
 
 
 def check_environments(rows, expected_l):
-    """One commit, L, interpreter and machine for every row; one platform per graph."""
-    envs = [r["environment"] for r in rows]
+    """One commit, L, interpreter and machine for every row; one platform per graph.
+    Every field must be present, of its type and, for text, not empty."""
+    if not rows:
+        raise ValueError("no rows")
+    envs = [r.get("environment") for r in rows]
+    for e in envs:
+        if type(e) is not dict:
+            raise ValueError("row without an environment")
+        for key, kind in FIELDS.items():
+            if type(e.get(key)) is not kind or (kind is str and not e[key].strip()):
+                raise ValueError("environment field missing or malformed: " + key)
+        if e["l"] not in ua.CONFIGS:
+            raise ValueError("unknown L in the environment")
     for key in SAME_EVERYWHERE:
         if len({json.dumps(e.get(key)) for e in envs}) != 1:
             raise ValueError("rows differ in " + key)
@@ -129,7 +142,13 @@ def decide(time_rows, memory_rows, graphs, *, expected_l=None, confirm=True):
     if confirm and (environment["dirty"] or not environment["confirm"]):
         raise ValueError("not a confirmatory run")
     # Rule 1 first: any correctness failure of L invalidates everything.
-    l_failures = sum(failures(r["routes"]["L"]) for r in time_rows if "L" in r["routes"])
+    # A verification failure of L seen in a memory run counts as well; an
+    # exception there is an execution failure and only leaves cells uncovered.
+    l_failures = sum(failures(r["routes"][n]) for r in time_rows for n in ("L", "L/again")
+                     if n in r["routes"])
+    l_failures += sum(1 for r in memory_rows for n in ("L", "L/again")
+                      for x in r["rss"].get(n) or () if x is not None and not x["error"]
+                      and x["ok"] is False)
     result = dict(environment=environment, l_failures=l_failures,
                   failures={n: sum(failures(r["routes"][n]) for r in time_rows if n in r["routes"])
                             for n in (*REQUIRED, *REFERENCES)})
@@ -142,11 +161,22 @@ def decide(time_rows, memory_rows, graphs, *, expected_l=None, confirm=True):
                 cells[f"{g}/{k}/{b}"] = cell = _cell(g, k, b, seeds, times, rss)
                 if cell.get("aa") is not None and abs(cell["aa"] - 1) > AA:
                     aa_off.append(f"{g}/{k}/{b}")
+    # Synthetic workloads are required in the time rows: every condition, every
+    # required route covered. They never enter a cell, but a gap is UNRESOLVED.
+    synthetic = []
+    for k in ua.SYNTHETIC:
+        for b in ua.BUDGETS:
+            row = times.get(("synthetic", k, 0, b))
+            if row is None:
+                synthetic.append(f"synthetic/{k}/{b}: missing")
+            else:
+                synthetic += [f"synthetic/{k}/{b}: {n} not covered" for n in REQUIRED
+                              if not covered(row["routes"].get(n))]
     missing = sorted(set(wanted) - set(times) | set(wanted) - set(rss))
     undecidable = sorted(c for c, v in cells.items() if v["state"] == "undecidable")
     dominated = sorted(c for c, v in cells.items() if v["state"] == "dominated")
-    if aa_off:
-        status = "UNRESOLVED"  # Rule 6: the clock cannot resolve the margin.
+    if aa_off or synthetic:
+        status = "UNRESOLVED"  # Rule 6, or the required synthetic rows are incomplete.
     elif not undecidable and not dominated:
         status = "SUPPORTED"
     elif not undecidable and len(dominated) == len(cells):
@@ -154,7 +184,7 @@ def decide(time_rows, memory_rows, graphs, *, expected_l=None, confirm=True):
     else:
         status = "UNRESOLVED"
     return dict(result, status=status, cells=cells, dominated=dominated,
-                undecidable=undecidable, aa_out_of_band=aa_off,
+                undecidable=undecidable, aa_out_of_band=aa_off, synthetic_gaps=synthetic,
                 missing=["/".join(map(str, m)) for m in missing],
                 regressions=_regressions(times))
 
