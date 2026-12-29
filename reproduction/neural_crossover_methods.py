@@ -25,7 +25,7 @@ from logistream.core.demand_core import Index
 from logistream.core.guided_search import search
 from logistream.core.semantic_core import Snapshot
 from reproduction.horn_budget_followup import adapt
-from reproduction.horn_budget_solver import run as solver_run
+from reproduction import horn_budget_solver as HB
 from reproduction.horn_original_check import check_original
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -133,15 +133,45 @@ def s_demand(task, out, clock, checker):
     return out
 
 
+def _goal_cut_or_indexed(q):
+    """``horn_budget_solver.run(q, "goal_cut_or_indexed", ...)`` with its certificate.
+
+    The same steps as that route (tabled goal-directed search; on a cycle, the forward search
+    over the same index), returning the certificate that ``run`` checks but does not return.
+    horn_budget_solver.py itself is pinned by other experiments and is not changed.
+    Returns (status, certificate).
+    """
+    m = HB.Meter(10 ** 9)
+    try:
+        prod, cons, empty = HB.make_index(q, m)
+        m.phase = "search"
+        try:
+            yes, cert = HB.goal_cut(q, prod, m)
+        except HB.Cycle:
+            gen = HB.forward(q, prod, cons, empty, None, m)
+            while True:
+                try:
+                    next(gen)
+                except StopIteration as done:
+                    yes, cert = done.value
+                    break
+        m.phase = "check"
+        if not HB.verify(q, prod, yes, cert, m):
+            return "UNKNOWN", None
+        return ("VERIFIED" if yes else "NONDERIVED"), cert
+    except (HB.Stop, HB.Cycle, HB.DepthLimit, RecursionError):
+        return "UNKNOWN", None
+
+
 def s_cut(task, out, clock, checker):
     with clock("search"):
-        r = solver_run(checker.q, "goal_cut_or_indexed", 10 ** 9, with_certificate=True)
-    if r["status"] == "VERIFIED":
+        status, cert = _goal_cut_or_indexed(checker.q)
+    if status == "VERIFIED":
         with clock("check"):
-            return _publish(out, "VERIFIED", checker.positive(r["certificate"]))
-    if r["status"] == "NONDERIVED":
+            return _publish(out, "VERIFIED", checker.positive(cert))
+    if status == "NONDERIVED":
         with clock("check"):
-            return _publish(out, "NONDERIVED", checker.negative_int(r["certificate"]))
+            return _publish(out, "NONDERIVED", checker.negative_int(cert))
     out.status = "UNKNOWN"
     return out
 

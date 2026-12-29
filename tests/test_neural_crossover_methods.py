@@ -31,6 +31,13 @@ class Methods(unittest.TestCase):
                 self.assertEqual(o.status, gold(t), (name, t.seed, m))
                 self.assertGreater(o.check_ticks, 0)
 
+    def test_s_cut_matches_the_solver_route(self):
+        from reproduction.horn_budget_solver import run
+        for name, t in sample(n=4):
+            q = M.Checker(t).q
+            self.assertEqual(M._goal_cut_or_indexed(q)[0], run(q, "goal_cut_or_indexed", 10 ** 9)["status"],
+                             (name, t.seed))
+
     def test_small_budget_falls_back(self):
         name, t = next(iter(sample(("C04",), 1)))
         o = M.answer("H-order", t, budget=0)
