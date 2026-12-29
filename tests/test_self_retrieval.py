@@ -518,6 +518,16 @@ class DecisionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "impossible"):
             sr.check(result, PANEL, long)
 
+    def test_the_committed_conclusion_follows_from_the_committed_labels(self):
+        result, labelled, decision = (sr.read_json(sr.ROOT / sr.OUTPUT / f"{n}.json") for n in ("result", "labelled", "decision"))
+        items = PANEL["questions"] + PANEL["stale"]
+        self.assertEqual(sr.replay(result["rows"], result["units"], items), [])
+        rows = sr.by_meaning(result["rows"], result["units"], items, labelled)
+        wording, meaning = sr.decide(result["rows"]), sr.decide(rows)
+        self.assertEqual((rows, meaning, wording),
+                         (decision["rows"], decision["meaning_decision"], decision["wording_decision"]))
+        self.assertEqual((sr.conclude(wording, meaning), decision["status"]), ("UNRESOLVED", "UNRESOLVED"))
+
     def test_loss_outside_the_records_is_reported(self):
         d = sr.decide(rows((2, 1), outside=(0, 1), stale=FEWER))
         self.assertEqual((d["document_only_recall"]["difference"], d["document_only_recall"]["worse"]), (-0.5, True))
