@@ -177,6 +177,7 @@
   "docs/sections-1016-1017-audit.md": ["GOVERNANCE", "AUDIT"],
   "docs/selection-risk-tv-annex-dev.md": ["GOVERNANCE", "AUDIT"],
   "docs/selective-replay-dev.md": ["TRUST", "DEV"],
+  "docs/self-retrieval.md": ["EVALUATION", "RESULT"],
   "docs/self-retrieval-protocol.md": ["EVALUATION", "PLAN"],
   "docs/semantic-faithfulness-contract.md": ["LANGUAGE", "CONTRACT"],
   "docs/shadow-receipts-dev.md": ["PROOF", "DEV"],
