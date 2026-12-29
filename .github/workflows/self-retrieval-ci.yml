@@ -1,0 +1,55 @@
+name: Self-retrieval result CI
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - .github/workflows/self-retrieval-ci.yml
+      - reproduction/self_retrieval.py
+      - reproduction/self_retrieval_panel.json
+      - results/self-retrieval-v1/**
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PREREGISTERED: c2dbe29e9a8396670746a858b0a7c4de9689a0b9
+      RESULT: f161ad80affc47201a0a62dacbdcfd38b790a481
+      LABELS: 22ba7dc28c31fce506d29c26ef6f7b88cbbada48
+      DECISION: dd27c843d5236ac99f4bc32ad28e8f789ab2ca2c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - name: Each fixed commit is the parent of the next and adds only its own files
+        run: |
+          step() {  # parent, commit, files it adds
+            test "$(git rev-list --parents -n 1 "$2")" = "$2 $1"
+            test "$(git diff --name-status "$1" "$2" | tr '\t\n' '  ')" = "$3"
+            git show --no-patch --format='%H  parent %P  %cI  %s' "$2"
+          }
+          d=results/self-retrieval-v1
+          step "$PREREGISTERED" "$RESULT" "A $d/result.json "
+          step "$RESULT" "$LABELS" "A $d/labelled.json A $d/sheet.json "
+          step "$LABELS" "$DECISION" "A $d/decision.json "
+          git merge-base --is-ancestor "$DECISION" HEAD
+      - name: The program, the questions and the saved files are still the fixed ones
+        run: |
+          git diff --exit-code "$PREREGISTERED" HEAD -- reproduction/self_retrieval.py reproduction/self_retrieval_panel.json
+          git diff --exit-code "$DECISION" HEAD -- results/self-retrieval-v1
+      - name: Search again and compare everything but the clock
+        run: python -m reproduction.self_retrieval --verify "$DECISION"
+      - name: Decide again from the fixed result and labels
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/labels" "$LABELS"
+          cd "$RUNNER_TEMP/labels"
+          python -m reproduction.self_retrieval --conclude "$LABELS"
+          git show "$DECISION:results/self-retrieval-v1/decision.json" | cmp - results/self-retrieval-v1/decision.json

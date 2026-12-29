@@ -64,7 +64,7 @@
 |意味の判定|`22ba7dc`|[札と理由](../results/self-retrieval-v1/labelled.json)。結論を計算する前に固定|
 |結論|`dd27c84`|[判定](../results/self-retrieval-v1/decision.json)|
 
-結論の後に `--verify` で検索をやり直し、時間以外の全てが固定した結果と一致した。固定版の履歴があれば、次のように照合できる。
+結論の後に `--verify` で検索をやり直し、時間以外の全てが固定した結果と一致した。[CI](../.github/workflows/self-retrieval-ci.yml) も、コミットの親子関係と追加ファイル、コードと問題が事前登録から変わっていないこと、再検索との一致、固定した札からの結論の再計算を検査する。これは同じコードを別の計算機で動かす確認で、札や正解の独立評価ではない。手元では次のように照合できる。
 
 ```sh
 python -m reproduction.self_retrieval --verify dd27c843d5236ac99f4bc32ad28e8f789ab2ca2c
