@@ -7,6 +7,7 @@ them belongs to that run (the protocol forbids trying them out), so ``check_test
 is not called by this module's command or its tests.
 """
 from dataclasses import asdict
+import itertools
 import sys
 
 from logistream.core import proof_tasks as v1
@@ -133,16 +134,21 @@ def used_tasks(splits, limit=None):
 
 def _fingerprint_problems(new, others):
     """Fingerprint collisions that involve a new task. Used tasks may repeat among themselves
-    (overlapping ledger entries name the same task twice); that is not a problem here."""
-    seen, out = {}, []
-    for name, t in others:
-        seen.setdefault(t.fingerprint, f"{name}/{t.split}/{t.seed}")
+    (overlapping ledger entries name the same task twice); that is not a problem here.
+
+    ``new`` is read once and kept as fingerprints only; ``others`` is streamed, so the whole
+    history never has to be in memory at once.
+    """
+    mine, out = {}, []
     for name, t in new:
         label = f"{name}/{t.split}/{t.seed}"
-        if t.fingerprint in seen:
-            out.append(f"fingerprint: {seen[t.fingerprint]} = {label}")
+        if t.fingerprint in mine:
+            out.append(f"fingerprint: {mine[t.fingerprint]} = {label}")
         else:
-            seen[t.fingerprint] = label
+            mine[t.fingerprint] = label
+    for name, t in others:
+        if t.fingerprint in mine:
+            out.append(f"fingerprint: {name}/{t.split}/{t.seed} = {mine[t.fingerprint]}")
     return out
 
 
@@ -157,8 +163,8 @@ def check_test():
     """For the confirmation run only, and only after the owner approves it: build the test tasks
     and compare them with each other, with the new dev tasks and with every used v1 task of the
     ledger in all splits (train included; this takes a while). Not called here."""
-    tasks = [(n, task(n, "test", i)) for n, _, _ in conditions() for i in index_range(n, "test")]
-    others = list(dev_tasks()) + list(used_tasks({"train", "dev", "test"}))
+    tasks = ((n, task(n, "test", i)) for n, _, _ in conditions() for i in index_range(n, "test"))
+    others = itertools.chain(dev_tasks(), used_tasks({"train", "dev", "test"}))
     return overlaps() + _fingerprint_problems(tasks, others)
 
 
