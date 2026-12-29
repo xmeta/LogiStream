@@ -4,13 +4,15 @@ Inputs are the time rows and the memory rows of reproduction.symbolic_frontier.
 Durable rows (H-A3) are summarized without status. ``choose_l`` applies the
 rule that selects L from the #505 result before any #588 data exist.
 """
+from hashlib import sha256
 import json
 from pathlib import Path
 from statistics import median
 import sys
 
 from reproduction import symbolic_sources, unified_audit as ua
-from reproduction.symbolic_frontier import (REFERENCES, REPEATS, REQUIRED, RSS_REPEATS, SEEDS)
+from reproduction.symbolic_frontier import (REFERENCES, REPEATS, REQUIRED, RSS_REPEATS, SEEDS,
+                                           TIMEOUT_NS)
 from reproduction.unified_audit_decision import SINGLES, cost
 
 DOMINATE_TIME = 0.95
@@ -39,14 +41,39 @@ def choose_l(decision, rows):
     return next(name for name in SINGLES if scores[name] == best)
 
 
+def pinned_l():
+    """L from the pinned #505 result, after checking every pinned hash."""
+    source = symbolic_sources.L_SOURCE
+    if source is None:
+        raise ValueError("the #505 result that fixes L is not pinned yet")
+    files = [source["decision"], *source["rows"]]
+    for path, digest in files:
+        if sha256(Path(path).read_bytes()).hexdigest() != digest:
+            raise ValueError("pinned #505 file changed: " + path)
+    decision = json.loads(Path(source["decision"][0]).read_text(encoding="utf8"))
+    rows = [json.loads(line) for path, _ in source["rows"]
+            for line in Path(path).read_text(encoding="utf8").splitlines()]
+    chosen = choose_l(decision, rows)
+    if chosen is None:
+        raise ValueError("#505 is INVALID: this study does not run")
+    return chosen
+
+
 def failures(cell):
+    """Wrong answers: disagreement, a valid answer rejected, a forgery accepted.
+    Only these make L INVALID."""
     c = cell["check"]
-    return c["wrong"] + c["rejected_valid"] + c["accepted_forged"] + c["errors"] + (not cell["ok"])
+    return c["wrong"] + c["rejected_valid"] + c["accepted_forged"] + (not cell["ok"])
+
+
+def execution(cell):
+    """Runs that could not be measured: exceptions and time-outs. Uncovered, not wrong."""
+    return cell["check"]["errors"] + cell.get("errors", 0) + cell["timeout"]
 
 
 def covered(cell):
     """Measured completely, correctly and in time."""
-    return (cell is not None and not failures(cell) and not cell["timeout"]
+    return (cell is not None and not failures(cell) and not execution(cell)
             and len(cell["times_ns"]) == REPEATS and None not in cell["times_ns"]
             and cell["check"]["questions"] == ua.VERSIONS * ua.QUESTIONS)
 
@@ -56,17 +83,42 @@ def total(cell):
 
 
 def peak(samples):
-    """Median peak RSS and whether the repeats agree within the band."""
-    if samples is None or len(samples) != RSS_REPEATS or None in samples:
+    """Median peak RSS and whether the repeats are usable and agree within the band.
+    A sample counts only if its run verified and finished within the time limit."""
+    if (samples is None or len(samples) != RSS_REPEATS
+            or any(x is None or not x["ok"] or x["elapsed_ns"] > TIMEOUT_NS for x in samples)):
         return None, False
-    values = [after for _, after in samples]
+    values = [x["peak"] for x in samples]
     m = median(values)
     return m, (max(values) - min(values)) <= RSS_SPREAD * m
 
 
-def decide(time_rows, memory_rows, graphs, *, confirm=True):
+SAME_EVERYWHERE = ("commit", "dirty", "confirm", "l", "python", "machine")
+
+
+def check_environments(rows, expected_l):
+    """One commit, L, interpreter and machine for every row; one platform per graph."""
+    envs = [r["environment"] for r in rows]
+    for key in SAME_EVERYWHERE:
+        if len({json.dumps(e.get(key)) for e in envs}) != 1:
+            raise ValueError("rows differ in " + key)
+    for g in {r["graph"] for r in rows}:
+        if len({r["environment"]["platform"] for r in rows if r["graph"] == g}) != 1:
+            raise ValueError("graph measured on more than one platform: " + g)
+    if expected_l is not None and envs[0]["l"] != expected_l:
+        raise ValueError("rows measured another L than the pinned choice")
+    return envs[0]
+
+
+def decide(time_rows, memory_rows, graphs, *, expected_l=None, confirm=True):
     if confirm and len(graphs) < 3:
         raise ValueError("fewer than three public graphs")
+    if confirm and expected_l is None:
+        raise ValueError("the confirmatory decision needs the pinned L")
+    if any(r.get("mode", "time") != "time" for r in time_rows) or any(
+            r.get("mode", "memory") != "memory" for r in memory_rows):
+        raise ValueError("rows of the wrong mode")
+    environment = check_environments(time_rows + memory_rows, expected_l)
     seeds = SEEDS if confirm else (0,)
     wanted = {(g, k, s, b) for g in graphs for k in ua.KINDS for s in seeds for b in ua.BUDGETS}
     # Synthetic rows count for correctness (rule 1) and regressions, never for cells.
@@ -74,13 +126,11 @@ def decide(time_rows, memory_rows, graphs, *, confirm=True):
     rss = {(r["graph"], r["kind"], r["seed"], r["budget"]): r for r in memory_rows}
     if len(times) != len(time_rows) or len(rss) != len(memory_rows):
         raise ValueError("duplicate conditions")
-    for rows in (time_rows, memory_rows):
-        envs = {json.dumps(r["environment"], sort_keys=True) for r in rows}
-        if confirm and any(json.loads(e)["dirty"] or not json.loads(e)["confirm"] for e in envs):
-            raise ValueError("not a confirmatory run")
+    if confirm and (environment["dirty"] or not environment["confirm"]):
+        raise ValueError("not a confirmatory run")
     # Rule 1 first: any correctness failure of L invalidates everything.
     l_failures = sum(failures(r["routes"]["L"]) for r in time_rows if "L" in r["routes"])
-    result = dict(l_failures=l_failures,
+    result = dict(environment=environment, l_failures=l_failures,
                   failures={n: sum(failures(r["routes"][n]) for r in time_rows if n in r["routes"])
                             for n in (*REQUIRED, *REFERENCES)})
     if l_failures:
@@ -177,4 +227,5 @@ if __name__ == "__main__":
     time_rows, memory_rows = load(args[:split]), load(args[split + 1:])
     # Every pinned graph gets cells, so a graph without rows is undecidable.
     graphs = sorted(symbolic_sources.SOURCES)
-    print(json.dumps(decide(time_rows, memory_rows, graphs), indent=1, sort_keys=True))
+    print(json.dumps(decide(time_rows, memory_rows, graphs, expected_l=pinned_l()),
+                     indent=1, sort_keys=True))

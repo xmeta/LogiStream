@@ -12,6 +12,10 @@ from reproduction import unseen_ontologies
 
 SOURCES = {}
 
+# The #505 result that fixes L: the decision and its time rows, each with its
+# SHA-256, pinned once #505 has reported. None until then.
+L_SOURCE = None  # dict(decision=(path, sha256), rows=[(path, sha256), ...])
+
 
 def load(name, directory=Path("reproduced/symbolic")):
     if name not in SOURCES:

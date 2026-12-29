@@ -10,6 +10,7 @@ those of reproduction.unified_audit, so both studies measure the same thing.
 import argparse
 from dataclasses import dataclass
 import gc
+from hashlib import sha256
 import json
 from pathlib import Path
 import pickle
@@ -133,7 +134,9 @@ def check(route, history, work, budget):
 
 
 def measure(table, history, work, budget, label):
-    cells = {name: dict(times_ns=[], ok=True, timeout=False) for name in table}
+    # ok: every verification accepted the route's own answers (a correctness
+    # result). errors and timeout: the run could not be measured (not correctness).
+    cells = {name: dict(times_ns=[], ok=True, errors=0, timeout=False) for name in table}
     gc.collect()
     gc.freeze()  # Keep the shared inputs out of every collection.
     try:
@@ -145,8 +148,9 @@ def measure(table, history, work, budget, label):
                 cell = cells[name]
                 try:
                     times, ok = run(table[name], history, work, budget)
-                except Exception:  # Keep the row. The decision treats it as uncovered.
-                    times, ok = None, False
+                except Exception:  # An execution failure, not a wrong answer.
+                    times, ok = None, True
+                    cell["errors"] += 1
                 cell["times_ns"].append(times)
                 cell["ok"] &= ok
                 cell["timeout"] |= times is not None and sum(times) > TIMEOUT_NS
@@ -204,8 +208,10 @@ def memory_child(path, budget, l_name, name):
     gc.collect()
     Path("/proc/self/clear_refs").write_text("5")  # Reset the peak resident size.
     before = ua.peak_resident()
-    run(routes(l_name)[name], history, work, budget)
-    return [before, ua.peak_resident()]
+    start = clock()
+    _, ok = run(routes(l_name)[name], history, work, budget)
+    elapsed = clock() - start
+    return dict(before=before, peak=ua.peak_resident(), ok=ok, elapsed_ns=elapsed)
 
 
 def memory(history, work, budget, l_name):
@@ -249,7 +255,22 @@ def environment(confirm, l_name):
     if confirm and dirty:
         raise SystemExit("the confirmatory run needs a clean checkout")
     return dict(commit=git("rev-parse", "HEAD"), dirty=dirty, confirm=confirm, l=l_name,
-                python=sys.version.split()[0], platform=platform.platform())
+                python=sys.version.split()[0], platform=platform.platform(), machine=machine())
+
+
+def machine():
+    """A hash that differs between machines: machine-id, CPU model and memory size."""
+    parts = []
+    for path, prefix in (("/etc/machine-id", ""), ("/proc/cpuinfo", "model name"),
+                         ("/proc/meminfo", "MemTotal")):
+        try:
+            text = Path(path).read_text()
+        except OSError:
+            parts.append("?")
+            continue
+        lines = [x for x in text.splitlines() if x.startswith(prefix)]
+        parts.append(lines[0] if lines else "?")
+    return sha256("\n".join(parts).encode()).hexdigest()[:16]
 
 
 def main():
@@ -266,6 +287,14 @@ def main():
     args = parser.parse_args()
     if args.l not in ua.CONFIGS:
         parser.error("unknown configuration")
+    if args.confirm:
+        from reproduction.symbolic_frontier_decision import pinned_l
+        try:
+            chosen = pinned_l()
+        except ValueError as error:
+            parser.error(str(error))
+        if args.l != chosen:
+            parser.error(f"--l must be {chosen}, the choice fixed from the #505 result")
     if args.confirm and len(symbolic_sources.SOURCES) < 3:
         parser.error("fewer than three pinned public graphs")
     if args.graph != "synthetic" and args.graph not in graphs(args.confirm):
@@ -280,19 +309,25 @@ def main():
         whole = text[:text.rfind("\n") + 1]
         if whole != text:
             args.output.write_text(whole, encoding="utf8", newline="\n")
+        planned = set(plan(args.graph, args.confirm))
         for line in whole.splitlines():
             row = json.loads(line)
             if row["environment"] != env:
                 raise SystemExit("output belongs to another environment; start this graph again")
-            done.add((row["kind"], row["seed"], row["budget"]))
+            key = row["kind"], row["seed"], row["budget"]
+            if row["graph"] != args.graph or row["mode"] != args.mode or key not in planned:
+                raise SystemExit("output holds another graph, mode or condition")
+            if key in done:
+                raise SystemExit("output holds a condition twice")
+            done.add(key)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     table = routes(args.l)
     for kind, seed, budget in plan(args.graph, args.confirm):
         if (kind, seed, budget) in done:
             continue
         history, work = inputs(args.graph, kind, seed, args.confirm)
-        row = dict(environment=env, graph=args.graph, kind=kind, seed=seed, budget=budget,
-                   records=len(history))
+        row = dict(environment=env, graph=args.graph, mode=args.mode, kind=kind, seed=seed,
+                   budget=budget, records=len(history))
         if args.mode == "memory":
             row["rss"] = memory(history, work, budget, args.l)
         elif args.mode == "durable":
