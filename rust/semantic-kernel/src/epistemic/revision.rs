@@ -9,12 +9,15 @@
 //! current theory and snapshot every time.
 //!
 //! [`journal`] stores the commits. [`proofs`] keeps submitted Lean proofs and
-//! the certificates issued for them. No probabilities or performance claim.
+//! the certificates issued for them. [`chance`] bounds probabilities. No
+//! performance claim.
+pub mod chance;
 pub mod journal;
 pub mod proofs;
 
 use super::{admit, Confidence, ProvenCert, Reject, Theory, TrustedKernel};
 use crate::{Atom, Limits, Proof, Rule, Snapshot, Step};
+use chance::{Bounds, Range};
 use proofs::{LeanSubmission, ProofId, Proofs};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -106,6 +109,13 @@ pub enum Change {
     Support(Evidence),
     /// A report against the atom. It removes no support and proves nothing.
     Dispute(Evidence),
+    /// A report that the probability of the atom lies in this range, in the
+    /// probability space of the current calibration. It supports no
+    /// conclusion; see [`EvidenceBase::estimate`].
+    Assess(Evidence, Range),
+    /// Start a new calibration. It ends the effect of every earlier
+    /// [`Change::Assess`]. The records stay.
+    Calibrate,
     /// Ends the effect of evidence from an earlier commit. The record stays.
     Withdraw(EvidenceId),
     Clock(u64),
@@ -164,6 +174,8 @@ pub enum Cause {
     Expired(EvidenceId),
     AxiomRemoved(Atom),
     RuleRemoved(Rule),
+    /// Probability bounds only: a new calibration began.
+    Recalibrated,
     /// Lean certificates only: another theory, which still has every axiom
     /// and rule that the proof used. Checking it again may succeed.
     TheoryReplaced,
@@ -177,13 +189,16 @@ pub enum Cause {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Report {
     pub revision: usize,
-    /// IDs of the supports and disputes of this commit, in its order.
+    /// IDs of the supports, disputes and assessments of this commit, in its order.
     pub recorded: Vec<EvidenceId>,
     /// Atoms whose witness in the certain layer was removed, with one cause
     /// each. The atom may have another witness by now; ask again.
     pub certain: BTreeMap<Atom, Cause>,
     /// The same for the supported layer.
     pub supported: BTreeMap<Atom, Cause>,
+    /// Atoms whose lower probability bound was removed, with one cause each.
+    /// The atom may have another bound by now.
+    pub bounds: BTreeMap<Atom, Cause>,
     /// IDs of the proofs of this commit, in its order.
     pub filed: Vec<ProofId>,
     /// Lean proofs whose certificate was dropped, or kept but without use
@@ -209,6 +224,8 @@ pub enum Hold {
     /// A Lean certificate applies, but the finished search did not find its
     /// conclusion. One of the two verifiers has a defect.
     Disagreement,
+    /// Assessments that can bear on the query contradict each other.
+    Inconsistent,
 }
 
 #[derive(Clone, Debug)]
@@ -226,12 +243,26 @@ pub enum Verdict {
     Unknown(Hold),
 }
 
-/// Answer for one state of one base.
+/// The state of a base that an answer belongs to.
 #[derive(Clone)]
-pub struct Answer {
+struct Stamp {
     owner: Arc<Owner>,
     revision: usize,
     generation: u64,
+}
+
+impl Stamp {
+    fn is(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.owner, &other.owner)
+            && self.revision == other.revision
+            && self.generation == other.generation
+    }
+}
+
+/// Answer for one state of one base.
+#[derive(Clone)]
+pub struct Answer {
+    stamp: Stamp,
     query: Atom,
     verdict: Verdict,
     disputes: BTreeSet<EvidenceId>,
@@ -240,7 +271,7 @@ pub struct Answer {
 impl fmt::Debug for Answer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Answer")
-            .field("revision", &self.revision)
+            .field("revision", &self.stamp.revision)
             .field("query", &self.query)
             .field("verdict", &self.verdict)
             .field("disputes", &self.disputes)
@@ -250,7 +281,7 @@ impl fmt::Debug for Answer {
 
 impl Answer {
     pub fn revision(&self) -> usize {
-        self.revision
+        self.stamp.revision
     }
     pub fn query(&self) -> &Atom {
         &self.query
@@ -492,18 +523,42 @@ impl Layer {
 enum Side {
     For,
     Against,
+    Chance(Range),
 }
 
 struct Entry {
     side: Side,
     evidence: Evidence,
     withdrawn: bool,
+    /// Assessments only: made under an earlier calibration.
+    outdated: bool,
 }
 
 impl Entry {
     fn active(&self, clock: u64) -> bool {
-        !self.withdrawn && self.evidence.expires_at.is_none_or(|t| clock < t)
+        !self.withdrawn && !self.outdated && self.evidence.expires_at.is_none_or(|t| clock < t)
     }
+}
+
+/// What a commit took away before anything replaced it.
+#[derive(Default)]
+struct Ended {
+    lost: Vec<(Atom, Cause)>,
+    /// Atoms with other assessments than before, and why one is gone.
+    reassessed: BTreeMap<Atom, Option<Cause>>,
+}
+
+/// Active assessed ranges of one atom.
+fn ranges<'a>(
+    entries: &'a [Entry],
+    assessments: &'a AtomIndex<Local>,
+    atom: &Atom,
+) -> impl Iterator<Item = Range> + 'a {
+    let ids = assessments.get(atom).into_iter().flatten();
+    ids.filter_map(|&id| match entries[id].side {
+        Side::Chance(range) => Some(range),
+        Side::For | Side::Against => None,
+    })
 }
 
 /// Append-only evidence and the conclusions it currently supports.
@@ -529,11 +584,13 @@ pub struct EvidenceBase<'k> {
     /// Active evidence by atom, and evidence that will expire, by tick.
     supports: AtomIndex<Local>,
     disputes: AtomIndex<Local>,
+    assessments: AtomIndex<Local>,
     expiring: BTreeMap<u64, Vec<Local>>,
 
     rules: Rules,
     certain: Layer,
     supported: Layer,
+    bounds: Bounds,
     /// Snapshot of axioms and approved rules only.
     formal: Arc<Snapshot>,
     /// The same with the active evidence, built by the first query needing it.
@@ -566,6 +623,11 @@ impl<'k> EvidenceBase<'k> {
         let (mut certain, mut supported) = (Layer::default(), Layer::default());
         certain.apply(&rules, &delta, |_| false);
         supported.apply(&rules, &delta, |_| false);
+        let mut bounds = Bounds::default();
+        let axioms = theory.axioms.iter().map(|a| (a.clone(), None)).collect();
+        bounds.update(&rules, &axioms, &[], &delta.gained_rules, |a| {
+            Range::told(theory.axioms.contains(a), [])
+        });
         Self {
             kernel,
             owner: Arc::new(Owner),
@@ -582,10 +644,12 @@ impl<'k> EvidenceBase<'k> {
             origins: BTreeSet::new(),
             supports: BTreeMap::new(),
             disputes: BTreeMap::new(),
+            assessments: BTreeMap::new(),
             expiring: BTreeMap::new(),
             rules,
             certain,
             supported,
+            bounds,
         }
     }
 
@@ -646,7 +710,7 @@ impl<'k> EvidenceBase<'k> {
         let mut clock = self.clock;
         for change in changes {
             match change {
-                Change::Support(e) | Change::Dispute(e) => {
+                Change::Support(e) | Change::Dispute(e) | Change::Assess(e, _) => {
                     if e.origin.trim().is_empty() {
                         return Err(ReviseError::BlankOrigin);
                     }
@@ -674,25 +738,28 @@ impl<'k> EvidenceBase<'k> {
                         return Err(ReviseError::ProofAlreadyWithdrawn(id.clone()));
                     }
                 }
-                Change::Theory(_) | Change::Verifier(..) | Change::Proof(_) => {}
+                Change::Theory(_) | Change::Verifier(..) | Change::Proof(_) | Change::Calibrate => {
+                }
             }
         }
         Ok(())
     }
 
-    /// End the effect of one active record; true if its atom lost its last
-    /// support.
-    fn deactivate(&mut self, id: Local) -> bool {
+    /// End the effect of one active record.
+    fn deactivate(&mut self, id: Local, cause: Cause, ended: &mut Ended) {
         let entry = &self.entries[id];
         let atom = &entry.evidence.atom;
         match entry.side {
             Side::For => {
                 unlink(&mut self.supports, atom, &id);
-                !self.supports.contains_key(atom)
+                if !self.supports.contains_key(atom) {
+                    ended.lost.push((atom.clone(), cause));
+                }
             }
-            Side::Against => {
-                unlink(&mut self.disputes, atom, &id);
-                false
+            Side::Against => unlink(&mut self.disputes, atom, &id),
+            Side::Chance(_) => {
+                unlink(&mut self.assessments, atom, &id);
+                ended.reassessed.insert(atom.clone(), Some(cause));
             }
         }
     }
@@ -722,24 +789,39 @@ impl<'k> EvidenceBase<'k> {
         let mut dropped: BTreeMap<Local, Cause> = BTreeMap::new();
         // Atoms without support before this commit.
         let mut fresh: BTreeSet<Atom> = BTreeSet::new();
-        let mut lost: Vec<(Atom, Cause)> = Vec::new();
+        let mut ended = Ended::default();
         let mut gained: BTreeSet<Atom> = BTreeSet::new();
         let mut theory = Arc::clone(&self.theory);
         for change in &changes {
             match change {
                 Change::Support(e) => {
-                    if !self.supports.contains_key(&e.atom) && lost.iter().all(|l| l.0 != e.atom) {
+                    if !self.supports.contains_key(&e.atom)
+                        && ended.lost.iter().all(|l| l.0 != e.atom)
+                    {
                         fresh.insert(e.atom.clone());
                     }
                     self.record(Side::For, e);
                 }
                 Change::Dispute(e) => self.record(Side::Against, e),
+                Change::Assess(e, range) => {
+                    self.record(Side::Chance(*range), e);
+                    ended.reassessed.entry(e.atom.clone()).or_default();
+                }
+                Change::Calibrate => {
+                    for id in std::mem::take(&mut self.assessments)
+                        .into_values()
+                        .flatten()
+                    {
+                        self.entries[id].outdated = true;
+                        let atom = self.entries[id].evidence.atom.clone();
+                        ended.reassessed.insert(atom, Some(Cause::Recalibrated));
+                    }
+                }
                 Change::Withdraw(id) => {
                     let active = self.is_active(id);
                     self.entries[id.local].withdrawn = true;
-                    if active && self.deactivate(id.local) {
-                        let atom = self.entries[id.local].evidence.atom.clone();
-                        lost.push((atom, Cause::Withdrawn(id.clone())));
+                    if active {
+                        self.deactivate(id.local, Cause::Withdrawn(id.clone()), &mut ended);
                     }
                 }
                 Change::Clock(tick) => {
@@ -749,9 +831,10 @@ impl<'k> EvidenceBase<'k> {
                             break;
                         }
                         for id in due.remove() {
-                            if !self.entries[id].withdrawn && self.deactivate(id) {
-                                let atom = self.entries[id].evidence.atom.clone();
-                                lost.push((atom, Cause::Expired(self.id(id))));
+                            let entry = &self.entries[id];
+                            if !entry.withdrawn && !entry.outdated {
+                                let cause = Cause::Expired(self.id(id));
+                                self.deactivate(id, cause, &mut ended);
                             }
                         }
                     }
@@ -777,6 +860,10 @@ impl<'k> EvidenceBase<'k> {
         self.commits.push(changes);
 
         let mut certain = Delta::default();
+        let Ended {
+            lost,
+            mut reassessed,
+        } = ended;
         // A later change of the same commit can undo a loss or a gain.
         let mut supported = Delta {
             lost,
@@ -790,12 +877,21 @@ impl<'k> EvidenceBase<'k> {
                 certain.lost.push((atom.clone(), cause.clone()));
                 supported.lost.push((atom.clone(), cause));
             }
+            reassessed.extend(
+                certain
+                    .lost
+                    .iter()
+                    .map(|(a, c)| (a.clone(), Some(c.clone()))),
+            );
             certain.gained = theory
                 .axioms
                 .difference(&self.theory.axioms)
                 .cloned()
                 .collect();
             supported.gained.extend(certain.gained.iter().cloned());
+            for atom in &certain.gained {
+                reassessed.entry(atom.clone()).or_default();
+            }
             old_rules = std::mem::replace(&mut self.rules, Rules::new(&theory));
             for delta in [&mut certain, &mut supported] {
                 let (old, new) = (&old_rules.position, &self.rules.position);
@@ -821,6 +917,14 @@ impl<'k> EvidenceBase<'k> {
                 }
             }
         }
+        let (entries, assessments) = (&self.entries, &self.assessments);
+        let bounds = self.bounds.update(
+            &self.rules,
+            &reassessed,
+            &certain.lost_rules,
+            &certain.gained_rules,
+            |a| Range::told(axioms.contains(a), ranges(entries, assessments, a)),
+        );
         let certain = self
             .certain
             .apply(&self.rules, &certain, |a| axioms.contains(a));
@@ -831,6 +935,7 @@ impl<'k> EvidenceBase<'k> {
             recorded: (first..self.entries.len()).map(|i| self.id(i)).collect(),
             certain,
             supported,
+            bounds,
             filed: (first_proof..self.proofs.len())
                 .map(|i| ProofId::new(self.id(i)))
                 .collect(),
@@ -849,12 +954,14 @@ impl<'k> EvidenceBase<'k> {
             side,
             evidence: evidence.clone(),
             withdrawn: false,
+            outdated: false,
         };
         // A late report may already have expired; it is recorded only.
         if entry.active(self.clock) {
             let index = match side {
                 Side::For => &mut self.supports,
                 Side::Against => &mut self.disputes,
+                Side::Chance(_) => &mut self.assessments,
             };
             index.entry(evidence.atom.clone()).or_default().insert(id);
             if let Some(tick) = evidence.expires_at {
@@ -866,7 +973,7 @@ impl<'k> EvidenceBase<'k> {
     }
 
     /// Continue the search, taking what it uses from `fuel` (one per rule
-    /// and per premise). True when both layers are complete.
+    /// and per premise). True when both layers and the bounds are complete.
     ///
     /// A rule is visited whole: progress needs at least one more than the
     /// longest rule body.
@@ -874,10 +981,17 @@ impl<'k> EvidenceBase<'k> {
         if !self.is_settled() {
             self.generation += 1;
         }
-        self.certain.settle(&self.rules, fuel) && self.supported.settle(&self.rules, fuel)
+        self.certain.settle(&self.rules, fuel)
+            && self.supported.settle(&self.rules, fuel)
+            && self.bounds.settle(&self.rules, fuel)
     }
 
     pub fn is_settled(&self) -> bool {
+        self.is_searched() && self.bounds.is_settled()
+    }
+
+    /// Whether the search for conclusions is complete.
+    fn is_searched(&self) -> bool {
         self.certain.pending.is_empty() && self.supported.pending.is_empty()
     }
 
@@ -901,9 +1015,7 @@ impl<'k> EvidenceBase<'k> {
         }
         let disputes = atoms.into_iter().filter_map(|a| self.disputes.get(a));
         Answer {
-            owner: Arc::clone(&self.owner),
-            revision: self.revision(),
-            generation: self.generation,
+            stamp: self.stamp(),
             query: query.clone(),
             disputes: disputes.flatten().map(|&i| self.id(i)).collect(),
             verdict,
@@ -916,7 +1028,7 @@ impl<'k> EvidenceBase<'k> {
         }
         let layers = [&self.certain, &self.supported];
         let Some(layer) = layers.into_iter().find(|l| l.witnesses.contains_key(query)) else {
-            return if self.is_settled() {
+            return if self.is_searched() {
                 Verdict::NotDerived
             } else {
                 Verdict::Unknown(Hold::Pending)
@@ -973,7 +1085,7 @@ impl<'k> EvidenceBase<'k> {
             Verdict::Certain(_) => &self.certain,
             _ => &self.supported,
         };
-        let finished = self.horn == Standing::Accepted && self.is_settled();
+        let finished = self.horn == Standing::Accepted && self.is_searched();
         if finished && !layer.witnesses.contains_key(query) {
             return Verdict::Unknown(Hold::Disagreement);
         }
@@ -987,9 +1099,15 @@ impl<'k> EvidenceBase<'k> {
     /// True only for an answer given by this base at this revision, with no
     /// search or attached certificate since.
     pub fn is_current(&self, answer: &Answer) -> bool {
-        Arc::ptr_eq(&self.owner, &answer.owner)
-            && answer.revision == self.revision()
-            && answer.generation == self.generation
+        answer.stamp.is(&self.stamp())
+    }
+
+    fn stamp(&self) -> Stamp {
+        Stamp {
+            owner: Arc::clone(&self.owner),
+            revision: self.revision(),
+            generation: self.generation,
+        }
     }
 
     /// Rebuild a past revision from the commits, as a separate base whose
