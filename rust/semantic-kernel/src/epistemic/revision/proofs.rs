@@ -18,20 +18,26 @@ use std::io;
 use std::sync::Arc;
 
 /// Handle of one submitted proof, bound to the base that issued it, as
-/// [`EvidenceId`] is for evidence.
+/// [`EvidenceId`] is for evidence. Neither kind converts into the other.
+/// ```compile_fail,E0277
+/// use logistream_semantic_kernel::epistemic::revision::{proofs::ProofId, EvidenceId};
+/// fn confuse(id: EvidenceId) -> ProofId { id.into() }
+/// ```
+/// ```compile_fail,E0624
+/// use logistream_semantic_kernel::epistemic::revision::{proofs::ProofId, EvidenceId};
+/// fn confuse(id: EvidenceId) -> ProofId { ProofId::new(id) }
+/// ```
 #[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
 pub struct ProofId(EvidenceId);
 
 impl ProofId {
+    /// `id` holds a position among the proofs, not among the evidence.
+    pub(super) fn new(id: EvidenceId) -> Self {
+        Self(id)
+    }
     /// Position among the proofs of its base.
     pub fn value(&self) -> usize {
         self.0.value()
-    }
-}
-
-impl From<EvidenceId> for ProofId {
-    fn from(id: EvidenceId) -> Self {
-        Self(id)
     }
 }
 
@@ -317,7 +323,7 @@ impl Recheck {
 impl EvidenceBase<'_> {
     /// Handle of the proof at a position of this history.
     pub fn proof_id(&self, position: usize) -> Option<ProofId> {
-        (position < self.proofs.len()).then(|| self.id(position).into())
+        (position < self.proofs.len()).then(|| ProofId::new(self.id(position)))
     }
 
     /// The only way from a handle to a proof: it checks the owner.
@@ -344,7 +350,7 @@ impl EvidenceBase<'_> {
         let filed = self.proofs.filed.iter().enumerate();
         filed
             .filter(|(_, f)| !f.withdrawn && f.cert.is_none())
-            .map(|(i, _)| self.id(i).into())
+            .map(|(i, _)| ProofId::new(self.id(i)))
     }
 
     /// Prepare a proof for checking against the current theory. The record
@@ -397,7 +403,8 @@ impl EvidenceBase<'_> {
     }
 
     /// Use the certificate of a checked proof from now on. The revision stays
-    /// as it is, because nothing new was told.
+    /// as it is, because nothing new was told, but earlier answers are no
+    /// longer current.
     ///
     /// # Errors
     ///
@@ -414,6 +421,7 @@ impl EvidenceBase<'_> {
         }
         let id = checked.id.value();
         let query = filed.submission.query.clone();
+        self.generation += 1;
         let proofs = &mut self.proofs;
         proofs.detach(id);
         proofs.by_query.entry(query).or_default().insert(id);
@@ -827,8 +835,25 @@ mod tests {
         revise(&mut base, vec![support("2", "a", None)]);
         assert_eq!(kind(&base, "q"), 'S');
         let certain = file(&mut base, "q", &[]);
+        let kept = base.ask(&atom("q"), SEARCH);
+        assert!(matches!(kept.verdict(), Verdict::Supported { .. }) && base.is_current(&kept));
         attach(&mut base, &certain, &[], vec![]);
-        assert!(disagree(&base));
+        assert!(disagree(&base) && !base.is_current(&kept));
+        assert_eq!(kept.revision(), base.revision());
+
+        // The end of the search can also reveal it.
+        let mut base = EvidenceBase::new(test_kernel(), theory(&[], q_from_a()));
+        let false_claim = submission(base.theory(), "q", &[], "");
+        let filing = vec![Change::Proof(Arc::new(false_claim))];
+        let id = base.revise(test_kernel(), 0, filing, 0).unwrap().filed[0].clone();
+        attach(&mut base, &id, &[], vec![]);
+        let kept = base.ask(&atom("q"), SEARCH);
+        assert!(matches!(kept.verdict(), Verdict::Certain(_)) && base.is_current(&kept));
+        assert!(base.settle(&mut 100));
+        assert!(disagree(&base) && !base.is_current(&kept));
+        // With nothing left to search, answers stay current.
+        let now = base.ask(&atom("q"), SEARCH);
+        assert!(base.settle(&mut 100) && base.is_current(&now));
 
         // An unfinished search is no disagreement: the certificate answers.
         let mut base = EvidenceBase::new(test_kernel(), theory(&["a"], q_from_a()));

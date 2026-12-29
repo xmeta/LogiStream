@@ -226,11 +226,12 @@ pub enum Verdict {
     Unknown(Hold),
 }
 
-/// Answer for one revision of one base.
+/// Answer for one state of one base.
 #[derive(Clone)]
 pub struct Answer {
     owner: Arc<Owner>,
     revision: usize,
+    generation: u64,
     query: Atom,
     verdict: Verdict,
     disputes: BTreeSet<EvidenceId>,
@@ -514,6 +515,10 @@ pub struct EvidenceBase<'k> {
     owner: Arc<Owner>,
     initial: Arc<Theory>,
     commits: Vec<Vec<Change>>,
+    /// Moves when answers may change within a revision: by a search step or
+    /// an attached certificate. Either can also end a positive answer, if the
+    /// two verifiers turn out to disagree.
+    generation: u64,
 
     theory: Arc<Theory>,
     horn: Standing,
@@ -566,6 +571,7 @@ impl<'k> EvidenceBase<'k> {
             owner: Arc::new(Owner),
             initial: Arc::clone(&theory),
             commits: Vec::new(),
+            generation: 0,
             formal: snapshot(0, &theory, std::iter::empty()),
             world: OnceLock::new(),
             theory,
@@ -826,11 +832,11 @@ impl<'k> EvidenceBase<'k> {
             certain,
             supported,
             filed: (first_proof..self.proofs.len())
-                .map(|i| self.id(i).into())
+                .map(|i| ProofId::new(self.id(i)))
                 .collect(),
             proofs: dropped
                 .into_iter()
-                .map(|(i, cause)| (self.id(i).into(), cause))
+                .map(|(i, cause)| (ProofId::new(self.id(i)), cause))
                 .collect(),
             fuel_used: budget - fuel,
             settled,
@@ -865,6 +871,9 @@ impl<'k> EvidenceBase<'k> {
     /// A rule is visited whole: progress needs at least one more than the
     /// longest rule body.
     pub fn settle(&mut self, fuel: &mut usize) -> bool {
+        if !self.is_settled() {
+            self.generation += 1;
+        }
         self.certain.settle(&self.rules, fuel) && self.supported.settle(&self.rules, fuel)
     }
 
@@ -894,6 +903,7 @@ impl<'k> EvidenceBase<'k> {
         Answer {
             owner: Arc::clone(&self.owner),
             revision: self.revision(),
+            generation: self.generation,
             query: query.clone(),
             disputes: disputes.flatten().map(|&i| self.id(i)).collect(),
             verdict,
@@ -974,9 +984,12 @@ impl<'k> EvidenceBase<'k> {
         }
     }
 
-    /// True only for an answer given by this base at this revision.
+    /// True only for an answer given by this base at this revision, with no
+    /// search or attached certificate since.
     pub fn is_current(&self, answer: &Answer) -> bool {
-        Arc::ptr_eq(&self.owner, &answer.owner) && answer.revision == self.revision()
+        Arc::ptr_eq(&self.owner, &answer.owner)
+            && answer.revision == self.revision()
+            && answer.generation == self.generation
     }
 
     /// Rebuild a past revision from the commits, as a separate base whose
