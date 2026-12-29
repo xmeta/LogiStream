@@ -1,0 +1,1498 @@
+{
+ "status": "UNRESOLVED",
+ "independent_labels": false,
+ "result_commit": "f161ad80affc47201a0a62dacbdcfd38b790a481",
+ "labelled_commit": "22ba7dc28c31fce506d29c26ef6f7b88cbbada48",
+ "meaning_decision": {
+  "status": "UNRESOLVED",
+  "recall": {
+   "difference": 0.05555555555555555,
+   "interval95": [
+    -0.08333333333333333,
+    0.19444444444444445
+   ],
+   "documents": 18,
+   "status": "UNRESOLVED"
+  },
+  "first_passage": {
+   "difference": -0.16666666666666666,
+   "interval95": [
+    -0.3888888888888889,
+    0.05555555555555555
+   ],
+   "documents": 18,
+   "status": "REFUTED"
+  },
+  "stale": {
+   "fewer": 1,
+   "more": 0,
+   "questions": 8,
+   "p": 1.0,
+   "status": "UNRESOLVED"
+  },
+  "document_only_recall": {
+   "difference": -0.4166666666666667,
+   "interval95": [
+    -0.625,
+    -0.20833333333333334
+   ],
+   "documents": 12,
+   "worse": true
+  }
+ },
+ "wording_decision": {
+  "status": "UNRESOLVED",
+  "recall": {
+   "difference": 0.027777777777777776,
+   "interval95": [
+    -0.08333333333333333,
+    0.1388888888888889
+   ],
+   "documents": 18,
+   "status": "UNRESOLVED"
+  },
+  "first_passage": {
+   "difference": -0.027777777777777776,
+   "interval95": [
+    -0.19444444444444445,
+    0.1388888888888889
+   ],
+   "documents": 18,
+   "status": "REFUTED"
+  },
+  "stale": {
+   "fewer": 0,
+   "more": 0,
+   "questions": 8,
+   "p": 1.0,
+   "status": "REFUTED"
+  },
+  "document_only_recall": {
+   "difference": -0.4166666666666667,
+   "interval95": [
+    -0.625,
+    -0.20833333333333334
+   ],
+   "documents": 12,
+   "worse": true
+  }
+ },
+ "rows": [
+  {
+   "id": "A01",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/reachability-shortcuts-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 647
+  },
+  {
+   "id": "A01",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/reachability-shortcuts-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 125
+  },
+  {
+   "id": "A02",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/reachability-shortcuts-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 454
+  },
+  {
+   "id": "A02",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/reachability-shortcuts-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "A03",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/row-first-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "A03",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/row-first-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "A04",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/row-first-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 318
+  },
+  {
+   "id": "A04",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/row-first-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 84
+  },
+  {
+   "id": "A05",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/incremental-audit-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "A05",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/incremental-audit-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "A06",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/incremental-audit-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "A06",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/incremental-audit-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 88
+  },
+  {
+   "id": "A07",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/adaptive-audit-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 200
+  },
+  {
+   "id": "A07",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/adaptive-audit-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 400
+  },
+  {
+   "id": "A08",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/adaptive-audit-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 648
+  },
+  {
+   "id": "A08",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/adaptive-audit-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "A09",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/retention-control-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 465
+  },
+  {
+   "id": "A09",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/retention-control-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 665
+  },
+  {
+   "id": "A10",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/retention-control-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 167
+  },
+  {
+   "id": "A10",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/retention-control-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 634
+  },
+  {
+   "id": "A11",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/proof-budget-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 268
+  },
+  {
+   "id": "A11",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/proof-budget-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 113
+  },
+  {
+   "id": "A12",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/proof-budget-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 393
+  },
+  {
+   "id": "A12",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/proof-budget-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 180
+  },
+  {
+   "id": "A13",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/shared-suffix-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 170
+  },
+  {
+   "id": "A13",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/shared-suffix-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 106
+  },
+  {
+   "id": "A14",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/shared-suffix-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 338
+  },
+  {
+   "id": "A14",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/shared-suffix-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 95
+  },
+  {
+   "id": "A15",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/branch-suffix-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 187
+  },
+  {
+   "id": "A15",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/branch-suffix-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 110
+  },
+  {
+   "id": "A16",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/branch-suffix-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 187
+  },
+  {
+   "id": "A16",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/branch-suffix-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 163
+  },
+  {
+   "id": "A17",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/horn-alternatives-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 189
+  },
+  {
+   "id": "A17",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/horn-alternatives-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 389
+  },
+  {
+   "id": "A18",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/horn-alternatives-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 156
+  },
+  {
+   "id": "A18",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REPORT_INDEXED",
+   "document": "docs/horn-alternatives-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 392
+  },
+  {
+   "id": "B01",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-c.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B01",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-c.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B02",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-c.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B02",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-c.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B03",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/reusable-cuts.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B03",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/reusable-cuts.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B04",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/reusable-cuts.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B04",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/reusable-cuts.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B05",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-b.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B05",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-b.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 200
+  },
+  {
+   "id": "B06",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-b.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B06",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-b.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B07",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/external-transfer.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 249
+  },
+  {
+   "id": "B07",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/external-transfer.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 112
+  },
+  {
+   "id": "B08",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/external-transfer.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B08",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/external-transfer.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B09",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-a.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 494
+  },
+  {
+   "id": "B09",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-a.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B10",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-a.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 494
+  },
+  {
+   "id": "B10",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-a.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B11",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase5.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 370
+  },
+  {
+   "id": "B11",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase5.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B12",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase5.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 370
+  },
+  {
+   "id": "B12",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase5.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 746
+  },
+  {
+   "id": "B13",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/system-frontier.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 193
+  },
+  {
+   "id": "B13",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/system-frontier.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 393
+  },
+  {
+   "id": "B14",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/system-frontier.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B14",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/system-frontier.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B15",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-d.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B15",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-d.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 182
+  },
+  {
+   "id": "B16",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-d.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B16",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/phase6-stage-d.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B17",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/input-equivalence.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B17",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/input-equivalence.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "B18",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/input-equivalence.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 250
+  },
+  {
+   "id": "B18",
+   "route": "records",
+   "budget": 800,
+   "stratum": "REGISTRY",
+   "document": "docs/input-equivalence.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 450
+  },
+  {
+   "id": "C01",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/claim-bound-reward-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 506
+  },
+  {
+   "id": "C01",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/claim-bound-reward-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C02",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/claim-bound-reward-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 455
+  },
+  {
+   "id": "C02",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/claim-bound-reward-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 797
+  },
+  {
+   "id": "C03",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/gkr-event-grid-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 305
+  },
+  {
+   "id": "C03",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/gkr-event-grid-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 797
+  },
+  {
+   "id": "C04",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/gkr-event-grid-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 568
+  },
+  {
+   "id": "C04",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/gkr-event-grid-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C05",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/paired-worlds-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 293
+  },
+  {
+   "id": "C05",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/paired-worlds-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 726
+  },
+  {
+   "id": "C06",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/paired-worlds-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 293
+  },
+  {
+   "id": "C06",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/paired-worlds-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 700
+  },
+  {
+   "id": "C07",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/ground-revalidation.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C07",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/ground-revalidation.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C08",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/ground-revalidation.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C08",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/ground-revalidation.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C09",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/stage-d-run-receipt-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 467
+  },
+  {
+   "id": "C09",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/stage-d-run-receipt-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C10",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/stage-d-run-receipt-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 387
+  },
+  {
+   "id": "C10",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/stage-d-run-receipt-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 748
+  },
+  {
+   "id": "C11",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-conflict-repeat-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 533
+  },
+  {
+   "id": "C11",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-conflict-repeat-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 733
+  },
+  {
+   "id": "C12",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-conflict-repeat-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 533
+  },
+  {
+   "id": "C12",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-conflict-repeat-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C13",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/gkr-fixed-offset-replay-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 203
+  },
+  {
+   "id": "C13",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/gkr-fixed-offset-replay-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C14",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/gkr-fixed-offset-replay-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 187
+  },
+  {
+   "id": "C14",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/gkr-fixed-offset-replay-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 705
+  },
+  {
+   "id": "C15",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/stage-b-negative-diagnostic.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 437
+  },
+  {
+   "id": "C15",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/stage-b-negative-diagnostic.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C16",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/stage-b-negative-diagnostic.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 647
+  },
+  {
+   "id": "C16",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/stage-b-negative-diagnostic.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C17",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/parent-birth-month-commit-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C17",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/parent-birth-month-commit-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C18",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/parent-birth-month-commit-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 600
+  },
+  {
+   "id": "C18",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/parent-birth-month-commit-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C19",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/horn-suspension-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 186
+  },
+  {
+   "id": "C19",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/horn-suspension-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 578
+  },
+  {
+   "id": "C20",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/horn-suspension-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 186
+  },
+  {
+   "id": "C20",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/horn-suspension-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": false,
+   "characters": 578
+  },
+  {
+   "id": "C21",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-finite-alias-map-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 454
+  },
+  {
+   "id": "C21",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-finite-alias-map-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C22",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-finite-alias-map-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 465
+  },
+  {
+   "id": "C22",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-finite-alias-map-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C23",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-closure-publication-dev.md",
+   "kind": "RESULT",
+   "found": true,
+   "first": true,
+   "characters": 800
+  },
+  {
+   "id": "C23",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-closure-publication-dev.md",
+   "kind": "RESULT",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "C24",
+   "route": "fulltext",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-closure-publication-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": true,
+   "first": true,
+   "characters": 800
+  },
+  {
+   "id": "C24",
+   "route": "records",
+   "budget": 800,
+   "stratum": "DOCUMENT_ONLY",
+   "document": "docs/amc-closure-publication-dev.md",
+   "kind": "COUNTEREXAMPLE",
+   "found": false,
+   "first": false,
+   "characters": 800
+  },
+  {
+   "id": "S01",
+   "route": "fulltext",
+   "budget": 800,
+   "outcome": "STALE"
+  },
+  {
+   "id": "S01",
+   "route": "records",
+   "budget": 800,
+   "outcome": "STALE"
+  },
+  {
+   "id": "S02",
+   "route": "fulltext",
+   "budget": 800,
+   "outcome": "CURRENT"
+  },
+  {
+   "id": "S02",
+   "route": "records",
+   "budget": 800,
+   "outcome": "CURRENT"
+  },
+  {
+   "id": "S03",
+   "route": "fulltext",
+   "budget": 800,
+   "outcome": "CURRENT"
+  },
+  {
+   "id": "S03",
+   "route": "records",
+   "budget": 800,
+   "outcome": "CURRENT"
+  },
+  {
+   "id": "S04",
+   "route": "fulltext",
+   "budget": 800,
+   "outcome": "NONE"
+  },
+  {
+   "id": "S04",
+   "route": "records",
+   "budget": 800,
+   "outcome": "CURRENT"
+  },
+  {
+   "id": "S05",
+   "route": "fulltext",
+   "budget": 800,
+   "outcome": "NONE"
+  },
+  {
+   "id": "S05",
+   "route": "records",
+   "budget": 800,
+   "outcome": "NONE"
+  },
+  {
+   "id": "S06",
+   "route": "fulltext",
+   "budget": 800,
+   "outcome": "STALE"
+  },
+  {
+   "id": "S06",
+   "route": "records",
+   "budget": 800,
+   "outcome": "NONE"
+  },
+  {
+   "id": "S07",
+   "route": "fulltext",
+   "budget": 800,
+   "outcome": "CURRENT"
+  },
+  {
+   "id": "S07",
+   "route": "records",
+   "budget": 800,
+   "outcome": "CURRENT"
+  },
+  {
+   "id": "S08",
+   "route": "fulltext",
+   "budget": 800,
+   "outcome": "NONE"
+  },
+  {
+   "id": "S08",
+   "route": "records",
+   "budget": 800,
+   "outcome": "NONE"
+  }
+ ]
+}
