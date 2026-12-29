@@ -29,12 +29,20 @@ class Template(unittest.TestCase):
                  for c in r["parameters"]["required_status_checks"]]
         self.assertEqual(sorted(names), sorted(g.REQUIRED_CHECKS))
 
+    def test_required_jobs_match_their_pins(self):
+        self.assertEqual(g.pinned_problems(ROOT), [])
+
     def test_required_checks_run_on_every_pull_request(self):
         """Each required job is in exactly one workflow, with no condition that can skip or rename it."""
         for name in g.REQUIRED_CHECKS:
             homes = []
             for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
-                jobs = g.parse_mapping(wf.read_text(encoding="utf-8")).get("jobs") or {}
+                text = wf.read_text(encoding="utf-8")
+                try:
+                    jobs = g.parse_mapping(text).get("jobs") or {}
+                except g.UnsupportedYAML:  # unreadable here: must not even mention the job
+                    self.assertNotIn(f"\n  {name}:", text, wf.name)
+                    continue
                 if name in jobs:
                     homes.append(wf)
             self.assertEqual(len(homes), 1, name)
@@ -86,6 +94,53 @@ class Workflows(unittest.TestCase):
 
     def test_missing_job(self):
         self.assertTrue(g.workflow_problems(GOOD, "test"))
+
+    def test_step_conditions(self):
+        self.assertEqual(g.workflow_problems(GOOD, "build"), [])  # GOOD has a step with if: always()
+        for line in ("        if: false\n", "        if: github.event_name == 'push'\n",
+                     "        continue-on-error: true\n"):
+            text = GOOD.replace("      - run: echo ok\n", "      - run: echo ok\n" + line)
+            self.assertTrue(g.workflow_problems(text, "build"), line)
+
+    def test_branches_as_block_list(self):
+        one = GOOD.replace("  pull_request:\n    branches: [main]\n", "  pull_request:\n    branches:\n      - main\n")
+        self.assertEqual(g.workflow_problems(one, "build"), [])
+        two = one.replace("      - main\n", "      - main\n      - dev\n")
+        self.assertTrue(g.workflow_problems(two, "build"))
+        mapping = GOOD.replace("  pull_request:\n    branches: [main]\n", "  pull_request:\n    branches:\n      main: x\n")
+        self.assertTrue(g.workflow_problems(mapping, "build"))
+
+    def test_unsupported_yaml_fails_closed(self):
+        merge = GOOD.replace("jobs:\n", "x-defaults: &defaults\n  if: false\njobs:\n").replace(
+            "    runs-on: ubuntu-24.04\n", "    <<: *defaults\n    runs-on: ubuntu-24.04\n")
+        for text in (merge,
+                     GOOD.replace("    runs-on: ubuntu-24.04\n", "    runs-on: *runner\n"),
+                     GOOD.replace("  build:\n", "  build: &b\n"),
+                     GOOD.replace("    runs-on: ubuntu-24.04\n", "    runs-on: !!str ubuntu\n"),
+                     GOOD.replace("    runs-on: ubuntu-24.04\n", "    env: {A: 1}\n    runs-on: ubuntu-24.04\n"),
+                     "---\n" + GOOD,
+                     GOOD.replace("    runs-on: ubuntu-24.04\n", "\truns-on: ubuntu-24.04\n")):
+            found = g.workflow_problems(text, "build")
+            self.assertTrue(found and "unsupported YAML" in found[0], text)
+
+    def test_block_scalar_lines_are_not_keys(self):
+        text = GOOD.replace("      - run: echo ok\n", "      - run: |\n          if: false\n          echo ok\n")
+        self.assertEqual(g.workflow_problems(text, "build"), [])
+        steps = g.parse_mapping(text)["jobs"]["build"]["steps"]
+        self.assertEqual(steps[1]["run"], {"<block scalar>": "|", "lines": ["  if: false", "  echo ok"]})
+
+    def test_changed_block_script_changes_the_digest(self):
+        base = GOOD.replace("      - run: echo ok\n", "      - run: |\n          make test\n")
+        a = g.job_digest(g.parse_mapping(base), "build")
+        b = g.job_digest(g.parse_mapping(base.replace("make test", "true")), "build")
+        self.assertNotEqual(a, b)
+
+    def test_changed_job_or_shared_settings_change_the_digest(self):
+        a = g.job_digest(g.parse_mapping(GOOD), "build")
+        for changed in (GOOD.replace("echo ok", "echo skip"),
+                        GOOD.replace("permissions:\n  contents: read\n", "env:\n  SKIP_TESTS: '1'\npermissions:\n  contents: read\n"),
+                        GOOD.replace("    runs-on: ubuntu-24.04\n", "    runs-on: ubuntu-24.04\n    timeout-minutes: 1\n")):
+            self.assertNotEqual(g.job_digest(g.parse_mapping(changed), "build"), a, changed)
 
 
 def run(name, conclusion="success", app=g.GITHUB_ACTIONS_APP_ID, status="completed"):

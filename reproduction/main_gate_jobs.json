@@ -1,0 +1,18 @@
+{
+  "reference": {
+    "workflow": ".github/workflows/reference-ci.yml",
+    "sha256": "81259fa6dfa2a8ea1b7e69415bb74450991bbf6f82f2402d33f1ed67851f6677"
+  },
+  "research": {
+    "workflow": ".github/workflows/research-registry-ci.yml",
+    "sha256": "850f2ebc51b8436619ad5a50df24b55bef90c491f128f765213d6fc015f3c499"
+  },
+  "kernel": {
+    "workflow": ".github/workflows/rust-kernel-ci.yml",
+    "sha256": "c819151ec433f83a19dfc2725f0ab0e67571e573947793e64092bfe0ecf6a02c"
+  },
+  "lean-stage2": {
+    "workflow": ".github/workflows/rust-kernel-ci.yml",
+    "sha256": "6b9295824441be07d0cbb5f1d0907b5cbf544b2a3df22439bd858d37f26562af"
+  }
+}

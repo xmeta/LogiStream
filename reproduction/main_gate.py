@@ -12,6 +12,7 @@ administrator can see) counts as not enforced: the check never reports protectio
 ``check`` only reads. It does not prove that a forbidden push fails; that is the separate
 negative test in docs/main-gate.md, done by the owner.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,11 @@ COVERING = frozenset({"~ALL", "refs/heads/main"})
 # Job keys that can skip a job, rename its check or split it into several checks. A skipped
 # required check can count as passed, so a required job must have none of them.
 FORBIDDEN_JOB_KEYS = frozenset({"if", "name", "strategy", "needs", "continue-on-error"})
+# A step condition that can only make the step run more often, never skip it.
+ALLOWED_STEP_IFS = frozenset({"always()"})
+# What each required check runs is pinned: changing its job changes the pinned digest, so the
+# change is visible in review and needs this file updated in the same pull request.
+JOBS_FILE = Path(__file__).with_name("main_gate_jobs.json")
 
 
 def ruleset():
@@ -106,46 +112,140 @@ def check_run_problems(runs):
     return missing
 
 
-def parse_mapping(text):
-    """Block mappings of a workflow file as nested dicts; inline values stay strings.
+class UnsupportedYAML(ValueError):
+    """The workflow uses YAML this reader does not resolve; the check fails closed."""
 
-    A small parser for the plain YAML the workflows here use (block mappings, flow lists,
-    anchors, block lists). Block-list items are skipped, so a key holding a list maps to {}.
-    It does not resolve aliases and rejects tabs.
+
+BLOCK_SCALARS = ("|", ">", "|-", ">-", "|+", ">+")
+
+
+def _value(raw):
+    """An inline scalar or flow list; anything whose meaning needs resolving is refused."""
+    v = raw.split(" #")[0].strip()
+    if v == "{}":
+        return {}
+    if v[:1] in ("&", "*", "!", "{", "?", "@", "`") or v.startswith("<<"):
+        raise UnsupportedYAML(f"unsupported value {v!r}")
+    if v.startswith("["):
+        if not v.endswith("]") or "[" in v[1:] or "{" in v:
+            raise UnsupportedYAML(f"unsupported flow list {v!r}")
+        return [s.strip().strip("'\"") for s in v[1:-1].split(",") if s.strip()]
+    return v.strip("'\"") if v[:1] in ("'", '"') else v
+
+
+def parse_mapping(text):
+    """A workflow file as nested dicts and lists of the plain YAML used here, failing closed.
+
+    Supports block mappings, block lists, flow lists of scalars, ``{}`` and block scalars (``run: |``,
+    kept with their lines so that a changed script changes the job's digest; comment-only and
+    blank lines inside one are dropped).
+    Anchors, aliases, merge keys (``<<``), tags, flow mappings, complex keys, several documents
+    and tabs raise ``UnsupportedYAML``: their meaning would have to be resolved to be checked.
     """
-    root = {}
-    stack = [(-1, root)]
-    lines = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
-    for ln in lines:
-        if "\t" in ln[:len(ln) - len(ln.lstrip())]:
-            raise ValueError("tab indentation")
-        indent, body = len(ln) - len(ln.lstrip()), ln.strip()
-        while stack[-1][0] >= indent:
-            stack.pop()
-        parent = stack[-1][1]
-        if body.startswith("- ") or body == "-":
-            stack.append((indent, None))  # children of a list item are not mappings we read
+    lines = []
+    for ln in text.splitlines():
+        if not ln.strip() or ln.lstrip().startswith("#"):
             continue
-        if parent is None:
-            continue
-        key, sep, value = body.partition(":")
-        if not sep:
-            continue
-        key, value = key.strip().strip("'\""), value.split(" #")[0].strip()
-        if value and not value.startswith("&"):
-            parent[key] = value
-        else:
-            child = {}
-            parent[key] = child
-            stack.append((indent, child))
+        indent = len(ln) - len(ln.lstrip(" "))
+        if ln[indent:indent + 1] == "\t":
+            raise UnsupportedYAML("tab indentation")
+        if ln.strip() in ("---", "...") or ln.startswith("%"):
+            raise UnsupportedYAML("document markers or directives")
+        lines.append((indent, ln.strip()))
+
+    def block(i, indent):
+        """Parse the node whose lines start at lines[i] with exactly ``indent``."""
+        if lines[i][1].startswith("- ") or lines[i][1] == "-":
+            out = []
+            while i < len(lines) and lines[i][0] == indent and (
+                    lines[i][1].startswith("- ") or lines[i][1] == "-"):
+                rest = lines[i][1][1:].lstrip()
+                if not rest:
+                    i += 1
+                    if i < len(lines) and lines[i][0] > indent:
+                        node, i = block(i, lines[i][0])
+                    else:
+                        node = None
+                    out.append(node)
+                    continue
+                inner = indent + (len(lines[i][1]) - len(rest))
+                lines[i] = (inner, rest)  # the item's first line, as if it stood alone
+                node, i = item(i, inner)
+                out.append(node)
+            return out, i
+        node = {}
+        while i < len(lines) and lines[i][0] == indent:
+            if lines[i][1].startswith("- "):
+                raise UnsupportedYAML("list item inside a mapping")
+            key, value, i = entry(i, indent)
+            if key in node:
+                raise UnsupportedYAML(f"duplicate key {key!r}")
+            node[key] = value
+        return node, i
+
+    def item(i, indent):
+        if ":" in lines[i][1] and not lines[i][1].startswith(("'", '"', "[")):
+            return block(i, indent)
+        value = _value(lines[i][1])
+        return value, i + 1
+
+    def entry(i, indent):
+        text_ = lines[i][1]
+        key, sep, raw = text_.partition(":")
+        if not sep or (raw and not raw.startswith(" ")):
+            raise UnsupportedYAML(f"not a mapping entry {text_!r}")
+        key = key.strip()
+        if key.startswith(("<<", "?", "&", "*", "!", "{", "[")):
+            raise UnsupportedYAML(f"unsupported key {key!r}")
+        key = key.strip("'\"")
+        raw = raw.strip()
+        i += 1
+        if raw.split(" #")[0].strip() in BLOCK_SCALARS:
+            body = []
+            while i < len(lines) and lines[i][0] > indent:
+                body.append(" " * (lines[i][0] - indent) + lines[i][1])
+                i += 1
+            return key, {"<block scalar>": raw.split(" #")[0].strip(), "lines": body}, i
+        if raw and not raw.startswith("#"):
+            value = _value(raw)
+            if i < len(lines) and lines[i][0] > indent:
+                raise UnsupportedYAML(f"multi-line plain scalar at {key!r}")
+            return key, value, i
+        if i < len(lines) and lines[i][0] > indent:
+            node, i = block(i, lines[i][0])
+            if i < len(lines) and lines[i][0] > indent:
+                raise UnsupportedYAML(f"inconsistent indentation under {key!r}")
+            return key, node, i
+        if i < len(lines) and lines[i][0] == indent and lines[i][1].startswith("- "):
+            node, i = block(i, indent)  # a block list at the same indent as its key
+            return key, node, i
+        return key, None, i
+
+    if not lines:
+        return {}
+    root, i = block(0, lines[0][0])
+    if i != len(lines) or not isinstance(root, dict):
+        raise UnsupportedYAML("unparsed lines")
     return root
+
+
+def job_digest(wf, job):
+    """Stable digest of a job's definition and its workflow's shared settings (env, defaults,
+    permissions, triggers...), to pin what a required check actually runs."""
+    pinned = {"workflow": {k: v for k, v in wf.items() if k not in ("jobs", "name")},
+              "job": wf["jobs"][job]}
+    data = json.dumps(pinned, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
 
 def workflow_problems(text, job):
     """Why ``job`` in this workflow text might not run, or not report as ``job``, on every PR to main."""
-    wf = parse_mapping(text)
+    try:
+        wf = parse_mapping(text)
+    except UnsupportedYAML as e:
+        return [f"workflow not checked, unsupported YAML: {e}"]
     out = []
-    on = wf.get("on", wf.get("true"))
+    on = wf.get("on")
     pr = on.get("pull_request") if isinstance(on, dict) else None
     if not isinstance(pr, dict):
         out.append("no pull_request trigger with a branch filter")
@@ -153,17 +253,44 @@ def workflow_problems(text, job):
         extra = set(pr) - {"branches"}
         if extra:
             out.append(f"pull_request filtered by {sorted(extra)}")
-        branches = pr.get("branches", "")
-        if branches.replace(" ", "") not in ("[main]", "['main']", '["main"]'):
-            out.append(f"pull_request branches {branches!r} is not exactly main")
+        if pr.get("branches") != ["main"]:
+            out.append(f"pull_request branches {pr.get('branches')!r} is not exactly [main]")
     jobs = wf.get("jobs")
     spec = jobs.get(job) if isinstance(jobs, dict) else None
     if not isinstance(spec, dict):
         out.append(f"no job '{job}'")
-    else:
-        keys = FORBIDDEN_JOB_KEYS & set(spec)
-        if keys:
-            out.append(f"job '{job}' has {sorted(keys)}")
+        return out
+    keys = FORBIDDEN_JOB_KEYS & set(spec)
+    if keys:
+        out.append(f"job '{job}' has {sorted(keys)}")
+    steps = spec.get("steps")
+    if not isinstance(steps, list) or not steps or not all(isinstance(s, dict) for s in steps):
+        out.append(f"job '{job}' has no list of steps")
+        return out
+    for n, s in enumerate(steps):
+        if "continue-on-error" in s:
+            out.append(f"job '{job}' step {n} has continue-on-error")
+        if "if" in s and s["if"] not in ALLOWED_STEP_IFS:
+            out.append(f"job '{job}' step {n} has if: {s['if']!r}")
+    return out
+
+
+def pinned_problems(root):
+    """Required jobs whose workflow problems or steps differ from ``main_gate_jobs.json``."""
+    pins = json.loads(JOBS_FILE.read_text(encoding="utf-8"))
+    out = []
+    if sorted(pins) != sorted(REQUIRED_CHECKS):
+        out.append(f"pinned jobs {sorted(pins)} differ from the required checks")
+    for job, pin in sorted(pins.items()):
+        text = (Path(root) / pin["workflow"]).read_text(encoding="utf-8")
+        found = workflow_problems(text, job)
+        if found:
+            out += [f"{pin['workflow']}: {p}" for p in found]
+            continue
+        digest = job_digest(parse_mapping(text), job)
+        if digest != pin["sha256"]:
+            out.append(f"{pin['workflow']}: definition of '{job}' changed (sha256 {digest}); "
+                       "review what the check now runs and update main_gate_jobs.json")
     return out
 
 
