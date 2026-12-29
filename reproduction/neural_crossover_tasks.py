@@ -27,10 +27,38 @@ V1_CONDITIONS = {"G": v1.Config(depth=8, branch=1, distractors=4, constants=20),
                  "I": v1.Config(depth=10, branch=1, distractors=6, constants=24)}
 TEST_START = {"v2": 20000, "v1": 24000}
 DEV_START = {"v2": 30000, "v1": 34000}
-# Index ranges of proof_tasks v1 already used elsewhere (docs/neural-crossover-protocol.md).
-V1_USED = {"train": [(0, 64000)],
-           "dev": [(0, 400), (9100, 9356), (9600, 9856)],
-           "test": [(0, 1500), (7000, 7256), (12000, 12384), (18800, 18896)]}
+# Every proof_tasks v1 configuration used elsewhere in the repository. The Stage A grid is
+# stage_a_baselines.GRID (A-F); "R" is the index_reuse / timed_horn configuration.
+_GRID = (v1.Config(depth=2), v1.Config(depth=3), v1.Config(depth=4, constants=14),
+         v1.Config(depth=3, distractors=4, constants=14), v1.Config(depth=5, constants=18),
+         v1.Config(depth=4, distractors=4, constants=18))
+USED_CONFIGS = dict(zip("ABCDEF", _GRID)) | V1_CONDITIONS | {
+    "R": v1.Config(depth=7, branch=2, distractors=4, constants=32)}
+# Ledger of v1 tasks already used: (split, start, stop, configs, sources). Every module outside
+# tests/ that calls proof_tasks.generate is named in some entry (checked by the tests). Stage D's
+# test range is reserved even though it was never generated.
+LEDGER = (
+    ("train", 0, 64000, "ABCDEF", ("logistream/experiments/stage_a_model.py",
+                                   "logistream/experiments/stage_b.py", "logistream/experiments/stage_c.py",
+                                   "logistream/experiments/stage_d.py", "reproduction/stage_a_leakage.py")),
+    ("dev", 0, 200, "ABCDEF", ("logistream/experiments/stage_a_baselines.py",
+                               "logistream/experiments/stage_a_model.py")),
+    ("dev", 200, 400, "GHI", ("logistream/experiments/stage_b.py", "logistream/experiments/stage_c.py",
+                              "logistream/experiments/stage_d.py")),
+    ("dev", 0, 256, "H", ("logistream/benchmarks/horn_suspension.py", "reproduction/horn_suspension_dev.py")),
+    ("dev", 9100, 9356, "H", ("reproduction/horn_reserve.py",)),
+    ("dev", 9600, 9856, "H", ("reproduction/horn_delta.py",)),
+    ("test", 0, 500, "ABCDEFGHI", ("logistream/experiments/stage_a_model.py", "logistream/experiments/stage_b.py",
+                                   "reproduction/stage_a_diagnostics.py", "reproduction/stage_a_leakage.py",
+                                   "reproduction/stage_b_audit.py", "reproduction/check_stage_b_blockers.py",
+                                   "reproduction/stage_b_negative_diagnostic.py")),
+    ("test", 500, 1000, "ABCDEFGHI", ("logistream/experiments/stage_c.py",)),
+    ("test", 1000, 1500, "ABCDEFGHI", ("logistream/experiments/stage_d.py",)),
+    ("test", 7000, 7256, "H", ("reproduction/horn_budget_followup.py",)),
+    ("test", 12000, 12384, "H", ("reproduction/horn_cut_witness.py",)),
+    ("test", 18800, 18896, "R", ("reproduction/index_reuse.py", "reproduction/timed_horn.py")),
+)
+V1_USED = {s: [(lo, hi) for s2, lo, hi, _, _ in LEDGER if s2 == s] for s in ("train", "dev", "test")}
 
 
 def conditions():
@@ -93,25 +121,55 @@ def dev_tasks(limit=None):
             yield name, task(name, "dev", i)
 
 
+def used_tasks(splits, limit=None):
+    """The v1 tasks of the ledger in the given splits, under every configuration of each entry
+    (``limit`` takes the first indices of each entry, for quick tests only)."""
+    for split, lo, hi, names, _ in LEDGER:
+        if split in splits:
+            for name in names:
+                for i in list(range(lo, hi))[:limit]:
+                    yield f"used-{name}", v1.generate(split, i, USED_CONFIGS[name])
+
+
+def _fingerprint_problems(new, others):
+    """Fingerprint collisions that involve a new task. Used tasks may repeat among themselves
+    (overlapping ledger entries name the same task twice); that is not a problem here."""
+    seen, out = {}, []
+    for name, t in others:
+        seen.setdefault(t.fingerprint, f"{name}/{t.split}/{t.seed}")
+    for name, t in new:
+        label = f"{name}/{t.split}/{t.seed}"
+        if t.fingerprint in seen:
+            out.append(f"fingerprint: {seen[t.fingerprint]} = {label}")
+        else:
+            seen[t.fingerprint] = label
+    return out
+
+
 def check_dev(limit=None):
-    """Build the dev tasks and compare them with each other and with the used v1 dev range of the
-    same Stage B cells (dev 200-399). Returns (number of tasks, problems)."""
+    """Build the dev tasks and compare them with each other and with every used v1 dev task of
+    the ledger. Returns (number of new tasks, problems)."""
     tasks = list(dev_tasks(limit))
-    used = [(f"stage-b-{n}", v1.generate("dev", i, c))
-            for n, c in V1_CONDITIONS.items() for i in range(200, 400)[:limit]]
-    problems = overlaps() + [f"{k}: {a} = {b}" for k, a, b in duplicates(tasks + used)
-                             if k == "fingerprint"]
-    return len(tasks), problems
+    return len(tasks), overlaps() + _fingerprint_problems(tasks, used_tasks({"dev"}, limit))
 
 
 def check_test():
-    """For the confirmation run only: the same check on the test ranges, against the used v1
-    test ranges of the Stage B cells. Not called here."""
+    """For the confirmation run only, and only after the owner approves it: build the test tasks
+    and compare them with each other, with the new dev tasks and with every used v1 task of the
+    ledger in all splits (train included; this takes a while). Not called here."""
     tasks = [(n, task(n, "test", i)) for n, _, _ in conditions() for i in index_range(n, "test")]
-    used = [(f"stage-b-{n}", v1.generate("test", i, c))
-            for n, c in V1_CONDITIONS.items() for i in range(0, 1000)]
-    return overlaps() + [f"{k}: {a} = {b}" for k, a, b in duplicates(tasks + used)
-                         if k == "fingerprint"]
+    others = list(dev_tasks()) + list(used_tasks({"train", "dev", "test"}))
+    return overlaps() + _fingerprint_problems(tasks, others)
+
+
+def relevant_profile(name, limit=None):
+    """Measured share of distractor rules that are relevant, over the dev tasks of a v2 condition
+    (the ``relevant`` knob is a per-event probability, not this share)."""
+    rel = irr = 0
+    for i in list(index_range(name, "dev"))[:limit]:
+        _, stats = v2.generate_with_stats("dev", i, V2_CONDITIONS[name])
+        rel, irr = rel + stats["relevant"], irr + stats["irrelevant"]
+    return rel / (rel + irr) if rel + irr else None
 
 
 def main(argv=None):
@@ -121,6 +179,10 @@ def main(argv=None):
     n, problems = check_dev()
     for p in problems:
         print("PROBLEM:", p)
+    for name in V2_CONDITIONS:
+        share = relevant_profile(name)
+        print(f"{name}: relevant share of distractor rules "
+              + ("n/a" if share is None else f"{share:.3f}"))
     print(f"neural crossover dev tasks: {n} built, {len(problems)} problem(s)")
     return 1 if problems else 0
 

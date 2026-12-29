@@ -4,9 +4,10 @@ docs/neural-crossover-protocol.md fixes the conditions. v1 (``proof_tasks``) mak
 proof a tree with at most one alternative proof and puts cycles only among distractors, so it
 cannot vary the structures #69 asks about. v2 adds, each as its own knob:
 
-- ``relevant``: share of distractors whose head is on the query's backward slice (dead ends,
-  directly or through a chain), the rest being forward-applicable chains and cycles unrelated
-  to the query;
+- ``relevant``: probability that a distractor event is relevant, its head on the query's
+  backward slice (a dead end, directly or through a chain); otherwise it is a forward-applicable
+  chain or a cycle unrelated to the query. Chains add several rules per event, so this is not the
+  share of distractor *rules*; ``generate_with_stats`` reports that share as measured;
 - ``alternatives``: number of extra, deeper proofs of target atoms;
 - ``shared``: probability that a non-first body atom of a target rule reuses an atom already
   built by the target proof (a DAG instead of a tree);
@@ -47,6 +48,13 @@ class ConfigV2:
 
 
 def generate(split, index, config=ConfigV2()):
+    return generate_with_stats(split, index, config)[0]
+
+
+def generate_with_stats(split, index, config=ConfigV2()):
+    """The task and counts of the rules each part of the generator added (before deduplication):
+    ``target``, ``alternative``, ``cycle``, ``relevant`` and ``irrelevant`` distractor rules, and
+    ``height``, the height of the target proof as built."""
     if split not in SPLITS or type(index) is not int or not 0 <= index < SPLIT_SIZE:
         raise ValueError('split or index')
     if type(config) is not ConfigV2:
@@ -64,42 +72,54 @@ def generate(split, index, config=ConfigV2()):
         except StopIteration:
             raise ValueError('atom pool too small for config') from None
     facts, rules, leaves = set(), [], []
-    built = {}  # finished target atom -> height of the proof under it
+    built = {}  # finished target atom -> actual height of the proof under it
 
     def expand(goal, depth, share):
+        """Build a proof of ``goal`` of height exactly ``depth`` and return that height."""
         if depth == 0:
             facts.add(goal)
             leaves.append(goal)
             built[goal] = 0
-            return
+            return 0
         size = rng.randint(1, config.branch)
-        body = []
+        body, heights = [], []
         for i in range(size):
             need = depth - 1 if i == 0 else rng.randint(0, depth - 1)
-            reuse = [a for a, h in built.items() if h >= need and a not in body]
+            # Only finished subtrees no taller than needed are reused: sharing adds no cycle and
+            # never makes the proof taller than asked.
+            reuse = [a for a, h in built.items() if h <= need and a not in body]
             if share and i > 0 and reuse and rng.random() < config.shared:
-                body.append(rng.choice(sorted(reuse)))
+                atom = rng.choice(sorted(reuse))
+                body.append(atom)
+                heights.append(built[atom])
                 continue
             atom = fresh()
             body.append(atom)
-            expand(atom, need, share)
+            heights.append(expand(atom, need, share))
         rules.append((goal, tuple(body)))
-        built[goal] = depth  # only finished subtrees are reused, so sharing adds no cycle
+        built[goal] = 1 + max(heights)
+        return built[goal]
 
     query = fresh()
-    expand(query, config.depth, True)
+    height = expand(query, config.depth, True)
     target = len(rules)
+    stats = {"target": target, "height": height}
     main_leaves = list(leaves)
     path = [h for h, _ in rules[:target]]
     for _ in range(config.alternatives):  # alternative, deeper proof of a target atom
         expand(rng.choice(path), config.depth, False)
+    stats["alternative"] = len(rules) - target
     if config.cycle:  # a <-> x on the target proof; a keeps its own proof
         a = rng.choice(path)
         x = fresh()
         rules += [(x, (a,)), (a, (x,))]
+    stats["cycle"] = 2 if config.cycle else 0
+    stats["relevant"] = stats["irrelevant"] = 0
     known = sorted({h for h, _ in rules[:target]})
     for _ in range(config.distractors * target):
-        if rng.random() < config.relevant:
+        before = len(rules)
+        relevant = rng.random() < config.relevant
+        if relevant:
             head = rng.choice(known)
             if rng.random() < 0.5:  # dead end: relevant head, a premise nobody provides
                 rules.append((head, (rng.choice(known), fresh())))
@@ -122,6 +142,7 @@ def generate(split, index, config=ConfigV2()):
         else:  # cycle between two derivable atoms unrelated to the query
             a, b = fresh(), fresh()
             rules += [(a, (rng.choice(sorted(facts)),)), (b, (a,)), (a, (b,))]
+        stats["relevant" if relevant else "irrelevant"] += len(rules) - before
     rules = tuple(dict.fromkeys(rules))
     if rng.random() < config.negative:  # drop target premises until underivable
         rng.shuffle(main_leaves)
@@ -132,4 +153,4 @@ def generate(split, index, config=ConfigV2()):
     order = list(range(len(rules)))
     rng.shuffle(order)
     snap = Snapshot(0, frozenset(facts), tuple(rules[i] for i in order))
-    return Task(split, seed, config, snap, query)
+    return Task(split, seed, config, snap, query), stats

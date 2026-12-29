@@ -71,6 +71,34 @@ class Generator(unittest.TestCase):
         self.assertGreater(sum(dag(t) for t in sample(v2.ConfigV2(shared=0.5, **cfg))), 20)
         self.assertEqual(sum(dag(t) for t in sample(v2.ConfigV2(shared=0.0, **cfg))), 0)
 
+    def test_target_proof_height(self):
+        """The target proof is exactly ``depth`` high, with or without sharing: the least
+        derivation level of the query equals the configured depth."""
+        def level(t):
+            known, rounds = set(t.snapshot.facts), 0
+            while t.query not in known:
+                new = {h for h, b in t.snapshot.rules if h not in known and all(a in known for a in b)}
+                if not new:
+                    return None
+                known |= new
+                rounds += 1
+            return rounds
+        for shared in (0.0, 0.5, 1.0):
+            for depth in (1, 3, 6):
+                cfg = v2.ConfigV2(depth=depth, branch=3, shared=shared, alternatives=0,
+                                  distractors=0, negative=0.0)
+                for i in DEV[:20]:
+                    task, stats = v2.generate_with_stats("dev", i, cfg)
+                    self.assertEqual(stats["height"], depth, (shared, depth, i))
+                    self.assertEqual(level(task), depth, (shared, depth, i))
+
+    def test_stats_count_rules(self):
+        task, stats = v2.generate_with_stats("dev", 30000, v2.ConfigV2(cycle=True))
+        made = sum(stats[k] for k in ("target", "alternative", "cycle", "relevant", "irrelevant"))
+        self.assertGreaterEqual(made, len(task.snapshot.rules))  # duplicates are removed
+        self.assertEqual(stats["cycle"], 2)
+        self.assertEqual(v2.generate("dev", 30000, v2.ConfigV2(cycle=True)).fingerprint, task.fingerprint)
+
     def test_alternatives_add_target_rules(self):
         def n(alts):
             return sum(len(target_rules(t)) for t in
@@ -162,6 +190,53 @@ class Conditions(unittest.TestCase):
     def test_dev_sample_has_no_duplicates(self):
         n, problems = nc.check_dev(limit=10)
         self.assertEqual((n, problems), (200, []))
+
+    def test_collision_with_used_task_is_reported(self):
+        used = list(nc.used_tasks({"dev"}, limit=1))
+        self.assertEqual(nc._fingerprint_problems([("new", used[0][1])], used)[0][:12], "fingerprint:")
+        self.assertEqual(nc._fingerprint_problems([], used + used), [])  # repeats among used only
+
+    def test_relevant_profile(self):
+        self.assertEqual(nc.relevant_profile("C09", limit=10), 0.0)
+        self.assertEqual(nc.relevant_profile("C10", limit=10), 1.0)
+        self.assertTrue(0.3 < nc.relevant_profile("C00", limit=20) < 0.6)
+
+
+class Ledger(unittest.TestCase):
+    def test_every_generator_call_site_is_in_the_ledger(self):
+        """Every module outside tests/ that builds v1 tasks is a source of some ledger entry."""
+        sources = {s for *_, srcs in nc.LEDGER for s in srcs}
+        callers = set()
+        for path in [*ROOT.glob("logistream/**/*.py"), *ROOT.glob("reproduction/**/*.py")]:
+            rel = path.relative_to(ROOT).as_posix()
+            if rel in ("logistream/core/proof_tasks.py", "logistream/core/proof_tasks_v2.py",
+                       "reproduction/neural_crossover_tasks.py"):
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and node.module in (
+                        "logistream.core.proof_tasks", "reproduction.horn_suspension_dev") and \
+                        any(a.name == "generate" for a in node.names):
+                    callers.add(rel)
+                elif isinstance(node, ast.Attribute) and node.attr == "generate" and \
+                        isinstance(node.value, ast.Name) and node.value.id in ("proof_tasks", "PT"):
+                    callers.add(rel)
+        self.assertGreaterEqual(len(callers), 18)
+        self.assertEqual(sorted(callers - sources), [])
+        self.assertEqual(sorted(s for s in sources if not (ROOT / s).exists()), [])
+
+    def test_used_configs_match_their_sources(self):
+        tree = ast.parse((ROOT / "logistream" / "experiments" / "stage_a_baselines.py").read_text(encoding="utf-8"))
+        grid = next(n.value for n in tree.body if isinstance(n, ast.Assign)
+                    and any(getattr(x, "id", None) == "GRID" for x in n.targets))
+        configs = [replace(v1.Config(), **{k.arg: ast.literal_eval(k.value) for k in c.keywords})
+                   for c in grid.elts]
+        self.assertEqual(configs, [nc.USED_CONFIGS[k] for k in "ABCDEF"])
+        import json
+        p = json.loads((ROOT / "reproduction" / "timed_horn_protocol.json").read_text(encoding="utf-8"))
+        self.assertEqual(replace(v1.Config(), **p["config"]), nc.USED_CONFIGS["R"])
+        self.assertIn("CONFIG = Config(depth=7, branch=2, distractors=4, constants=32)",
+                      (ROOT / "reproduction" / "index_reuse.py").read_text(encoding="utf-8"))
 
     def test_every_condition_builds(self):
         for name, _, _ in nc.conditions():
