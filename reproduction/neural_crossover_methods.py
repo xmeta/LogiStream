@@ -4,8 +4,11 @@ Every method answers one task and returns an ``Outcome``. Whatever a method find
 is published only after ``horn_original_check`` accepts its evidence against the complete
 original rules: an ordered rule-ID derivation for VERIFIED, an inductive cut (a set of atoms that
 contains the query and blocks every rule producing one of its atoms) for NONDERIVED. Evidence the
-check rejects is an INVALID answer (a false acceptance in the protocol's terms). A method that
-finds a negative answer without a certificate builds one, and pays for building it.
+check rejects is never published: it is counted in ``Outcome.rejected``, the guided methods fall
+back to S-demand, the symbolic ones answer UNKNOWN. The same holds for a positive and a negative
+answer. A rejection is not a false acceptance (a published answer that differs from the true
+one); the protocol counts and reports it per method and condition. A method that finds a
+negative answer without a certificate builds one, and pays for it.
 
 Times are ``perf_counter_ns`` per phase. ``prepare`` (index-free here: weights and the scorer)
 is per run, the rest per query. The learned scorer is the Stage B ``perdepth`` model at depth
@@ -38,11 +41,12 @@ DEFAULT_DEPTH = 16        # Stage B R*
 
 @dataclass
 class Outcome:
-    status: str           # VERIFIED, NONDERIVED, UNKNOWN or INVALID
+    status: str           # VERIFIED, NONDERIVED or UNKNOWN
     route: list = field(default_factory=list)   # e.g. ["pre_score_exact"], ["guided", "fallback"]
     ns: dict = field(default_factory=dict)      # phase -> nanoseconds
     check_ticks: int = 0
     firings: int = 0
+    rejected: int = 0     # evidence the original check rejected (never published)
 
 
 class _Clock:
@@ -62,7 +66,12 @@ class _Clock:
 
 
 def _closure(rules, ids, facts):
-    """Least model of the rules ``ids`` over ``facts`` (counting method)."""
+    """Least model of the rules ``ids`` over ``facts`` (counting method).
+
+    Snapshot admits no rule with an empty body; this is checked rather than assumed, since a
+    rule with no premise would never be fired here."""
+    if any(not rules[i][1] for i in ids):
+        raise ValueError("rule with an empty body")
     derived, todo = set(facts), deque(facts)
     wait, left = defaultdict(list), {}
     for i in ids:
@@ -106,10 +115,15 @@ class Checker:
 
 
 def _publish(out, status, checked):
-    """Keep a decision only when the original check returns the same decision."""
+    """Keep a decision only when the original check returns the same decision; count a rejection."""
     st, ticks = checked
     out.check_ticks += ticks
-    out.status = status if st == status else ("INVALID" if st == "INVALID" else "UNKNOWN")
+    if st == status:
+        out.status = status
+    else:
+        out.status = "UNKNOWN"
+        if st == "INVALID":
+            out.rejected += 1
     return out
 
 
@@ -209,19 +223,18 @@ def _guided(task, out, clock, checker, scorer, sliced, budget):
     out.route.append("guided")
     if r.status == "VERIFIED":
         with clock("check"):
-            return _publish(out, "VERIFIED", checker.positive([ids[i] for i in _proof_ids(r.proof)]))
-    if r.status == "NONDERIVED":  # saturated; build the cut over the searched rules
+            if _publish(out, "VERIFIED", checker.positive([ids[i] for i in _proof_ids(r.proof)])).status != "UNKNOWN":
+                return out
+    elif r.status == "NONDERIVED":  # saturated; build the cut over the searched rules
         with clock("certificate"):
             atoms = {q, *snap.facts, *(h for h, _ in snap.rules), *(a for _, b in snap.rules for a in b)}
             derived = _closure(snap.rules, range(len(snap.rules)), snap.facts)
             cut = {a for a in atoms if a not in derived}
         with clock("check"):
-            done = _publish(out, "NONDERIVED", checker.negative(cut))
-        if done.status == "NONDERIVED":
-            return done
-        # On a slice the cut may miss rules outside it; the original check decides, and a
-        # rejected cut is not published: fall back.
-        out.status = "UNKNOWN"
+            if _publish(out, "NONDERIVED", checker.negative(cut)).status != "UNKNOWN":
+                return out
+    # Undecided, or evidence the original check rejected (counted, never published), whether
+    # positive or negative: fall back alike.
     out.route.append("fallback")
     return s_demand(task, out, clock, checker)
 

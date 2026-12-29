@@ -6,11 +6,20 @@ Only the dev split. The confirmation run on the test split needs the frozen prot
 decision code and the owner's approval, and is not reachable from this command.
 
 Limits (docs/neural-crossover-protocol.md): RLIMIT_AS 4 GiB for the whole process, 100 ms per
-query (ITIMER_REAL; the measured time up to the interruption, stopping delay included, is
-kept), 900 s per run (the parent stops the child). The child writes one JSON line per query as
-it goes, so the queries finished before an abnormal end are kept. Queries not reached are
-UNKNOWN and charged 100 ms each by the summary, not here: this file records only what was
-measured, and ``summarize`` adds the penalties separately.
+query, 900 s per run.
+
+- The 100 ms limit is enforced in two ways. ITIMER_REAL raises in Python code, but only between
+  bytecodes, so native code (PyTorch, for instance) can run past it: that is a soft stop. The
+  limit itself is the boundary: any query whose measured time reaches 100 ms is UNKNOWN, even if
+  the method returned a decision (``over_limit``), and its measured time is kept.
+- The 900 s limit is hard: the parent kills the child, which nothing in the child can delay.
+
+The child writes one JSON line per query as it goes, so the queries finished before an abnormal
+end are kept. ``read_rows`` keeps every complete line, drops only an unfinished last line, and
+reports a damaged complete line as abnormal. Queries not reached are UNKNOWN and charged 100 ms
+each by ``summarize``, which keeps measured times and penalties in separate fields; the parent's
+monotonic clock gives the run's total wall time, from which the preparation time of a run that
+died while preparing is taken.
 """
 import argparse
 import json
@@ -34,12 +43,17 @@ class QueryTimeout(Exception):
     pass
 
 
+_armed = False  # the alarm raises only inside the measured call, never in the bookkeeping
+
+
 def _alarm(signum, frame):
-    raise QueryTimeout
+    if _armed:
+        raise QueryTimeout
 
 
 def child(method, condition, split, indices, seed, budget, out_path):
     """Body of the measured process: prepare once, then answer each query under the alarm."""
+    global _armed
     if split != "dev":
         raise SystemExit("only the dev split")
     resource.setrlimit(resource.RLIMIT_AS, (AS_BYTES, AS_BYTES))
@@ -54,6 +68,7 @@ def child(method, condition, split, indices, seed, budget, out_path):
         out.write(json.dumps(row, sort_keys=True) + "\n")
         out.flush()
 
+    write({"kind": "start"})
     t0 = time.perf_counter_ns()
     scorer = M.LearnedScorer(seed) if method in M.LEARNED else None
     write({"kind": "prepare", "ns": time.perf_counter_ns() - t0})
@@ -63,28 +78,49 @@ def child(method, condition, split, indices, seed, budget, out_path):
         _ = task.snapshot.identity  # same cold start for every method: identity outside the timer
         timeout = False
         start = time.perf_counter_ns()
-        signal.setitimer(signal.ITIMER_REAL, QUERY_NS / 1e9)
         try:
+            _armed = True
+            signal.setitimer(signal.ITIMER_REAL, QUERY_NS / 1e9)
             o = M.answer(method, task, scorer, budget)
         except QueryTimeout:
             o, timeout = None, True
         finally:
+            _armed = False
             signal.setitimer(signal.ITIMER_REAL, 0)
         ns = time.perf_counter_ns() - start
+        over = not timeout and ns >= QUERY_NS  # returned, but past the limit: not a decision
         gold = "VERIFIED" if oracle(task.snapshot, task.query) else "NONDERIVED"
-        status = "UNKNOWN" if timeout else o.status
+        status = "UNKNOWN" if timeout or over else o.status
         write({"kind": "query", "index": i, "fingerprint": task.fingerprint, "gold": gold,
-               "status": status, "ns": ns, "timeout": timeout,
+               "status": status, "ns": ns, "timeout": timeout, "over_limit": over,
+               "returned": None if timeout else o.status,
                "false_acceptance": status not in ("UNKNOWN", gold),
                "phases": {} if timeout else o.ns, "route": [] if timeout else o.route,
-               "check_ticks": 0 if timeout else o.check_ticks})
+               "check_ticks": 0 if timeout else o.check_ticks,
+               "rejected": 0 if timeout else o.rejected})
     write({"kind": "end", "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss})
     out.close()
 
 
+def read_rows(text):
+    """The complete JSON lines of a child's output. An unfinished last line (no newline: the
+    process was stopped while writing it) is dropped; a complete line that does not parse is
+    damage, reported as the second value."""
+    lines = text.split("\n")
+    complete, tail = lines[:-1], lines[-1]  # tail is "" when the text ends with a newline
+    rows, damaged = [], None
+    for n, line in enumerate(complete):
+        try:
+            rows.append(json.loads(line))
+        except json.JSONDecodeError:
+            damaged = damaged or f"damaged record on line {n + 1}"
+    return rows, damaged, bool(tail)
+
+
 def spawn(method, condition, split, indices, seed=0, budget=16, timeout=RUN_SECONDS):
-    """Run ``child`` in a fresh process. Returns (rows, abnormal) where abnormal is None or the
-    reason the process did not end normally (timeout, signal, exit code)."""
+    """Run ``child`` in a fresh process. Returns (rows, abnormal, wall_ns): abnormal is None or
+    why the process did not end normally (timeout, signal, exit code, damaged record), wall_ns
+    the parent's monotonic time from start to end."""
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "rows.jsonl"
         args = [sys.executable, "-I", "-c",
@@ -95,35 +131,47 @@ def spawn(method, condition, split, indices, seed=0, budget=16, timeout=RUN_SECO
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "OMP_NUM_THREADS": "1",
                "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
         abnormal = None
+        t0 = time.monotonic_ns()
         try:
             p = subprocess.run(args, env=env, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
             if p.returncode != 0:
                 abnormal = f"exit {p.returncode}: {p.stderr.strip().splitlines()[-1:] or ''}"
         except subprocess.TimeoutExpired:
             abnormal = "run timeout"
-        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] \
-            if path.exists() else []
-        if not any(r["kind"] == "end" for r in rows) and abnormal is None:
+        wall_ns = time.monotonic_ns() - t0
+        rows, damaged, _ = read_rows(path.read_text(encoding="utf-8")) if path.exists() else ([], None, False)
+        if damaged:
+            abnormal = f"{abnormal}; {damaged}" if abnormal else damaged
+        if not any(r.get("kind") == "end" for r in rows) and abnormal is None:
             abnormal = "no end record"
-        return rows, abnormal
+        return rows, abnormal, wall_ns
 
 
-def summarize(rows, abnormal, indices):
-    """Measured totals plus the protocol's penalties for queries a failed run did not reach."""
-    queries = [r for r in rows if r["kind"] == "query"]
+def summarize(rows, abnormal, indices, wall_ns=None):
+    """Measured totals, kept apart from the protocol's penalties for queries a failed run did not
+    reach. ``prepare_ns`` is measured by the child; when the child died before reporting it, the
+    preparation is taken as the parent's wall time of the run (``prepare_source`` says which),
+    since no query had started."""
+    queries = [r for r in rows if r.get("kind") == "query"]
     done = {r["index"] for r in queries}
-    prepare = next((r["ns"] for r in rows if r["kind"] == "prepare"), None)
+    prepare = next((r["ns"] for r in rows if r.get("kind") == "prepare"), None)
+    source = "child"
+    if prepare is None:
+        prepare, source = (wall_ns, "parent_wall") if wall_ns is not None else (None, "unknown")
     missing = [i for i in indices if i not in done]
     return {
         "abnormal": abnormal,
+        "run_wall_ns": wall_ns,
         "prepare_ns": prepare,
+        "prepare_source": source,
         "measured_query_ns": sum(r["ns"] for r in queries),
         "penalty_ns": QUERY_NS * len(missing),
         "unreached": len(missing),
         "decided": sum(r["status"] in ("VERIFIED", "NONDERIVED") for r in queries),
         "timeouts": sum(r["timeout"] for r in queries),
+        "over_limit": sum(r.get("over_limit", False) for r in queries),
         "false_acceptances": sum(r["false_acceptance"] for r in queries),
-        "invalid": sum(r["status"] == "INVALID" for r in queries),
+        "rejected_evidence": sum(r.get("rejected", 0) for r in queries),
         "queries": len(indices),
     }
 
@@ -159,8 +207,8 @@ def main(argv=None):
         for cond in a.conditions.split(","):
             indices = list(nc.index_range(cond, "dev"))[:a.limit]
             for method in a.methods.split(","):
-                rows, abnormal = spawn(method, cond, "dev", indices, a.seed, a.budget)
-                s = summarize(rows, abnormal, indices)
+                rows, abnormal, wall_ns = spawn(method, cond, "dev", indices, a.seed, a.budget)
+                s = summarize(rows, abnormal, indices, wall_ns)
                 f.write(json.dumps({"kind": "run", "condition": cond, "method": method,
                                     "seed": a.seed, "budget": a.budget, **s, "rows": rows}) + "\n")
                 print(cond, method, {k: s[k] for k in ("decided", "queries", "timeouts",

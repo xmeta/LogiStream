@@ -54,15 +54,38 @@ class Methods(unittest.TestCase):
                 self.assertEqual(o.status, gold(t), (snap, m))
                 self.assertEqual(o.route, ["pre_score_exact"], (snap, m))
 
-    def test_rejected_evidence_is_invalid(self):
-        name, t = next(iter(sample(("C00",), 1)))
-        out = M.Outcome("UNKNOWN")
-        checker = M.Checker(t)
-        wrong = "NONDERIVED" if gold(t) == "VERIFIED" else "VERIFIED"
-        evidence = (checker.negative({t.query}) if wrong == "NONDERIVED"
-                    else checker.positive([0]))
-        self.assertIn(M._publish(out, wrong, evidence).status, ("INVALID", "UNKNOWN"))
-        self.assertNotEqual(out.status, wrong)
+    def test_rejected_evidence_is_counted_and_not_published(self):
+        """Positive and negative evidence that the original check rejects are handled alike."""
+        pos = next(t for _, t in sample(n=8) if gold(t) == "VERIFIED")
+        neg = next(t for _, t in sample(n=8) if gold(t) == "NONDERIVED")
+        for t, wrong, evidence in ((pos, "NONDERIVED", lambda c: c.negative({pos.query})),
+                                   (neg, "VERIFIED", lambda c: c.positive([0]))):
+            out = M.Outcome("UNKNOWN")
+            M._publish(out, wrong, evidence(M.Checker(t)))
+            self.assertEqual((out.status, out.rejected), ("UNKNOWN", 1), wrong)
+
+    def test_guided_falls_back_after_rejected_evidence_either_way(self):
+        real = M._publish
+        def reject(out, status, checked):
+            out.check_ticks += checked[1]
+            out.status, out.rejected = "UNKNOWN", out.rejected + 1
+            return out
+        try:
+            M._publish = lambda out, status, checked: reject(out, status, checked) \
+                if "guided" in out.route and "fallback" not in out.route else real(out, status, checked)
+            for want in ("VERIFIED", "NONDERIVED"):
+                t = next(t for _, t in sample(n=8) if gold(t) == want)
+                o = M.answer("H-order", t, budget=10 ** 6)
+                self.assertEqual((o.status, o.rejected, o.route), (want, 1, ["guided", "fallback"]), want)
+        finally:
+            M._publish = real
+
+    def test_closure_refuses_empty_bodies(self):
+        q = ("likes", "c0", "c1")
+        self.assertEqual(M._closure(((q, (("likes", "c1", "c0"),)),), [0], {("likes", "c1", "c0")}),
+                         {q, ("likes", "c1", "c0")})
+        with self.assertRaises(ValueError):
+            M._closure(((q, ()),), [0], set())
 
     def test_learned_methods_need_a_scorer(self):
         name, t = next(iter(sample(("C00",), 1)))
@@ -93,17 +116,19 @@ class Methods(unittest.TestCase):
 class Run(unittest.TestCase):
     def test_spawned_run_records_every_query(self):
         indices = list(nc.index_range("C00", "dev"))[:4]
-        rows, abnormal = R.spawn("S-demand", "C00", "dev", indices)
+        rows, abnormal, wall = R.spawn("S-demand", "C00", "dev", indices)
         self.assertIsNone(abnormal)
-        s = R.summarize(rows, abnormal, indices)
+        s = R.summarize(rows, abnormal, indices, wall)
+        self.assertEqual(s["prepare_source"], "child")
+        self.assertGreater(wall, s["measured_query_ns"])
         self.assertEqual((s["decided"], s["unreached"], s["false_acceptances"], s["penalty_ns"]),
                          (4, 0, 0, 0))
         self.assertGreater(rows[-1]["peak_rss_kib"], 0)
 
     def test_run_timeout_keeps_finished_queries_and_charges_the_rest(self):
         indices = list(nc.index_range("C00", "dev"))[:50]
-        rows, abnormal = R.spawn("S-cut", "C00", "dev", indices, timeout=2.5)
-        s = R.summarize(rows, abnormal, indices)
+        rows, abnormal, wall = R.spawn("S-cut", "C00", "dev", indices, timeout=2.5)
+        s = R.summarize(rows, abnormal, indices, wall)
         if abnormal is None:  # the machine was fast enough to finish; nothing to charge
             self.assertEqual(s["unreached"], 0)
         else:
@@ -118,8 +143,38 @@ class Run(unittest.TestCase):
             R.main(["test", "--out", "/dev/null"])
 
     def test_summary_of_abnormal_run_without_rows(self):
-        s = R.summarize([], "exit -9: []", [1, 2, 3])
+        s = R.summarize([{"kind": "start"}], "exit -9: []", [1, 2, 3], wall_ns=12345)
         self.assertEqual((s["unreached"], s["penalty_ns"], s["decided"]), (3, 3 * R.QUERY_NS, 0))
+        self.assertEqual((s["prepare_ns"], s["prepare_source"], s["run_wall_ns"]), (12345, "parent_wall", 12345))
+
+    def test_read_rows_keeps_complete_lines(self):
+        good = '{"kind": "start"}\n{"kind": "query", "index": 1}\n'
+        rows, damaged, partial = R.read_rows(good + '{"kind": "que')
+        self.assertEqual((len(rows), damaged, partial), (2, None, True))
+        rows, damaged, partial = R.read_rows(good)
+        self.assertEqual((len(rows), damaged, partial), (2, None, False))
+        rows, damaged, _ = R.read_rows('{"kind": "start"}\n{broken\n{"kind": "end"}\n')
+        self.assertEqual((len(rows), damaged), (2, "damaged record on line 2"))
+        self.assertEqual(R.read_rows(""), ([], None, False))
+
+    def test_over_limit_return_is_not_a_decision(self):
+        """A method that returns a decision after the limit (native code can delay the alarm) is
+        UNKNOWN. Run in a separate process, since the child lowers the memory limit for good."""
+        import json, subprocess, sys, tempfile
+        indices = list(nc.index_range("C00", "dev"))[:3]
+        with tempfile.TemporaryDirectory() as d:
+            out = f"{d}/rows.jsonl"
+            code = ("import sys; sys.path.insert(0, sys.argv[2]); "
+                    "from reproduction import neural_crossover_run as R; R.QUERY_NS = 1; "
+                    f"R.child('S-demand', 'C00', 'dev', {indices!r}, 0, 16, sys.argv[1])")
+            subprocess.run([sys.executable, "-I", "-c", code, out, str(R.ROOT)], cwd=R.ROOT,
+                           check=True, env={"PATH": "/usr/bin:/bin"})
+            rows, damaged, partial = R.read_rows(open(out, encoding="utf-8").read())
+        qs = [r for r in rows if r["kind"] == "query"]
+        self.assertEqual((len(qs), damaged, partial), (3, None, False))
+        self.assertTrue(all(r["status"] == "UNKNOWN" and (r["over_limit"] or r["timeout"]) for r in qs))
+        self.assertTrue(any(r["over_limit"] and r["returned"] in ("VERIFIED", "NONDERIVED") for r in qs)
+                        or all(r["timeout"] for r in qs))
 
 
 if __name__ == "__main__":
