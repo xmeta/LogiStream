@@ -121,7 +121,10 @@
 ## 実行までの順序
 
 1. 生成器 `horn-tasks-v2`（[`proof_tasks_v2`](../logistream/core/proof_tasks_v2.py)）と、条件・index の固定と重複検査（[`neural_crossover_tasks`](../reproduction/neural_crossover_tasks.py)）。既存の v1 の使用範囲と設定はすべて台帳（`LEDGER`）に載せ、v1 の問題を作るリポジトリ内のすべてのモジュールが台帳のどれかに名前があることを試験で確かめる。dev の全4,000問を作り、互いの重複と、台帳の dev の全範囲・全設定との重複が0件であることを確かめた。test の範囲の検査（`check_test`。新しい test の問題どうし、新しい dev、台帳の train・dev・test の全範囲と全設定との重複）は、所有者の承認の後、確認用の実行の最初に行い、それまで test の問題は作らない。
-2. 採点器と測定コード。dev 分割での検出力の見積り（v1 の条件を含む）もここで行う。費用の内訳、採点前の分岐、切り替え、資源の上限、環境の固定を含む（別 PR）。PyTorch の CPU 版を入れる必要があり、追加は所有者の確認を取る。
+2. 採点器と測定コード。
+   - **2a（済）**: 6方式（[`neural_crossover_methods`](../reproduction/neural_crossover_methods.py)）と、1方式・1条件を別プロセスで測る実行器（[`neural_crossover_run`](../reproduction/neural_crossover_run.py)）。答えはすべて `horn_original_check` で元の全規則に対して検査してから公開する。負例の証明書を持たない方式は証明書を作り、その費用を払う。採点前の分岐、切り替え、`RLIMIT_AS` 4 GiB、1照会 100 ms、1走行 900 s、異常終了時に終えた照会の実測を残すこと、未到達の照会の 100 ms の加算（実測とは別の欄）を実装した。実行器は dev 分割だけを受け付ける。PyTorch は所有者の確認の上で入れた（2026-12-29、PyPI の 2.16.0。学習は 2.15.0）。この版で Stage B の dev の記録（3セル×正例×20 seed×5深さ、30,400件の証明までの発火数）を全件再現した。
+   - **2b**: 5巡の実行と順序の入れ替え、環境の固定（`evidence_cost.environment()` と同じ項目）、dev 分割での検出力の見積り（v1 の条件を含む）、`S-rust`（H2）。
+   - **凍結前に決める値**: 学習した採点器の seed（実装の既定は 0。20 seed の平均は1照会あたりの採点が約 100 ms になり上限を超える）、案内の探索の予算（既定は 16 発火で、超えたら `S-demand` に切り替える）、`H-order` の固定ヒューリスティック（既定は Stage A の `overlap`）。
 3. 判定コード（別 PR）。開発用の index だけで試走する。
 4. この文書の閾値と seed を凍結する PR。
 5. 所有者の承認の後、統合後の main のコミットで、未追跡のファイルが無い作業木で一度だけ実行する。

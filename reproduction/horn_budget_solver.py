@@ -265,8 +265,11 @@ def verify(q,producers,positive,certificate,m):
             else: return False
     return True
 
-def run(q,route,cap,divisor=3,*,short_first=False,producer_only=False):
-    """Opt-in producer-only preparation is a work-count control for suspended."""
+def run(q,route,cap,divisor=3,*,short_first=False,producer_only=False,with_certificate=False):
+    """Opt-in producer-only preparation is a work-count control for suspended.
+
+    ``with_certificate=True`` adds the checked certificate (an ordered rule-ID list for
+    VERIFIED, a set of atoms for NONDERIVED, None otherwise) as ``certificate``."""
     if route not in ("indexed","slice_resume","slice_restart","goal_cut","slice_goal_cut","goal_cut_or_indexed","suspended"):
         raise ValueError("unknown route")
     if short_first and route not in ("goal_cut_or_indexed", "suspended"):
@@ -274,7 +277,7 @@ def run(q,route,cap,divisor=3,*,short_first=False,producer_only=False):
     if type(producer_only) is not bool or (producer_only and route != "suspended"):
         raise ValueError("producer_only requires the suspended route and a boolean option")
     m=Meter(cap)
-    action="none"; reason=""; status="UNKNOWN"; prefix=0
+    action="none"; reason=""; status="UNKNOWN"; prefix=0; checked_cert=None
     try:
         if producer_only:
             # All original heads/rule IDs remain searchable and checkable.
@@ -326,6 +329,7 @@ def run(q,route,cap,divisor=3,*,short_first=False,producer_only=False):
         m.phase="check"
         if not verify(q,prod,yes,cert,m): raise RuntimeError("invalid certificate")
         status="VERIFIED" if yes else "NONDERIVED"
+        checked_cert=cert
     except Stop:
         reason=m.phase
     except Cycle:
@@ -333,7 +337,9 @@ def run(q,route,cap,divisor=3,*,short_first=False,producer_only=False):
     except (DepthLimit, RecursionError):
         # A host may also have less interpreter stack than the explicit bound.
         reason="unsupported_depth"
-    return dict(status=status,used=m.used,**m.costs,stop=reason,action=action,prefix=prefix)
+    out=dict(status=status,used=m.used,**m.costs,stop=reason,action=action,prefix=prefix)
+    if with_certificate: out["certificate"]=checked_cert
+    return out
 
 def percentile(xs,p):
     return sorted(xs)[math.ceil(len(xs)*p)-1]
