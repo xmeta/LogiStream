@@ -5,6 +5,7 @@
 //! no stored conclusion or certificate is ever trusted. The hash chain finds
 //! damage and mix-ups; it does not authenticate the file. Whoever can write
 //! the file can add axioms.
+use super::chance::Range;
 use super::proofs::{CheckedProof, LeanSubmission, ProofError};
 use super::{Change, Evidence, EvidenceBase, Report, ReviseError, Standing, Verifier};
 use crate::epistemic::{Theory, TrustedKernel};
@@ -529,6 +530,11 @@ fn encode(changes: &[Change]) -> String {
         match change {
             Change::Support(e) => encode_evidence(&mut out, "support", e),
             Change::Dispute(e) => encode_evidence(&mut out, "dispute", e),
+            Change::Assess(e, range) => {
+                let (lower, upper) = range.bounds();
+                encode_evidence(&mut out, &format!("assess {lower} {upper}"), e);
+            }
+            Change::Calibrate => out.push_str("calibrate\n"),
             Change::Withdraw(id) => put(&mut out, format_args!("withdraw {}\n", id.local)),
             Change::Clock(tick) => put(&mut out, format_args!("clock {tick}\n")),
             Change::Theory(theory) => encode_theory(&mut out, theory),
@@ -706,6 +712,12 @@ fn replay<'k>(
         changes.push(match fields.next()? {
             "support" => Change::Support(decode_evidence(&mut fields)?),
             "dispute" => Change::Dispute(decode_evidence(&mut fields)?),
+            "assess" => {
+                let (lower, upper) = (fields.next()?.parse().ok()?, fields.next()?.parse().ok()?);
+                let range = Range::new(lower, upper)?;
+                Change::Assess(decode_evidence(&mut fields)?, range)
+            }
+            "calibrate" => Change::Calibrate,
             "withdraw" => Change::Withdraw(base.evidence_id(fields.next()?.parse().ok()?)?),
             "clock" => Change::Clock(fields.next()?.parse().ok()?),
             "theory" => Change::Theory(decode_theory_lines(kernel, &mut fields, &mut lines)?),
