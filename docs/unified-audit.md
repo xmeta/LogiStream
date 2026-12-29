@@ -1,6 +1,6 @@
 # 証明検査・保持方式の単独効果と統合効果：結果（#505）
 
-[事前登録](unified-audit-protocol.md)どおり、未使用の公開オントロジー4つ（DOID・CL・HP・OBI）で一度だけ測った。**主指標の H1 は REFUTED**。全部を組み合わせた構成 `PVRFX` は、どのグラフでも最良の単独方式より総時間を5%以上は短くしなかった。初回の版を除いた副次結果では、4グラフすべてで20%前後短くなった（SUPPORTED）。この差は主に初期登録の費用から来る。
+未使用の公開オントロジー4つ（DOID・CL・HP・OBI）で測り、[事前登録](unified-audit-protocol.md)の判定規則に従って判定した。確認用データの一部は二つの環境で測っており、事前登録の「一度だけ」から外れている（[後述](#事前登録の一度だけからの逸脱)）。**主指標の H1 は REFUTED**。全部を組み合わせた構成 `PVRFX` は、どのグラフでも最良の単独方式より総時間を5%以上は短くしなかった。初回の版を除いた副次結果では、4グラフすべてで20%前後短くなった（SUPPORTED）。この差は主に初期登録の費用から来る。
 
 判定は[判定コード](../reproduction/unified_audit_decision.py)の出力 [`decision.json`](../results/unified-audit/decision.json) をそのまま写した。生の記録は [`results/unified-audit/`](../results/unified-audit/) にある。既定の推論経路と研究台帳の判断は変えていない。
 
