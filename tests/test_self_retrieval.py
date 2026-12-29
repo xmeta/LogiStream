@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from reproduction import self_retrieval as sr
 
@@ -77,6 +78,20 @@ def rows(covered, outside=(0, 0), stale=(), first=None):
         for route, outcome in zip(("records", "fulltext"), pair):
             out.append({"id": f"S{i}", "route": route, "budget": sr.PRIMARY_BUDGET, "outcome": outcome})
     return out
+
+
+def committer(root):
+    """Start a repository and return a function that commits everything and gives the commit."""
+    def git(*args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false",
+                               *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(message):
+        git("add", "-A")
+        git("commit", "-q", "--allow-empty", "-m", message)
+        return git("rev-parse", "HEAD")
+    git("init", "-q")
+    return commit
 
 
 def saved_result(full, key, size=None):
@@ -396,26 +411,66 @@ class DecisionTests(unittest.TestCase):
                          ["SUPPORTED", "REFUTED", "UNRESOLVED", "UNRESOLVED"])
 
     @unittest.skipUnless(HAS_CORPUS, "the frozen commit is not in this shallow checkout")
-    def test_a_saved_result_is_labelled_and_concluded(self):
+    def test_only_committed_files_are_labelled_and_concluded(self):
         made = saved_result(sr.Library(sr.Tree(sr.ROOT, PANEL["corpus_commit"])).full, "document:0")
-        with tempfile.TemporaryDirectory() as folder:
-            result, blank, labelled, output, broken = (str(Path(folder) / n) for n in "rslob")
-            sr.save(result, made)
-            sr.main(["--sheet", result, blank])
-            sheet = sr.read_json(blank)
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / sr.OUTPUT
+            commit = committer(root)
+            empty = commit("empty")
+            search = mock.patch.object(sr, "run", lambda library, items: (made["rows"], made["units"]))
+            with search:  # the frozen questions themselves are never searched in a test
+                sr.main(["--confirm"], root)
+            self.assertEqual(sr.read_json(folder / "result.json")["head"], empty)
+            with self.assertRaisesRegex(ValueError, "0 versions"):
+                sr.main(["--sheet", empty], root)
+            first = commit("result")
+            sr.main(["--sheet", first], root)
+            sheet = sr.read_json(folder / "sheet.json")
             self.assertEqual(len(sheet), len(PANEL["questions"] + PANEL["stale"]))
-            with self.assertRaises(ValueError):
-                sr.main(["--conclude", result, blank, output])
-            sr.save(labelled, {k: dict(v, label="NONE", reason="無関係") for k, v in sheet.items()})
-            sr.save(broken, dict(made, rows=made["rows"][1:]))
-            with self.assertRaises(ValueError):
-                sr.main(["--conclude", broken, labelled, output])
-            sr.main(["--conclude", result, labelled, output])
-            got = sr.read_json(output)
+            with self.assertRaisesRegex(ValueError, "0 versions"):
+                sr.main(["--conclude", first], root)
+            sr.save(folder / "labelled.json", {k: dict(v, label="NONE", reason="無関係") for k, v in sheet.items()})
+            second = commit("labels")
+            (folder / "result.json").write_text("{}")  # the working tree is never read
+            sr.main(["--conclude", second], root)
+            got = sr.read_json(folder / "decision.json")
             self.assertEqual((got["status"], got["independent_labels"]), ("REFUTED", False))
-            self.assertEqual((got["result_sha256"], got["sheet_sha256"]), (sr.digest(result), sr.digest(labelled)))
+            self.assertEqual((got["result_commit"], got["labelled_commit"]), (first, second))
+            with self.assertRaisesRegex(ValueError, "0 versions"):
+                sr.main(["--verify", second], root)
             with self.assertRaises(FileExistsError):
-                sr.main(["--conclude", result, labelled, output])
+                sr.main(["--conclude", second], root)
+            with search:
+                subprocess.run(["git", "checkout", "-q", "--", f"{sr.OUTPUT}/result.json"], cwd=root, check=True)
+                third = commit("decision")
+                sr.main(["--verify", third], root)
+            other = made["rows"][1:] + made["rows"][:1]
+            with mock.patch.object(sr, "run", lambda library, items: (other, made["units"])):
+                with self.assertRaisesRegex(ValueError, "does not give"):
+                    sr.main(["--verify", third], root)
+            (folder / "result.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "2 versions"):
+                sr.main(["--conclude", commit("changed result")], root)
+            with self.assertRaises(SystemExit):
+                sr.main(["--confirm"], root)
+
+    def test_an_edited_result_can_be_consistent_but_not_authentic(self):
+        panel = {"corpus_commit": "x", "questions": [ITEM], "stale": []}
+        library = sr.Library(SmallTree())
+        rows, units = sr.run(library, [ITEM])
+        good = json.loads(json.dumps({"rows": rows, "units": units}))
+        self.assertTrue(sr.authentic(good, library, [ITEM]))
+        swapped = next(r for r in rows if r["route"] == "fulltext")["passages"][:1]
+        with mock.patch.multiple(sr, decide=lambda rows: {}, summary=lambda rows: []):
+            for passages in ([], swapped):
+                rows = [dict(r, passages=passages) if r["route"] == "records" else r for r in good["rows"]]
+                for r in rows:
+                    r.update(sr.verdict([sr.label(sr.seen(library.full[k], n), ITEM) for k, n, _ in r["passages"]],
+                                        [n for _, n, _ in r["passages"]], ITEM))
+                edited = {**sr.identity(panel), "wording_decision": {}, "wording_summary": [], "rows": rows,
+                          "units": {k: library.full[k] for r in rows for k, _, _ in r["passages"]}}
+                sr.check(edited, panel, library.full)
+                self.assertFalse(sr.authentic(edited, library, [ITEM]))
 
     def test_an_incomplete_or_altered_result_is_refused(self):
         full = {"k": {"text": "無関係な段落", "about": {}}, "other": {"text": "別の段落", "about": {}}}

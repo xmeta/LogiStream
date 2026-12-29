@@ -83,14 +83,23 @@
 
 結果のファイルには、経路・予算ごとに読んだ段落を順番どおりに、読んだ文字数、その時点で読めていた出典、段落の全文を付けて保存する。切り詰めた本文は、全文と文字数から復元できる。保存した本文だけで語句の一致と出典を求め直し、一つでも違えば結果を書き出さずに止まる。
 
-判定票の作成と結論の計算は、保存した結果が次を全て満たすときだけ行う。
+### 結果の固定と検査
+
+判定票の作成と結論の計算では、まず保存した結果が次を全て満たすことを検査する。
 
 - 対象のコミット、問題ファイル、実行コードの識別子が登録したものと同じである。
 - 68問×6経路×3予算の1,224行が、欠落も重複もなくそろっている。
 - 段落の全文と出典の位置が、固定版から作り直したものと同じで、読んだ文字数が段落と予算に収まる。
 - 語句の一致、集計、判定を行から計算し直した値が、保存した値と同じである。
 
-判定票は、問いと本文が結果から作り直したものと同じでなければ使わない。結論には、使った結果と判定票の SHA-256 を記録する。
+判定票は、問いと本文が結果から作り直したものと同じでなければ使わない。
+
+この検査が保証するのは**内部の整合性だけ**である。読んだ段落を空にしたり別の段落に置き換えたりして、判定と集計を計算し直した結果は、検査を通る。出力が本物であることは、次の二つで別に確かめる。
+
+1. **コミットへの固定**　`--confirm` の直後、判定票を作る前に、`result.json` だけをコミットして GitHub へ push し、そのコミットを結果の PR に書く。札を付けた `labelled.json` も、結論を計算する前に同じように固定する。`--sheet` と `--conclude` は作業木のファイルを読まず、指定したコミットから読む。その履歴に版が一つだけあるときに限り進み、二つ以上あれば止まる。結論には両方のコミットを記録する。
+2. **再実行との照合**　検索は決定的なので、結論をコミットした後に `--verify` で同じ検索をやり直し、時間以外の全てが固定した結果と一致することを確かめる。査読者も同じ照合ができる。これは結論を変えるための再実行ではない。一致しなければ、その結論を取り下げて原因を報告する。
+
+コミットする前の改変は1では防げず、2で見つける。
 
 ## 予算
 
@@ -135,12 +144,13 @@ SUPPORTED でも、既存文書へのフロントマターの追加や正本の�
 
 ## 実行
 
-この PR の統合後、main のそのコミットをクリーンな作業木に取り出して一度だけ実行する。固定版の履歴が必要なので、浅い複製は使えない。`--confirm` は集計を画面に出さず、全ての札を付け終えるまで結果のファイルの集計を読まない。例外で止まり結果が保存されなかった場合は、原因を記録してから再実行する。
+この PR の統合後、main のそのコミットをクリーンな作業木に取り出し、結果用のブランチで `--confirm` を一度だけ実行する。固定版の履歴が必要なので、浅い複製は使えない。`--confirm` は集計を画面に出さず、全ての札を付け終えるまで結果のファイルの集計を読まない。例外で止まり結果が保存されなかった場合は、原因を記録してから再実行する。出力は `results/self-retrieval-v1/` に置く。
 
 ```sh
-python -m reproduction.self_retrieval                      # 開発用問題
-python -m reproduction.self_retrieval --confirm ../result.json
-python -m reproduction.self_retrieval --sheet ../result.json ../sheet.json
-# sheet.json の写しに札と理由を付け、labelled.json とする
-python -m reproduction.self_retrieval --conclude ../result.json ../labelled.json ../decision.json
+python -m reproduction.self_retrieval                     # 開発用問題
+python -m reproduction.self_retrieval --confirm           # result.json → コミットして push
+python -m reproduction.self_retrieval --sheet COMMIT      # sheet.json
+# sheet.json の写しに札と理由を付けて labelled.json とする → コミットして push
+python -m reproduction.self_retrieval --conclude COMMIT   # decision.json → コミットして push
+python -m reproduction.self_retrieval --verify COMMIT     # 再実行との照合
 ```

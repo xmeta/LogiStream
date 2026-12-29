@@ -24,6 +24,7 @@ import unicodedata
 
 ROOT = Path(__file__).resolve().parents[1]
 PANEL = "reproduction/self_retrieval_panel.json"
+OUTPUT = "results/self-retrieval-v1"
 GENERATED = ("docs/research-map.md", "docs/document-index.md")
 BUDGETS = (800, 2000, 4000)
 PRIMARY_BUDGET = 800
@@ -424,9 +425,11 @@ def identity(panel):
 
 
 def check(result, panel, full):
-    """Refuse a result that is not the complete, unchanged output of --confirm. Nothing is searched.
+    """Refuse a result that is incomplete or contradicts itself, the frozen questions or the corpus.
 
-    full holds every unit rebuilt from the frozen corpus.
+    full holds every unit rebuilt from the frozen corpus. Nothing is searched, so
+    this cannot tell whether the routes really read these passages: an edited
+    result with recomputed verdicts passes. recorded() and authentic() cover that.
     """
     items, rows, units = panel["questions"] + panel["stale"], result["rows"], result["units"]
     if {k: result.get(k) for k in identity(panel)} != identity(panel):
@@ -445,6 +448,22 @@ def check(result, panel, full):
         raise ValueError("the saved passages do not reproduce the wording matches")
     if result["wording_summary"] != summary(rows) or result["wording_decision"] != decide(rows):
         raise ValueError("the saved decision or summary does not follow from the rows")
+
+
+def recorded(root, commit, name):
+    """A file of the study as committed, which must be the only version in the history of that commit."""
+    path = f"{OUTPUT}/{name}"
+    history = git(root, "log", "--format=%H", commit, "--", path).split()
+    if len(history) != 1:
+        raise ValueError(f"{path} has {len(history)} versions in the history of {commit}")
+    return json.loads(git(root, "show", f"{commit}:{path}")), history[0]
+
+
+def authentic(result, library, items):
+    """Search again and compare everything but the clock. This never changes a verdict."""
+    rows, units = run(library, items)
+    timeless = lambda rows: [{k: v for k, v in r.items() if k != "ns"} for r in rows]
+    return timeless(rows) == timeless(result["rows"]) and units == result["units"]
 
 
 # --- meaning -------------------------------------------------------------
@@ -573,47 +592,55 @@ def save(path, value, **style):
         f.write("\n")
 
 
-def main(argv=None):
+def main(argv=None, root=ROOT):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--confirm", metavar="RESULT", help="run the frozen questions once and save them to a new file")
-    mode.add_argument("--sheet", nargs=2, metavar=("RESULT", "SHEET"), help="write the blank sheet of a saved result")
-    mode.add_argument("--conclude", nargs=3, metavar=("RESULT", "SHEET", "OUTPUT"), help="decide from a labelled sheet")
+    mode.add_argument("--confirm", action="store_true", help="run the frozen questions once and save the result")
+    mode.add_argument("--sheet", metavar="COMMIT", help="write the blank sheet of the committed result")
+    mode.add_argument("--conclude", metavar="COMMIT", help="decide from the committed result and labelled sheet")
+    mode.add_argument("--verify", metavar="COMMIT", help="after the conclusion: search again and compare")
     args = parser.parse_args(argv)
-    panel = read_json(ROOT / PANEL)
+    panel, folder = read_json(ROOT / PANEL), Path(root) / OUTPUT
     items = panel["questions"] + panel["stale"]
-    if args.sheet or args.conclude:
-        source = (args.sheet or args.conclude)[0]
-        result = read_json(source)
-        check(result, panel, Library(Tree(ROOT, panel["corpus_commit"])).full)
-        if args.sheet:
-            save(args.sheet[1], sheet(result["rows"], result["units"], items), indent=1)
-            return 0
-        rows = by_meaning(result["rows"], result["units"], items, read_json(args.conclude[1]))
-        wording, meaning = decide(result["rows"]), decide(rows)
-        save(args.conclude[2], {"status": conclude(wording, meaning), "independent_labels": False,
-                                "result_sha256": digest(source), "sheet_sha256": digest(args.conclude[1]),
-                                "meaning_decision": meaning, "wording_decision": wording, "rows": rows}, indent=1)
-        return 0
-    head = git(ROOT, "rev-parse", "HEAD").strip()
+    commit = args.sheet or args.conclude or args.verify
     if args.confirm:
-        if git(ROOT, "status", "--porcelain").strip():
+        if git(root, "status", "--porcelain").strip():
             parser.error("--confirm needs a clean checkout")
-        if Path(args.confirm).exists():
+        if git(root, "log", "--format=%H", "HEAD", "--", OUTPUT).strip() or folder.exists():
             parser.error("the output already exists; the frozen questions run once")
+    if commit:
+        result, result_commit = recorded(root, commit, "result.json")
+    if args.verify:
+        recorded(root, commit, "decision.json")
     library = Library(Tree(ROOT, panel["corpus_commit"]))
-    if not args.confirm:
-        rows, _ = run(library, panel["development"])
-        for line in summary(rows):
+    if commit:
+        check(result, panel, library.full)
+    if args.sheet:
+        save(folder / "sheet.json", sheet(result["rows"], result["units"], items), indent=1)
+    elif args.conclude:
+        labelled, sheet_commit = recorded(root, commit, "labelled.json")
+        rows = by_meaning(result["rows"], result["units"], items, labelled)
+        wording, meaning = decide(result["rows"]), decide(rows)
+        save(folder / "decision.json", {
+            "status": conclude(wording, meaning), "independent_labels": False, "result_commit": result_commit,
+            "labelled_commit": sheet_commit, "meaning_decision": meaning, "wording_decision": wording, "rows": rows},
+            indent=1)
+    elif args.verify:
+        if not authentic(result, library, items):
+            raise ValueError("searching again does not give the committed result")
+        print("searching again gives the committed result")
+    elif args.confirm:
+        rows, units = run(library, items)
+        result = {"head": git(root, "rev-parse", "HEAD").strip(), **identity(panel),
+                  "python": platform.python_version(), "platform": platform.platform(), "build_ns": library.build_ns,
+                  "wording_decision": decide(rows), "wording_summary": summary(rows), "rows": rows, "units": units}
+        check(result, panel, library.full)
+        folder.mkdir(parents=True)
+        save(folder / "result.json", result, separators=(",", ":"))
+        print("saved; commit and push it now, and label the sheet before looking at the decision")
+    else:
+        for line in summary(run(library, panel["development"])[0]):
             print(json.dumps(line, ensure_ascii=False))
-        return 0
-    rows, units = run(library, items)
-    result = {"head": head, **identity(panel), "python": platform.python_version(),
-              "platform": platform.platform(), "build_ns": library.build_ns, "wording_decision": decide(rows),
-              "wording_summary": summary(rows), "rows": rows, "units": units}
-    check(result, panel, library.full)
-    save(args.confirm, result, separators=(",", ":"))
-    print("saved; label the sheet before looking at the decision")
     return 0
 
 
