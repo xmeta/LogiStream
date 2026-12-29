@@ -35,7 +35,7 @@ COVERING = frozenset({"~ALL", "refs/heads/main"})
 FORBIDDEN_JOB_KEYS = frozenset({"if", "name", "strategy", "needs", "continue-on-error"})
 # A step condition that can only make the step run more often, never skip it.
 ALLOWED_STEP_IFS = frozenset({"always()"})
-# What each required check runs is pinned: changing its job changes the pinned digest, so the
+# What each required check runs is pinned: changing its workflow file changes the pinned digest, so the
 # change is visible in review and needs this file updated in the same pull request.
 JOBS_FILE = Path(__file__).with_name("main_gate_jobs.json")
 
@@ -136,9 +136,9 @@ def _value(raw):
 def parse_mapping(text):
     """A workflow file as nested dicts and lists of the plain YAML used here, failing closed.
 
-    Supports block mappings, block lists, flow lists of scalars, ``{}`` and block scalars (``run: |``,
-    kept with their lines so that a changed script changes the job's digest; comment-only and
-    blank lines inside one are dropped).
+    Supports block mappings, block lists, flow lists of scalars, ``{}`` and block scalars
+    (``run: |``). Comments, blank lines and trailing spaces are dropped, also inside block
+    scalars, so the result is for checking structure only; ``file_digest`` pins the content.
     Anchors, aliases, merge keys (``<<``), tags, flow mappings, complex keys, several documents
     and tabs raise ``UnsupportedYAML``: their meaning would have to be resolved to be checked.
     """
@@ -229,13 +229,10 @@ def parse_mapping(text):
     return root
 
 
-def job_digest(wf, job):
-    """Stable digest of a job's definition and its workflow's shared settings (env, defaults,
-    permissions, triggers...), to pin what a required check actually runs."""
-    pinned = {"workflow": {k: v for k, v in wf.items() if k not in ("jobs", "name")},
-              "job": wf["jobs"][job]}
-    data = json.dumps(pinned, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(data.encode("utf-8")).hexdigest()
+def file_digest(path):
+    """SHA-256 of a workflow file's bytes. The structural reader drops comments, blank lines and
+    trailing spaces, which can matter inside a script, so what is pinned is the file itself."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def workflow_problems(text, job):
@@ -276,21 +273,22 @@ def workflow_problems(text, job):
 
 
 def pinned_problems(root):
-    """Required jobs whose workflow problems or steps differ from ``main_gate_jobs.json``."""
+    """Required jobs not certainly unchanged: problems in their workflow, or a workflow whose
+    bytes differ from ``main_gate_jobs.json``."""
     pins = json.loads(JOBS_FILE.read_text(encoding="utf-8"))
     out = []
-    if sorted(pins) != sorted(REQUIRED_CHECKS):
-        out.append(f"pinned jobs {sorted(pins)} differ from the required checks")
-    for job, pin in sorted(pins.items()):
-        text = (Path(root) / pin["workflow"]).read_text(encoding="utf-8")
-        found = workflow_problems(text, job)
-        if found:
-            out += [f"{pin['workflow']}: {p}" for p in found]
-            continue
-        digest = job_digest(parse_mapping(text), job)
+    jobs = sorted(j for w in pins.values() for j in w["jobs"])
+    if jobs != sorted(REQUIRED_CHECKS):
+        out.append(f"pinned jobs {jobs} differ from the required checks")
+    for workflow, pin in sorted(pins.items()):
+        path = Path(root) / workflow
+        text = path.read_text(encoding="utf-8")
+        for job in pin["jobs"]:
+            out += [f"{workflow}: {p}" for p in workflow_problems(text, job)]
+        digest = file_digest(path)
         if digest != pin["sha256"]:
-            out.append(f"{pin['workflow']}: definition of '{job}' changed (sha256 {digest}); "
-                       "review what the check now runs and update main_gate_jobs.json")
+            out.append(f"{workflow} changed (sha256 {digest}); review what the required "
+                       "checks now run and update main_gate_jobs.json")
     return out
 
 

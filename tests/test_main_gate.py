@@ -129,18 +129,24 @@ class Workflows(unittest.TestCase):
         steps = g.parse_mapping(text)["jobs"]["build"]["steps"]
         self.assertEqual(steps[1]["run"], {"<block scalar>": "|", "lines": ["  if: false", "  echo ok"]})
 
-    def test_changed_block_script_changes_the_digest(self):
-        base = GOOD.replace("      - run: echo ok\n", "      - run: |\n          make test\n")
-        a = g.job_digest(g.parse_mapping(base), "build")
-        b = g.job_digest(g.parse_mapping(base.replace("make test", "true")), "build")
-        self.assertNotEqual(a, b)
-
-    def test_changed_job_or_shared_settings_change_the_digest(self):
-        a = g.job_digest(g.parse_mapping(GOOD), "build")
-        for changed in (GOOD.replace("echo ok", "echo skip"),
-                        GOOD.replace("permissions:\n  contents: read\n", "env:\n  SKIP_TESTS: '1'\npermissions:\n  contents: read\n"),
-                        GOOD.replace("    runs-on: ubuntu-24.04\n", "    runs-on: ubuntu-24.04\n    timeout-minutes: 1\n")):
-            self.assertNotEqual(g.job_digest(g.parse_mapping(changed), "build"), a, changed)
+    def test_file_digest_sees_what_the_reader_drops(self):
+        """Comment lines, blank lines and trailing spaces inside a script change the pin."""
+        import tempfile
+        base = GOOD.replace("      - run: echo ok\n", "      - run: |\n          cat <<EOF\n          data\n          EOF\n")
+        variants = (base.replace("          data\n", "          # data\n          data\n"),
+                    base.replace("          data\n", "          data\n\n"),
+                    base.replace("          data\n", "          data  \n"),
+                    base.replace("permissions:", "# note\npermissions:"))
+        with tempfile.TemporaryDirectory() as d:
+            def digest(text):
+                p = Path(d) / "w.yml"
+                p.write_text(text, encoding="utf-8")
+                return g.file_digest(p)
+            ref = digest(base)
+            for v in variants:
+                # the structural reader cannot tell these apart, the file digest can
+                self.assertEqual(g.parse_mapping(v), g.parse_mapping(base), v)
+                self.assertNotEqual(digest(v), ref, v)
 
 
 def run(name, conclusion="success", app=g.GITHUB_ACTIONS_APP_ID, status="completed"):
