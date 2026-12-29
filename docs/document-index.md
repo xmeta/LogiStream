@@ -2,9 +2,9 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 207 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 208 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
-「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 125 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
+「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 126 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
 このうち開発記録は 120 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。
 
@@ -56,7 +56,7 @@
 |[自分の研究記録から成果を探せるか：結果（#507）](self-retrieval.md)|結果報告|未登録|
 |[履歴ごとの証明再利用と総費用の比較（#44）](system-frontier.md)|結果報告|台帳 E-FRONTIER|
 
-## 改訂と到達性の再検査（27件）
+## 改訂と到達性の再検査（28件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -66,6 +66,7 @@
 |[始点別に検査した経路と未導出の共有（#74、#76）](checked-rows.md)|結果報告|台帳 E-ROWS|
 |[ENVO の公開版をまたぐ再照会（#46、#74、#76）](envo-revisions.md)|結果報告|台帳 E-ENVO|
 |[証拠の改訂に従う三方式の総費用（#74 段階3b、事前登録）](evidence-cost-protocol.md)|計画・事前登録|—|
+|[証拠の改訂に従う三方式の総費用：結果（#74 段階3b）](evidence-cost.md)|結果報告|未登録|
 |[到達性の要約と経路を同じ容量で保持する](folding-masks-dev.md)|開発記録|未登録|
 |[登録済み基底証明を使う時点での再検査（#74 部分）](ground-revalidation.md)|開発記録|未登録|
 |[再検査で何を残すか](incremental-audit-dev.md)|開発記録|[開発成果 F-INCR-AUDIT](research-map.md#f-incr-audit)|

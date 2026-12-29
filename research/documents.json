@@ -59,6 +59,7 @@
   "docs/dependent-profile.md": ["TRUST", "DEV"],
   "docs/envo-revisions.md": ["REVISION", "RESULT"],
   "docs/epistemic-contract.md": ["TRUST", "CONTRACT"],
+  "docs/evidence-cost.md": ["REVISION", "RESULT"],
   "docs/evidence-cost-protocol.md": ["REVISION", "PLAN"],
   "docs/evidence-revision-contract.md": ["TRUST", "CONTRACT"],
   "docs/evidence-spill-dev.md": ["PROOF", "DEV"],
