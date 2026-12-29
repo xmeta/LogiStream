@@ -201,6 +201,7 @@
   "docs/stage-b-negative-diagnostic.md": ["PROOF", "DEV"],
   "docs/stage-d-run-receipt-dev.md": ["NEURAL", "DEV"],
   "docs/synapsecore-deviation-bound-note.md": ["NEURAL", "AUDIT"],
+  "docs/symbolic-frontier-protocol.md": ["EVALUATION", "PLAN"],
   "docs/system-frontier.md": ["EVALUATION", "RESULT"],
   "docs/target-cuts-dev.md": ["REVISION", "DEV"],
   "docs/target-sleep-dev.md": ["REVISION", "DEV"],
