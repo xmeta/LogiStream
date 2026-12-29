@@ -3,19 +3,19 @@
     "jobs": [
       "reference"
     ],
-    "sha256": "66a0feaa857de64f4652de3ec722ab3a5eb990c72236734009f11407b42b2a79"
+    "sha256": "cfec1a474ed460ba43be46bf0bd5eba15ddaa81775121edc7bd6015dffe45d6d"
   },
   ".github/workflows/research-registry-ci.yml": {
     "jobs": [
       "research"
     ],
-    "sha256": "891b94e8e4f9a817cac5e8fbf6c2e9d716736ef52776bc96f0c0addddd06af22"
+    "sha256": "833e551c30ac40c8345cc2e19a56106a8ee06817db6bb781f75ff4bc9c060ec5"
   },
   ".github/workflows/rust-kernel-ci.yml": {
     "jobs": [
       "kernel",
       "lean-stage2"
     ],
-    "sha256": "be65868f99c289bbfe426d14414a45988e06cf99ea76f12a999f4c857f912224"
+    "sha256": "695e8fdc6504de85fc616bf16ab642bc3eec277843f39849fb92ea0f820172b0"
   }
 }
