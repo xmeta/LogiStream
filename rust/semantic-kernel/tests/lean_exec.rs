@@ -3,6 +3,11 @@
 //! (the one with `bin/lean`); without it every test returns early, unless
 //! `LOGISTREAM_LEAN_REQUIRED=1` (CI), where a missing toolchain fails.
 use logistream_semantic_kernel::epistemic::{
+    revision::{
+        journal::Journal,
+        proofs::{CheckedProof, LeanSubmission, ProofError, ProofId},
+        Cause, Change, Evidence, EvidenceBase, Hold, Standing, Verdict, Verifier,
+    },
     Claim, Confidence, ProvenCert, Record, Status, Theory, TrustedKernel,
 };
 use logistream_semantic_kernel::lean::*;
@@ -609,4 +614,143 @@ fn rejected_runs_issue_no_certificate() {
     let cert = admit_case(&t, &open, tools, &s, &Case::new(classical)).unwrap();
     let used = cert.lean().unwrap().standard_axioms();
     assert_eq!(used, &STANDARD_AXIOMS.map(String::from).into());
+}
+
+fn filing(t: &Theory, tools: &LeanTools, c: &Case<'_>) -> LeanSubmission {
+    let (envelope, artifact) = submission(t, tools, c);
+    LeanSubmission {
+        query: c.query.clone(),
+        hypotheses: c.hypotheses.clone(),
+        envelope,
+        artifact,
+        standard_axioms: BTreeSet::new(),
+        limits: limits(),
+    }
+}
+
+/// One real run for a filed proof.
+fn check(
+    base: &EvidenceBase<'_>,
+    id: &ProofId,
+    tools: &LeanTools,
+) -> Result<CheckedProof, LeanReject> {
+    let recheck = base.recheck(id).expect("a checkable record");
+    let _turn = lean_turn();
+    recheck.run(kernel(), tools).expect("io")
+}
+
+fn ask(base: &EvidenceBase<'_>, query: &Atom) -> Verdict {
+    let limits = logistream_semantic_kernel::Limits {
+        fuel: 1_000,
+        nodes: 1_000,
+    };
+    base.ask(query, limits).verdict().clone()
+}
+
+fn is_lean_certain(verdict: &Verdict) -> bool {
+    matches!(verdict, Verdict::Certain(c) if c.lean().is_some())
+}
+
+fn held(verdict: &Verdict) -> bool {
+    matches!(verdict, Verdict::Unknown(Hold::VerifierRetired))
+}
+
+/// #74, R32, R33 and R35 to R38: a stored proof is checked by Lean again after
+/// the theory changed and after the file was opened again. The Horn verifier
+/// is retired, so that only the Lean certificate can answer.
+#[test]
+fn stored_proofs_are_rechecked_after_a_theory_change_and_a_restart() {
+    let Some(tools) = tools() else { return };
+    let path = std::env::temp_dir().join(format!("logistream-lean-{}", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let q = ancestor("a", "b");
+    let mut journal = Journal::create(kernel(), &path, Arc::new(theory())).unwrap();
+    let filed = filing(journal.base().unwrap().theory(), tools, &Case::new(PROOF));
+    let changes = vec![
+        Change::Proof(Arc::new(filed.clone())),
+        Change::Verifier(Verifier::Horn, Standing::Retired),
+    ];
+    let id = journal.commit(kernel(), 0, changes, 100).unwrap().filed[0].clone();
+    assert!(held(&ask(journal.base().unwrap(), &q)));
+    let first = check(journal.base().unwrap(), &id, tools).unwrap();
+    journal.attach(first.clone()).unwrap();
+    assert!(is_lean_certain(&ask(journal.base().unwrap(), &q)));
+
+    // One more axiom and rule, both sorted before those of the proof.
+    let rules = vec![
+        Rule::new(ancestor("a", "a"), vec![parent("a", "a")]).unwrap(),
+        Rule::new(q.clone(), vec![parent("a", "b")]).unwrap(),
+    ];
+    let axioms = [parent("a", "a"), parent("a", "b")].into();
+    let larger = Arc::new(kernel().theory(axioms, rules).unwrap());
+    let report = journal
+        .commit(kernel(), 1, vec![Change::Theory(larger)], 100)
+        .unwrap();
+    assert_eq!(report.proofs, [(id.clone(), Cause::TheoryReplaced)].into());
+    assert_eq!(journal.attach(first), Err(ProofError::Stale));
+    assert!(held(&ask(journal.base().unwrap(), &q)));
+    let second = check(journal.base().unwrap(), &id, tools).unwrap();
+    assert_eq!(second.certificate().axioms(), &[parent("a", "b")].into());
+    journal.attach(second).unwrap();
+    assert!(is_lean_certain(&ask(journal.base().unwrap(), &q)));
+    drop(journal);
+
+    let mut journal = Journal::open(kernel(), &path, None).unwrap();
+    let base = journal.base().unwrap();
+    assert!(held(&ask(base, &q)));
+    let id = base.proof_id(0).unwrap();
+    assert_eq!(base.proof(&id), Some(&filed));
+    let third = check(base, &id, tools).unwrap();
+    journal.attach(third).unwrap();
+    assert!(is_lean_certain(&ask(journal.base().unwrap(), &q)));
+    std::fs::remove_file(&path).unwrap();
+}
+
+/// #74, R34 and R42: a conditional theorem follows its evidence, and proofs
+/// that Lean refuses never conclude.
+#[test]
+fn filed_proofs_follow_their_evidence_and_refused_ones_never_conclude() {
+    let Some(tools) = tools() else { return };
+    let rule = Rule::new(ancestor("a", "b"), vec![parent("a", "b")]).unwrap();
+    let t = Arc::new(kernel().theory(BTreeSet::new(), vec![rule]).unwrap());
+    let mut base = EvidenceBase::new(kernel(), Arc::clone(&t));
+    let mut good = Case::new(
+        "theorem Proofs.q : @M.parent .c_a .c_b → @M.ancestor .c_a .c_b := fun h => @M.rule_0 h",
+    );
+    good.hypotheses = vec![parent("a", "b")];
+    let refused = [
+        Case::new("theorem Proofs.q : @M.ancestor .c_a .c_b := sorry"),
+        // The hypothesis is needed but not declared.
+        Case::new(good.body),
+        Case::new("axiom Proofs.cheat : @M.ancestor .c_a .c_b\ntheorem Proofs.q : @M.ancestor .c_a .c_b := Proofs.cheat"),
+    ];
+    let cases = std::iter::once(&good).chain(&refused);
+    let mut changes: Vec<Change> = cases
+        .map(|c| Change::Proof(Arc::new(filing(&t, tools, c))))
+        .collect();
+    changes.push(Change::Verifier(Verifier::Horn, Standing::Retired));
+    let ids = base.revise(kernel(), 0, changes, 100).unwrap().filed;
+    for id in &ids[1..] {
+        assert_eq!(check(&base, id, tools).err(), Some(LeanReject::Invalid));
+    }
+    let checked = check(&base, &ids[0], tools).unwrap();
+    base.attach(checked).unwrap();
+    assert!(held(&ask(&base, &good.query)));
+    let told = Change::Support(Evidence {
+        origin: "1".into(),
+        atom: parent("a", "b"),
+        expires_at: None,
+    });
+    let report = base.revise(kernel(), 1, vec![told], 100).unwrap();
+    let evidence = report.recorded[0].clone();
+    assert!(matches!(
+        ask(&base, &good.query),
+        Verdict::Supported { cert, evidence: e }
+            if cert.lean().is_some() && e == [(parent("a", "b"), [evidence.clone()].into())].into()
+    ));
+    let gone = vec![Change::Withdraw(evidence.clone())];
+    let report = base.revise(kernel(), 2, gone, 100).unwrap();
+    let cause = Cause::Withdrawn(evidence);
+    assert_eq!(report.proofs, [(ids[0].clone(), cause)].into());
+    assert!(held(&ask(&base, &good.query)));
 }

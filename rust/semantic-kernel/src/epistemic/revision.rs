@@ -8,12 +8,14 @@
 //! cache, not an authority: [`EvidenceBase::ask`] admits a proof against the
 //! current theory and snapshot every time.
 //!
-//! [`journal`] stores the commits. No Lean certificates, probabilities or
-//! performance claim.
+//! [`journal`] stores the commits. [`proofs`] keeps submitted Lean proofs and
+//! the certificates issued for them. No probabilities or performance claim.
 pub mod journal;
+pub mod proofs;
 
 use super::{admit, Confidence, ProvenCert, Reject, Theory, TrustedKernel};
 use crate::{Atom, Limits, Proof, Rule, Snapshot, Step};
+use proofs::{LeanSubmission, ProofId, Proofs};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -82,9 +84,18 @@ pub struct Evidence {
     pub expires_at: Option<u64>,
 }
 
-/// Whether the built-in verifier `ground::verify/v1` may issue answers.
+/// A verifier whose certificates can carry an answer.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Verifier {
+    /// `ground::verify/v1`, run for every answer.
+    Horn,
+    /// `lean_exec::admit_lean/v1`, run once per certificate.
+    Lean,
+}
+
+/// Whether a verifier may carry answers.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Standing {
     Accepted,
     Retired,
 }
@@ -99,7 +110,13 @@ pub enum Change {
     Withdraw(EvidenceId),
     Clock(u64),
     Theory(Arc<Theory>),
-    Verifier(Verifier),
+    /// Retiring [`Verifier::Lean`] drops its certificates. Accepting it again
+    /// brings none back; the proofs have to be checked again.
+    Verifier(Verifier, Standing),
+    /// Keep a Lean proof for checking. It concludes nothing by itself.
+    Proof(Arc<LeanSubmission>),
+    /// Stop using a Lean proof from an earlier commit. The record stays.
+    WithdrawProof(ProofId),
 }
 
 /// Why a commit was refused. A refused commit changes nothing.
@@ -117,6 +134,9 @@ pub enum ReviseError {
     AlreadyWithdrawn(EvidenceId),
     /// The clock must move forward.
     ClockNotAdvanced,
+    /// Not issued by this base.
+    UnknownProof(ProofId),
+    ProofAlreadyWithdrawn(ProofId),
 }
 
 impl fmt::Display for ReviseError {
@@ -129,19 +149,28 @@ impl fmt::Display for ReviseError {
             Self::UnknownEvidence(id) => write!(f, "evidence {} is not from this base", id.local),
             Self::AlreadyWithdrawn(id) => write!(f, "evidence {} already withdrawn", id.local),
             Self::ClockNotAdvanced => write!(f, "the clock must move forward"),
+            Self::UnknownProof(id) => write!(f, "proof {} is not from this base", id.value()),
+            Self::ProofAlreadyWithdrawn(id) => write!(f, "proof {} already withdrawn", id.value()),
         }
     }
 }
 
 impl std::error::Error for ReviseError {}
 
-/// What removed a witness.
+/// What removed a witness or a Lean certificate.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Cause {
     Withdrawn(EvidenceId),
     Expired(EvidenceId),
     AxiomRemoved(Atom),
     RuleRemoved(Rule),
+    /// Lean certificates only: another theory, which still has every axiom
+    /// and rule that the proof used. Checking it again may succeed.
+    TheoryReplaced,
+    /// Lean certificates only.
+    VerifierRetired,
+    /// Lean certificates only.
+    ProofWithdrawn,
 }
 
 /// Effect of one commit on the witnesses.
@@ -155,6 +184,11 @@ pub struct Report {
     pub certain: BTreeMap<Atom, Cause>,
     /// The same for the supported layer.
     pub supported: BTreeMap<Atom, Cause>,
+    /// IDs of the proofs of this commit, in its order.
+    pub filed: Vec<ProofId>,
+    /// Lean proofs whose certificate was dropped, or kept but without use
+    /// because a hypothesis lost its last active evidence.
+    pub proofs: BTreeMap<ProofId, Cause>,
     /// Rules and premises looked at after the removal.
     pub fuel_used: usize,
     /// False if fuel ran out; continue with [`EvidenceBase::settle`].
@@ -166,11 +200,15 @@ pub struct Report {
 pub enum Hold {
     /// Rederivation is unfinished.
     Pending,
+    /// `ground::verify/v1` is retired and no Lean certificate applies.
     VerifierRetired,
     /// The proof exceeds the limits of this query.
     Exhausted,
     /// The kernel refused the proof built from the witnesses (a defect).
     Refused,
+    /// A Lean certificate applies, but the finished search did not find its
+    /// conclusion. One of the two verifiers has a defect.
+    Disagreement,
 }
 
 #[derive(Clone, Debug)]
@@ -478,7 +516,8 @@ pub struct EvidenceBase<'k> {
     commits: Vec<Vec<Change>>,
 
     theory: Arc<Theory>,
-    verifier: Verifier,
+    horn: Standing,
+    proofs: Proofs,
     clock: u64,
     entries: Vec<Entry>,
     origins: BTreeSet<String>,
@@ -530,7 +569,8 @@ impl<'k> EvidenceBase<'k> {
             formal: snapshot(0, &theory, std::iter::empty()),
             world: OnceLock::new(),
             theory,
-            verifier: Verifier::Accepted,
+            horn: Standing::Accepted,
+            proofs: Proofs::new(),
             clock: 0,
             entries: Vec::new(),
             origins: BTreeSet::new(),
@@ -596,6 +636,7 @@ impl<'k> EvidenceBase<'k> {
             return Err(ReviseError::Empty);
         }
         let (mut origins, mut withdrawn) = (BTreeSet::new(), BTreeSet::new());
+        let mut proofs = BTreeSet::new();
         let mut clock = self.clock;
         for change in changes {
             match change {
@@ -620,7 +661,14 @@ impl<'k> EvidenceBase<'k> {
                     }
                     clock = *tick;
                 }
-                Change::Theory(_) | Change::Verifier(_) => {}
+                Change::WithdrawProof(id) => {
+                    let filed = self.filed(id);
+                    let filed = filed.ok_or_else(|| ReviseError::UnknownProof(id.clone()))?;
+                    if filed.is_withdrawn() || !proofs.insert(id) {
+                        return Err(ReviseError::ProofAlreadyWithdrawn(id.clone()));
+                    }
+                }
+                Change::Theory(_) | Change::Verifier(..) | Change::Proof(_) => {}
             }
         }
         Ok(())
@@ -664,12 +712,21 @@ impl<'k> EvidenceBase<'k> {
         // Nothing below can fail, so the commit applies completely.
         let budget = fuel;
         let first = self.entries.len();
+        let first_proof = self.proofs.len();
+        let mut dropped: BTreeMap<Local, Cause> = BTreeMap::new();
+        // Atoms without support before this commit.
+        let mut fresh: BTreeSet<Atom> = BTreeSet::new();
         let mut lost: Vec<(Atom, Cause)> = Vec::new();
         let mut gained: BTreeSet<Atom> = BTreeSet::new();
         let mut theory = Arc::clone(&self.theory);
         for change in &changes {
             match change {
-                Change::Support(e) => self.record(Side::For, e),
+                Change::Support(e) => {
+                    if !self.supports.contains_key(&e.atom) && lost.iter().all(|l| l.0 != e.atom) {
+                        fresh.insert(e.atom.clone());
+                    }
+                    self.record(Side::For, e);
+                }
                 Change::Dispute(e) => self.record(Side::Against, e),
                 Change::Withdraw(id) => {
                     let active = self.is_active(id);
@@ -694,7 +751,16 @@ impl<'k> EvidenceBase<'k> {
                     }
                 }
                 Change::Theory(t) => theory = Arc::clone(t),
-                Change::Verifier(v) => self.verifier = *v,
+                Change::Verifier(Verifier::Horn, standing) => self.horn = *standing,
+                Change::Verifier(Verifier::Lean, standing) => {
+                    dropped.extend(self.proofs.set_standing(*standing));
+                }
+                Change::Proof(submission) => self.proofs.file(submission, &theory),
+                Change::WithdrawProof(id) => {
+                    if self.proofs.withdraw(id.value()) {
+                        dropped.insert(id.value(), Cause::ProofWithdrawn);
+                    }
+                }
             }
             if let Change::Support(e) = change {
                 if self.supports.contains_key(&e.atom) {
@@ -731,6 +797,7 @@ impl<'k> EvidenceBase<'k> {
                 delta.gained_rules = new.keys().filter(|k| !old.contains_key(*k)).collect();
             }
             self.formal = snapshot(self.commits.len(), &theory, std::iter::empty());
+            dropped.extend(self.proofs.replace_theory(&theory));
             self.theory = theory;
             self.world = OnceLock::new();
         }
@@ -740,6 +807,13 @@ impl<'k> EvidenceBase<'k> {
         supported.gained.retain(is_base);
         if !supported.lost.is_empty() || !supported.gained.is_empty() {
             self.world = OnceLock::new();
+        }
+        for (atom, cause) in &supported.lost {
+            if !fresh.contains(atom) {
+                for proof in self.proofs.assuming(atom) {
+                    dropped.entry(proof).or_insert_with(|| cause.clone());
+                }
+            }
         }
         let certain = self
             .certain
@@ -751,6 +825,13 @@ impl<'k> EvidenceBase<'k> {
             recorded: (first..self.entries.len()).map(|i| self.id(i)).collect(),
             certain,
             supported,
+            filed: (first_proof..self.proofs.len())
+                .map(|i| self.id(i).into())
+                .collect(),
+            proofs: dropped
+                .into_iter()
+                .map(|(i, cause)| (self.id(i).into(), cause))
+                .collect(),
             fuel_used: budget - fuel,
             settled,
         })
@@ -791,40 +872,24 @@ impl<'k> EvidenceBase<'k> {
         self.certain.pending.is_empty() && self.supported.pending.is_empty()
     }
 
-    /// Answer from the current revision, checking the proof anew.
+    /// Answer from the current revision.
+    ///
+    /// A Horn proof is checked anew. A Lean certificate is used as issued, and
+    /// only if the Horn verifier gives no answer or a weaker one.
     pub fn ask(&self, query: &Atom, limits: Limits) -> Answer {
-        let mut atoms = BTreeSet::from([query]);
-        let steps;
-        let verdict = if self.verifier == Verifier::Retired {
-            Verdict::Unknown(Hold::VerifierRetired)
-        } else if let Some(layer) = [&self.certain, &self.supported]
-            .into_iter()
-            .find(|l| l.witnesses.contains_key(query))
-        {
-            let facts = if std::ptr::eq(layer, &self.certain) {
-                &self.formal
-            } else {
-                self.world
-                    .get_or_init(|| snapshot(self.revision(), &self.theory, self.supports.keys()))
-            };
-            match layer.steps(&self.rules, query, limits) {
-                Err(hold) => Verdict::Unknown(hold),
-                Ok(found) => {
-                    let proof = Proof {
-                        snapshot: Arc::clone(facts),
-                        steps: found,
-                    };
-                    let verdict = self.verdict(query, &proof, limits);
-                    steps = proof.steps;
-                    atoms.extend(steps.iter().map(Step::atom));
-                    verdict
-                }
-            }
-        } else if self.is_settled() {
-            Verdict::NotDerived
-        } else {
-            Verdict::Unknown(Hold::Pending)
+        let horn = self.ask_horn(query, limits);
+        let verdict = match self.proofs.applying(query, &self.supports) {
+            Some(cert) => self.compare(query, horn, self.grade(cert, &self.formal)),
+            None => horn,
         };
+        let mut atoms = BTreeSet::from([query]);
+        if let Verdict::Certain(cert) | Verdict::Supported { cert, .. } = &verdict {
+            atoms.extend(cert.axioms().iter().chain(cert.empirical()));
+            for rule in cert.rules() {
+                atoms.insert(&rule.head);
+                atoms.extend(&rule.body);
+            }
+        }
         let disputes = atoms.into_iter().filter_map(|a| self.disputes.get(a));
         Answer {
             owner: Arc::clone(&self.owner),
@@ -835,13 +900,41 @@ impl<'k> EvidenceBase<'k> {
         }
     }
 
-    fn verdict(&self, query: &Atom, proof: &Proof, limits: Limits) -> Verdict {
-        let snapshot = &proof.snapshot;
-        let cert = match admit(self.kernel, &self.theory, snapshot, query, proof, limits) {
-            Ok(cert) => Arc::new(cert),
-            Err(Reject::Exhausted) => return Verdict::Unknown(Hold::Exhausted),
-            Err(Reject::Invalid | Reject::WrongSnapshot) => return Verdict::Unknown(Hold::Refused),
+    fn ask_horn(&self, query: &Atom, limits: Limits) -> Verdict {
+        if self.horn == Standing::Retired {
+            return Verdict::Unknown(Hold::VerifierRetired);
+        }
+        let layers = [&self.certain, &self.supported];
+        let Some(layer) = layers.into_iter().find(|l| l.witnesses.contains_key(query)) else {
+            return if self.is_settled() {
+                Verdict::NotDerived
+            } else {
+                Verdict::Unknown(Hold::Pending)
+            };
         };
+        let snapshot = if std::ptr::eq(layer, &self.certain) {
+            &self.formal
+        } else {
+            self.world
+                .get_or_init(|| snapshot(self.revision(), &self.theory, self.supports.keys()))
+        };
+        let steps = match layer.steps(&self.rules, query, limits) {
+            Ok(steps) => steps,
+            Err(hold) => return Verdict::Unknown(hold),
+        };
+        let proof = Proof {
+            snapshot: Arc::clone(snapshot),
+            steps,
+        };
+        match admit(self.kernel, &self.theory, snapshot, query, &proof, limits) {
+            Ok(cert) => self.grade(Arc::new(cert), snapshot),
+            Err(Reject::Exhausted) => Verdict::Unknown(Hold::Exhausted),
+            Err(Reject::Invalid | Reject::WrongSnapshot) => Verdict::Unknown(Hold::Refused),
+        }
+    }
+
+    /// What a certificate for `snapshot` says under the active evidence.
+    fn grade(&self, cert: Arc<ProvenCert>, snapshot: &Snapshot) -> Verdict {
         if Confidence::Proven(Arc::clone(&cert)).is_certain(&self.theory, snapshot) {
             return Verdict::Certain(cert);
         }
@@ -854,10 +947,30 @@ impl<'k> EvidenceBase<'k> {
             })
             .collect();
         match evidence {
-            Some(evidence) if cert.unapproved().next().is_none() => {
+            // Without a premise it should have been certain.
+            Some(evidence) if !evidence.is_empty() && cert.unapproved().next().is_none() => {
                 Verdict::Supported { cert, evidence }
             }
             _ => Verdict::Unknown(Hold::Refused),
+        }
+    }
+
+    /// The stronger of two answers. The least model of the axioms, the rules
+    /// and the evidence satisfies the whole prelude, so Lean proves no atom
+    /// that a finished search lacks. If it seems to, neither is given.
+    fn compare(&self, query: &Atom, horn: Verdict, lean: Verdict) -> Verdict {
+        let layer = match lean {
+            Verdict::Certain(_) => &self.certain,
+            _ => &self.supported,
+        };
+        let finished = self.horn == Standing::Accepted && self.is_settled();
+        if finished && !layer.witnesses.contains_key(query) {
+            return Verdict::Unknown(Hold::Disagreement);
+        }
+        match (&horn, &lean) {
+            (Verdict::Unknown(Hold::Refused), _) => horn,
+            (Verdict::Unknown(_), _) | (Verdict::Supported { .. }, Verdict::Certain(_)) => lean,
+            _ => horn,
         }
     }
 
@@ -876,8 +989,10 @@ impl<'k> EvidenceBase<'k> {
             let mut changes = changes.clone();
             for change in &mut changes {
                 // The same position names the same record in the replay.
-                if let Change::Withdraw(id) = change {
-                    *id = past.evidence_id(id.local)?;
+                match change {
+                    Change::Withdraw(id) => *id = past.evidence_id(id.local)?,
+                    Change::WithdrawProof(id) => *id = past.proof_id(id.value())?,
+                    _ => {}
                 }
             }
             past.revise(capability, i, changes, 0).ok()?;

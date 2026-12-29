@@ -4,7 +4,7 @@ use logistream_semantic_kernel::{
     epistemic::{
         revision::{
             Answer, Cause, Change, Evidence, EvidenceBase, EvidenceId, Hold, Report, ReviseError,
-            Verdict, Verifier,
+            Standing, Verdict, Verifier,
         },
         Theory, TrustedKernel,
     },
@@ -205,7 +205,10 @@ fn r8_equal_theory_reissues_without_search() {
 fn r9_retired_verifier_holds_every_answer() {
     let mut b = base(&["a"], &[("q", &["a"])]);
     let before = ask(&b, "q");
-    revise(&mut b, vec![Change::Verifier(Verifier::Retired)]);
+    revise(
+        &mut b,
+        vec![Change::Verifier(Verifier::Horn, Standing::Retired)],
+    );
     for x in ["a", "q", "none"] {
         let answer = ask(&b, x);
         assert!(matches!(
@@ -213,7 +216,10 @@ fn r9_retired_verifier_holds_every_answer() {
             Verdict::Unknown(Hold::VerifierRetired)
         ));
     }
-    revise(&mut b, vec![Change::Verifier(Verifier::Accepted)]);
+    revise(
+        &mut b,
+        vec![Change::Verifier(Verifier::Horn, Standing::Accepted)],
+    );
     assert!(!b.is_current(&before));
     assert_eq!(kinds(&b, &["a", "q", "none"]), "CCN");
 }
@@ -271,7 +277,7 @@ fn r10_to_r13_refused_commits_change_nothing() {
             support("new", "c"),
             Change::Clock(6),
             Change::Theory(theory(&["z"], &[])),
-            Change::Verifier(Verifier::Retired),
+            Change::Verifier(Verifier::Horn, Standing::Retired),
         ];
         mixed.extend(bad.iter().cloned());
         assert_eq!(b.revise(kernel(), seen, bad, FUEL), Err(error.clone()));
@@ -678,11 +684,14 @@ fn random_histories_agree_with_model_enumeration() {
                     }
                     19 => {
                         state.accepted = !state.accepted;
-                        changes.push(Change::Verifier(if state.accepted {
-                            Verifier::Accepted
-                        } else {
-                            Verifier::Retired
-                        }));
+                        changes.push(Change::Verifier(
+                            Verifier::Horn,
+                            if state.accepted {
+                                Standing::Accepted
+                            } else {
+                                Standing::Retired
+                            },
+                        ));
                     }
                     _ => {}
                 }
