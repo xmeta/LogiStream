@@ -14,6 +14,11 @@ a barrier. The OS scheduler is not seeded, so an interleaving cannot be
 replayed; ``Trial`` keeps the trial number, every process result and the final
 state. Process death inside a write transaction is injected with ``os._exit``
 through a connection subclass owned by the test, not through the parts' API.
+That process keeps the lock until every survivor has issued ``BEGIN
+IMMEDIATE``; ``Observed`` records when each survivor's first attempt returned.
+``Group`` owns every process of a trial and always tears it down (stop events,
+barrier abort, one join deadline, terminate, kill); a missing result is a
+violation of that trial, not an exception.
 
 Not covered: power loss, non-POSIX platforms, network file systems, several
 stores, rollback or policy changes in parallel, verifier-side state, lock time
@@ -24,6 +29,7 @@ from dataclasses import dataclass
 import multiprocessing as mp
 import os
 from pathlib import Path
+from queue import Empty
 import sqlite3
 from tempfile import TemporaryDirectory
 import time
@@ -55,19 +61,51 @@ class KillAfter(sqlite3.Connection):
     """Exit the process right after the first statement that starts with ``prefix``.
 
     The statement has run inside the caller's open write transaction, so the
-    process dies holding the write lock with uncommitted rows.
+    process holds the write lock with uncommitted rows. It signals ``holding``
+    and exits only once the driver sets ``release``, which the driver does after
+    every survivor has tried to take the same lock.
     """
     prefix = None
     holding = None
-    linger = 0.3
+    release = None
 
     def execute(self, sql, *args):
         cursor = super().execute(sql, *args)
         if KillAfter.prefix and sql.lstrip().upper().startswith(KillAfter.prefix):
             KillAfter.holding.set()
-            time.sleep(KillAfter.linger)  # let the others queue on the lock
+            KillAfter.release.wait(JOIN_SECONDS)
             os._exit(KILL_CODE)
         return cursor
+
+
+class Observed(sqlite3.Connection):
+    """Count a survivor's first ``BEGIN IMMEDIATE`` before it can block on the lock.
+
+    ``waited`` says how that first attempt ended: ``after-release`` (it got the
+    lock only after the driver released the killer), ``busy`` (it gave up on the
+    busy timeout) or ``before-release``, which would mean that it took the lock
+    while the killer still held it.
+    """
+    attempts = None
+    release = None
+    waited = None
+
+    def execute(self, sql, *args):
+        if Observed.waited is not None or sql.strip().upper() != "BEGIN IMMEDIATE":
+            return super().execute(sql, *args)
+        with Observed.attempts.get_lock():
+            Observed.attempts.value += 1
+        try:
+            cursor = super().execute(sql, *args)
+        except sqlite3.OperationalError:
+            Observed.waited = "busy"
+            raise
+        Observed.waited = "after-release" if Observed.release.is_set() else "before-release"
+        return cursor
+
+
+def observe(attempts, release):
+    Observed.attempts, Observed.release, Observed.waited = attempts, release, None
 
 
 def record(writer, batch, item):
@@ -97,18 +135,22 @@ def s1_once(path, writer, barrier, out):
         ledger.close()
 
 
-def s1_retry(path, writer, barrier, out, kill=None):
+def s1_retry(path, writer, barrier, out, kill=None, watch=None):
     """S1b/S1c: append BATCHES batches, re-reading the tip after each refusal."""
     ledger = Ledger(path)
     if kill is not None:
         ledger.db.close()
-        KillAfter.prefix, KillAfter.holding = "INSERT INTO EVENTS", kill
+        KillAfter.prefix, (KillAfter.holding, KillAfter.release) = "INSERT INTO EVENTS", kill
         ledger.db = sqlite3.connect(path, factory=KillAfter)
         ledger.append(latest_tip(path), [record(writer, 0, i) for i in range(BATCH)])
         raise RuntimeError("kill hook not reached")
-    barrier.wait()
+    if watch is not None:
+        observe(*watch)
+        ledger.db.close()
+        ledger.db = sqlite3.connect(path, factory=Observed)
     stale = locked = 0
     try:
+        barrier.wait()
         for b in range(BATCHES):
             batch = [record(writer, b, i) for i in range(BATCH)]
             for _ in range(RETRIES):
@@ -122,11 +164,12 @@ def s1_retry(path, writer, barrier, out, kill=None):
                 except sqlite3.OperationalError:
                     locked += 1
             else:
-                out.put((writer, "GAVE_UP", stale, locked))
+                out.put((writer, "GAVE_UP", stale, locked, Observed.waited))
                 return
-        out.put((writer, "OK", stale, locked))
+        out.put((writer, "OK", stale, locked, Observed.waited))
     except Exception as exc:  # reported, never swallowed
-        out.put((writer, "ERROR:%s:%s" % (type(exc).__name__, exc), stale, locked))
+        out.put((writer, "ERROR:%s:%s" % (type(exc).__name__, exc), stale, locked,
+                 Observed.waited))
     finally:
         ledger.close()
 
@@ -198,18 +241,22 @@ def s2_reader(path, tip, stop, out):
 
 
 # --------------------------------------------------------------------- S3
-def s3_receiver(path, barrier, out, kill=None):
+def s3_receiver(path, barrier, out, kill=None, watch=None):
     if kill is not None:
-        KillAfter.prefix, KillAfter.holding = "INSERT INTO SETTLEMENT", kill
+        KillAfter.prefix, (KillAfter.holding, KillAfter.release) = "INSERT INTO SETTLEMENT", kill
         db = sqlite3.connect(path, timeout=30, isolation_level=None, factory=KillAfter)
         settle.receive(db, settle.PIN)
         raise RuntimeError("kill hook not reached")
-    with closing(sqlite3.connect(path, timeout=30, isolation_level=None)) as db:
-        barrier.wait()
+    factory = sqlite3.Connection
+    if watch is not None:
+        observe(*watch)
+        factory = Observed
+    with closing(sqlite3.connect(path, timeout=30, isolation_level=None, factory=factory)) as db:
         try:
-            out.put(settle.receive(db, settle.PIN))
+            barrier.wait()
+            out.put((settle.receive(db, settle.PIN), Observed.waited))
         except Exception as exc:
-            out.put("ERROR:%s:%s" % (type(exc).__name__, exc))
+            out.put(("ERROR:%s:%s" % (type(exc).__name__, exc), Observed.waited))
 
 
 # ----------------------------------------------------------------- driver
@@ -222,94 +269,181 @@ class Trial:
     problems: tuple
 
 
-def _run(procs, out, expect):
-    for p in procs:
+class Group:
+    """Every process, barrier and stop event of one trial, always torn down.
+
+    ``close`` sets the stop events, aborts the barriers so that no child stays
+    blocked on them, joins against one deadline, then terminates, kills and
+    joins again whatever is still alive. ``stuck`` lists the processes that
+    needed terminate or kill.
+    """
+
+    def __init__(self, timeout=JOIN_SECONDS):
+        self.c = ctx()
+        self.timeout = timeout
+        self.procs, self.barriers, self.stops, self.stuck = [], [], [], []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+        return False
+
+    def barrier(self, n):
+        b = self.c.Barrier(n)
+        self.barriers.append(b)
+        return b
+
+    def stop(self):
+        e = self.c.Event()
+        self.stops.append(e)
+        return e
+
+    def start(self, target, *args, **kwargs):
+        p = self.c.Process(target=target, args=args, kwargs=kwargs)
+        self.procs.append(p)
         p.start()
-    got = [out.get(timeout=JOIN_SECONDS) for _ in range(expect)]
-    for p in procs:
-        p.join(JOIN_SECONDS)
-    return got, tuple(p.exitcode for p in procs)
+        return p
+
+    def collect(self, queue, expect):
+        """Up to ``expect`` results before the deadline; a missing one is not an exception."""
+        got, deadline = [], time.monotonic() + self.timeout
+        while len(got) < expect:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                break
+            try:
+                got.append(queue.get(timeout=min(left, 1.0)))
+            except Empty:
+                if not any(p.is_alive() for p in self.procs) and queue.empty():
+                    break
+        return got
+
+    def wait_for(self, predicate):
+        deadline = time.monotonic() + self.timeout
+        while not predicate():
+            if time.monotonic() > deadline:
+                return False
+            time.sleep(0.005)
+        return True
+
+    def close(self):
+        for e in self.stops:
+            e.set()
+        for b in self.barriers:
+            b.abort()
+        deadline = time.monotonic() + self.timeout
+        for p in self.procs:
+            if p.pid is not None:
+                p.join(max(0.0, deadline - time.monotonic()))
+        for p in self.procs:
+            if p.is_alive():
+                self.stuck.append(p.pid)
+                p.terminate()
+                p.join(5)
+            if p.is_alive():
+                p.kill()
+                p.join(5)
+
+    def codes(self, procs=None):
+        return tuple(p.exitcode for p in (self.procs if procs is None else procs))
 
 
-def s1a(trial, root):
-    c = ctx()
+def _missing(got, expect, problems):
+    if len(got) != expect:
+        problems.append("missing %d results" % (expect - len(got)))
+
+
+def s1a(trial, root, timeout=JOIN_SECONDS):
     path = str(root / "s1a.sqlite")
     Ledger(path).close()
-    barrier, out = c.Barrier(WRITERS), c.Queue()
-    procs = [c.Process(target=s1_once, args=(path, w, barrier, out)) for w in range(WRITERS)]
-    got, codes = _run(procs, out, WRITERS)
+    problems = []
+    with Group(timeout) as g:
+        barrier, out = g.barrier(WRITERS), g.c.Queue()
+        for w in range(WRITERS):
+            g.start(s1_once, path, w, barrier, out)
+        got = g.collect(out, WRITERS)
+    _missing(got, WRITERS, problems)
     tip = latest_tip(path)
     with closing(Ledger(path)) as ledger:
         _, events, _ = ledger.read(tip)
     statuses = sorted(s for _, s in got)
-    problems = []
     if statuses.count("OK") != 1 or statuses.count("REJECTED:unexpected tip") != WRITERS - 1:
         problems.append("statuses")
     winner = [w for w, s in got if s == "OK"]
     if len(events) != BATCH or not winner or {e.source for e in events} != {"w%d" % winner[0]}:
         problems.append("ledger")
-    if any(codes):
-        problems.append("exit codes %r" % (codes,))
+    if any(g.codes()) or g.stuck:
+        problems.append("exit codes %r stuck %r" % (g.codes(), g.stuck))
     return Trial("S1a", trial, tuple(sorted(got)), (len(events),), tuple(problems))
 
 
-def s1b(trial, root, kill=False):
-    c = ctx()
+def s1b(trial, root, kill=False, timeout=JOIN_SECONDS):
     path = str(root / "s1b.sqlite")
     Ledger(path).close()
     survivors = list(range(1, WRITERS)) if kill else list(range(WRITERS))
-    barrier, out = c.Barrier(len(survivors)), c.Queue()
-    procs = []
-    if kill:
-        holding = c.Event()
-        killer = c.Process(target=s1_retry, args=(path, 0, barrier, out, holding))
-        killer.start()
-        if not holding.wait(JOIN_SECONDS):
-            raise RuntimeError("killer never held the lock")
-    procs = [c.Process(target=s1_retry, args=(path, w, barrier, out)) for w in survivors]
-    got, codes = _run(procs, out, len(survivors))
     problems = []
-    if kill:
-        killer.join(JOIN_SECONDS)
-        if killer.exitcode != KILL_CODE:
-            problems.append("killer exit %r" % killer.exitcode)
+    held_attempts = None
+    with Group(timeout) as g:
+        barrier, out = g.barrier(len(survivors)), g.c.Queue()
+        watch = killer = None
+        if kill:
+            holding, release, attempts = g.c.Event(), g.stop(), g.c.Value("i", 0)
+            watch = (attempts, release)
+            killer = g.start(s1_retry, path, 0, None, out, kill=(holding, release))
+            if not g.wait_for(holding.is_set):
+                problems.append("killer never held the lock")
+        procs = [g.start(s1_retry, path, w, barrier, out, watch=watch) for w in survivors]
+        if kill:
+            # The killer still holds the write lock: every survivor must try it now.
+            if not g.wait_for(lambda: attempts.value >= len(survivors)):
+                problems.append("survivors did not all try the held lock")
+            held_attempts = attempts.value
+            release.set()
+            killer.join(timeout)
+        got = g.collect(out, len(survivors))
+    _missing(got, len(survivors), problems)
+    if kill and killer.exitcode != KILL_CODE:
+        problems.append("killer exit %r" % killer.exitcode)
     count, placement = check_ledger(path, survivors)
     problems += placement
     if count != len(survivors) * BATCHES * BATCH:
         problems.append("count %d" % count)
-    if sorted(s for _, s, _, _ in got) != ["OK"] * len(survivors):
+    if sorted(r[1] for r in got) != ["OK"] * len(got):
         problems.append("statuses")
-    if any(codes):
-        problems.append("exit codes %r" % (codes,))
+    if kill and sorted({r[4] for r in got}) not in (["after-release"], ["after-release", "busy"],
+                                                    ["busy"]):
+        problems.append("lock waits %r" % sorted({r[4] for r in got}))
+    if any(g.codes(procs)) or g.stuck:
+        problems.append("exit codes %r stuck %r" % (g.codes(procs), g.stuck))
     stale = sum(r[2] for r in got)
     locked = sum(r[3] for r in got)
-    return Trial("S1c" if kill else "S1b", trial, tuple(sorted(got)), (count, stale, locked),
-                 tuple(problems))
+    after = sum(r[4] == "after-release" for r in got)
+    return Trial("S1c" if kill else "S1b", trial, tuple(sorted(got)),
+                 (count, stale, locked, held_attempts, after), tuple(problems))
 
 
-def s2(trial, root):
-    c = ctx()
+def s2(trial, root, timeout=JOIN_SECONDS):
     path = str(root / "s2.sqlite")
     with closing(SnapshotStore(path)) as store:
         tip = store.append(GENESIS, BASE)
         old = store.stage("seed", tip).snapshot
-        assert store.publish("seed", tip).status == "COMMITTED"
+        if store.publish("seed", tip).status != "COMMITTED":
+            raise RuntimeError("seed publication failed")
         tip = store.append(tip, MORE)
-    stage_barrier, publish_barrier = c.Barrier(WRITERS), c.Barrier(WRITERS)
-    out, readers_out, stop = c.Queue(), c.Queue(), c.Event()
-    readers = [c.Process(target=s2_reader, args=(path, tip, stop, readers_out))
-               for _ in range(READERS)]
-    for r in readers:
-        r.start()
-    jobs = ["job%d" % w for w in range(WRITERS)]
-    procs = [c.Process(target=s2_writer, args=(path, j, tip, stage_barrier, publish_barrier, out))
-             for j in jobs]
-    got, codes = _run(procs, out, WRITERS)
-    stop.set()
-    seen = [readers_out.get(timeout=JOIN_SECONDS)[1] for _ in readers]
-    for r in readers:
-        r.join(JOIN_SECONDS)
     problems = []
+    with Group(timeout) as g:
+        stage_barrier, publish_barrier = g.barrier(WRITERS), g.barrier(WRITERS)
+        out, readers_out, stop = g.c.Queue(), g.c.Queue(), g.stop()
+        readers = [g.start(s2_reader, path, tip, stop, readers_out) for _ in range(READERS)]
+        procs = [g.start(s2_writer, path, "job%d" % w, tip, stage_barrier, publish_barrier, out)
+                 for w in range(WRITERS)]
+        got = g.collect(out, WRITERS)
+        stop.set()
+        seen = [r[1] for r in g.collect(readers_out, READERS)]
+    _missing(got, WRITERS, problems)
+    _missing(seen, READERS, problems)
     statuses = sorted(s for _, s, _ in got)
     if statuses.count("COMMITTED") != 1 or statuses.count("REBASE_REQUIRED") != WRITERS - 1:
         problems.append("statuses")
@@ -332,43 +466,79 @@ def s2(trial, root):
             problems.append("mixed view")
         if not {a for _, _, a in views} <= {"VERIFIED", "UNKNOWN"}:
             problems.append("answer")
-    if any(codes) or any(r.exitcode for r in readers):
-        problems.append("exit codes")
+    if any(g.codes(procs + readers)) or g.stuck:
+        problems.append("exit codes %r stuck %r" % (g.codes(procs + readers), g.stuck))
     unknown = sum(a == "UNKNOWN" for views in seen for _, _, a in views)
     return Trial("S2", trial, tuple(sorted(got)), (pointer[1], snaps, reads, unknown),
                  tuple(problems))
 
 
-def s3(trial, root, kill=False):
-    c = ctx()
+def s3(trial, root, kill=False, timeout=JOIN_SECONDS):
     path = str(root / "s3.sqlite")
     with closing(sqlite3.connect(path, isolation_level=None)) as db:
         db.execute("PRAGMA journal_mode=WAL")
         settle.create_schema(db)
     survivors = RECEIVERS - 1 if kill else RECEIVERS
-    barrier, out = c.Barrier(survivors), c.Queue()
     problems = []
-    if kill:
-        holding = c.Event()
-        killer = c.Process(target=s3_receiver, args=(path, barrier, out, holding))
-        killer.start()
-        if not holding.wait(JOIN_SECONDS):
-            raise RuntimeError("killer never held the lock")
-    procs = [c.Process(target=s3_receiver, args=(path, barrier, out)) for _ in range(survivors)]
-    got, codes = _run(procs, out, survivors)
-    if kill:
-        killer.join(JOIN_SECONDS)
-        if killer.exitcode != KILL_CODE:
-            problems.append("killer exit %r" % killer.exitcode)
+    held_attempts = None
+    with Group(timeout) as g:
+        barrier, out = g.barrier(survivors), g.c.Queue()
+        watch = killer = None
+        if kill:
+            holding, release, attempts = g.c.Event(), g.stop(), g.c.Value("i", 0)
+            watch = (attempts, release)
+            killer = g.start(s3_receiver, path, None, out, kill=(holding, release))
+            if not g.wait_for(holding.is_set):
+                problems.append("killer never held the lock")
+        procs = [g.start(s3_receiver, path, barrier, out, watch=watch) for _ in range(survivors)]
+        if kill:
+            if not g.wait_for(lambda: attempts.value >= survivors):
+                problems.append("survivors did not all try the held lock")
+            held_attempts = attempts.value
+            release.set()
+            killer.join(timeout)
+        got = g.collect(out, survivors)
+    _missing(got, survivors, problems)
+    if kill and killer.exitcode != KILL_CODE:
+        problems.append("killer exit %r" % killer.exitcode)
     with closing(sqlite3.connect(path)) as db:
         state = settle.rows(db)
-    if sorted(got) != ["ACCEPTED"] + ["DUPLICATE"] * (survivors - 1):
+    if sorted(r[0] for r in got) != ["ACCEPTED"] + ["DUPLICATE"] * (survivors - 1):
         problems.append("statuses")
+    if kill and {r[1] for r in got} != {"after-release"}:
+        problems.append("lock waits %r" % sorted({str(r[1]) for r in got}))
     if state != (1, 1, 2):
         problems.append("rows")
-    if any(codes):
-        problems.append("exit codes %r" % (codes,))
-    return Trial("S3k" if kill else "S3", trial, tuple(sorted(got)), state, tuple(problems))
+    if any(g.codes(procs)) or g.stuck:
+        problems.append("exit codes %r stuck %r" % (g.codes(procs), g.stuck))
+    return Trial("S3k" if kill else "S3", trial, tuple(sorted(got)), state + (held_attempts,),
+                 tuple(problems))
+
+
+# ------------------------------------------- negative controls for ``Group``
+def block_on_barrier(barrier, out):
+    """Never completes on its own: the barrier has one party too many."""
+    barrier.wait()
+    out.put("passed")
+
+
+def crash_before_result(out):
+    os._exit(3)
+
+
+def loop_until_stop(stop, out):
+    while not stop.is_set():
+        time.sleep(0.01)
+    out.put("stopped")
+
+
+def ignore_terminate(started):
+    """Ignores SIGTERM so that only ``kill`` ends it (POSIX only)."""
+    import signal
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    started.set()
+    while True:
+        time.sleep(1)
 
 
 SCENARIOS = {
@@ -401,6 +571,11 @@ def summary(report):
         if name in ("S1b", "S1c"):
             line += " stale-tip-retries=%d lock-retries=%d" % (
                 sum(r.state[1] for r in rows), sum(r.state[2] for r in rows))
+        if name == "S1c":
+            line += " held-lock-attempts=%d after-release=%d" % (
+                sum(r.state[3] or 0 for r in rows), sum(r.state[4] for r in rows))
+        if name == "S3k":
+            line += " held-lock-attempts=%d" % sum(r.state[3] or 0 for r in rows)
         if name == "S2":
             line += " reads=%d unknown=%d" % (sum(r.state[2] for r in rows),
                                              sum(r.state[3] for r in rows))

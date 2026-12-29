@@ -17,7 +17,9 @@
 
 修正は、stage と rebuild の本体書込みを、その店の SQLite の書込みロック（`BEGIN IMMEDIATE`）の内側へ移すこと。後から来た書込者はロックを待ち、完成した本体を見つけて書かずに進む。一時ファイル名、中断 hook（`after_tmp_write`）、中断後に残る一時ファイルの扱いは変えていない。代わりに、本体の書込みと fsync の間はロックを持つので、その間はほかの追記・公開も待つ。
 
-確定順序の再現は `SameBodyStageTests` で、スレッド2本と別接続2つを hook で並べる。修正前は一方が `FileNotFoundError`、修正後は両方 `STAGED` で、後の stage は本体を書き直さない。既存の試験 `test_stage_rechecks_late_existing_record_inside_transaction` は、他者の stage 行が入り込む隙間を `_write_body` で作っていた。本体の書込みがロックの内側に移ったため、隙間を作る位置をロック直前の `_check` に移した（試験の意図は同じ）。
+確定順序の再現は `SameBodyStageTests` で、スレッド2本と別接続2つを同期点で並べる。待ち時間には頼らない。1本目は本体の一時ファイルを書いた直後（`after_tmp_write`）で止まり、2本目の接続が `BEGIN IMMEDIATE` を発行したことを知らせるまで待つ。修正後は、2本目のロック取得は1本目の stage 行が確定した後にしか返らず（ロックの中で1本目の行が1件見える）、2本目は本体を書き直さない。負例として、修正前の stage をそのまま写した `LegacyStore` に同じ同期点を与えると、2本目がロックを試す前に共有の一時ファイルを書き直して rename し、1本目が必ず `FileNotFoundError` になる。
+
+既存の試験 `test_stage_rechecks_late_existing_record_inside_transaction` は、他者の stage 行が入り込む隙間を `_write_body` で作っていた。本体の書込みがロックの内側に移ったため、隙間を作る位置をロック直前の `_check` に移した（試験の意図は同じ）。
 
 ## 結果を見る前に固定した条件
 
@@ -27,27 +29,36 @@ Issue #586 で次を固定した。プロセスは `multiprocessing` の spawn �
 |---|---|---|
 | S1a | 6 プロセスが genesis tip で 2 件のバッチを同時に追記 | 成功ちょうど 1、残り 5 は `unexpected tip`、台帳は勝者の 2 件 |
 | S1b | 6 プロセス × 5 バッチ × 2 件。tip 不一致かロック待ち超過なら最新 tip を読み直して再試行（1 バッチ 200 回まで） | 独立の全再生で鎖が正しく 60 件、各記録ちょうど 1 回、バッチの 2 件が連続、プロセス内の順序を保存 |
-| S1c | S1b に加え、1 プロセスが最初の挿入の直後（commit 前）に `os._exit`。残り 5 プロセスはその間ロックを待つ | 死んだプロセスの記録は 0 件、残り 5 プロセスは S1b と同じ条件で 50 件 |
+| S1c | S1b に加え、1 プロセスが最初の挿入の直後（commit 前）に `os._exit` | 死んだプロセスの記録は 0 件、残り 5 プロセスは S1b と同じ条件で 50 件 |
 | S2 | 公開済み（世代1）に原記録を追加し、6 プロセスが別々の job を同じ tip で同時に stage、全員の stage 後に同時に publish。2 読者プロセスが `current()` と `answer` を繰り返す | 全 stage が `STAGED`、`COMMITTED` ちょうど 1、残り 5 は `REBASE_REQUIRED`、世代 2、`pointer_log` 2 行。読者の観測は旧版・世代1か新版・世代2だけ、世代は減らない、回答は `VERIFIED` か `UNKNOWN` だけ |
 | S3 | #411 の同じ受取を 8 プロセスが同時に送る（WAL） | `ACCEPTED` 1、`DUPLICATE` 7、(精算行, handoff 行, 単位) = (1, 1, 2) |
-| S3k | 1 プロセスが精算行の挿入直後（commit 前）に `os._exit`。残り 7 はその間ロックを待つ | `ACCEPTED` 1、`DUPLICATE` 6、(1, 1, 2) |
+| S3k | 1 プロセスが精算行の挿入直後（commit 前）に `os._exit` | `ACCEPTED` 1、`DUPLICATE` 6、(1, 1, 2) |
 
 競合が実際に起きた被覆として、S1b の tip 不一致による拒否が 20 回の合計で 1 回以上あることも固定した。
 
+S1c と S3k では、終了するプロセスはロックを持ったまま、駆動側の合図まで終了しない。駆動側は、残りの全プロセスが最初の `BEGIN IMMEDIATE` を発行したこと（共有の計数器）を確かめてから合図する。各プロセスは最初のロック取得が合図の後に返ったか（`after-release`）、待ち時間切れか（`busy`）を記録し、合図の前に返った（ロックを持つ者がいるのに取れた）場合は違反とする。この観測は査読（PR #587）を受けて加えたもので、シナリオと判定の条件は Issue #586 のまま変えていない。
+
+## 子プロセスの後始末
+
+1回の試行で起動したプロセス・barrier・停止イベントは `Group` がまとめて持つ。試行の途中で例外が出ても、結果が期限までに揃わなくても、停止イベントを立て、barrier を abort し、一つの期限で join し、残ったものを terminate、それでも残れば kill して再び join する。結果の欠落は例外ではなく、その回の違反（`missing N results`）として数える。`GroupTeardownTests` は、barrier で止まったままの子、結果を返さずに終了する子、停止イベントまで回り続ける子、SIGTERM を無視する子（POSIX のみ）、駆動側の例外を負例として、すべての子が終了し、期限内に試行が終わることを確かめる。
+
 ## 結果（修正後、Linux x86_64・CPython 3.13.18・SQLite 3.45.1、4 コア）
+
+査読対応後の駆動で、固定条件のまま実行した。
 
 ```
 S1a trials=20 violations=0
-S1b trials=20 violations=0 stale-tip-retries=137 lock-retries=0
-S1c trials=20 violations=0 stale-tip-retries=82 lock-retries=0
-S2 trials=20 violations=0 reads=31599 unknown=0
+S1b trials=20 violations=0 stale-tip-retries=124 lock-retries=0
+S1c trials=20 violations=0 stale-tip-retries=88 lock-retries=0 held-lock-attempts=100 after-release=100
+S2 trials=20 violations=0 reads=22970 unknown=0
 S3 trials=20 violations=0
-S3k trials=20 violations=0
+S3k trials=20 violations=0 held-lock-attempts=140
 ```
 
-- 120 回すべてで違反 0。S1b の tip 不一致による拒否は 137 回で、被覆の条件を満たした。ロック待ちの超過（既定 5 秒）は 0 回。
-- S2 の読者は合計 31,599 回読み、すべて旧版か新版の一方だけを見た。`UNKNOWN` の回答は 0 回だった。
-- 所要時間は約 54 秒。
+- 120 回すべてで違反 0。S1b の tip 不一致による拒否は 124 回で、被覆の条件を満たした。ロック待ちの超過（既定 5 秒）は 0 回。
+- S1c では毎回 5 プロセス、S3k では毎回 7 プロセスが、終了するプロセスがロックを持っている間に `BEGIN IMMEDIATE` を発行し、全員のロック取得がその後に返った。
+- S2 の読者は合計 22,970 回読み、すべて旧版か新版の一方だけを見た。`UNKNOWN` の回答は 0 回だった。
+- 所要時間は約 35 秒。査読前の駆動での実行（同じ条件、違反 0、S1b の拒否 137 回、S2 の読取 31,599 回）も PR #587 の最初の版に記録してある。
 
 ```sh
 python -m reproduction.concurrent_writers_dev
@@ -60,7 +71,7 @@ python -m unittest tests.test_concurrent_writers_dev
 
 示せないこと:
 
-- OS のスケジューリングは seed で固定できないため、同じ割込み順は再現できない。有限回の0件は一般の線形化可能性の証明ではない。
+- OS のスケジューリングは seed で固定できないため、同じ割込み順は再現できない（確定順序は `SameBodyStageTests` の同期点で固定した1通りだけ）。SQLite が待たせた事実は、ロック取得の試行と返った時点で観測したもので、`SQLITE_BUSY` そのものは数えていない。有限回の0件は一般の線形化可能性の証明ではない。
 - 電源断の実機試験。`os._exit` はプロセスの終了で、OS やディスクの停止ではない。
 - POSIX 以外と別の構成。Windows・macOS は CI の対象外で、ネットワークファイルシステムも試していない。SQLite のファイルロックが働かない環境ではこの結果は当てはまらない。
 - 複数ストアにまたがる原子性（原記録・公開・精算は別々の DB で、まとめて確定する仕組みはない）。
