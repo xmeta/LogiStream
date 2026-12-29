@@ -222,5 +222,19 @@ class ResumeEndToEnd(unittest.TestCase):
         self.assertEqual(len(output.read_text(encoding="utf8").splitlines()), 1)
 
 
+class CommittedResult(unittest.TestCase):
+    """The committed #505 decision follows from the committed rows."""
+
+    def test_decision_matches_the_rows(self):
+        folder = ROOT / "results" / "unified-audit"
+        rows = [json.loads(line) for g in ("doid", "cl", "hp", "obi", "synthetic")
+                for line in (folder / f"{g}.jsonl").read_text(encoding="utf8").splitlines()]
+        committed = json.loads((folder / "decision.json").read_text(encoding="utf8"))
+        self.assertEqual(json.loads(json.dumps(decide(rows))), committed)
+        self.assertEqual((committed["total"]["status"], committed["after_first"]["status"]),
+                         ("REFUTED", "SUPPORTED"))
+        self.assertEqual(committed["failures"], {})
+
+
 if __name__ == "__main__":
     unittest.main()
