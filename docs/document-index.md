@@ -28,12 +28,13 @@
 |[推論と記憶の改善7案：接続図と比較条件](reasoning-memory-evaluation-guide.md)|案内・管理|—|
 |[推論と記憶の改善7案](reasoning-memory-proposals.md)|計画・事前登録|—|
 
-## 研究管理と監査（9件）
+## 研究管理と監査（10件）
 
 |文書|種別|成果の記録|
 |---|---|---|
 |[Check registered claim sections (v0.2)](claim-section-check.md)|案内・管理|—|
 |[Issue 管理契約](issue-management.md)|案内・管理|—|
+|[main のマージゲート（#79）](main-gate.md)|案内・管理|—|
 |[Fixed v0.2 residual trace](paper-residual-trace.md)|案内・管理|—|
 |[開発成果を限定成果へ昇格させる手順（#504）](promotion.md)|案内・管理|—|
 |[AUD-10 diagnostics for registered claims (#104)](registry-claim-audit.md)|案内・管理|—|
