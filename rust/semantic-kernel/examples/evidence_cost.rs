@@ -10,8 +10,8 @@
 use logistream_semantic_kernel::epistemic::{
     admit,
     revision::{
-        chance::{Finding, Range},
-        Change, Evidence, EvidenceBase, Verdict,
+        chance::{Finding, Range, ONE},
+        Cause, Change, Evidence, EvidenceBase, EvidenceId, Verdict,
     },
     Confidence, ProvenCert, Theory, TrustedKernel,
 };
@@ -694,11 +694,17 @@ fn saturate(
 
 /// Compare every answer of every arm with the saturation, and the premises of
 /// every certificate with the axioms and the active evidence. Not timed.
+///
+/// The active assessments behind the bounds are compared as well.
 fn audit(kernel: &TrustedKernel, load: &Workload, n: usize) {
     let index: BTreeMap<Atom, usize> = (0..n).map(|i| (atom(i), i)).collect();
     let mut arms: Vec<_> = ARMS.iter().map(|a| arm(a, kernel, &load.first)).collect();
     let mut seen = BTreeMap::from([('C', 0), ('S', 0), ('N', 0)]);
     let (mut gained, mut lost) = (0, 0);
+    let mut chance = Chance::new(kernel, &load.first);
+    let ends: BTreeSet<usize> = load.clauses.iter().map(|(h, _)| *h).collect();
+    let ends: Vec<usize> = (0..n).filter(|i| !ends.contains(i)).collect();
+    let mut faded = 0;
     let mut last: Option<Vec<bool>> = None;
     for turn in &load.turns {
         let axioms = || turn.axioms.iter().copied();
@@ -715,6 +721,13 @@ fn audit(kernel: &TrustedKernel, load: &Workload, n: usize) {
             lost += moved(&supported, &last);
         }
         arms.iter_mut().for_each(|a| a.commit(&turn.ops));
+        faded += chance.commit(&turn.ops)[1].expired;
+        for &i in &ends {
+            // No rule derives it, so its bounds rest on its own assessments,
+            // which are active exactly when the supports are.
+            let told = chance.behind(&atom(i)) > 0;
+            assert_eq!(told, turn.supported.contains(&i), "assessments of atom {i}");
+        }
         for (query, &i) in turn.queries.iter().zip(&turn.asked) {
             let expected = if certain[i] {
                 'C'
@@ -743,7 +756,7 @@ fn audit(kernel: &TrustedKernel, load: &Workload, n: usize) {
     let answers: usize = seen.values().sum();
     let expired: usize = load.turns.iter().map(|t| t.expired).sum();
     println!(
-        "{{\"answers\":{answers},\"certain\":{},\"supported\":{},\"not_derived\":{},\"gained\":{gained},\"lost\":{lost},\"expired\":{expired},\"arms\":{}}}",
+        "{{\"answers\":{answers},\"certain\":{},\"supported\":{},\"not_derived\":{},\"gained\":{gained},\"lost\":{lost},\"expired\":{expired},\"bounds_expired\":{faded},\"arms\":{}}}",
         seen[&'C'],
         seen[&'S'],
         seen[&'N'],
@@ -796,68 +809,117 @@ fn weigh(name: &str, kernel: &TrustedKernel, load: &Workload) {
     );
 }
 
-/// The cost of probability bounds, apart from that of conclusions. Every
-/// support gets an assessment of the same atom, recorded in a commit of its
-/// own, and withdrawn after the support in the same way.
-fn chance(kernel: &TrustedKernel, load: &Workload) {
-    let mut base = EvidenceBase::new(kernel, Arc::clone(&load.first.theory));
-    assert!(base.settle(&mut LIMITS.fuel.clone()));
-    let (mut supports, mut assessments) = (Vec::new(), Vec::new());
-    let mut spent = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
-    let (mut found, mut fuel, mut touched) = (0, [0, 0], [0, 0]);
-    for turn in &load.turns {
-        let (mut first, mut second) = (Vec::new(), Vec::new());
-        for op in &turn.ops {
-            match op {
-                Op::Support(e) => {
-                    first.push(Change::Support(e.clone()));
-                    let range = Range::new(700_000_000, 900_000_000).expect("a range");
-                    let assessed = Evidence {
-                        origin: format!("p-{}", e.origin),
-                        expires_at: None,
-                        ..e.clone()
-                    };
-                    second.push(Change::Assess(assessed, range));
-                }
-                Op::Withdraw(i) => {
-                    first.push(Change::Withdraw(Clone::clone(&supports[*i])));
-                    second.push(Change::Withdraw(Clone::clone(&assessments[*i])));
-                }
-                Op::Clock(tick) => first.push(Change::Clock(*tick)),
-                Op::Theory(t) => first.push(Change::Theory(Arc::clone(&t.theory))),
-            }
+/// Work on the bounds of one stream of commits.
+#[derive(Clone, Copy, Default)]
+struct Work {
+    nanos: u128,
+    fuel: usize,
+    /// Bounds removed, and how many of them because an assessment expired.
+    removed: usize,
+    expired: usize,
+}
+
+/// A base that gets an assessment wherever the stream has a support, with the
+/// same atom, expiry and withdrawal, and nothing else. So its commits cost
+/// what the probability bounds cost, with the certain layer that every base
+/// has. The changes of one turn go in up to three commits, to time them apart:
+/// new and withdrawn assessments, the clock, and the theory.
+struct Chance<'k> {
+    kernel: &'k TrustedKernel,
+    base: EvidenceBase<'k>,
+    assessments: Vec<EvidenceId>,
+}
+
+impl<'k> Chance<'k> {
+    fn new(kernel: &'k TrustedKernel, first: &Content) -> Self {
+        let mut base = EvidenceBase::new(kernel, Arc::clone(&first.theory));
+        assert!(base.settle(&mut LIMITS.fuel.clone()));
+        Self {
+            kernel,
+            base,
+            assessments: Vec::new(),
         }
-        for (part, changes) in [first, second].into_iter().enumerate() {
-            let start = Instant::now();
-            let mut taken = 0;
-            if !changes.is_empty() {
-                let seen = base.revision();
-                let report = base.revise(kernel, seen, changes, LIMITS.fuel);
-                taken = start.elapsed().as_nanos();
-                let report = report.expect("a valid commit");
-                fuel[part] += report.fuel_used;
-                touched[part] += [report.supported.len(), report.bounds.len()][part];
-                [&mut supports, &mut assessments][part].extend(report.recorded);
-            }
-            spent[part].push(taken);
-        }
-        let start = Instant::now();
-        for query in &turn.queries {
-            base.ask(query, LIMITS);
-        }
-        spent[2].push(start.elapsed().as_nanos());
-        let start = Instant::now();
-        for query in &turn.queries {
-            let estimate = base.estimate(query, LIMITS);
-            found += usize::from(matches!(estimate.finding(), Finding::Within { .. }));
-        }
-        spent[3].push(start.elapsed().as_nanos());
     }
-    let [evidence, assess, ask, estimate] = spent;
-    println!(
-        "{{\"evidence_ns\":{evidence:?},\"assess_ns\":{assess:?},\"ask_ns\":{ask:?},\"estimate_ns\":{estimate:?},\"evidence_fuel\":{},\"assess_fuel\":{},\"evidence_removed\":{},\"assess_removed\":{},\"bounded\":{found}}}",
-        fuel[0], fuel[1], touched[0], touched[1]
-    );
+
+    fn revise(&mut self, changes: Vec<Change>) -> Work {
+        if changes.is_empty() {
+            return Work::default();
+        }
+        let seen = self.base.revision();
+        let start = Instant::now();
+        let report = self.base.revise(self.kernel, seen, changes, LIMITS.fuel);
+        let nanos = start.elapsed().as_nanos();
+        let report = report.expect("a valid commit");
+        assert!(report.settled);
+        let expired = |c: &&Cause| matches!(c, Cause::Expired(_));
+        let work = Work {
+            nanos,
+            fuel: report.fuel_used,
+            removed: report.bounds.len(),
+            expired: report.bounds.values().filter(expired).count(),
+        };
+        self.assessments.extend(report.recorded);
+        work
+    }
+
+    /// Records, clock and theory of one turn.
+    fn commit(&mut self, ops: &[Op]) -> [Work; 3] {
+        // A lower bound of 1 less one unit reaches as far as possible, and an
+        // upper bound of 1 contradicts nothing.
+        let range = Range::new(ONE - 1, ONE).expect("a range");
+        let (mut records, mut clock, mut theory) = (Vec::new(), None, None);
+        for op in ops {
+            match op {
+                Op::Support(e) => records.push(Change::Assess(e.clone(), range)),
+                Op::Withdraw(i) => records.push(Change::Withdraw(self.assessments[*i].clone())),
+                Op::Clock(tick) => clock = Some(Change::Clock(*tick)),
+                Op::Theory(t) => theory = Some(Change::Theory(Arc::clone(&t.theory))),
+            }
+        }
+        [
+            records,
+            clock.into_iter().collect(),
+            theory.into_iter().collect(),
+        ]
+        .map(|changes| self.revise(changes))
+    }
+
+    /// Assessments that the bounds of `query` rest on.
+    fn behind(&self, query: &Atom) -> usize {
+        match self.base.estimate(query, LIMITS).finding() {
+            Finding::Within { evidence, .. } => evidence.len(),
+            Finding::Unknown(hold) => panic!("no estimate: {hold:?}"),
+        }
+    }
+}
+
+/// Time the commits and estimates of [`Chance`].
+fn chance(kernel: &TrustedKernel, load: &Workload) {
+    let mut arm = Chance::new(kernel, &load.first);
+    let mut total = [Work::default(); 3];
+    let (mut estimate, mut bounded) = (0, 0);
+    for turn in &load.turns {
+        for (sum, work) in total.iter_mut().zip(arm.commit(&turn.ops)) {
+            sum.nanos += work.nanos;
+            sum.fuel += work.fuel;
+            sum.removed += work.removed;
+            sum.expired += work.expired;
+        }
+        let start = Instant::now();
+        for query in &turn.queries {
+            bounded += usize::from(arm.behind(query) > 0);
+        }
+        estimate += start.elapsed().as_nanos();
+    }
+    let parts = ["record", "clock", "theory"].into_iter().zip(total);
+    let parts = parts.map(|(name, w)| {
+        format!(
+            "\"{name}_ns\":{},\"{name}_fuel\":{},\"{name}_removed\":{},\"{name}_expired\":{},",
+            w.nanos, w.fuel, w.removed, w.expired
+        )
+    });
+    let parts: String = parts.collect();
+    println!("{{{parts}\"estimate_ns\":{estimate},\"bounded\":{bounded}}}");
 }
 
 fn main() {

@@ -4,7 +4,8 @@ from pathlib import Path
 from statistics import median
 import sys
 
-from reproduction.evidence_cost import ARMS, CONDITIONS, CONFIRM_SEEDS, REPEATS, TURNS
+from reproduction.evidence_cost import (ARMS, CONDITIONS, CONFIRM_SEEDS, REPEATS,
+                                        TIMES_OF_CHANCE, TURNS)
 
 OURS = "incremental"
 BASELINES = ("rebuild", "rebind", "cache", "closure")
@@ -12,7 +13,6 @@ GAIN, LOSS = 0.95, 1.05
 AA = 0.05
 KINDS = ("certain", "supported", "not_derived")
 TIMES = ("setup_ns", "commit_ns", "query_ns", "teardown_ns")
-CHANCE = ("evidence_ns", "assess_ns", "ask_ns", "estimate_ns")
 
 
 def table(rows):
@@ -59,8 +59,8 @@ def total(run):
 def decide(checks, times):
     checks, times = table(checks), table(times)
     environment = next(iter(times.values()))["environment"]
-    if environment["commit"] != next(iter(checks.values()))["environment"]["commit"]:
-        raise ValueError("checks and times from different commits")
+    if environment != next(iter(checks.values()))["environment"]:
+        raise ValueError("checks and times from different machines or programs")
     bad = {key: problems(key, checks[key], times[key]["runs"]) for key in times}
     bad = {json.dumps(key): found for key, found in bad.items() if found}
     if bad:
@@ -85,7 +85,7 @@ def decide(checks, times):
         else:
             status = "dominated" if by else "undominated"
         chance = {t: median(median(r[t] for r in times[condition, s]["runs"]["chance"])
-                            for s in CONFIRM_SEEDS) for t in CHANCE}
+                            for s in CONFIRM_SEEDS) for t in TIMES_OF_CHANCE}
         result["/".join(map(str, condition))] = dict(
             status=status, dominated_by=by, control=control, over=over, chance=chance,
             fastest=status != "unresolved" and all(x["time"] <= GAIN for x in over.values()))
