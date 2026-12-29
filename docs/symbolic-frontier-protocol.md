@@ -1,6 +1,6 @@
 # 到達性と証明の負荷で、統合構成を通常の記号方式と比べる（#588、事前登録）
 
-状態：**未実行**。計測と判定のコードは次の PR で加え、その統合後に一度だけ測る。
+状態：**未実行**。計測と判定のコードは用意した。公開データの取得元と SHA-256 を固定する PR の統合後に一度だけ測る。
 既定の推論経路、研究台帳の判断、既存の実測記録は変更しない。中心仮説（[#44](https://github.com/xmeta/LogiStream/issues/44) の H-CENTRAL）の判定も変えない。
 
 ## 問い
@@ -69,6 +69,7 @@ LogiStream と同じ信頼側の台帳（原記録、版、生きた記録の番
   固定したファイルが実行時に取得できない、またはハッシュが合わない場合は、測る前に止めて結果を INVALID とする。
 - #505 の DOID・CL・HP・OBI と、開発用の ENVO・PATO は使わない。L を選んだデータで比べると L に有利になるためである。
 - **合成データ**：#505 と同じ合成4種。時間は判定に使わず、退行例として列挙する。正しさの失敗は公開データと同じ扱い。
+  合成の時間の行は必須で、8条件のどれかが欠けるか、必須6経路のどれかの被覆がなければ結果は UNRESOLVED。合成のメモリと H-A3 の行は参考で、判定には使わない。
 - **負荷**：#505 と同じ作り方。変更の順を seed ごとに混ぜた末尾48変更を1変更ずつ適用し、各版で32問。
   始点の選び方は `moving`・`fixed`・`mixed`・`ancestor` の4種。seed は 1061〜1063。
   保持上限は #505 と同じ 8 KiB と 32 KiB で、L と D にだけ効く。対照は上限の違う条件でも同じ処理をする。
@@ -88,6 +89,8 @@ LogiStream と同じ信頼側の台帳（原記録、版、生きた記録の番
   確かめてから使う（一致しなければ例外）。再起動後の版と全回答が再起動前と一致すること、
   版の途中の破断から回復して追記し、もう一度回復できることを[試験](../tests/test_symbolic_baselines.py)で確かめた。
   ファイルの容量、各版の書き出し時間、再起動から最初の回答までの時間を別列にする。判定には使わない。
+  H-A3 は**通常の再起動**の比較に限る。原記録のログと SQLite の表は別々に確定するので、その間で落ちた場合の
+  原子性は保証しない。障害からの回復は主張せず、必要なら別の検証で扱う。
 - 学習を伴う経路はない。B3 の閉包の初期構築は総時間に含める。
 - 同じ機械で、計時する走行は一つずつ実行する。
 
@@ -95,8 +98,11 @@ LogiStream と同じ信頼側の台帳（原記録、版、生きた記録の番
 
 **必須の比較。** 各セルで、L・D・B1c・B2c・B3c の5経路と L の A/A 対照のすべてが、3 seed の全条件で正しさの失敗なく、
 例外・メモリ不足・時間切れ（1条件1経路あたり600秒）・欠測なく測れていることを「被覆あり」とする。
+時間切れは、9回のどれか一回の走行の合計時間が600秒を超えたことを指す。走行は止めずに測り終え、事後に判定する。
 
-1. L に正しさの失敗が一件でもあれば、結果は **INVALID**。この規則は他のすべてに優先する。
+1. L（A/A 対照とメモリの走行を含む）に正しさの失敗（誤答、正しい回答の拒否、改変の受理）が一件でもあれば、結果は **INVALID**。
+   合成データの行も含む。この規則は他のすべてに優先する。
+   例外・時間切れ・メモリ不足のように測れなかっただけの走行は正しさの失敗ではなく、被覆がないものとして扱う（L でも規則3）。
 2. 各セルで、経路ごとに3 seed の時間の中央値と、3 seed のピーク常駐メモリの中央値を取る。
    時間とメモリは同じ条件の走行の組から取り、別の条件の値を代入しない。
 3. 被覆のないセル、またはメモリの比較が不成立のセルは **判定不能** とする。
@@ -111,6 +117,39 @@ LogiStream と同じ信頼側の台帳（原記録、版、生きた記録の番
 7. 時間の比が1.05以上の条件は、全件を退行として列挙する。H-A2・H-A3 は数値だけを報告する。
 
 SUPPORTED でも既定採用は決めない。単一の機械、単一書込器、短い版差分、生物医学系の階層という条件の下での結果とする。
+
+## 実装と実行
+
+- [計測](../reproduction/symbolic_frontier.py)：負荷、L と D の生成・検査の繰り返し、4種の改変は
+  [#505 の計測](../reproduction/unified_audit.py)のものをそのまま使う。対照は共通検査器 C で検査する。
+  `--mode time` で時間と正しさ、`--mode memory` で必須6経路のピーク常駐メモリ（別プロセス3回、
+  `/proc/self/clear_refs` で初期化した後の VmHWM）、`--mode durable` で H-A3 を測る。
+- [判定](../reproduction/symbolic_frontier_decision.py)：本書の判定規則1〜7と、L の選び方（`choose_l`）を機械的に適用する。
+  時間とメモリの全行で、コミット、L、Python の版、機械の識別子（machine-id・CPU 名・メモリ量のハッシュ）が一致し、
+  グラフごとにカーネル版が一つであることを確かめ、外れれば判定しない。
+- **L の固定**：#505 が結果を報告した後、その `decision.json` と時間の行のファイルを SHA-256 付きで
+  [取得元の定義](../reproduction/symbolic_sources.py)の `L_SOURCE` に固定する。`--confirm` の計測と判定は、
+  固定したファイルのハッシュを確かめてから `choose_l` で L を求め、指定された L と記録された L が一致しなければ止まる。
+- メモリの各標本は、その走行の検査がすべて通り、600秒以内に終わった場合だけ使う。
+  合成データの行は規則1と退行の列挙にだけ使い、セルの判定には入れない。
+- [公開データの取得元](../reproduction/symbolic_sources.py)は空で、`--confirm` は固定済みのグラフが3つ以上になるまで動かない。
+  取得元とハッシュは、データを取得できる環境から別の PR で固定する。
+- [試験](../tests/test_symbolic_frontier.py)：合成4種で全経路の正しさと改変の拒否、通常の再起動、
+  判定規則（被覆なし・A/A・メモリの揺れ・時間切れ・欠測・INVALID の優先・3グラフ）を確かめる。
+
+```bash
+set -e
+u=results/unified-audit
+L=$(python -m reproduction.symbolic_frontier_decision --choose $u/decision.json $u/{doid,cl,hp,obi}.jsonl)
+r=results/symbolic-frontier
+for g in $(python -c "from reproduction.symbolic_sources import SOURCES; print(*SOURCES)") synthetic; do
+  python -m reproduction.symbolic_frontier $g $r/$g.jsonl --confirm --l $L
+  python -m reproduction.symbolic_frontier $g $r/$g-memory.jsonl --confirm --l $L --mode memory
+  python -m reproduction.symbolic_frontier $g $r/$g-durable.jsonl --confirm --l $L --mode durable
+done
+python -m reproduction.symbolic_frontier_decision $(ls $r/*.jsonl | grep -v -e -memory -e -durable) \
+  --memory $r/*-memory.jsonl > $r/decision.json
+```
 
 ## 一度だけ測るための条件
 
