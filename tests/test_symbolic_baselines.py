@@ -3,8 +3,11 @@ from random import Random
 import unittest
 
 from logistream.experiments.incremental_audit import IncrementalAudit
+from pathlib import Path
+import tempfile
+
 from logistream.experiments.symbolic_baselines import (
-    ClosureRoute, CommonVerifier, SQLiteRoute, SearchRoute, Verdict)
+    ClosureRoute, CommonVerifier, RawLog, SQLiteRoute, SearchRoute, Verdict, restore)
 from logistream.experiments.versioned_rows import SparseSupports
 from reproduction.unified_audit import forge
 
@@ -151,15 +154,85 @@ class Verifier(unittest.TestCase):
         self.assertFalse(verifier.advance(bytes(32), producer.history, bytes(32)))
         self.assertFalse(verifier.verify(producer.tip, [((1, 2), producer.ask(1, 2))]))
 
-    def test_sqlite_route_keeps_working_on_a_file(self):
-        import tempfile
-        from pathlib import Path
+
+
+class SQLiteWork(unittest.TestCase):
+    def test_each_vertex_is_expanded_at_most_once(self):
+        route = SQLiteRoute()
+        slot = 0
+        for x in range(200):  # a long chain
+            route.update(slot, (False, x, x + 1))
+            slot += 1
+        route.update(slot, (False, 5, 5))  # a self-loop
+        slot += 1
+        for x in range(1000, 1600):  # unrelated edges
+            route.update(slot, (False, x, x + 1))
+            slot += 1
+        for x in range(0, 200, 7):  # shortcuts make many paths
+            route.update(slot, (False, x, x + 3))
+            slot += 1
+        for x in (150, 120):  # cycles back into the chain
+            route.update(slot, (False, x, 10))
+            slot += 1
+        before = route.expanded
+        self.assertEqual(route._hops(0, 200)[-1], 200)
+        # Vertices 0..200 at most, never the unrelated ones, never twice.
+        self.assertLessEqual(route.expanded - before, 201)
+        before = route.expanded
+        self.assertFalse(route._reachable(0, 1000))
+        self.assertLessEqual(route.expanded - before, 201)
+        before = route.expanded
+        self.assertEqual(route.ask(5, 5).path, (route._record(5, 5),))
+        self.assertEqual(route.expanded - before, 1)
+
+
+class Restart(unittest.TestCase):
+    def test_every_route_recovers_from_the_raw_log(self):
+        for name, make in ROUTES.items():
+            with tempfile.TemporaryDirectory() as d, self.subTest(route=name):
+                log_path = Path(d) / "ledger.log"
+                db = str(Path(d) / "edges.sqlite")
+                opened = (lambda **k: SQLiteRoute(db, **k)) if name == "sqlite" else make
+                route, log, end = opened(), RawLog(log_path), 0
+                for changes, queries in stream(3):
+                    for slot, fact in changes:
+                        route.update(slot, fact)
+                    log.append(route.history[end:])
+                    end = len(route.history)
+                    route.commit()
+                    log.flush()
+                log.close()
+                expected = {q: route.ask(*q) for _, qs in stream(4) for q in qs}
+                if name == "sqlite":
+                    route.close()
+                    again = restore(SQLiteRoute(db, resume=True), RawLog.load(log_path))
+                else:
+                    again = restore(make(), RawLog.load(log_path))
+                self.assertEqual(again.tip, route.tip)
+                for q, answer in expected.items():
+                    self.assertEqual(again.ask(*q), answer)
+
+    def test_a_torn_last_line_is_dropped(self):
         with tempfile.TemporaryDirectory() as d:
-            route = SQLiteRoute(str(Path(d) / "edges.sqlite"))
+            path = Path(d) / "ledger.log"
+            route, log = SearchRoute(), RawLog(path)
+            route.update(0, (False, 1, 2))
+            log.append(route.history)
+            log.flush()
+            log.file.write(b'[1,[false,2')
+            log.close()
+            self.assertEqual(RawLog.load(path), route.history)
+
+    def test_sqlite_refuses_a_table_that_disagrees_with_the_ledger(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d) / "edges.sqlite")
+            route = SQLiteRoute(db)
             route.update(0, (False, 1, 2))
             route.update(1, (False, 2, 3))
-            self.assertEqual(len(route.ask(1, 3).path), 2)
+            history = list(route.history)
             route.close()
+            with self.assertRaises(ValueError):
+                restore(SQLiteRoute(db, resume=True), history[:1])
 
 
 if __name__ == "__main__":

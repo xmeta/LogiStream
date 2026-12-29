@@ -13,6 +13,7 @@ answers are accepted or rejected by CommonVerifier, never by the producer.
 from collections import deque
 from dataclasses import dataclass
 import json
+import os
 import sqlite3
 
 from logistream.experiments.indexed_memory import IndexedMemory
@@ -58,6 +59,9 @@ class _Route(IndexedMemory):
     def _objection(self, query):
         return next(iter(self.support.get((True, *query), ())), None)
 
+    def commit(self):
+        """End one version. Only routes with durable derived state need it."""
+
     def _hops(self, root, target):
         """Nodes after root along one path, or None if unreachable."""
         raise NotImplementedError
@@ -93,64 +97,92 @@ class SearchRoute(_Route):
 
 
 class SQLiteRoute(_Route):
-    """B2: recursive common table expression over a table of live edges.
+    """B2: breadth-first search in SQL over a table of live edges.
 
-    The depth column bounds the recursion on cyclic graphs. A path is read
-    back by walking from the target to a predecessor one level shallower.
+    Each level inserts the unseen heads of the frontier's edges into a
+    temporary visited table with their first parent, and only those become the
+    next frontier, so every vertex is expanded at most once. The path is read
+    back through the parents.
+
+    ``resume=True`` reopens an existing file without clearing it. The ledger is
+    then replayed without writing edges, and ``resumed`` checks that the stored
+    table equals the live edges of the replayed ledger. ``commit`` ends the
+    transaction of one version.
     """
 
-    def __init__(self, path=":memory:", *, proofs=True):
+    def __init__(self, path=":memory:", *, proofs=True, resume=False):
         super().__init__(proofs=proofs)
         self.db = sqlite3.connect(path, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA synchronous=FULL")
         self.db.execute("CREATE TABLE IF NOT EXISTS e(x INTEGER, y INTEGER,"
                         " PRIMARY KEY (x, y)) WITHOUT ROWID")
-        self.db.execute("CREATE INDEX IF NOT EXISTS e_y ON e(y, x)")
-        self.db.execute("DELETE FROM e")
-        self.edges = 0
+        self.db.execute("CREATE TEMP TABLE visited(v INTEGER PRIMARY KEY, p INTEGER, d INTEGER)")
+        self.db.execute("CREATE INDEX temp.visited_d ON visited(d)")
+        self.db.execute("CREATE TEMP TABLE frontier(v INTEGER PRIMARY KEY)")
+        self.replaying = resume
+        if not resume:
+            self.db.execute("DELETE FROM e")
+        self.db.execute("BEGIN")
+        self.expanded = 0
 
     def _change(self, x, y, insert):
         super()._change(x, y, insert)
+        if self.replaying:
+            return
         if insert:
             self.db.execute("INSERT INTO e VALUES (?, ?)", (x, y))
-            self.edges += 1
         else:
             self.db.execute("DELETE FROM e WHERE x = ? AND y = ?", (x, y))
-            self.edges -= 1
 
-    _LEVELS = ("WITH RECURSIVE r(v, d) AS (SELECT y, 1 FROM e WHERE x = ?"
-               " UNION SELECT e.y, r.d + 1 FROM r JOIN e ON e.x = r.v WHERE r.d < ?)"
-               " SELECT v, d FROM r")
+    def resumed(self):
+        """Stop replaying. Refuse a stored table that differs from the ledger."""
+        stored = set(self.db.execute("SELECT x, y FROM e"))
+        live = {(x, y) for x, ys in self.out.items() for y in ys}
+        if stored != live:
+            raise ValueError("stored edges differ from the ledger")
+        self.replaying = False
 
-    def _levels(self, root):
-        levels = {}
-        for v, d in self.db.execute(self._LEVELS, (root, max(self.edges, 1))):
-            levels.setdefault(v, set()).add(d)
-        return levels
+    def commit(self):
+        self.db.execute("COMMIT")
+        self.db.execute("BEGIN")
+
+    def _search(self, root, target):
+        db = self.db
+        db.execute("DELETE FROM visited")
+        db.execute("DELETE FROM frontier")
+        db.execute("INSERT INTO frontier VALUES (?)", (root,))
+        depth = 0
+        while True:
+            depth += 1
+            self.expanded += db.execute("SELECT count(*) FROM frontier").fetchone()[0]
+            # Edge order decides the first parent; any parent at depth - 1 is valid.
+            db.execute("INSERT OR IGNORE INTO visited SELECT e.y, e.x, ? FROM frontier"
+                       " JOIN e ON e.x = frontier.v ORDER BY e.x, e.y", (depth,))
+            if db.execute("SELECT 1 FROM visited WHERE v = ?", (target,)).fetchone():
+                return True
+            db.execute("DELETE FROM frontier")
+            # The root is never expanded twice: a return to it only proves a cycle.
+            if not db.execute("INSERT INTO frontier SELECT v FROM visited"
+                              " WHERE d = ? AND v != ?", (depth, root)).rowcount:
+                return False
 
     def _reachable(self, root, target):
-        row = self.db.execute(
-            "WITH RECURSIVE r(v) AS (SELECT y FROM e WHERE x = ?"
-            " UNION SELECT e.y FROM r JOIN e ON e.x = r.v)"
-            " SELECT 1 FROM r WHERE v = ? LIMIT 1", (root, target)).fetchone()
-        return row is not None
+        return self._search(root, target)
 
     def _hops(self, root, target):
-        levels = self._levels(root)
-        if target not in levels:
+        if not self._search(root, target):
             return None
-        hops, y, d = [target], target, min(levels[target])
-        while d > 1:
-            for (x,) in self.db.execute("SELECT x FROM e WHERE y = ?", (y,)):
-                if d - 1 in levels.get(x, ()):
-                    break
-            else:
-                raise AssertionError("broken level")
+        hops, y = [target], target
+        while True:
+            (x,) = self.db.execute("SELECT p FROM visited WHERE v = ?", (y,)).fetchone()
+            if x == root:
+                return hops[::-1]
             hops.append(x)
-            y, d = x, d - 1
-        return hops[::-1]
+            y = x
 
     def close(self):
+        self.db.execute("COMMIT")
         self.db.close()
 
 
@@ -303,3 +335,47 @@ class CommonVerifier:
                     or not self._accept(answer, query)):
                 return False
         return True
+
+
+class RawLog:
+    """Durable copy of the trusted raw records, shared by every route in H-A3.
+
+    One record per line. ``flush`` ends a version: the lines are written and
+    fsync'd. ``load`` returns the records of the last complete line, so a torn
+    final line is dropped and the ledger is rebuilt from what was flushed.
+    """
+
+    def __init__(self, path):
+        self.path = path
+        self.file = open(path, "ab")
+
+    def append(self, records):
+        for raw in records:
+            if b"\n" in raw:
+                raise ValueError("record contains a newline")
+            self.file.write(raw + b"\n")
+
+    def flush(self):
+        self.file.flush()
+        os.fsync(self.file.fileno())
+
+    def close(self):
+        self.file.close()
+
+    @staticmethod
+    def load(path):
+        with open(path, "rb") as f:
+            data = f.read()
+        return data[:data.rfind(b"\n") + 1].splitlines()
+
+
+def restore(route, records):
+    """Replay raw records into a fresh route. Returns the route and its tip."""
+    for raw in records:
+        slot, fact = json.loads(raw)
+        route.update(slot, None if fact is None else tuple(fact))
+        if route.history[-1] != raw:
+            raise ValueError("record does not round-trip")
+    if isinstance(route, SQLiteRoute) and route.replaying:
+        route.resumed()
+    return route
