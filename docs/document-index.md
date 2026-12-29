@@ -2,9 +2,9 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 210 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 212 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
-「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 126 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
+「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 127 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
 このうち開発記録は 121 件ある。次の順に内容を確かめて[開発成果](research-map.md)へ登録する。登録した成果を台帳へ進めるときは、下の一覧にある昇格の手順に従う。
 
@@ -58,7 +58,7 @@
 |[到達性と証明の負荷で、統合構成を通常の記号方式と比べる（#588、事前登録）](symbolic-frontier-protocol.md)|計画・事前登録|—|
 |[履歴ごとの証明再利用と総費用の比較（#44）](system-frontier.md)|結果報告|台帳 E-FRONTIER|
 
-## 改訂と到達性の再検査（27件）
+## 改訂と到達性の再検査（28件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -68,6 +68,7 @@
 |[始点別に検査した経路と未導出の共有（#74、#76）](checked-rows.md)|結果報告|台帳 E-ROWS|
 |[ENVO の公開版をまたぐ再照会（#46、#74、#76）](envo-revisions.md)|結果報告|台帳 E-ENVO|
 |[証拠の改訂に従う三方式の総費用（#74 段階3b、事前登録）](evidence-cost-protocol.md)|計画・事前登録|—|
+|[証拠の改訂に従う三方式の総費用：結果（#74 段階3b）](evidence-cost.md)|結果報告|未登録|
 |[到達性の要約と経路を同じ容量で保持する](folding-masks-dev.md)|開発記録|未登録|
 |[登録済み基底証明を使う時点での再検査（#74 部分）](ground-revalidation.md)|開発記録|未登録|
 |[再検査で何を残すか](incremental-audit-dev.md)|開発記録|[開発成果 F-INCR-AUDIT](research-map.md#f-incr-audit)|
@@ -90,7 +91,7 @@
 |[同一の撤回監査を3方式で比較する（#74 部分）](withdrawal-profile.md)|開発記録|未登録|
 |[#74 継続する撤回・訂正の小規模対照：実行前の固定条件](withdrawal-stream.md)|開発記録|未登録|
 
-## 証明の探索と保持（34件）
+## 証明の探索と保持（35件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -116,6 +117,7 @@
 |[Trusted macro declaration check (development only)](horn-trusted-macro-dev.md)|開発記録|未登録|
 |[循環する Horn 規則で、結論を保ったまま証明を更新する](horn-version-scc-dev.md)|開発記録|未登録|
 |[#69 Python demand control: amortizing the rule-head map](index-reuse.md)|開発記録|未登録|
+|[学習した案内が強い記号推論を上回る負荷の特定（#69、事前登録の草案）](neural-crossover-protocol.md)|計画・事前登録|—|
 |[#206 LSRA/1 のバイト会計と、永続容量を比較する前提](proof-root-frame-byte-accounting-dev.md)|開発記録|未登録|
 |[#206 直結証明に限った平坦・共有保存の往復試作](proof-root-layouts-dev.md)|開発記録|未登録|
 |[#206 保存方式に共通の意味マニフェスト（開発用）](proof-root-manifest-dev.md)|開発記録|未登録|

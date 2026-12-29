@@ -1,0 +1,2384 @@
+{
+ "adopt": [
+  "layers/1024/1/hot/evidence",
+  "chains/1024/8/uniform/evidence",
+  "chains/1024/32/uniform/evidence",
+  "chains/1024/32/uniform/theory",
+  "chains/4096/32/uniform/evidence",
+  "islands/1024/1/uniform/evidence",
+  "islands/4096/1/hot/evidence"
+ ],
+ "conditions": {
+  "chains/1024/1/hot/evidence": {
+   "chance": {
+    "clock_ns": 454567,
+    "estimate_ns": 4880207,
+    "record_ns": 5013337,
+    "theory_ns": 0
+   },
+   "control": 1.0006004433638387,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.568850334442415,
+     "time": 1.1819522690735318
+    },
+    "closure": {
+     "memory": 1.3038568333236247,
+     "time": 0.5547551030746802
+    },
+    "rebind": {
+     "memory": 1.899598627479041,
+     "time": 1.0601981471281716
+    },
+    "rebuild": {
+     "memory": 1.0926775525284789,
+     "time": 0.26275427979895266
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/1024/1/hot/theory": {
+   "chance": {
+    "clock_ns": 704234,
+    "estimate_ns": 5005493,
+    "record_ns": 4498986,
+    "theory_ns": 22669498
+   },
+   "control": 0.9785626208384355,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.8467563683505148,
+     "time": 1.3162956603022198
+    },
+    "closure": {
+     "memory": 1.3872658848938466,
+     "time": 0.769303613367192
+    },
+    "rebind": {
+     "memory": 1.9197888635396818,
+     "time": 1.3330744982250295
+    },
+    "rebuild": {
+     "memory": 1.9197888635396818,
+     "time": 0.4627873685884275
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/1024/1/uniform/evidence": {
+   "chance": {
+    "clock_ns": 426293,
+    "estimate_ns": 4841352,
+    "record_ns": 4977950,
+    "theory_ns": 0
+   },
+   "control": 1.0401633611372134,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3132132012996385,
+     "time": 0.9897430440504089
+    },
+    "closure": {
+     "memory": 1.3043868095318047,
+     "time": 0.557627580729183
+    },
+    "rebind": {
+     "memory": 1.9003707537216818,
+     "time": 1.0649888857760668
+    },
+    "rebuild": {
+     "memory": 1.0931216910958832,
+     "time": 0.25498760982075236
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/1024/1/uniform/theory": {
+   "chance": {
+    "clock_ns": 508370,
+    "estimate_ns": 5542545,
+    "record_ns": 4729546,
+    "theory_ns": 22435836
+   },
+   "control": 0.9929951407001535,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.8497910581289547,
+     "time": 1.2777922856433948
+    },
+    "closure": {
+     "memory": 1.3872658848938466,
+     "time": 0.7341820772880795
+    },
+    "rebind": {
+     "memory": 1.9197888635396818,
+     "time": 1.311872143775017
+    },
+    "rebuild": {
+     "memory": 1.9197888635396818,
+     "time": 0.4786208825927902
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/1024/32/hot/evidence": {
+   "chance": {
+    "clock_ns": 460833,
+    "estimate_ns": 154710530,
+    "record_ns": 5532706,
+    "theory_ns": 0
+   },
+   "control": 0.9951127140136485,
+   "dominated_by": [
+    "cache"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.398644377561717,
+     "time": 1.6656592352148964
+    },
+    "closure": {
+     "memory": 1.3103929045754317,
+     "time": 0.6961672535916443
+    },
+    "rebind": {
+     "memory": 1.9129432635916417,
+     "time": 0.5974976513499877
+    },
+    "rebuild": {
+     "memory": 1.1003115831390924,
+     "time": 0.5429049289924287
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/1024/32/hot/theory": {
+   "chance": {
+    "clock_ns": 93255,
+    "estimate_ns": 153085247,
+    "record_ns": 4076547,
+    "theory_ns": 24825091
+   },
+   "control": 1.0053076936094194,
+   "dominated_by": [
+    "cache"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.7359386280778095,
+     "time": 1.6779040367141074
+    },
+    "closure": {
+     "memory": 1.4663810079115653,
+     "time": 0.7847721910109721
+    },
+    "rebind": {
+     "memory": 2.0844163371997095,
+     "time": 0.7971094253388327
+    },
+    "rebuild": {
+     "memory": 2.0802405719344264,
+     "time": 0.6246597658018604
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/1024/32/uniform/evidence": {
+   "chance": {
+    "clock_ns": 541800,
+    "estimate_ns": 143659337,
+    "record_ns": 5291029,
+    "theory_ns": 0
+   },
+   "control": 0.9999606835692493,
+   "dominated_by": [],
+   "fastest": true,
+   "over": {
+    "cache": {
+     "memory": 0.23747458063530738,
+     "time": 0.8683430080206321
+    },
+    "closure": {
+     "memory": 1.3116491960076837,
+     "time": 0.6431739616769391
+    },
+    "rebind": {
+     "memory": 1.9147772282170934,
+     "time": 0.6651770283405873
+    },
+    "rebuild": {
+     "memory": 1.101366466762072,
+     "time": 0.5333636842267716
+    }
+   },
+   "status": "undominated"
+  },
+  "chains/1024/32/uniform/theory": {
+   "chance": {
+    "clock_ns": 109348,
+    "estimate_ns": 146395807,
+    "record_ns": 4230880,
+    "theory_ns": 25441766
+   },
+   "control": 1.0348033819813758,
+   "dominated_by": [],
+   "fastest": true,
+   "over": {
+    "cache": {
+     "memory": 0.9159258466474133,
+     "time": 0.8014022047365473
+    },
+    "closure": {
+     "memory": 1.4663810079115653,
+     "time": 0.7900284548834988
+    },
+    "rebind": {
+     "memory": 2.0844163371997095,
+     "time": 0.8011381647860751
+    },
+    "rebuild": {
+     "memory": 2.0802405719344264,
+     "time": 0.6773768874357522
+    }
+   },
+   "status": "undominated"
+  },
+  "chains/1024/8/hot/evidence": {
+   "chance": {
+    "clock_ns": 605440,
+    "estimate_ns": 38484058,
+    "record_ns": 5416035,
+    "theory_ns": 0
+   },
+   "control": 1.011238997023032,
+   "dominated_by": [
+    "cache"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.4099296915531976,
+     "time": 1.5148713515895846
+    },
+    "closure": {
+     "memory": 1.3116889621732442,
+     "time": 0.6698779322309548
+    },
+    "rebind": {
+     "memory": 1.9178331964372055,
+     "time": 0.8961184603846104
+    },
+    "rebuild": {
+     "memory": 1.1030747131800978,
+     "time": 0.4754134709759423
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/1024/8/hot/theory": {
+   "chance": {
+    "clock_ns": 399820,
+    "estimate_ns": 38117563,
+    "record_ns": 5461291,
+    "theory_ns": 23932714
+   },
+   "control": 1.0084796480709648,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.7869313873499009,
+     "time": 1.1918679474107905
+    },
+    "closure": {
+     "memory": 1.4957129037808266,
+     "time": 0.7752630779863074
+    },
+    "rebind": {
+     "memory": 2.1304246695764815,
+     "time": 0.9542180954053929
+    },
+    "rebuild": {
+     "memory": 2.1304246695764815,
+     "time": 0.5610479661445211
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/1024/8/uniform/evidence": {
+   "chance": {
+    "clock_ns": 540233,
+    "estimate_ns": 35606435,
+    "record_ns": 5545481,
+    "theory_ns": 0
+   },
+   "control": 1.02484739314409,
+   "dominated_by": [],
+   "fastest": true,
+   "over": {
+    "cache": {
+     "memory": 0.4705831842077435,
+     "time": 0.8601219528654521
+    },
+    "closure": {
+     "memory": 1.3069591236081552,
+     "time": 0.6531018499610657
+    },
+    "rebind": {
+     "memory": 1.910917653442251,
+     "time": 0.8381443576712581
+    },
+    "rebuild": {
+     "memory": 1.0990971198107604,
+     "time": 0.44692398400849603
+    }
+   },
+   "status": "undominated"
+  },
+  "chains/1024/8/uniform/theory": {
+   "chance": {
+    "clock_ns": 436913,
+    "estimate_ns": 40218021,
+    "record_ns": 5339044,
+    "theory_ns": 23354205
+   },
+   "control": 0.9762733470272321,
+   "dominated_by": [
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.547365942389939,
+     "time": 0.9222191784230216
+    },
+    "closure": {
+     "memory": 1.4957129037808266,
+     "time": 0.7785388650509488
+    },
+    "rebind": {
+     "memory": 2.1304246695764815,
+     "time": 0.9815516203256384
+    },
+    "rebuild": {
+     "memory": 2.1304246695764815,
+     "time": 0.6011216790128735
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/1/hot/evidence": {
+   "chance": {
+    "clock_ns": 2153102,
+    "estimate_ns": 6778604,
+    "record_ns": 18019512,
+    "theory_ns": 0
+   },
+   "control": 0.9992484675259049,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.908882970125477,
+     "time": 1.1999974857175562
+    },
+    "closure": {
+     "memory": 1.349221650386874,
+     "time": 0.47480960651308163
+    },
+    "rebind": {
+     "memory": 2.0309774679308887,
+     "time": 1.146515884226154
+    },
+    "rebuild": {
+     "memory": 1.1650925126418419,
+     "time": 0.20223283852950125
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/1/hot/theory": {
+   "chance": {
+    "clock_ns": 4128615,
+    "estimate_ns": 11719678,
+    "record_ns": 17107884,
+    "theory_ns": 94164099
+   },
+   "control": 1.0131675337027983,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.6959899050602851,
+     "time": 1.6919313016002273
+    },
+    "closure": {
+     "memory": 1.2809282737940024,
+     "time": 0.8343040577122809
+    },
+    "rebind": {
+     "memory": 1.7166353773302163,
+     "time": 1.738889227966345
+    },
+    "rebuild": {
+     "memory": 1.7165331035242521,
+     "time": 0.573103945754037
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/1/uniform/evidence": {
+   "chance": {
+    "clock_ns": 2174163,
+    "estimate_ns": 4968630,
+    "record_ns": 17923527,
+    "theory_ns": 0
+   },
+   "control": 1.0008663527885038,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.8278985855233192,
+     "time": 1.0146441710224459
+    },
+    "closure": {
+     "memory": 1.3489944000918441,
+     "time": 0.4262579294467378
+    },
+    "rebind": {
+     "memory": 2.0306353890525566,
+     "time": 1.1064001784694848
+    },
+    "rebuild": {
+     "memory": 1.1648962753392766,
+     "time": 0.19079853167911934
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/1/uniform/theory": {
+   "chance": {
+    "clock_ns": 4170149,
+    "estimate_ns": 8345189,
+    "record_ns": 20532292,
+    "theory_ns": 96128434
+   },
+   "control": 0.9958817034239665,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.7387978670641977,
+     "time": 1.6569112926342942
+    },
+    "closure": {
+     "memory": 1.3121756544519712,
+     "time": 0.8000581014267616
+    },
+    "rebind": {
+     "memory": 1.7585115386920818,
+     "time": 1.7072393815359408
+    },
+    "rebuild": {
+     "memory": 1.758406769985652,
+     "time": 0.4873018525058562
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/32/hot/evidence": {
+   "chance": {
+    "clock_ns": 2608077,
+    "estimate_ns": 156597869,
+    "record_ns": 16663936,
+    "theory_ns": 0
+   },
+   "control": 1.0101793311209462,
+   "dominated_by": [
+    "cache"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.8915621812627192,
+     "time": 1.6825635096561704
+    },
+    "closure": {
+     "memory": 1.362107074176865,
+     "time": 0.38012820243259526
+    },
+    "rebind": {
+     "memory": 2.0472331718868757,
+     "time": 0.8963827192861513
+    },
+    "rebuild": {
+     "memory": 1.1744007929248623,
+     "time": 0.5295612343270186
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/32/hot/theory": {
+   "chance": {
+    "clock_ns": 4369736,
+    "estimate_ns": 181871074,
+    "record_ns": 19951586,
+    "theory_ns": 94684971
+   },
+   "control": 0.9699895501580711,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.6956033286448695,
+     "time": 1.8901323392999108
+    },
+    "closure": {
+     "memory": 1.3215765480481825,
+     "time": 0.5557826362780866
+    },
+    "rebind": {
+     "memory": 1.7713863624266377,
+     "time": 1.2174797431971722
+    },
+    "rebuild": {
+     "memory": 1.7713341237369227,
+     "time": 0.7726972702134653
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/32/uniform/evidence": {
+   "chance": {
+    "clock_ns": 2552000,
+    "estimate_ns": 139190544,
+    "record_ns": 16026365,
+    "theory_ns": 0
+   },
+   "control": 0.9904751580483742,
+   "dominated_by": [],
+   "fastest": true,
+   "over": {
+    "cache": {
+     "memory": 0.5235142396739054,
+     "time": 0.8716222600956401
+    },
+    "closure": {
+     "memory": 1.361855274630438,
+     "time": 0.36474963629558677
+    },
+    "rebind": {
+     "memory": 2.0468547197123845,
+     "time": 0.8853498872437026
+    },
+    "rebuild": {
+     "memory": 1.1742253790244412,
+     "time": 0.5005329315829457
+    }
+   },
+   "status": "undominated"
+  },
+  "chains/4096/32/uniform/theory": {
+   "chance": {
+    "clock_ns": 4402182,
+    "estimate_ns": 164480138,
+    "record_ns": 19888662,
+    "theory_ns": 92757407
+   },
+   "control": 1.0037982675211106,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3630476235809228,
+     "time": 1.1024109670296915
+    },
+    "closure": {
+     "memory": 1.3215765480481825,
+     "time": 0.5372285633867221
+    },
+    "rebind": {
+     "memory": 1.7713863624266377,
+     "time": 1.1959079128703305
+    },
+    "rebuild": {
+     "memory": 1.7713341237369227,
+     "time": 0.7660194004264899
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/8/hot/evidence": {
+   "chance": {
+    "clock_ns": 2120540,
+    "estimate_ns": 37784952,
+    "record_ns": 20993219,
+    "theory_ns": 0
+   },
+   "control": 1.0133551069997213,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.9032805041365257,
+     "time": 1.496028032003038
+    },
+    "closure": {
+     "memory": 1.364930907483877,
+     "time": 0.4265286094377113
+    },
+    "rebind": {
+     "memory": 2.0492441208470726,
+     "time": 1.051864296425758
+    },
+    "rebuild": {
+     "memory": 1.1757073002463432,
+     "time": 0.3263995216347124
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/8/hot/theory": {
+   "chance": {
+    "clock_ns": 2134705,
+    "estimate_ns": 49168527,
+    "record_ns": 19484291,
+    "theory_ns": 93846510
+   },
+   "control": 1.0289758835736431,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.7852463659895996,
+     "time": 1.5579259915092352
+    },
+    "closure": {
+     "memory": 1.313756750672772,
+     "time": 0.6382812399488758
+    },
+    "rebind": {
+     "memory": 1.849155472795859,
+     "time": 1.4219646096337106
+    },
+    "rebuild": {
+     "memory": 1.849155472795859,
+     "time": 0.6002743710976877
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/8/uniform/evidence": {
+   "chance": {
+    "clock_ns": 2034580,
+    "estimate_ns": 38704566,
+    "record_ns": 16979693,
+    "theory_ns": 0
+   },
+   "control": 0.9899733094099802,
+   "dominated_by": [
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.0781718403077676,
+     "time": 0.9222205271807029
+    },
+    "closure": {
+     "memory": 1.3648824840021618,
+     "time": 0.4237102056068747
+    },
+    "rebind": {
+     "memory": 2.049171420071765,
+     "time": 1.0391362379874076
+    },
+    "rebuild": {
+     "memory": 1.1756655898266848,
+     "time": 0.3366735214839959
+    }
+   },
+   "status": "dominated"
+  },
+  "chains/4096/8/uniform/theory": {
+   "chance": {
+    "clock_ns": 2180875,
+    "estimate_ns": 51632161,
+    "record_ns": 17285889,
+    "theory_ns": 91835770
+   },
+   "control": 0.9706396830094853,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.7180542083722201,
+     "time": 1.3918478047853862
+    },
+    "closure": {
+     "memory": 1.313756750672772,
+     "time": 0.6820380164611904
+    },
+    "rebind": {
+     "memory": 1.849155472795859,
+     "time": 1.5154998493002791
+    },
+    "rebuild": {
+     "memory": 1.849155472795859,
+     "time": 0.6381179947622699
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/1/hot/evidence": {
+   "chance": {
+    "clock_ns": 312995,
+    "estimate_ns": 146229,
+    "record_ns": 2488754,
+    "theory_ns": 0
+   },
+   "control": 0.9345217509913026,
+   "dominated_by": [],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3963505995572918,
+     "time": 0.7188426213080129
+    },
+    "closure": {
+     "memory": 1.009479166189425,
+     "time": 0.33264888444624413
+    },
+    "rebind": {
+     "memory": 1.4133740690815488,
+     "time": 0.6802727412227285
+    },
+    "rebuild": {
+     "memory": 0.8617056224621373,
+     "time": 0.1326953233502127
+    }
+   },
+   "status": "unresolved"
+  },
+  "islands/1024/1/hot/theory": {
+   "chance": {
+    "clock_ns": 366358,
+    "estimate_ns": 256625,
+    "record_ns": 3681400,
+    "theory_ns": 13981527
+   },
+   "control": 1.0122275009290058,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3228100247068986,
+     "time": 1.0322283543211115
+    },
+    "closure": {
+     "memory": 1.057751313178814,
+     "time": 0.5774051092641664
+    },
+    "rebind": {
+     "memory": 1.3264892647382194,
+     "time": 1.0846754665269054
+    },
+    "rebuild": {
+     "memory": 1.3246459797242933,
+     "time": 0.3116397158493235
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/1/uniform/evidence": {
+   "chance": {
+    "clock_ns": 258793,
+    "estimate_ns": 190246,
+    "record_ns": 2505702,
+    "theory_ns": 0
+   },
+   "control": 0.9995278088215713,
+   "dominated_by": [],
+   "fastest": true,
+   "over": {
+    "cache": {
+     "memory": 1.3778058872714019,
+     "time": 0.8168466246334428
+    },
+    "closure": {
+     "memory": 1.009479166189425,
+     "time": 0.3827716318922091
+    },
+    "rebind": {
+     "memory": 1.4133740690815488,
+     "time": 0.8561528033833762
+    },
+    "rebuild": {
+     "memory": 0.8617056224621373,
+     "time": 0.15572700490628694
+    }
+   },
+   "status": "undominated"
+  },
+  "islands/1024/1/uniform/theory": {
+   "chance": {
+    "clock_ns": 365654,
+    "estimate_ns": 282397,
+    "record_ns": 3511453,
+    "theory_ns": 13426768
+   },
+   "control": 0.979341805833021,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3263835590937034,
+     "time": 1.0566839786973208
+    },
+    "closure": {
+     "memory": 1.0671164324136735,
+     "time": 0.5687380093568418
+    },
+    "rebind": {
+     "memory": 1.3315176856394857,
+     "time": 1.0953074908874736
+    },
+    "rebuild": {
+     "memory": 1.3296674131488138,
+     "time": 0.3276323815284697
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/32/hot/evidence": {
+   "chance": {
+    "clock_ns": 244946,
+    "estimate_ns": 3173587,
+    "record_ns": 3108758,
+    "theory_ns": 0
+   },
+   "control": 1.0134743150726633,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3675387642461092,
+     "time": 1.2688685030324545
+    },
+    "closure": {
+     "memory": 0.997757593110355,
+     "time": 0.3408587796220108
+    },
+    "rebind": {
+     "memory": 1.3873927840820484,
+     "time": 1.1693971213166714
+    },
+    "rebuild": {
+     "memory": 0.8455108426635568,
+     "time": 0.36054277766968545
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/32/hot/theory": {
+   "chance": {
+    "clock_ns": 366769,
+    "estimate_ns": 4678147,
+    "record_ns": 4127208,
+    "theory_ns": 15678189
+   },
+   "control": 0.9947978190892446,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.2871716120954277,
+     "time": 1.2255473971083823
+    },
+    "closure": {
+     "memory": 1.0562670414212447,
+     "time": 0.38620342362302396
+    },
+    "rebind": {
+     "memory": 1.2985944392340933,
+     "time": 1.1937010757299766
+    },
+    "rebuild": {
+     "memory": 1.2944600692211778,
+     "time": 0.5291183070237185
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/32/uniform/evidence": {
+   "chance": {
+    "clock_ns": 257073,
+    "estimate_ns": 4396413,
+    "record_ns": 2609221,
+    "theory_ns": 0
+   },
+   "control": 0.975231050848001,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.0679087141031345,
+     "time": 1.0609024776273057
+    },
+    "closure": {
+     "memory": 0.997757593110355,
+     "time": 0.3541444876231222
+    },
+    "rebind": {
+     "memory": 1.3873927840820484,
+     "time": 1.0611314180561617
+    },
+    "rebuild": {
+     "memory": 0.8455108426635568,
+     "time": 0.364937304396659
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/32/uniform/theory": {
+   "chance": {
+    "clock_ns": 402568,
+    "estimate_ns": 5508625,
+    "record_ns": 3722995,
+    "theory_ns": 14374304
+   },
+   "control": 1.014164045987775,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.2325647759839982,
+     "time": 1.1404491936975991
+    },
+    "closure": {
+     "memory": 1.0562670414212447,
+     "time": 0.47672598718541176
+    },
+    "rebind": {
+     "memory": 1.2985944392340933,
+     "time": 1.3584030752107041
+    },
+    "rebuild": {
+     "memory": 1.2944600692211778,
+     "time": 0.5477795991663853
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/8/hot/evidence": {
+   "chance": {
+    "clock_ns": 308828,
+    "estimate_ns": 1184369,
+    "record_ns": 2630896,
+    "theory_ns": 0
+   },
+   "control": 0.972955044533623,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.4030945710417146,
+     "time": 1.227550202472729
+    },
+    "closure": {
+     "memory": 1.01929121447603,
+     "time": 0.4249088714044517
+    },
+    "rebind": {
+     "memory": 1.4259240622140896,
+     "time": 1.2107399782296056
+    },
+    "rebuild": {
+     "memory": 0.8698973170256599,
+     "time": 0.27705558859334517
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/8/hot/theory": {
+   "chance": {
+    "clock_ns": 452076,
+    "estimate_ns": 1288673,
+    "record_ns": 3652281,
+    "theory_ns": 14185291
+   },
+   "control": 0.9815324593815328,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3142780147616986,
+     "time": 1.3077100177379615
+    },
+    "closure": {
+     "memory": 1.0606976368488155,
+     "time": 0.5920157261227352
+    },
+    "rebind": {
+     "memory": 1.3247506978002386,
+     "time": 1.3119027139622534
+    },
+    "rebuild": {
+     "memory": 1.3229288178882355,
+     "time": 0.42316230024401846
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/8/uniform/evidence": {
+   "chance": {
+    "clock_ns": 320824,
+    "estimate_ns": 1410403,
+    "record_ns": 2684940,
+    "theory_ns": 0
+   },
+   "control": 1.0218763393014008,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.2430521049260765,
+     "time": 1.1750171412839439
+    },
+    "closure": {
+     "memory": 1.01929121447603,
+     "time": 0.43920410651121855
+    },
+    "rebind": {
+     "memory": 1.4259240622140896,
+     "time": 1.2181127235123461
+    },
+    "rebuild": {
+     "memory": 0.8698973170256599,
+     "time": 0.27074099479976027
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/1024/8/uniform/theory": {
+   "chance": {
+    "clock_ns": 478503,
+    "estimate_ns": 1595107,
+    "record_ns": 3556713,
+    "theory_ns": 14026983
+   },
+   "control": 1.0090268539542309,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3043535205508776,
+     "time": 1.2679474448473833
+    },
+    "closure": {
+     "memory": 1.0606976368488155,
+     "time": 0.5258858697598909
+    },
+    "rebind": {
+     "memory": 1.3247506978002386,
+     "time": 1.31583458864609
+    },
+    "rebuild": {
+     "memory": 1.3229288178882355,
+     "time": 0.41512902317784023
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/4096/1/hot/evidence": {
+   "chance": {
+    "clock_ns": 380332,
+    "estimate_ns": 249421,
+    "record_ns": 8234380,
+    "theory_ns": 0
+   },
+   "control": 1.0104978822127821,
+   "dominated_by": [],
+   "fastest": true,
+   "over": {
+    "cache": {
+     "memory": 1.3601280676467409,
+     "time": 0.7249792976727946
+    },
+    "closure": {
+     "memory": 0.9802831148421357,
+     "time": 0.365430887984404
+    },
+    "rebind": {
+     "memory": 1.3620925805232875,
+     "time": 0.7715830403899188
+    },
+    "rebuild": {
+     "memory": 0.8317189001712966,
+     "time": 0.14421175055413976
+    }
+   },
+   "status": "undominated"
+  },
+  "islands/4096/1/hot/theory": {
+   "chance": {
+    "clock_ns": 409161,
+    "estimate_ns": 452672,
+    "record_ns": 15676932,
+    "theory_ns": 70692834
+   },
+   "control": 0.9823300524336676,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.294979581292221,
+     "time": 1.1063628170919275
+    },
+    "closure": {
+     "memory": 1.055634849648799,
+     "time": 0.5963822415296833
+    },
+    "rebind": {
+     "memory": 1.2959525798329208,
+     "time": 0.953570883639141
+    },
+    "rebuild": {
+     "memory": 1.2956559162802725,
+     "time": 0.33086864448613906
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/4096/1/uniform/evidence": {
+   "chance": {
+    "clock_ns": 325800,
+    "estimate_ns": 268977,
+    "record_ns": 8105696,
+    "theory_ns": 0
+   },
+   "control": 1.0926769941182441,
+   "dominated_by": [],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3572837701571356,
+     "time": 0.7995499312316885
+    },
+    "closure": {
+     "memory": 0.9804193979100065,
+     "time": 0.37392651706384034
+    },
+    "rebind": {
+     "memory": 1.3622819443435832,
+     "time": 0.874038490660611
+    },
+    "rebuild": {
+     "memory": 0.831834529219278,
+     "time": 0.15380999911074728
+    }
+   },
+   "status": "unresolved"
+  },
+  "islands/4096/1/uniform/theory": {
+   "chance": {
+    "clock_ns": 405664,
+    "estimate_ns": 464127,
+    "record_ns": 15333004,
+    "theory_ns": 69664069
+   },
+   "control": 0.9973061593567163,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.2975629984921226,
+     "time": 1.145490976627092
+    },
+    "closure": {
+     "memory": 1.0583079357114555,
+     "time": 0.6212313894550768
+    },
+    "rebind": {
+     "memory": 1.2987504678162807,
+     "time": 1.1918534858290468
+    },
+    "rebuild": {
+     "memory": 1.2986378736840178,
+     "time": 0.3738550767258281
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/4096/32/hot/evidence": {
+   "chance": {
+    "clock_ns": 333113,
+    "estimate_ns": 3377274,
+    "record_ns": 7943764,
+    "theory_ns": 0
+   },
+   "control": 0.9482418906651235,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3538624852254317,
+     "time": 1.3745710549759096
+    },
+    "closure": {
+     "memory": 0.9777153846166613,
+     "time": 0.37471728897258405
+    },
+    "rebind": {
+     "memory": 1.3580866603514818,
+     "time": 1.3371579861545644
+    },
+    "rebuild": {
+     "memory": 0.8294085537887708,
+     "time": 0.3759720566642706
+    }
+   },
+   "status": "unresolved"
+  },
+  "islands/4096/32/hot/theory": {
+   "chance": {
+    "clock_ns": 1533609,
+    "estimate_ns": 4848384,
+    "record_ns": 15538696,
+    "theory_ns": 70056604
+   },
+   "control": 0.9977325589663357,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.2895877323762814,
+     "time": 1.6114777283603703
+    },
+    "closure": {
+     "memory": 1.055896864353679,
+     "time": 0.5035198845274713
+    },
+    "rebind": {
+     "memory": 1.2923247017829993,
+     "time": 1.519525786493246
+    },
+    "rebuild": {
+     "memory": 1.2918712805030603,
+     "time": 0.6105406082542586
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/4096/32/uniform/evidence": {
+   "chance": {
+    "clock_ns": 360657,
+    "estimate_ns": 5865781,
+    "record_ns": 7828353,
+    "theory_ns": 0
+   },
+   "control": 1.0175243671977203,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.1869623526462918,
+     "time": 1.1524876824176833
+    },
+    "closure": {
+     "memory": 0.9777153846166613,
+     "time": 0.31034697145004303
+    },
+    "rebind": {
+     "memory": 1.3580866603514818,
+     "time": 1.1665980529348083
+    },
+    "rebuild": {
+     "memory": 0.8294085537887708,
+     "time": 0.3582351577964765
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/4096/32/uniform/theory": {
+   "chance": {
+    "clock_ns": 1622167,
+    "estimate_ns": 7412465,
+    "record_ns": 15261362,
+    "theory_ns": 69615667
+   },
+   "control": 0.953097507227196,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.2725035295570037,
+     "time": 1.492101975025777
+    },
+    "closure": {
+     "memory": 1.055896864353679,
+     "time": 0.49363660559278344
+    },
+    "rebind": {
+     "memory": 1.2923247017829993,
+     "time": 1.5336812244004916
+    },
+    "rebuild": {
+     "memory": 1.2918712805030603,
+     "time": 0.6357113795918765
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/4096/8/hot/evidence": {
+   "chance": {
+    "clock_ns": 317920,
+    "estimate_ns": 1036099,
+    "record_ns": 7865848,
+    "theory_ns": 0
+   },
+   "control": 1.0136881962528184,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3577142500800135,
+     "time": 1.2100076402943605
+    },
+    "closure": {
+     "memory": 0.9798754596961513,
+     "time": 0.45270298487152627
+    },
+    "rebind": {
+     "memory": 1.361212017568297,
+     "time": 1.1544028050252635
+    },
+    "rebuild": {
+     "memory": 0.8311181326380918,
+     "time": 0.2537911684049403
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/4096/8/hot/theory": {
+   "chance": {
+    "clock_ns": 663410,
+    "estimate_ns": 1793538,
+    "record_ns": 15522483,
+    "theory_ns": 71127729
+   },
+   "control": 1.0484637019850043,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.298864173332679,
+     "time": 1.5173066704834008
+    },
+    "closure": {
+     "memory": 1.0586658645324851,
+     "time": 0.6572573111862903
+    },
+    "rebind": {
+     "memory": 1.3012412570659384,
+     "time": 1.452917106369005
+    },
+    "rebuild": {
+     "memory": 1.301129149909244,
+     "time": 0.4926327276140217
+    }
+   },
+   "status": "dominated"
+  },
+  "islands/4096/8/uniform/evidence": {
+   "chance": {
+    "clock_ns": 362901,
+    "estimate_ns": 1727252,
+    "record_ns": 8089691,
+    "theory_ns": 0
+   },
+   "control": 1.0864803511549055,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3008667993445187,
+     "time": 1.0929856526582322
+    },
+    "closure": {
+     "memory": 0.9798754596961513,
+     "time": 0.4526843690543794
+    },
+    "rebind": {
+     "memory": 1.361212017568297,
+     "time": 1.2592123815375105
+    },
+    "rebuild": {
+     "memory": 0.8311181326380918,
+     "time": 0.26072262086485554
+    }
+   },
+   "status": "unresolved"
+  },
+  "islands/4096/8/uniform/theory": {
+   "chance": {
+    "clock_ns": 585141,
+    "estimate_ns": 2615681,
+    "record_ns": 17060865,
+    "theory_ns": 75963713
+   },
+   "control": 0.9734726287703479,
+   "dominated_by": [
+    "cache",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.2964478015899992,
+     "time": 1.5993228534786201
+    },
+    "closure": {
+     "memory": 1.0586658645324851,
+     "time": 0.6704414834271594
+    },
+    "rebind": {
+     "memory": 1.3012412570659384,
+     "time": 1.5600857034568008
+    },
+    "rebuild": {
+     "memory": 1.301129149909244,
+     "time": 0.4812027076456708
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/1/hot/evidence": {
+   "chance": {
+    "clock_ns": 5349212,
+    "estimate_ns": 6078482,
+    "record_ns": 15122063,
+    "theory_ns": 0
+   },
+   "control": 1.0153634325807883,
+   "dominated_by": [],
+   "fastest": true,
+   "over": {
+    "cache": {
+     "memory": 1.1581940957492858,
+     "time": 0.9358480157531563
+    },
+    "closure": {
+     "memory": 1.1846094910360057,
+     "time": 0.9481038709231937
+    },
+    "rebind": {
+     "memory": 1.547024329382408,
+     "time": 0.8734276058976701
+    },
+    "rebuild": {
+     "memory": 0.9687297059980304,
+     "time": 0.37263559736119223
+    }
+   },
+   "status": "undominated"
+  },
+  "layers/1024/1/hot/theory": {
+   "chance": {
+    "clock_ns": 4506877,
+    "estimate_ns": 8057928,
+    "record_ns": 31604150,
+    "theory_ns": 38372609
+   },
+   "control": 1.020979436347283,
+   "dominated_by": [
+    "cache",
+    "closure",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3433668679691284,
+     "time": 1.028053174919528
+    },
+    "closure": {
+     "memory": 1.1908662776941548,
+     "time": 1.0516695442593398
+    },
+    "rebind": {
+     "memory": 1.4314480032464525,
+     "time": 0.9631535502799414
+    },
+    "rebuild": {
+     "memory": 1.4314480032464525,
+     "time": 0.5145367396344752
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/1/uniform/evidence": {
+   "chance": {
+    "clock_ns": 5008870,
+    "estimate_ns": 5416686,
+    "record_ns": 14971081,
+    "theory_ns": 0
+   },
+   "control": 1.1164194989830987,
+   "dominated_by": [],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.9719626343496175,
+     "time": 0.8102493111284682
+    },
+    "closure": {
+     "memory": 1.1801928555550014,
+     "time": 0.9038239248657495
+    },
+    "rebind": {
+     "memory": 1.5412564855530027,
+     "time": 0.7874951796371578
+    },
+    "rebuild": {
+     "memory": 0.9651179453094749,
+     "time": 0.3083110043247969
+    }
+   },
+   "status": "unresolved"
+  },
+  "layers/1024/1/uniform/theory": {
+   "chance": {
+    "clock_ns": 4427856,
+    "estimate_ns": 7264393,
+    "record_ns": 31204407,
+    "theory_ns": 36680081
+   },
+   "control": 1.0270388316371821,
+   "dominated_by": [
+    "cache",
+    "closure",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.3190927585011782,
+     "time": 0.9786076859360819
+    },
+    "closure": {
+     "memory": 1.2004263327639415,
+     "time": 1.1191450595988695
+    },
+    "rebind": {
+     "memory": 1.4429347960284167,
+     "time": 0.9770414390886973
+    },
+    "rebuild": {
+     "memory": 1.4418962630257712,
+     "time": 0.48473579069080414
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/32/hot/evidence": {
+   "chance": {
+    "clock_ns": 7975680,
+    "estimate_ns": 156468286,
+    "record_ns": 33283361,
+    "theory_ns": 0
+   },
+   "control": 0.9991287607555365,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.1418218374093398,
+     "time": 0.8148667259076984
+    },
+    "closure": {
+     "memory": 1.187608749631495,
+     "time": 1.2684144628317477
+    },
+    "rebind": {
+     "memory": 1.5536859778631458,
+     "time": 0.326151252454895
+    },
+    "rebuild": {
+     "memory": 0.9730759647322113,
+     "time": 0.3043868028715197
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/32/hot/theory": {
+   "chance": {
+    "clock_ns": 12434875,
+    "estimate_ns": 164020460,
+    "record_ns": 37063148,
+    "theory_ns": 45518797
+   },
+   "control": 1.0081439502923286,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.1793546674430753,
+     "time": 0.7017513817868277
+    },
+    "closure": {
+     "memory": 1.2153607949076548,
+     "time": 1.3509315229003716
+    },
+    "rebind": {
+     "memory": 1.4535243930469268,
+     "time": 0.34610318522056266
+    },
+    "rebuild": {
+     "memory": 1.4532285927590893,
+     "time": 0.32852384342796254
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/32/uniform/evidence": {
+   "chance": {
+    "clock_ns": 7942971,
+    "estimate_ns": 147352972,
+    "record_ns": 33307362,
+    "theory_ns": 0
+   },
+   "control": 0.995636148479684,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.15289187680212613,
+     "time": 0.30094487184266283
+    },
+    "closure": {
+     "memory": 1.1957930457894654,
+     "time": 1.1448708556812088
+    },
+    "rebind": {
+     "memory": 1.5643930614740262,
+     "time": 0.3237911265293094
+    },
+    "rebuild": {
+     "memory": 0.9797818279906642,
+     "time": 0.2959203078455813
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/32/uniform/theory": {
+   "chance": {
+    "clock_ns": 11642341,
+    "estimate_ns": 143957852,
+    "record_ns": 35060623,
+    "theory_ns": 42325440
+   },
+   "control": 1.0112580040570869,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.5490187871050557,
+     "time": 0.33683601314453837
+    },
+    "closure": {
+     "memory": 1.2153607949076548,
+     "time": 1.2268190052129928
+    },
+    "rebind": {
+     "memory": 1.4535243930469268,
+     "time": 0.3389658393835166
+    },
+    "rebuild": {
+     "memory": 1.4532285927590893,
+     "time": 0.3159110322811351
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/8/hot/evidence": {
+   "chance": {
+    "clock_ns": 5612078,
+    "estimate_ns": 42690797,
+    "record_ns": 29219188,
+    "theory_ns": 0
+   },
+   "control": 0.9855107086753534,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.1514245044174345,
+     "time": 0.6064482899460178
+    },
+    "closure": {
+     "memory": 1.1864771201804887,
+     "time": 1.0782892045854915
+    },
+    "rebind": {
+     "memory": 1.5442480580746873,
+     "time": 0.38469392290755033
+    },
+    "rebuild": {
+     "memory": 0.9719001150292144,
+     "time": 0.3140756304305888
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/8/hot/theory": {
+   "chance": {
+    "clock_ns": 11312246,
+    "estimate_ns": 45179046,
+    "record_ns": 22056145,
+    "theory_ns": 44365691
+   },
+   "control": 1.0035215721653357,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.1746548249545745,
+     "time": 0.5634548363866124
+    },
+    "closure": {
+     "memory": 1.1988004443407565,
+     "time": 1.223930745595216
+    },
+    "rebind": {
+     "memory": 1.4346296236046998,
+     "time": 0.45976576219989224
+    },
+    "rebuild": {
+     "memory": 1.4344033391899023,
+     "time": 0.38372991745751295
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/8/uniform/evidence": {
+   "chance": {
+    "clock_ns": 6134348,
+    "estimate_ns": 36784748,
+    "record_ns": 32002200,
+    "theory_ns": 0
+   },
+   "control": 1.0036091776751621,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.29949633540996373,
+     "time": 0.36704236087482794
+    },
+    "closure": {
+     "memory": 1.1857536035175185,
+     "time": 1.0289723772737391
+    },
+    "rebind": {
+     "memory": 1.5405475992238788,
+     "time": 0.3697649297103119
+    },
+    "rebuild": {
+     "memory": 0.971307447951185,
+     "time": 0.27049452992978484
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/1024/8/uniform/theory": {
+   "chance": {
+    "clock_ns": 11149117,
+    "estimate_ns": 38786712,
+    "record_ns": 19039247,
+    "theory_ns": 41668681
+   },
+   "control": 0.9970693405006358,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.9762811121858143,
+     "time": 0.45451327723385415
+    },
+    "closure": {
+     "memory": 1.1988004443407565,
+     "time": 1.1957289103309885
+    },
+    "rebind": {
+     "memory": 1.4346296236046998,
+     "time": 0.465477800424845
+    },
+    "rebuild": {
+     "memory": 1.4344033391899023,
+     "time": 0.38561532084232364
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/1/hot/evidence": {
+   "chance": {
+    "clock_ns": 111689905,
+    "estimate_ns": 66980608,
+    "record_ns": 191986102,
+    "theory_ns": 0
+   },
+   "control": 1.015609855648911,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.0103160086779712,
+     "time": 0.8090103380735966
+    },
+    "closure": {
+     "memory": 1.2103852101894417,
+     "time": 1.0499854560706159
+    },
+    "rebind": {
+     "memory": 1.517644455973639,
+     "time": 0.7868825961511989
+    },
+    "rebuild": {
+     "memory": 0.9762944551441782,
+     "time": 0.31107615622054985
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/1/hot/theory": {
+   "chance": {
+    "clock_ns": 115737188,
+    "estimate_ns": 95344674,
+    "record_ns": 381239457,
+    "theory_ns": 250777731
+   },
+   "control": 1.0668745480408959,
+   "dominated_by": [
+    "cache",
+    "closure",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.2551350507998362,
+     "time": 1.1466939075802622
+    },
+    "closure": {
+     "memory": 1.1888457033358377,
+     "time": 1.417590507808747
+    },
+    "rebind": {
+     "memory": 1.3995607128670233,
+     "time": 1.110388854423667
+    },
+    "rebuild": {
+     "memory": 1.3994027178613153,
+     "time": 0.576336587473626
+    }
+   },
+   "status": "unresolved"
+  },
+  "layers/4096/1/uniform/evidence": {
+   "chance": {
+    "clock_ns": 108164891,
+    "estimate_ns": 83644807,
+    "record_ns": 188123513,
+    "theory_ns": 0
+   },
+   "control": 0.9702561280643314,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.6292925837661881,
+     "time": 0.6623373261123043
+    },
+    "closure": {
+     "memory": 1.205858835746857,
+     "time": 1.098174249015426
+    },
+    "rebind": {
+     "memory": 1.4999235104338056,
+     "time": 0.7069587077875372
+    },
+    "rebuild": {
+     "memory": 0.9726434899530965,
+     "time": 0.3205052558341816
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/1/uniform/theory": {
+   "chance": {
+    "clock_ns": 126170056,
+    "estimate_ns": 107463516,
+    "record_ns": 388033305,
+    "theory_ns": 258919314
+   },
+   "control": 0.972146185139513,
+   "dominated_by": [
+    "closure",
+    "rebind"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.2043627365183744,
+     "time": 0.917760426455643
+    },
+    "closure": {
+     "memory": 1.1888457033358377,
+     "time": 1.3321970076359784
+    },
+    "rebind": {
+     "memory": 1.3995607128670233,
+     "time": 1.0439457230039988
+    },
+    "rebuild": {
+     "memory": 1.3994027178613153,
+     "time": 0.579272770932168
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/32/hot/evidence": {
+   "chance": {
+    "clock_ns": 21649231,
+    "estimate_ns": 1781520821,
+    "record_ns": 201927422,
+    "theory_ns": 0
+   },
+   "control": 0.9906485644987375,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.8860415982773957,
+     "time": 0.8070427128892848
+    },
+    "closure": {
+     "memory": 1.1993258207322581,
+     "time": 1.6019251648015167
+    },
+    "rebind": {
+     "memory": 1.4989217159890371,
+     "time": 0.35535687766069773
+    },
+    "rebuild": {
+     "memory": 0.9641748883626029,
+     "time": 0.3310890586791367
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/32/hot/theory": {
+   "chance": {
+    "clock_ns": 49291605,
+    "estimate_ns": 2406207107,
+    "record_ns": 192417182,
+    "theory_ns": 277931092
+   },
+   "control": 1.040576484490083,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.9899014221097803,
+     "time": 0.7686217123710901
+    },
+    "closure": {
+     "memory": 1.1891515679804558,
+     "time": 1.703168765047314
+    },
+    "rebind": {
+     "memory": 1.3998592465755897,
+     "time": 0.4024734469433965
+    },
+    "rebuild": {
+     "memory": 1.3995513523734056,
+     "time": 0.3830025551979254
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/32/uniform/evidence": {
+   "chance": {
+    "clock_ns": 23246711,
+    "estimate_ns": 1746522828,
+    "record_ns": 210374834,
+    "theory_ns": 0
+   },
+   "control": 0.9908751000656172,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.05831259375738307,
+     "time": 0.3113235042125709
+    },
+    "closure": {
+     "memory": 1.2004155713781242,
+     "time": 1.7216085649029973
+    },
+    "rebind": {
+     "memory": 1.4890491144117568,
+     "time": 0.36648954371215736
+    },
+    "rebuild": {
+     "memory": 0.9667286525516098,
+     "time": 0.3428085887131711
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/32/uniform/theory": {
+   "chance": {
+    "clock_ns": 46665248,
+    "estimate_ns": 2513717748,
+    "record_ns": 233343856,
+    "theory_ns": 292724820
+   },
+   "control": 1.021419052622457,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.278019096433442,
+     "time": 0.371250882234141
+    },
+    "closure": {
+     "memory": 1.1891515679804558,
+     "time": 1.6859824983264369
+    },
+    "rebind": {
+     "memory": 1.3998592465755897,
+     "time": 0.38453504606057304
+    },
+    "rebuild": {
+     "memory": 1.3995513523734056,
+     "time": 0.38991518709163697
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/8/hot/evidence": {
+   "chance": {
+    "clock_ns": 84100062,
+    "estimate_ns": 522677337,
+    "record_ns": 188982736,
+    "theory_ns": 0
+   },
+   "control": 1.0031771821370237,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.883758042799794,
+     "time": 0.6487591500164137
+    },
+    "closure": {
+     "memory": 1.2073974835765995,
+     "time": 1.4782400694011977
+    },
+    "rebind": {
+     "memory": 1.5074811046868801,
+     "time": 0.43958192600675383
+    },
+    "rebuild": {
+     "memory": 0.972685851549259,
+     "time": 0.35976613262886387
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/8/hot/theory": {
+   "chance": {
+    "clock_ns": 45680704,
+    "estimate_ns": 648236136,
+    "record_ns": 88080577,
+    "theory_ns": 334830710
+   },
+   "control": 0.9974279113450021,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 1.0178044590696116,
+     "time": 0.6920131752058617
+    },
+    "closure": {
+     "memory": 1.192623248803491,
+     "time": 1.7324969180785186
+    },
+    "rebind": {
+     "memory": 1.4051174681663066,
+     "time": 0.5324999808752188
+    },
+    "rebuild": {
+     "memory": 1.4050753388818278,
+     "time": 0.4516288538719356
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/8/uniform/evidence": {
+   "chance": {
+    "clock_ns": 81328394,
+    "estimate_ns": 586392191,
+    "record_ns": 183327607,
+    "theory_ns": 0
+   },
+   "control": 1.0078862773411565,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.1319070122974461,
+     "time": 0.35745762607454895
+    },
+    "closure": {
+     "memory": 1.2142355295194958,
+     "time": 1.6049523764914269
+    },
+    "rebind": {
+     "memory": 1.5054230591285234,
+     "time": 0.45531016359654997
+    },
+    "rebuild": {
+     "memory": 0.9781946178266213,
+     "time": 0.39326394043710056
+    }
+   },
+   "status": "dominated"
+  },
+  "layers/4096/8/uniform/theory": {
+   "chance": {
+    "clock_ns": 44635478,
+    "estimate_ns": 591265252,
+    "record_ns": 84855166,
+    "theory_ns": 306895266
+   },
+   "control": 1.0028806919703244,
+   "dominated_by": [
+    "closure"
+   ],
+   "fastest": false,
+   "over": {
+    "cache": {
+     "memory": 0.7049712501527554,
+     "time": 0.456918489543696
+    },
+    "closure": {
+     "memory": 1.192623248803491,
+     "time": 1.5641053137481957
+    },
+    "rebind": {
+     "memory": 1.4051174681663066,
+     "time": 0.5137505888401288
+    },
+    "rebuild": {
+     "memory": 1.4050753388818278,
+     "time": 0.42191311758071853
+    }
+   },
+   "status": "dominated"
+  }
+ },
+ "counts": {
+  "dominated": 59,
+  "undominated": 7,
+  "unresolved": 6
+ },
+ "environment": {
+  "binary": "957a466d85cf75a78bcafa8b784cb99db90b8705fa8dbd493d989a5b4061eee8",
+  "commit": "1dd46e21e52433172d7e5b9b2887130c0206cf68",
+  "confirm": true,
+  "dirty": false,
+  "host": "18a27512bc419c38174e4c39435725b5daa0de4f511421b30eb538d42d51c148",
+  "kernel": [
+   "Linux",
+   "6.18.44-fc-v5796",
+   "#1 SMP PREEMPT_DYNAMIC @0",
+   "x86_64"
+  ],
+  "memory": {
+   "huge_pages": "always [madvise] never",
+   "swap": "0 kB",
+   "total": "16473212 kB"
+  },
+  "processors": {
+   "all": "8902ad879e2960e80c5474ed43a5724d2076f4cd3ec65b6904753664eef543f7",
+   "caches": [
+    "48K",
+    "32K",
+    "2048K",
+    "266240K"
+   ],
+   "governor": null,
+   "microcode": "0x1",
+   "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+   "usable": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  "python": "3.13.18",
+  "rustc": "rustc 1.85.1 (4eb161250 2025-03-15)\nbinary: rustc\ncommit-hash: 4eb161250e340c8f48f66e2b929ef4a5bed7c181\ncommit-date: 2025-03-15\nhost: x86_64-unknown-linux-gnu\nrelease: 1.85.1\nLLVM version: 19.1.7",
+  "system": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo"
+ },
+ "fastest": 7,
+ "status": "PARTIAL"
+}
