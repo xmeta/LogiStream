@@ -2,7 +2,7 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 207 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 208 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
 「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 125 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
@@ -42,7 +42,7 @@
 |[受理を条件付けたときの全変動上界](selection-risk-tv-annex-dev.md)|監査・注記|—|
 |[Finite domains and units in the v0.2 resource formulas](v02-resource-scope-dev.md)|監査・注記|—|
 
-## 統合評価と再現（9件）
+## 統合評価と再現（10件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -54,6 +54,7 @@
 |[役割実験の環境差検証（#47）](platform-replay.md)|結果報告|未登録|
 |[自分の研究記録から成果を探せるか（#507、事前登録）](self-retrieval-protocol.md)|計画・事前登録|—|
 |[自分の研究記録から成果を探せるか：結果（#507）](self-retrieval.md)|結果報告|未登録|
+|[到達性と証明の負荷で、統合構成を通常の記号方式と比べる（#588、事前登録）](symbolic-frontier-protocol.md)|計画・事前登録|—|
 |[履歴ごとの証明再利用と総費用の比較（#44）](system-frontier.md)|結果報告|台帳 E-FRONTIER|
 
 ## 改訂と到達性の再検査（27件）
