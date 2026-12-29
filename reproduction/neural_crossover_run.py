@@ -22,6 +22,11 @@ monotonic clock gives the run's total wall time, from which the preparation time
 died while preparing is taken. A query interrupted by the alarm leaves no outcome, so its check
 work and rejected evidence are not known (``None``; counted as ``rejected_unknown``).
 
+S-rust's process is started by the child, inside its memory limit (a separate process, with
+a limit of its own), and is replaced after an interrupted query; the replacement is timed and
+recorded apart (``restart_ns``). The child runs in a session of its own, so the 900 s stop ends
+both. The parent builds the Rust example before the runs.
+
 ``rounds`` runs every method on one condition in five rounds, in an order drawn anew for each
 round, one timed process at a time, and records the environment (the fields of
 ``evidence_cost.environment``, plus NumPy and PyTorch). The environment is read again before
@@ -76,24 +81,35 @@ def child(method, condition, split, indices, seed, budget, out_path):
 
     write({"kind": "start"})
     t0 = time.perf_counter_ns()
-    scorer = M.LearnedScorer(seed) if method in M.LEARNED else None
+    if method in M.LEARNED:
+        scorer = M.LearnedScorer(seed)
+    elif method == "S-rust":  # the parent built it; the process starts here, inside the limit
+        scorer = M.RustSolver(M.rust_binary(build=False))
+    else:
+        scorer = None
     write({"kind": "prepare", "ns": time.perf_counter_ns() - t0})
     signal.signal(signal.SIGALRM, _alarm)
     for i in indices:
         task = nc.task(condition, split, i)
         _ = task.snapshot.identity  # same cold start for every method: identity outside the timer
+        line = M.encode(task) if method == "S-rust" else None  # S-rust's input, made ahead
         timeout = False
         start = time.perf_counter_ns()
         try:
             _armed = True
             signal.setitimer(signal.ITIMER_REAL, QUERY_NS / 1e9)
-            o = M.answer(method, task, scorer, budget)
+            o = M.answer(method, task, scorer, budget, line)
         except QueryTimeout:
             o, timeout = None, True
         finally:
             _armed = False
             signal.setitimer(signal.ITIMER_REAL, 0)
         ns = time.perf_counter_ns() - start
+        if timeout and method == "S-rust":
+            # The late answer is still on its way: a new process, timed and recorded apart.
+            t1 = time.perf_counter_ns()
+            scorer.restart()
+            write({"kind": "restart", "index": i, "ns": time.perf_counter_ns() - t1})
         over = not timeout and ns >= QUERY_NS  # returned, but past the limit: not a decision
         gold = "VERIFIED" if oracle(task.snapshot, task.query) else "NONDERIVED"
         status = "UNKNOWN" if timeout or over else o.status
@@ -105,7 +121,11 @@ def child(method, condition, split, indices, seed, budget, out_path):
                "check_ticks": None if timeout else o.check_ticks,
                # An interrupted query leaves no outcome: its checks and rejections are unknown.
                "rejected": None if timeout else o.rejected})
-    write({"kind": "end", "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss})
+    if method == "S-rust":
+        scorer.close()
+    write({"kind": "end", "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+           # the Rust process, reaped above; 0 for the Python methods
+           "children_peak_rss_kib": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss})
     out.close()
 
 
@@ -139,11 +159,17 @@ def spawn(method, condition, split, indices, seed=0, budget=16, timeout=RUN_SECO
                "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
         abnormal = None
         t0 = time.monotonic_ns()
+        # A session of its own, so that a timeout stops the child and anything it started
+        # (S-rust's process) together.
+        p = subprocess.Popen(args, env=env, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             text=True, start_new_session=True)
         try:
-            p = subprocess.run(args, env=env, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+            _, err = p.communicate(timeout=timeout)
             if p.returncode != 0:
-                abnormal = f"exit {p.returncode}: {p.stderr.strip().splitlines()[-1:] or ''}"
+                abnormal = f"exit {p.returncode}: {err.strip().splitlines()[-1:] or ''}"
         except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.communicate()
             abnormal = "run timeout"
         wall_ns = time.monotonic_ns() - t0
         rows, damaged, _ = read_rows(path.read_text(encoding="utf-8")) if path.exists() else ([], None, False)
@@ -166,12 +192,15 @@ def summarize(rows, abnormal, indices, wall_ns=None):
     if prepare is None:
         prepare, source = (wall_ns, "parent_wall") if wall_ns is not None else (None, "unknown")
     missing = [i for i in indices if i not in done]
+    restarts = [r["ns"] for r in rows if r.get("kind") == "restart"]
     return {
         "abnormal": abnormal,
         "run_wall_ns": wall_ns,
         "prepare_ns": prepare,
         "prepare_source": source,
         "measured_query_ns": sum(r["ns"] for r in queries),
+        "restart_ns": sum(restarts),  # S-rust only: part of the total, apart from the queries
+        "restarts": len(restarts),
         "penalty_ns": QUERY_NS * len(missing),
         "unreached": len(missing),
         "decided": sum(r["status"] in ("VERIFIED", "NONDERIVED") for r in queries),
@@ -204,9 +233,18 @@ def _torch():
             "libtorch_cpu": sha256(lib.read_bytes()).hexdigest() if lib.exists() else None}
 
 
-def environment(output=OUTPUT):
-    """``evidence_cost.environment`` without the Rust fields (added with S-rust), plus the
-    Python executable, NumPy and PyTorch. The study's own output is not a change."""
+def _rustc():
+    try:
+        return subprocess.run(("rustc", "+1.85.1", "-vV"), capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def environment(output=OUTPUT, binary=None):
+    """``evidence_cost.environment``'s fields (rustc, and the hash of S-rust's ``binary`` when
+    it is run), plus the Python executable, NumPy and PyTorch. The study's own output is not a
+    change."""
     from hashlib import sha256
     from reproduction import evidence_cost as E
     import numpy
@@ -215,7 +253,8 @@ def environment(output=OUTPUT):
                 kernel=[platform.system(), platform.release(), platform.version(), platform.machine()],
                 python=platform.python_version(),
                 executable=sha256(Path(sys.executable).resolve().read_bytes()).hexdigest(),
-                numpy=numpy.__version__, torch=_torch(),
+                numpy=numpy.__version__, torch=_torch(), rustc=_rustc(),
+                binary=sha256(Path(binary).read_bytes()).hexdigest() if binary else None,
                 processors=E.processors(), memory=E.memory())
 
 
@@ -309,7 +348,8 @@ def main(argv=None):
     methods = a.methods.split(",")
     if sorted(set(methods)) != sorted(methods) or not set(methods) <= set(M.METHODS):
         raise SystemExit("methods: each of " + ", ".join(M.METHODS) + " at most once")
-    env = environment(rel)
+    binary = M.rust_binary() if "S-rust" in methods else None
+    env = environment(rel, binary)
     setting = settings(methods, a.rounds, a.limit, a.seed, a.budget)
 
     def queries(cond):
@@ -320,7 +360,7 @@ def main(argv=None):
             continue
         indices = queries(cond)
         runs = rounds(cond, indices, methods, a.seed, a.budget, a.rounds)
-        if environment(rel) != env:
+        if environment(rel, binary) != env:
             raise SystemExit(f"the environment changed during {cond}; nothing written")
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"environment": env, "settings": setting, "condition": cond,

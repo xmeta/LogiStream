@@ -10,6 +10,20 @@ from reproduction import neural_crossover_run as R
 from reproduction import neural_crossover_tasks as nc
 
 HAS_TORCH = importlib.util.find_spec("torch") is not None
+
+
+def _rust():
+    """The Rust example, built once; None where the pinned toolchain is missing."""
+    import shutil, subprocess
+    if shutil.which("cargo") is None:
+        return None
+    try:
+        return M.rust_binary()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+RUST = _rust()
 SYMBOLIC = ("S-demand", "S-cut", "H-order", "H-slice")
 
 
@@ -157,7 +171,7 @@ class Run(unittest.TestCase):
         self.assertEqual((len(rows), damaged), (2, "damaged record on line 2"))
         self.assertEqual(R.read_rows(""), ([], None, False))
 
-    def _child_rows(self, prelude, n=3):
+    def _child_rows(self, prelude, n=3, method="S-demand", keep=("query",)):
         """Run ``child`` in a separate process after ``prelude`` (the child lowers the memory
         limit for good, so never in this one)."""
         import subprocess, sys, tempfile
@@ -167,12 +181,12 @@ class Run(unittest.TestCase):
             out = f"{d}/rows.jsonl"
             code = ("import sys; sys.path.insert(0, sys.argv[2]); "
                     "from reproduction import neural_crossover_run as R; " + prelude + "; "
-                    f"R.child('S-demand', 'C00', 'dev', {indices!r}, 0, 16, sys.argv[1])")
+                    f"R.child({method!r}, 'C00', 'dev', {indices!r}, 0, 16, sys.argv[1])")
             subprocess.run([sys.executable, "-I", "-c", code, out, str(R.ROOT)], cwd=R.ROOT,
                            check=True, env={"PATH": "/usr/bin:/bin"})
             rows, damaged, partial = R.read_rows(Path(out).read_text(encoding="utf-8"))
         self.assertEqual((damaged, partial), (None, False))
-        return [r for r in rows if r["kind"] == "query"]
+        return [r for r in rows if r["kind"] in keep]
 
     def test_late_return_is_not_a_decision(self):
         """A decision returned after the limit (native code can delay the alarm) is UNKNOWN. The
@@ -201,6 +215,50 @@ class Run(unittest.TestCase):
         s = R.summarize(qs, None, [r["index"] for r in qs])
         self.assertEqual((s["timeouts"], s["rejected_unknown"], s["rejected_evidence"]), (3, 3, 0))
 
+@unittest.skipIf(RUST is None, "needs cargo +1.85.1")
+class Rust(unittest.TestCase):
+    def test_s_rust_decides_correctly(self):
+        solver = M.RustSolver(RUST)
+        try:
+            for name, t in sample():
+                o = M.answer("S-rust", t, solver, line=M.encode(t))
+                self.assertEqual((o.status, o.rejected), (gold(t), 0), (name, t.fingerprint))
+                self.assertEqual(set(o.ns) >= {"transfer", "search", "check"}, True)
+        finally:
+            solver.close()
+
+    def test_s_rust_needs_its_solver(self):
+        _, t = next(iter(sample(("C00",), 1)))
+        with self.assertRaises(ValueError):
+            M.answer("S-rust", t)
+
+    def test_rust_refuses_a_bad_line(self):
+        solver = M.RustSolver(RUST)
+        try:
+            self.assertEqual(solver.ask("q knows a b 0 0")["status"], "ERROR")
+            _, t = next(iter(sample(("C00",), 1)))
+            with self.assertRaises(RuntimeError):
+                M.s_rust(t, M.Outcome("UNKNOWN"), M._Clock(M.Outcome("UNKNOWN")), M.Checker(t),
+                         solver, "q likes a b 1")
+        finally:
+            solver.close()
+
+    def test_spawned_s_rust_run(self):
+        indices = list(nc.index_range("C10", "dev"))[:6]
+        rows, abnormal, wall = R.spawn("S-rust", "C10", "dev", indices)
+        self.assertIsNone(abnormal)
+        s = R.summarize(rows, abnormal, indices, wall)
+        self.assertEqual((s["decided"], s["false_acceptances"], s["restarts"]), (6, 0, 0))
+        self.assertGreater(rows[-1]["children_peak_rss_kib"], 0)
+
+    def test_interrupted_s_rust_query_restarts_the_process(self):
+        qs = Run._child_rows(self, "R.QUERY_NS = 1", method="S-rust", keep=("query", "restart"))
+        timed_out = [r for r in qs if r["kind"] == "query" and r["timeout"]]
+        restarts = [r for r in qs if r["kind"] == "restart"]
+        self.assertEqual([r["index"] for r in restarts], [r["index"] for r in timed_out])
+        self.assertTrue(all(r["status"] == "UNKNOWN" for r in qs if r["kind"] == "query"))
+
+
 class Rounds(unittest.TestCase):
     def fake(self, log):
         def run(method, condition, split, indices, seed, budget):
@@ -211,7 +269,7 @@ class Rounds(unittest.TestCase):
         return run
 
     def test_every_method_once_per_round_in_a_new_order(self):
-        log, methods = [], ["S-demand", "S-cut", "H-order", "H-slice", "N-guided", "N-slice"]
+        log, methods = [], list(M.METHODS)
         runs = R.rounds("C00", [1, 2], methods, 0, 16, run=self.fake(log))
         self.assertEqual(len(runs), 5 * len(methods))
         orders = [log[i:i + len(methods)] for i in range(0, len(log), len(methods))]
@@ -224,7 +282,7 @@ class Rounds(unittest.TestCase):
         a, b = R.environment(), R.environment()
         self.assertEqual(a, b)
         for k in ("commit", "changes", "host", "kernel", "python", "executable", "numpy", "torch",
-                  "processors", "memory"):
+                  "rustc", "binary", "processors", "memory"):
             self.assertIn(k, a)
 
     def _resume(self, lines, env, setting, indices=lambda c: [1, 2]):
