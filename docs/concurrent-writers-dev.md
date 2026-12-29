@@ -36,7 +36,11 @@ Issue #586 で次を固定した。プロセスは `multiprocessing` の spawn �
 
 競合が実際に起きた被覆として、S1b の tip 不一致による拒否が 20 回の合計で 1 回以上あることも固定した。
 
-S1c と S3k では、終了するプロセスはロックを持ったまま、駆動側の合図まで終了しない。駆動側は、残りの全プロセスが最初の `BEGIN IMMEDIATE` を発行したこと（共有の計数器）を確かめてから合図する。各プロセスは最初のロック取得が合図の後に返ったか（`after-release`）、待ち時間切れか（`busy`）を記録し、合図の前に返った（ロックを持つ者がいるのに取れた）場合は違反とする。この観測は査読（PR #587）を受けて加えたもので、シナリオと判定の条件は Issue #586 のまま変えていない。
+S1c と S3k では、終了するプロセスはロックを持ったまま、駆動側の合図まで終了しない。残りの各プロセスは、barrier の後にまず待ち時間 0 の別接続で `BEGIN IMMEDIATE` を一度だけ試し（probe）、SQLite が返した `SQLITE_BUSY`（`sqlite_errorcode` で判定し、ほかの `OperationalError` はその名前で記録）を共有の計数器に数えてから本来の書込みに進む。駆動側は全員の probe が終わってから合図するので、`busy` は「その時点で他者がロックを持っていた」ことを SQLite 自身が答えたものになる。本来の書込みの最初の `BEGIN IMMEDIATE` は、合図の後に返ったか（`after-release`）、待ち時間切れか（`SQLITE_BUSY`）、ほかの SQLite エラーかを記録し、合図の前に返った場合は違反とする。本来の `BEGIN IMMEDIATE` がロック保持中に発行されたこと自体は主張しない。
+
+終了するプロセスは合図を受けたときだけ終了コード 7 で終わる。合図が来ないまま待ち時間が切れたら終了コード 8 で終わり、駆動側はそれを正しい注入と区別して違反とする（`KillInjectionTests` が両方の終了コードと、どちらでも精算行が残らないことを確かめる）。
+
+これらの観測は査読（PR #587）を受けて加えたもので、シナリオと判定の条件は Issue #586 のまま変えていない。
 
 ## 子プロセスの後始末
 
@@ -44,21 +48,21 @@ S1c と S3k では、終了するプロセスはロックを持ったまま、�
 
 ## 結果（修正後、Linux x86_64・CPython 3.13.18・SQLite 3.45.1、4 コア）
 
-査読対応後の駆動で、固定条件のまま実行した。
+2回目の査読対応後の駆動で、固定条件のまま実行した。
 
 ```
 S1a trials=20 violations=0
-S1b trials=20 violations=0 stale-tip-retries=124 lock-retries=0
-S1c trials=20 violations=0 stale-tip-retries=88 lock-retries=0 held-lock-attempts=100 after-release=100
-S2 trials=20 violations=0 reads=22970 unknown=0
+S1b trials=20 violations=0 stale-tip-retries=121 lock-retries=0
+S1c trials=20 violations=0 stale-tip-retries=94 lock-retries=0 held-lock-busy-probes=100 after-release=100
+S2 trials=20 violations=0 reads=20412 unknown=0
 S3 trials=20 violations=0
-S3k trials=20 violations=0 held-lock-attempts=140
+S3k trials=20 violations=0 held-lock-busy-probes=140
 ```
 
-- 120 回すべてで違反 0。S1b の tip 不一致による拒否は 124 回で、被覆の条件を満たした。ロック待ちの超過（既定 5 秒）は 0 回。
-- S1c では毎回 5 プロセス、S3k では毎回 7 プロセスが、終了するプロセスがロックを持っている間に `BEGIN IMMEDIATE` を発行し、全員のロック取得がその後に返った。
-- S2 の読者は合計 22,970 回読み、すべて旧版か新版の一方だけを見た。`UNKNOWN` の回答は 0 回だった。
-- 所要時間は約 35 秒。査読前の駆動での実行（同じ条件、違反 0、S1b の拒否 137 回、S2 の読取 31,599 回）も PR #587 の最初の版に記録してある。
+- 120 回すべてで違反 0。S1b の tip 不一致による拒否は 121 回で、被覆の条件を満たした。`SQLITE_BUSY` によるロック待ちの超過（既定 5 秒）は 0 回。
+- S1c では毎回 5 プロセス、S3k では毎回 7 プロセスの probe が、終了するプロセスがロックを持っている間に `SQLITE_BUSY` を受け取った。本来の書込みのロック取得はすべて合図の後に返った。
+- S2 の読者は合計 20,412 回読み、すべて旧版か新版の一方だけを見た。`UNKNOWN` の回答は 0 回だった。
+- 所要時間は約 32 秒。それ以前の駆動での実行（同じ条件、いずれも違反 0）は PR #587 の各版に記録してある。
 
 ```sh
 python -m reproduction.concurrent_writers_dev
@@ -71,7 +75,7 @@ python -m unittest tests.test_concurrent_writers_dev
 
 示せないこと:
 
-- OS のスケジューリングは seed で固定できないため、同じ割込み順は再現できない（確定順序は `SameBodyStageTests` の同期点で固定した1通りだけ）。SQLite が待たせた事実は、ロック取得の試行と返った時点で観測したもので、`SQLITE_BUSY` そのものは数えていない。有限回の0件は一般の線形化可能性の証明ではない。
+- OS のスケジューリングは seed で固定できないため、同じ割込み順は再現できない（確定順序は `SameBodyStageTests` の同期点で固定した1通りだけ）。ロックが保持されていたことは probe の `SQLITE_BUSY` で示したが、本来の書込みが保持中に待っていた時間や順番は示していない。有限回の0件は一般の線形化可能性の証明ではない。
 - 電源断の実機試験。`os._exit` はプロセスの終了で、OS やディスクの停止ではない。
 - POSIX 以外と別の構成。Windows・macOS は CI の対象外で、ネットワークファイルシステムも試していない。SQLite のファイルロックが働かない環境ではこの結果は当てはまらない。
 - 複数ストアにまたがる原子性（原記録・公開・精算は別々の DB で、まとめて確定する仕組みはない）。

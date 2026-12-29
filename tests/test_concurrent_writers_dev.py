@@ -205,12 +205,52 @@ class ConcurrentWriterTrials(unittest.TestCase):
         stale = sum(r.state[1] for r in self.report if r.scenario == "S1b")
         self.assertGreater(stale, 0, "no stale-tip refusal: the writers never raced")
 
-    def test_survivors_tried_the_lock_while_the_killer_held_it(self):
+    def test_survivors_saw_sqlite_busy_while_the_killer_held_the_lock(self):
         for name, survivors in (("S1c", cw.WRITERS - 1), ("S3k", cw.RECEIVERS - 1)):
             rows = [r for r in self.report if r.scenario == name]
             held = [r.state[3] for r in rows]
             self.assertEqual(held, [survivors] * cw.TRIALS, name)
 
+
+class KillInjectionTests(unittest.TestCase):
+    """The probe and the killer's exit code tell a valid injection from a broken one."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = str(Path(tmp.name) / "s3.sqlite")
+        with closing(sqlite3.connect(self.path, isolation_level=None)) as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            cw.settle.create_schema(db)
+
+    def test_probe_acquires_a_free_lock(self):
+        self.assertEqual(cw.probe(self.path), "acquired")
+
+    def test_killer_without_release_exits_with_the_timeout_code(self):
+        with cw.Group(timeout=WAIT) as g:
+            holding, release, out = g.c.Event(), g.c.Event(), g.c.Queue()
+            killer = g.start(cw.s3_receiver, self.path, None, out,
+                             kill=(holding, release, 0.5))
+            self.assertTrue(holding.wait(WAIT))
+            self.assertEqual(cw.probe(self.path), "busy")  # held, uncommitted
+            killer.join(WAIT)
+        self.assertEqual(killer.exitcode, cw.RELEASE_TIMEOUT_CODE)
+        self.assertNotEqual(cw.RELEASE_TIMEOUT_CODE, cw.KILL_CODE)
+        self.assertEqual(cw.probe(self.path), "acquired")
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(cw.settle.rows(db), (0, 0, 0))
+
+    def test_released_killer_exits_with_the_kill_code(self):
+        with cw.Group(timeout=WAIT) as g:
+            holding, release, out = g.c.Event(), g.c.Event(), g.c.Queue()
+            killer = g.start(cw.s3_receiver, self.path, None, out,
+                             kill=(holding, release, WAIT))
+            self.assertTrue(holding.wait(WAIT))
+            release.set()
+            killer.join(WAIT)
+        self.assertEqual(killer.exitcode, cw.KILL_CODE)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(cw.settle.rows(db), (0, 0, 0))
 
 if __name__ == "__main__":
     unittest.main()

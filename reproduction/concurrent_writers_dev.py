@@ -14,8 +14,9 @@ a barrier. The OS scheduler is not seeded, so an interleaving cannot be
 replayed; ``Trial`` keeps the trial number, every process result and the final
 state. Process death inside a write transaction is injected with ``os._exit``
 through a connection subclass owned by the test, not through the parts' API.
-That process keeps the lock until every survivor has issued ``BEGIN
-IMMEDIATE``; ``Observed`` records when each survivor's first attempt returned.
+That process keeps the lock until every survivor has probed it with a busy
+timeout of 0 and seen SQLite's own SQLITE_BUSY; ``Observed`` records how each
+survivor's first real ``BEGIN IMMEDIATE`` ended.
 ``Group`` owns every process of a trial and always tears it down (stop events,
 barrier abort, one join deadline, terminate, kill); a missing result is a
 violation of that trial, not an exception.
@@ -47,6 +48,7 @@ RETRIES = 200
 READERS = 2
 RECEIVERS = 8
 KILL_CODE = 7
+RELEASE_TIMEOUT_CODE = 8  # the killer gave up waiting: not a valid injection
 JOIN_SECONDS = 120
 QUERY = "ancestor(a,b)"
 BASE = (raw(("a", "b")), admit(("a", "b"), 1))
@@ -62,50 +64,87 @@ class KillAfter(sqlite3.Connection):
 
     The statement has run inside the caller's open write transaction, so the
     process holds the write lock with uncommitted rows. It signals ``holding``
-    and exits only once the driver sets ``release``, which the driver does after
-    every survivor has tried to take the same lock.
+    and exits with ``KILL_CODE`` only once the driver sets ``release``. If the
+    release does not come within ``wait`` seconds it exits with
+    ``RELEASE_TIMEOUT_CODE`` instead, which the driver counts as a violation.
     """
     prefix = None
     holding = None
     release = None
+    wait = JOIN_SECONDS
 
     def execute(self, sql, *args):
         cursor = super().execute(sql, *args)
         if KillAfter.prefix and sql.lstrip().upper().startswith(KillAfter.prefix):
             KillAfter.holding.set()
-            KillAfter.release.wait(JOIN_SECONDS)
-            os._exit(KILL_CODE)
+            released = KillAfter.release.wait(KillAfter.wait)
+            os._exit(KILL_CODE if released else RELEASE_TIMEOUT_CODE)
         return cursor
 
 
-class Observed(sqlite3.Connection):
-    """Count a survivor's first ``BEGIN IMMEDIATE`` before it can block on the lock.
+def arm(prefix, kill):
+    KillAfter.prefix = prefix
+    KillAfter.holding, KillAfter.release = kill[:2]
+    KillAfter.wait = kill[2] if len(kill) > 2 else JOIN_SECONDS
 
-    ``waited`` says how that first attempt ended: ``after-release`` (it got the
-    lock only after the driver released the killer), ``busy`` (it gave up on the
-    busy timeout) or ``before-release``, which would mean that it took the lock
-    while the killer still held it.
+
+def sqlite_error(exc):
+    return "error:%s" % getattr(exc, "sqlite_errorname", type(exc).__name__)
+
+
+def is_busy(exc):
+    return getattr(exc, "sqlite_errorcode", None) == sqlite3.SQLITE_BUSY
+
+
+def probe(path):
+    """Try the write lock once without waiting (busy timeout 0).
+
+    ``busy`` is SQLite's own SQLITE_BUSY answer, so somebody held the lock at
+    that moment; ``acquired`` means it was free; anything else is reported by
+    its SQLite error name.
     """
-    attempts = None
+    with closing(sqlite3.connect(path, timeout=0, isolation_level=None)) as db:
+        try:
+            db.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as exc:
+            return "busy" if is_busy(exc) else sqlite_error(exc)
+        db.execute("ROLLBACK")
+        return "acquired"
+
+
+def probe_and_count(path, probes):
+    result = probe(path)
+    with probes.get_lock():
+        probes.value += 1
+    return result
+
+
+class Observed(sqlite3.Connection):
+    """How a survivor's first real ``BEGIN IMMEDIATE`` ended.
+
+    ``after-release`` (it returned after the driver released the killer),
+    ``busy`` (SQLITE_BUSY after the busy timeout), another SQLite error name,
+    or ``before-release``, which would mean that it took the lock while the
+    killer still held it. When the statement was issued is not claimed; the
+    held lock itself is shown by ``probe``.
+    """
     release = None
     waited = None
 
     def execute(self, sql, *args):
         if Observed.waited is not None or sql.strip().upper() != "BEGIN IMMEDIATE":
             return super().execute(sql, *args)
-        with Observed.attempts.get_lock():
-            Observed.attempts.value += 1
         try:
             cursor = super().execute(sql, *args)
-        except sqlite3.OperationalError:
-            Observed.waited = "busy"
+        except sqlite3.OperationalError as exc:
+            Observed.waited = "busy" if is_busy(exc) else sqlite_error(exc)
             raise
         Observed.waited = "after-release" if Observed.release.is_set() else "before-release"
         return cursor
 
 
-def observe(attempts, release):
-    Observed.attempts, Observed.release, Observed.waited = attempts, release, None
+def observe(release):
+    Observed.release, Observed.waited = release, None
 
 
 def record(writer, batch, item):
@@ -140,17 +179,20 @@ def s1_retry(path, writer, barrier, out, kill=None, watch=None):
     ledger = Ledger(path)
     if kill is not None:
         ledger.db.close()
-        KillAfter.prefix, (KillAfter.holding, KillAfter.release) = "INSERT INTO EVENTS", kill
+        arm("INSERT INTO EVENTS", kill)
         ledger.db = sqlite3.connect(path, factory=KillAfter)
         ledger.append(latest_tip(path), [record(writer, 0, i) for i in range(BATCH)])
         raise RuntimeError("kill hook not reached")
+    probed = None
     if watch is not None:
-        observe(*watch)
+        observe(watch[1])
         ledger.db.close()
         ledger.db = sqlite3.connect(path, factory=Observed)
     stale = locked = 0
     try:
         barrier.wait()
+        if watch is not None:
+            probed = probe_and_count(path, watch[0])
         for b in range(BATCHES):
             batch = [record(writer, b, i) for i in range(BATCH)]
             for _ in range(RETRIES):
@@ -161,15 +203,17 @@ def s1_retry(path, writer, barrier, out, kill=None, watch=None):
                     if str(exc) != "unexpected tip":
                         raise
                     stale += 1
-                except sqlite3.OperationalError:
+                except sqlite3.OperationalError as exc:
+                    if not is_busy(exc):
+                        raise
                     locked += 1
             else:
-                out.put((writer, "GAVE_UP", stale, locked, Observed.waited))
+                out.put((writer, "GAVE_UP", stale, locked, Observed.waited, probed))
                 return
-        out.put((writer, "OK", stale, locked, Observed.waited))
+        out.put((writer, "OK", stale, locked, Observed.waited, probed))
     except Exception as exc:  # reported, never swallowed
         out.put((writer, "ERROR:%s:%s" % (type(exc).__name__, exc), stale, locked,
-                 Observed.waited))
+                 Observed.waited, probed))
     finally:
         ledger.close()
 
@@ -243,20 +287,22 @@ def s2_reader(path, tip, stop, out):
 # --------------------------------------------------------------------- S3
 def s3_receiver(path, barrier, out, kill=None, watch=None):
     if kill is not None:
-        KillAfter.prefix, (KillAfter.holding, KillAfter.release) = "INSERT INTO SETTLEMENT", kill
+        arm("INSERT INTO SETTLEMENT", kill)
         db = sqlite3.connect(path, timeout=30, isolation_level=None, factory=KillAfter)
         settle.receive(db, settle.PIN)
         raise RuntimeError("kill hook not reached")
-    factory = sqlite3.Connection
+    factory, probed = sqlite3.Connection, None
     if watch is not None:
-        observe(*watch)
+        observe(watch[1])
         factory = Observed
     with closing(sqlite3.connect(path, timeout=30, isolation_level=None, factory=factory)) as db:
         try:
             barrier.wait()
-            out.put((settle.receive(db, settle.PIN), Observed.waited))
+            if watch is not None:
+                probed = probe_and_count(path, watch[0])
+            out.put((settle.receive(db, settle.PIN), Observed.waited, probed))
         except Exception as exc:
-            out.put(("ERROR:%s:%s" % (type(exc).__name__, exc), Observed.waited))
+            out.put(("ERROR:%s:%s" % (type(exc).__name__, exc), Observed.waited, probed))
 
 
 # ----------------------------------------------------------------- driver
@@ -389,23 +435,25 @@ def s1b(trial, root, kill=False, timeout=JOIN_SECONDS):
         barrier, out = g.barrier(len(survivors)), g.c.Queue()
         watch = killer = None
         if kill:
-            holding, release, attempts = g.c.Event(), g.stop(), g.c.Value("i", 0)
-            watch = (attempts, release)
+            holding, release, probes = g.c.Event(), g.stop(), g.c.Value("i", 0)
+            watch = (probes, release)
             killer = g.start(s1_retry, path, 0, None, out, kill=(holding, release))
             if not g.wait_for(holding.is_set):
                 problems.append("killer never held the lock")
         procs = [g.start(s1_retry, path, w, barrier, out, watch=watch) for w in survivors]
         if kill:
-            # The killer still holds the write lock: every survivor must try it now.
-            if not g.wait_for(lambda: attempts.value >= len(survivors)):
-                problems.append("survivors did not all try the held lock")
-            held_attempts = attempts.value
+            # The killer still holds the write lock: every survivor probes it now.
+            if not g.wait_for(lambda: probes.value >= len(survivors)):
+                problems.append("survivors did not all probe the held lock")
+            held_attempts = probes.value
             release.set()
             killer.join(timeout)
         got = g.collect(out, len(survivors))
     _missing(got, len(survivors), problems)
     if kill and killer.exitcode != KILL_CODE:
         problems.append("killer exit %r" % killer.exitcode)
+    if kill and [r[5] for r in got] != ["busy"] * len(got):
+        problems.append("probes %r" % sorted({str(r[5]) for r in got}))
     count, placement = check_ledger(path, survivors)
     problems += placement
     if count != len(survivors) * BATCHES * BATCH:
@@ -420,6 +468,7 @@ def s1b(trial, root, kill=False, timeout=JOIN_SECONDS):
     stale = sum(r[2] for r in got)
     locked = sum(r[3] for r in got)
     after = sum(r[4] == "after-release" for r in got)
+    held_attempts = sum(r[5] == "busy" for r in got) if kill else None
     return Trial("S1c" if kill else "S1b", trial, tuple(sorted(got)),
                  (count, stale, locked, held_attempts, after), tuple(problems))
 
@@ -485,16 +534,15 @@ def s3(trial, root, kill=False, timeout=JOIN_SECONDS):
         barrier, out = g.barrier(survivors), g.c.Queue()
         watch = killer = None
         if kill:
-            holding, release, attempts = g.c.Event(), g.stop(), g.c.Value("i", 0)
-            watch = (attempts, release)
+            holding, release, probes = g.c.Event(), g.stop(), g.c.Value("i", 0)
+            watch = (probes, release)
             killer = g.start(s3_receiver, path, None, out, kill=(holding, release))
             if not g.wait_for(holding.is_set):
                 problems.append("killer never held the lock")
         procs = [g.start(s3_receiver, path, barrier, out, watch=watch) for _ in range(survivors)]
         if kill:
-            if not g.wait_for(lambda: attempts.value >= survivors):
-                problems.append("survivors did not all try the held lock")
-            held_attempts = attempts.value
+            if not g.wait_for(lambda: probes.value >= survivors):
+                problems.append("survivors did not all probe the held lock")
             release.set()
             killer.join(timeout)
         got = g.collect(out, survivors)
@@ -507,11 +555,15 @@ def s3(trial, root, kill=False, timeout=JOIN_SECONDS):
         problems.append("statuses")
     if kill and {r[1] for r in got} != {"after-release"}:
         problems.append("lock waits %r" % sorted({str(r[1]) for r in got}))
+    if kill and [r[2] for r in got] != ["busy"] * len(got):
+        problems.append("probes %r" % sorted({str(r[2]) for r in got}))
+    if kill:
+        held_attempts = sum(r[2] == "busy" for r in got)
     if state != (1, 1, 2):
         problems.append("rows")
     if any(g.codes(procs)) or g.stuck:
         problems.append("exit codes %r stuck %r" % (g.codes(procs), g.stuck))
-    return Trial("S3k" if kill else "S3", trial, tuple(sorted(got)), state + (held_attempts,),
+    return Trial("S3k" if kill else "S3", trial, tuple(sorted(got, key=str)), state + (held_attempts,),
                  tuple(problems))
 
 
@@ -572,10 +624,10 @@ def summary(report):
             line += " stale-tip-retries=%d lock-retries=%d" % (
                 sum(r.state[1] for r in rows), sum(r.state[2] for r in rows))
         if name == "S1c":
-            line += " held-lock-attempts=%d after-release=%d" % (
+            line += " held-lock-busy-probes=%d after-release=%d" % (
                 sum(r.state[3] or 0 for r in rows), sum(r.state[4] for r in rows))
         if name == "S3k":
-            line += " held-lock-attempts=%d" % sum(r.state[3] or 0 for r in rows)
+            line += " held-lock-busy-probes=%d" % sum(r.state[3] or 0 for r in rows)
         if name == "S2":
             line += " reads=%d unknown=%d" % (sum(r.state[2] for r in rows),
                                              sum(r.state[3] for r in rows))
