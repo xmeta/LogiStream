@@ -22,7 +22,7 @@ use proofs::{LeanSubmission, ProofId, Proofs};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 /// Identity of one base. Compared by address, never by content.
 struct Owner;
@@ -586,21 +586,15 @@ pub struct EvidenceBase<'k> {
     bounds: Bounds,
     /// Snapshot of axioms and approved rules only.
     formal: Arc<Snapshot>,
-    /// The same with the active evidence, built by the first query needing it.
-    world: OnceLock<Arc<Snapshot>>,
 }
 
-fn snapshot<'a>(
-    revision: usize,
-    theory: &'a Theory,
-    evidence: impl Iterator<Item = &'a Atom>,
-) -> Arc<Snapshot> {
-    let facts = theory.axioms.iter().chain(evidence).cloned().collect();
+/// The axioms and approved rules, without evidence.
+fn formal(revision: usize, theory: &Theory) -> Arc<Snapshot> {
     let rules = theory.approved_rules().map(|(head, body)| Rule {
         head: head.clone(),
         body: body.clone(),
     });
-    Snapshot::new(revision as u64, facts, rules.collect())
+    Snapshot::new(revision as u64, theory.axioms.clone(), rules.collect())
 }
 
 impl<'k> EvidenceBase<'k> {
@@ -627,8 +621,7 @@ impl<'k> EvidenceBase<'k> {
             initial: Arc::clone(&theory),
             commits: Vec::new(),
             generation: 0,
-            formal: snapshot(0, &theory, std::iter::empty()),
-            world: OnceLock::new(),
+            formal: formal(0, &theory),
             theory,
             horn: Standing::Accepted,
             proofs: Proofs::new(),
@@ -891,18 +884,14 @@ impl<'k> EvidenceBase<'k> {
                 delta.lost_rules = old.keys().filter(|k| !new.contains_key(*k)).collect();
                 delta.gained_rules = new.keys().filter(|k| !old.contains_key(*k)).collect();
             }
-            self.formal = snapshot(self.commits.len(), &theory, std::iter::empty());
+            self.formal = formal(self.commits.len(), &theory);
             dropped.extend(self.proofs.replace_theory(&theory));
             self.theory = theory;
-            self.world = OnceLock::new();
         }
         let (axioms, supports) = (&self.theory.axioms, &self.supports);
         let is_base = |a: &Atom| axioms.contains(a) || supports.contains_key(a);
         supported.lost.retain(|(a, _)| !is_base(a));
         supported.gained.retain(is_base);
-        if !supported.lost.is_empty() || !supported.gained.is_empty() {
-            self.world = OnceLock::new();
-        }
         for (atom, cause) in &supported.lost {
             if !fresh.contains(atom) {
                 for proof in self.proofs.assuming(atom) {
@@ -998,11 +987,14 @@ impl<'k> EvidenceBase<'k> {
     /// certificates of the query with their premises, for the axioms and rules
     /// of the one used, and for every evidence ID and dispute read, one unit
     /// each. Lean certificates come first, so that a Horn proof beyond the
-    /// limits leaves their answer. If the limits do not cover the certificates,
-    /// or no answer at all, the verdict is [`Hold::Exhausted`] and no dispute
-    /// is listed.
+    /// limits leaves their answer or a disagreement found with them. If the
+    /// limits do not cover the certificates, or no answer at all, the verdict
+    /// is [`Hold::Exhausted`] and no dispute is listed.
     pub fn ask(&self, query: &Atom, limits: Limits) -> Answer {
         let mut left = limits;
+        // A disagreement is never hidden by the limits: the disputes of the
+        // query, the only ones it lists, were paid for with the certificate.
+        let mut paid = limits;
         let (verdict, disputes) = match self.ask_lean(query, &mut left) {
             Err(hold) => (Verdict::Unknown(hold), BTreeSet::new()),
             Ok(None) => self.ask_horn(query, &mut left),
@@ -1011,7 +1003,7 @@ impl<'k> EvidenceBase<'k> {
                 match self.compare(query, &horn.0, &lean.0) {
                     Ok(Preferred::Horn) => horn,
                     Ok(Preferred::Lean) => lean,
-                    Err(hold) => self.complete(query, Verdict::Unknown(hold), &mut left),
+                    Err(hold) => self.complete(query, Verdict::Unknown(hold), &mut paid),
                 }
             }
         };
@@ -1105,24 +1097,53 @@ impl<'k> EvidenceBase<'k> {
                 Err(Hold::Pending)
             };
         };
-        let snapshot = if std::ptr::eq(layer, &self.certain) {
-            &self.formal
-        } else {
-            self.world
-                .get_or_init(|| snapshot(self.revision(), &self.theory, self.supports.keys()))
-        };
         // `admit` counts the same steps again, so what covers them here
         // covers them there.
         let limits = *left;
-        let proof = Proof {
-            snapshot: Arc::clone(snapshot),
-            steps: layer.steps(&self.rules, query, left)?,
+        let mut steps = layer.steps(&self.rules, query, left)?;
+        let is_formal = |s: &Step| match s {
+            Step::Fact(atom) => self.theory.axioms.contains(atom),
+            Step::Rule { .. } => true,
         };
-        match admit(self.kernel, &self.theory, snapshot, query, &proof, limits) {
-            Ok(cert) => Ok(self.grade(Arc::new(cert), snapshot, left)),
+        let snapshot = if steps.iter().all(is_formal) {
+            Arc::clone(&self.formal)
+        } else {
+            self.excerpt(&mut steps)?
+        };
+        let proof = Proof {
+            snapshot: Arc::clone(&snapshot),
+            steps,
+        };
+        match admit(self.kernel, &self.theory, &snapshot, query, &proof, limits) {
+            Ok(cert) => Ok(self.grade(Arc::new(cert), &snapshot, left)),
             Err(Reject::Exhausted) => Err(Hold::Exhausted),
             Err(Reject::Invalid | Reject::WrongSnapshot) => Err(Hold::Refused),
         }
+    }
+
+    /// A snapshot of only the facts and rules that `steps` use, which are
+    /// renumbered for it. Its size is that of the proof, however much else the
+    /// base holds. It vouches for nothing: `admit` compares the axioms and
+    /// rules with the theory, and `grade` the other facts with the evidence.
+    fn excerpt(&self, steps: &mut [Step]) -> Result<Arc<Snapshot>, Hold> {
+        let mut facts = BTreeSet::new();
+        let mut rules = Vec::new();
+        let mut renumbered = BTreeMap::new();
+        for step in steps {
+            match step {
+                Step::Fact(atom) => {
+                    facts.insert(atom.clone());
+                }
+                Step::Rule { rule, .. } => {
+                    let used = self.formal.rules.get(*rule).ok_or(Hold::Refused)?;
+                    *rule = *renumbered.entry(*rule).or_insert_with(|| {
+                        rules.push(used.clone());
+                        rules.len() - 1
+                    });
+                }
+            }
+        }
+        Ok(Snapshot::new(self.revision() as u64, facts, rules))
     }
 
     /// What a certificate for `snapshot` says under the active evidence.

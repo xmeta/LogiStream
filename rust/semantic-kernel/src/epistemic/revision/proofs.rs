@@ -933,6 +933,42 @@ mod tests {
         );
     }
 
+    /// R61. Limits that cover the certificate show the disagreement with all
+    /// disputes of the query; smaller ones do not find it.
+    #[test]
+    fn r61_limits_never_hide_a_disagreement_that_was_found() {
+        let mut base = EvidenceBase::new(test_kernel(), theory(&[], q_from_a()));
+        assert!(base.settle(&mut 100));
+        let id = file(&mut base, "q", &[]);
+        attach(&mut base, &id, &[], vec![]);
+        let dispute = |i| {
+            Change::Dispute(Evidence {
+                origin: format!("d{i}"),
+                atom: atom("q"),
+                expires_at: None,
+            })
+        };
+        revise(&mut base, (0..10).map(dispute).collect());
+        let run = |base: &EvidenceBase<'_>, fuel| {
+            let answer = base.ask(&atom("q"), Search { fuel, nodes: 0 });
+            let hold = match answer.verdict() {
+                Verdict::Unknown(hold) => *hold,
+                other => panic!("{other:?}"),
+            };
+            (hold, answer.disputes().len())
+        };
+        // The certificate and ten disputes.
+        assert_eq!(run(&base, 10), (Hold::Exhausted, 0));
+        for fuel in [11, 12, 21, 22, 1_000] {
+            assert_eq!(run(&base, fuel), (Hold::Disagreement, 10), "{fuel}");
+        }
+        // Supported by Horn and certain by Lean, whatever the Horn side costs.
+        revise(&mut base, vec![support("s", "a", None)]);
+        for fuel in [11, 14, 1_000] {
+            assert_eq!(run(&base, fuel), (Hold::Disagreement, 10), "{fuel}");
+        }
+    }
+
     /// R59 for a conditional certificate and the evidence of its premise.
     #[test]
     fn r59_evidence_of_a_conditional_certificate_is_charged() {
