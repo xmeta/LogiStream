@@ -559,3 +559,10 @@ impl Claim {
         Self::new(t, s, next, c)
     }
 }
+
+/// The capability shared by all unit tests of this process.
+#[cfg(test)]
+pub(crate) fn test_kernel() -> &'static TrustedKernel {
+    static KERNEL: OnceLock<TrustedKernel> = OnceLock::new();
+    KERNEL.get_or_init(|| TrustedKernel::bootstrap().expect("bootstrapped only here"))
+}
