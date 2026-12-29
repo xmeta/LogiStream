@@ -1,14 +1,15 @@
-//! Counterexamples R21 to R31 of docs/evidence-revision-contract.md. R25, R30
-//! and R31 need injected failures and are unit tests.
+//! Counterexamples R21 to R31 and R44 of docs/evidence-revision-contract.md.
+//! R25, R30 and R31 need injected failures and are unit tests.
 use logistream_semantic_kernel::{
     epistemic::{
         revision::{
             journal::{Journal, JournalError, Tip},
-            Change, Evidence, EvidenceBase, ReviseError, Verdict, Verifier,
+            proofs::LeanSubmission,
+            Change, Evidence, EvidenceBase, ReviseError, Standing, Verdict, Verifier,
         },
         Theory, TrustedKernel,
     },
-    lean::sha256_hex,
+    lean::{self, sha256_hex, LeanEnvelope},
     Atom, Limits, Predicate, Rule,
 };
 use std::fs;
@@ -140,13 +141,13 @@ fn sample(path: &Path) -> (Vec<Tip>, Vec<Vec<String>>) {
         &|j| {
             vec![
                 Change::Withdraw(j.base().unwrap().evidence_id(0).unwrap()),
-                Change::Verifier(Verifier::Retired),
+                Change::Verifier(Verifier::Horn, Standing::Retired),
             ]
         },
         &|_| {
             vec![
                 Change::Theory(theory(&["a"], &[("f", &["a"])])),
-                Change::Verifier(Verifier::Accepted),
+                Change::Verifier(Verifier::Horn, Standing::Accepted),
             ]
         },
     ];
@@ -196,6 +197,78 @@ rule parent f x parent a x
 verifier accepted
 ";
 
+/// A record that no check would accept, with every kind of character.
+fn submission() -> LeanSubmission {
+    LeanSubmission {
+        query: atom("a"),
+        hypotheses: vec![atom("c"), atom("b"), atom("c")],
+        envelope: LeanEnvelope {
+            theory: 9,
+            toolchain: String::new(),
+            toolchain_sha256: "1f".into(),
+            dependencies: [("D.E".to_string(), "2f".to_string())].into(),
+            prelude_sha256: "3".into(),
+            statement: "p → q".into(),
+            statement_sha256: "4".into(),
+            artifact_module: "M".into(),
+            artifact_sha256: "5".into(),
+            theorem: "t".into(),
+            check: String::new(),
+        },
+        artifact: "import M\r\n\n%41 «証明»\t\u{0}\u{2028}\n".into(),
+        standard_axioms: ["propext".to_string(), "Quot.sound".to_string()].into(),
+        limits: lean::Limits {
+            wall_ms: 0,
+            memory_bytes: u64::MAX,
+            heartbeats: 2,
+            output_bytes: 3,
+        },
+    }
+}
+
+/// R44. The lines are fixed here; the files of stage 2a are `GOLDEN`.
+#[test]
+fn proofs_are_stored_as_submitted_and_come_back_unchecked() {
+    let path = Scratch::new();
+    let mut j = Journal::create(kernel(), &path.0, theory(&[], &[])).unwrap();
+    let proof = || Change::Proof(Arc::new(submission()));
+    commit(&mut j, vec![proof(), proof()]);
+    let first = j.base().unwrap().proof_id(0).unwrap();
+    let changes = vec![
+        Change::WithdrawProof(first.clone()),
+        Change::Verifier(Verifier::Lean, Standing::Retired),
+        Change::Verifier(Verifier::Lean, Standing::Accepted),
+    ];
+    commit(&mut j, changes);
+    let lines = "\
+proof 3 1 2
+query parent a x
+hypothesis parent c x
+hypothesis parent b x
+hypothesis parent c x
+dependency D.E 2f
+allow Quot.sound
+allow propext
+limits 0 18446744073709551615 2 3
+envelope 9  1f 3 p%20%E2%86%92%20q 4 M 5 t 
+artifact import%20M%0D%0A%0A%2541%20%C2%AB%E8%A8%BC%E6%98%8E%C2%BB%09%00%E2%80%A8%0A
+";
+    let text = fs::read_to_string(&path.0).unwrap();
+    assert!(text.contains(&format!("\n{lines}{lines}")), "{text}");
+    assert!(text.ends_with("\nwithdraw-proof 0\nverifier lean retired\nverifier lean accepted\n"));
+    drop(j);
+
+    let j = open(&path.0, None).unwrap();
+    let base = j.base().unwrap();
+    let ids: Vec<_> = (0..).map_while(|i| base.proof_id(i)).collect();
+    assert_eq!(ids.len(), 2);
+    assert!(ids.iter().all(|id| base.proof(id) == Some(&submission())));
+    assert_eq!(base.unchecked().collect::<Vec<_>>(), vec![ids[1].clone()]);
+    assert!(base.certificate(&ids[1]).is_none());
+    // R28 for proofs.
+    assert!(base.proof(&first).is_none());
+}
+
 struct Lcg(u64);
 
 impl Lcg {
@@ -240,7 +313,8 @@ fn r21_reopening_matches_the_base_in_memory() {
                 7 => vec![Change::Clock(clock)],
                 8 => vec![Change::Theory(Arc::clone(&changed))],
                 _ => vec![Change::Verifier(
-                    [Verifier::Accepted, Verifier::Retired][target % 2],
+                    Verifier::Horn,
+                    [Standing::Accepted, Standing::Retired][target % 2],
                 )],
             };
             records += usize::from(kind <= 4);

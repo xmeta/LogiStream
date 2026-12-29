@@ -98,7 +98,8 @@ SHA-256）、許可する依存（名前、git rev、内容ハッシュ。既定
 - 結果の優先順: `WrongTheory`/`WrongSnapshot` → `Mismatch`（封筒照合） →
   `Exhausted` → `Invalid`（カーネル拒否、不完全、未承認公理、再検査不一致）。
   どれも `Refuted` にせず、`Claim` の確信度は `Unknown`、認識状態は高々 `Hypothesis`。
-- 封筒、成果物、監査報告は再検査できる証拠として保持する（追記専用の記録庫は #74）。
+- 封筒、成果物、監査報告は再検査できる証拠として保持する（追記専用の保存は
+  [#74](evidence-revision-contract.md) の段階2b。監査報告は保存せず、再検査で作り直す）。
 
 ## 実装段階
 

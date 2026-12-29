@@ -32,12 +32,12 @@ pub(crate) fn predicate(p: Predicate) -> &'static str {
     }
 }
 
-/// Module name of the prelude: theory ID plus a digest of the constant
+/// Module name of the prelude: theory number plus a digest of the constant
 /// universe, so a different query universe never reuses the same name.
-fn prelude_module(theory: TheoryId, universe: &BTreeSet<&str>) -> String {
+fn prelude_module(number: u64, universe: &BTreeSet<&str>) -> String {
     let joined: Vec<&str> = universe.iter().copied().collect();
     let digest = sha256_hex(joined.join(",").as_bytes());
-    format!("LogiStream.T{}.U{}", theory.value(), &digest[..16])
+    format!("LogiStream.T{number}.U{}", &digest[..16])
 }
 
 /// Namespace shared by every generated prelude; artifacts may not declare in it.
@@ -104,8 +104,19 @@ pub enum Origin {
 }
 
 pub fn generate(theory: &Theory, query: &Atom, hypotheses: &[Atom]) -> Generated {
+    generate_numbered(theory, theory.id().value(), query, hypotheses)
+}
+
+/// As [`generate`], for the content of `theory` under another number. For
+/// sources written before a restart or a change of theory (#74).
+pub(crate) fn generate_numbered(
+    theory: &Theory,
+    number: u64,
+    query: &Atom,
+    hypotheses: &[Atom],
+) -> Generated {
     let constants = universe(theory, query, hypotheses);
-    let module = prelude_module(theory.id(), &constants);
+    let module = prelude_module(number, &constants);
     let mut prelude = format!("namespace {module}\n\ninductive C : Type where\n");
     for c in constants {
         prelude.push_str(&format!("  | {}\n", constant(c)));
@@ -811,7 +822,21 @@ pub fn check_envelope<'a>(
     if profile.theory != theory.id() || env.theory != theory.id().value() {
         return Err(LeanReject::WrongTheory);
     }
-    let g = generate(theory, query, hypotheses);
+    check_numbered(theory, profile, query, hypotheses, env, artifact)
+}
+
+/// [`check_envelope`] for the content of `theory` under the number that the
+/// envelope names. The number alone does not identify a theory, so passing
+/// this is no reason to run or admit anything.
+pub(crate) fn check_numbered<'a>(
+    theory: &Theory,
+    profile: &'a LeanProfile,
+    query: &Atom,
+    hypotheses: &[Atom],
+    env: &LeanEnvelope,
+    artifact: &[u8],
+) -> Result<Checked<'a>, LeanReject> {
+    let g = generate_numbered(theory, env.theory, query, hypotheses);
     let source = std::str::from_utf8(artifact).map_err(|_| LeanReject::Mismatch)?;
     let allowed: BTreeSet<&str> = profile
         .dependencies

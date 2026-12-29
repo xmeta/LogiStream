@@ -5,11 +5,12 @@
 //! no stored conclusion or certificate is ever trusted. The hash chain finds
 //! damage and mix-ups; it does not authenticate the file. Whoever can write
 //! the file can add axioms.
-use super::{Change, Evidence, EvidenceBase, Report, ReviseError, Verifier};
+use super::proofs::{CheckedProof, LeanSubmission, ProofError};
+use super::{Change, Evidence, EvidenceBase, Report, ReviseError, Standing, Verifier};
 use crate::epistemic::{Theory, TrustedKernel};
-use crate::lean::{predicate, sha256_hex};
+use crate::lean::{self, predicate, sha256_hex, LeanEnvelope};
 use crate::{Atom, Predicate, Rule};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write as _};
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write as _};
@@ -310,6 +311,19 @@ impl<'k> Journal<'k> {
         self.base.settle(fuel)
     }
 
+    /// As [`EvidenceBase::attach`]. The certificate is not stored: after
+    /// opening the file again, the proof has to be checked again.
+    ///
+    /// # Errors
+    ///
+    /// [`ProofError::Stale`] also after a failed write.
+    pub fn attach(&mut self, checked: CheckedProof) -> Result<(), ProofError> {
+        if self.stopped {
+            return Err(ProofError::Stale);
+        }
+        self.base.attach(checked)
+    }
+
     /// As [`EvidenceBase::revise`], with the commit on disk first.
     ///
     /// # Errors
@@ -430,18 +444,85 @@ fn encode_evidence(out: &mut String, word: &str, evidence: &Evidence) {
         None => out.push_str(" -"),
     }
     encode_atom(out, &evidence.atom);
+    encode_text(out, &evidence.origin);
+    out.push('\n');
+}
+
+/// A space, then the text without spaces, line ends or non-ASCII bytes.
+fn encode_text(out: &mut String, text: &str) {
     out.push(' ');
-    for byte in evidence.origin.bytes() {
+    for byte in text.bytes() {
         if byte.is_ascii_graphic() && byte != b'%' {
             out.push(char::from(byte));
         } else {
             put(out, format_args!("%{byte:02X}"));
         }
     }
+}
+
+/// Everything as submitted, also what does not fit together: whether it does
+/// is judged when the proof is checked, so a stricter check never makes a
+/// file unreadable.
+fn encode_submission(out: &mut String, submission: &LeanSubmission) {
+    let LeanSubmission {
+        query,
+        hypotheses,
+        envelope,
+        artifact,
+        standard_axioms,
+        limits,
+    } = submission;
+    let (atoms, allowed) = (hypotheses.len(), standard_axioms.len());
+    let dependencies = envelope.dependencies.len();
+    put(
+        out,
+        format_args!("proof {atoms} {dependencies} {allowed}\nquery"),
+    );
+    encode_atom(out, query);
+    for hypothesis in hypotheses {
+        out.push_str("\nhypothesis");
+        encode_atom(out, hypothesis);
+    }
+    for (name, hash) in &envelope.dependencies {
+        out.push_str("\ndependency");
+        encode_text(out, name);
+        encode_text(out, hash);
+    }
+    for axiom in standard_axioms {
+        out.push_str("\nallow");
+        encode_text(out, axiom);
+    }
+    let lean::Limits {
+        wall_ms,
+        memory_bytes,
+        heartbeats,
+        output_bytes,
+    } = limits;
+    put(
+        out,
+        format_args!("\nlimits {wall_ms} {memory_bytes} {heartbeats} {output_bytes}"),
+    );
+    put(out, format_args!("\nenvelope {}", envelope.theory));
+    for text in [
+        &envelope.toolchain,
+        &envelope.toolchain_sha256,
+        &envelope.prelude_sha256,
+        &envelope.statement,
+        &envelope.statement_sha256,
+        &envelope.artifact_module,
+        &envelope.artifact_sha256,
+        &envelope.theorem,
+        &envelope.check,
+    ] {
+        encode_text(out, text);
+    }
+    out.push_str("\nartifact");
+    encode_text(out, artifact);
     out.push('\n');
 }
 
-/// One line per change; a theory takes one more per axiom and rule.
+/// One line per change; a theory takes one more per axiom and rule, a proof
+/// one more per part.
 fn encode(changes: &[Change]) -> String {
     let mut out = String::new();
     for change in changes {
@@ -451,8 +532,21 @@ fn encode(changes: &[Change]) -> String {
             Change::Withdraw(id) => put(&mut out, format_args!("withdraw {}\n", id.local)),
             Change::Clock(tick) => put(&mut out, format_args!("clock {tick}\n")),
             Change::Theory(theory) => encode_theory(&mut out, theory),
-            Change::Verifier(Verifier::Accepted) => out.push_str("verifier accepted\n"),
-            Change::Verifier(Verifier::Retired) => out.push_str("verifier retired\n"),
+            Change::Verifier(verifier, standing) => {
+                let verifier = match verifier {
+                    Verifier::Horn => "verifier",
+                    Verifier::Lean => "verifier lean",
+                };
+                let standing = match standing {
+                    Standing::Accepted => "accepted",
+                    Standing::Retired => "retired",
+                };
+                put(&mut out, format_args!("{verifier} {standing}\n"));
+            }
+            Change::Proof(submission) => encode_submission(&mut out, submission),
+            Change::WithdrawProof(id) => {
+                put(&mut out, format_args!("withdraw-proof {}\n", id.value()));
+            }
         }
     }
     out
@@ -471,7 +565,7 @@ fn decode_atom(predicate: &str, fields: &mut Fields<'_>) -> Option<Atom> {
     Atom::new(predicate, fields.next()?, fields.next()?).ok()
 }
 
-fn decode_origin(text: &str) -> Option<String> {
+fn decode_text(text: &str) -> Option<String> {
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text.as_bytes();
     while let Some((&first, tail)) = rest.split_first() {
@@ -494,9 +588,71 @@ fn decode_evidence(fields: &mut Fields<'_>) -> Option<Evidence> {
     };
     let atom = decode_atom(fields.next()?, fields)?;
     Some(Evidence {
-        origin: decode_origin(fields.next()?)?,
+        origin: decode_text(fields.next()?)?,
         atom,
         expires_at,
+    })
+}
+
+/// The lines after `proof <hypotheses> <dependencies> <allowed axioms>`.
+fn decode_submission<'b>(
+    fields: &mut Fields<'b>,
+    lines: &mut impl Iterator<Item = &'b str>,
+) -> Option<LeanSubmission> {
+    let mut count = || fields.next()?.parse::<usize>().ok();
+    let (atoms, dependencies, allowed) = (count()?, count()?, count()?);
+    let mut line = |word: &str| -> Option<Fields<'b>> {
+        let mut fields = lines.next()?.split(' ');
+        (fields.next()? == word).then_some(fields)
+    };
+    let text = |fields: &mut Fields<'b>| decode_text(fields.next()?);
+    let mut fields = line("query")?;
+    let query = decode_atom(fields.next()?, &mut fields)?;
+    let mut hypotheses = Vec::new();
+    for _ in 0..atoms {
+        let mut fields = line("hypothesis")?;
+        hypotheses.push(decode_atom(fields.next()?, &mut fields)?);
+    }
+    let mut pinned = BTreeMap::new();
+    for _ in 0..dependencies {
+        let mut fields = line("dependency")?;
+        pinned.insert(text(&mut fields)?, text(&mut fields)?);
+    }
+    let mut standard_axioms = BTreeSet::new();
+    for _ in 0..allowed {
+        standard_axioms.insert(text(&mut line("allow")?)?);
+    }
+    let mut fields = line("limits")?;
+    let mut limit = || fields.next()?.parse::<u64>().ok();
+    let limits = lean::Limits {
+        wall_ms: limit()?,
+        memory_bytes: limit()?,
+        heartbeats: limit()?,
+        output_bytes: limit()?,
+    };
+    let mut fields = line("envelope")?;
+    let theory = fields.next()?.parse().ok()?;
+    let mut next = || text(&mut fields);
+    let envelope = LeanEnvelope {
+        theory,
+        toolchain: next()?,
+        toolchain_sha256: next()?,
+        dependencies: pinned,
+        prelude_sha256: next()?,
+        statement: next()?,
+        statement_sha256: next()?,
+        artifact_module: next()?,
+        artifact_sha256: next()?,
+        theorem: next()?,
+        check: next()?,
+    };
+    Some(LeanSubmission {
+        query,
+        hypotheses,
+        envelope,
+        artifact: text(&mut line("artifact")?)?,
+        standard_axioms,
+        limits,
     })
 }
 
@@ -553,11 +709,20 @@ fn replay<'k>(
             "withdraw" => Change::Withdraw(base.evidence_id(fields.next()?.parse().ok()?)?),
             "clock" => Change::Clock(fields.next()?.parse().ok()?),
             "theory" => Change::Theory(decode_theory_lines(kernel, &mut fields, &mut lines)?),
-            "verifier" => Change::Verifier(match fields.next()? {
-                "accepted" => Verifier::Accepted,
-                "retired" => Verifier::Retired,
-                _ => return None,
-            }),
+            "verifier" => {
+                let (verifier, standing) = match fields.next()? {
+                    "lean" => (Verifier::Lean, fields.next()?),
+                    standing => (Verifier::Horn, standing),
+                };
+                let standing = match standing {
+                    "accepted" => Standing::Accepted,
+                    "retired" => Standing::Retired,
+                    _ => return None,
+                };
+                Change::Verifier(verifier, standing)
+            }
+            "proof" => Change::Proof(Arc::new(decode_submission(&mut fields, &mut lines)?)),
+            "withdraw-proof" => Change::WithdrawProof(base.proof_id(fields.next()?.parse().ok()?)?),
             _ => return None,
         });
     }
