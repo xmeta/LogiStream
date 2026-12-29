@@ -2,7 +2,7 @@
 
 <!-- 自動生成。手で編集せず、research/documents.json・research/findings.json・research/registry.json・research/development_evidence.json を直してから python -m reproduction.render_research_map --write を実行する。 -->
 
-`docs/` の 207 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
+`docs/` の 208 文書を領域ごとに並べる。まず[能力と研究成果](research-map.md)を読むと、全体の中での位置が分かる。
 
 「成果の記録」は、構造化した記録の有無だけを示す。「未登録」の 125 件は本文を読む必要があり、実験が未実施・不成功という意味ではない。索引への掲載は査読や採用を意味しない。
 
@@ -88,7 +88,7 @@
 |[同一の撤回監査を3方式で比較する（#74 部分）](withdrawal-profile.md)|開発記録|未登録|
 |[#74 継続する撤回・訂正の小規模対照：実行前の固定条件](withdrawal-stream.md)|開発記録|未登録|
 
-## 証明の探索と保持（34件）
+## 証明の探索と保持（35件）
 
 |文書|種別|成果の記録|
 |---|---|---|
@@ -114,6 +114,7 @@
 |[Trusted macro declaration check (development only)](horn-trusted-macro-dev.md)|開発記録|未登録|
 |[循環する Horn 規則で、結論を保ったまま証明を更新する](horn-version-scc-dev.md)|開発記録|未登録|
 |[#69 Python demand control: amortizing the rule-head map](index-reuse.md)|開発記録|未登録|
+|[学習した案内が強い記号推論を上回る負荷の特定（#69、事前登録の草案）](neural-crossover-protocol.md)|計画・事前登録|—|
 |[#206 LSRA/1 のバイト会計と、永続容量を比較する前提](proof-root-frame-byte-accounting-dev.md)|開発記録|未登録|
 |[#206 直結証明に限った平坦・共有保存の往復試作](proof-root-layouts-dev.md)|開発記録|未登録|
 |[#206 保存方式に共通の意味マニフェスト（開発用）](proof-root-manifest-dev.md)|開発記録|未登録|
