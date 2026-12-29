@@ -1,0 +1,2672 @@
+{
+ "A01-1cf7de06923d": {
+  "question": "公開データの版差分を使った到達性の比較で、短絡判定は従来の軽量差分方式より何列で速かったか",
+  "text": "[docs/papers/revision-cost.md > 改訂ごとの照会と一括照会で検査用索引の費用はどう変わるか > 二つのオントロジーの版差分を用いた到達性検査の比較 > 4　結果]\n1方式1反復当たり両条件計236,544問で、判定不一致と棄権はなかった。旧版回答と肯定経路の欠落の誤受理もなかった。逐次では両体系の全列が短縮基準を満たし、一括では全列が採用見送りの閾値を超えた。PATO の逐次では通常の索引更新が軽量版よりわずかに速かった。出典集合の節約だけでは時間差を説明できない。",
+  "label": null,
+  "reason": null
+ },
+ "A01-26c22c6df2f8": {
+  "question": "公開データの版差分を使った到達性の比較で、短絡判定は従来の軽量差分方式より何列で速かったか",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 5　探索的な測定結果]\n全24列で軽量差分より速かった。一括で全再構築より速かったのは ENVO 4/6、PATO 3/6。全再構築に対する一括時の優位は未確定。ピークは seed 811 のみ別走行で tracemalloc により計測。時刻や機械負荷で数値は変動する。",
+  "label": null,
+  "reason": null
+ },
+ "A01-57796f911946": {
+  "question": "公開データの版差分を使った到達性の比較で、短絡判定は従来の軽量差分方式より何列で速かったか",
+  "text": "[H-DELTA SUPPORTED]\n出典: docs/versioned-rows.md\n実際の版差分で毎変更後32問の軽量版が全再構築の総時間の",
+  "label": null,
+  "reason": null
+ },
+ "A01-6eb991f06c92": {
+  "question": "公開データの版差分を使った到達性の比較で、短絡判定は従来の軽量差分方式より何列で速かったか",
+  "text": "[F-REACH-GATE 到達性の短絡判定]\n出典: docs/reachability-shortcuts-dev.md\n測定 WALL_TIME: 全24列で対照より短い（条件: ENVO・PATO の末尾2版差分、逐次と一括、対照は軽量差分）",
+  "label": null,
+  "reason": null
+ },
+ "A01-9e575760a8f1": {
+  "question": "公開データの版差分を使った到達性の比較で、短絡判定は従来の軽量差分方式より何列で速かったか",
+  "text": "[docs/papers/revision-cost.md > 改訂ごとの照会と一括照会で検査用索引の費用はどう変わるか > 二つのオントロジーの版差分を用いた到達性検査の比較 > 4　結果]\n各方式の欄は6列の総時間の中央値（ms）と、先頭列の別走行で測った tracemalloc ピーク（MiB）。変",
+  "label": null,
+  "reason": null
+ },
+ "A01-d402403039b7": {
+  "question": "公開データの版差分を使った到達性の比較で、短絡判定は従来の軽量差分方式より何列で速かったか",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 5　探索的な測定結果]\n|データ・照会|全再構築|軽量差分|試作|試作 / 軽量差分|短絡率|ピーク比（対軽量差分）|\n|---|---:|",
+  "label": null,
+  "reason": null
+ },
+ "A01-d8edf1dc0cbf": {
+  "question": "公開データの版差分を使った到達性の比較で、短絡判定は従来の軽量差分方式より何列で速かったか",
+  "text": "[docs/papers/revision-cost.md > 改訂ごとの照会と一括照会で検査用索引の費用はどう変わるか > 二つのオントロジーの版差分を用いた到達性検査の比較 > 2　照会契約と比較方式]\n後二者は同じ版で先入れ先出しにより最大256行を保持する。三方式とも更新のたびに行を破棄する。単一の書込器を通った更新を信頼し、差分方式は無変更の記録を毎回再検査しない。",
+  "label": null,
+  "reason": null
+ },
+ "A02-25d04408e270": {
+  "question": "短絡の近道が一度も成立しない反復照会では、判定を足した分どれだけ遅くなるか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する > 比較方法]\n公開グラフは前回と同じ ENVO と PATO の末尾48変更で、seed 891〜894。乱数列ごとの時間中央値を割り、4列の比の中央値を報告する。構築数は4列の合計。異なる乱数列は独立したグラフではない。時間比は1未満で分子が速い。",
+  "label": null,
+  "reason": null
+ },
+ "A02-4e5d2eafc2c2": {
+  "question": "短絡の近道が一度も成立しない反復照会では、判定を足した分どれだけ遅くなるか",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 5　探索的な測定結果]\n- 延べ236,544問のうち、入る肯定記録ゼロが163,657問、直接辺が5,269問。独立な現役表からの探索と判定が一致し、経路と異議の出典も照合。肯定5,799問の経路除去と更新後の旧回答の拒否を別走行で検査。分母は方式や反復で水増ししていない。逐次と一括は照会列を共有し、適用版が異なる。\n- 既存12テストが通過。試作と軽量差分は乱数種923、500更新×36対で証拠が完全一致。負荷対照は64辺の鎖で、同一始点から距離2〜64だけを32,768回照会。順序交替10回の中央値比は **1.111**。近道が成立せず、行を使い回せる場合には余分な判定が響く。\n- 公開グラフ2組と一様乱数を多く含む既知条件の結果。6列は独立データセットではない。各段の単独寄与、未知分布、並行更新、障害復旧、端末間の再現性、学習器の効果は未確定。",
+  "label": null,
+  "reason": null
+ },
+ "A02-4fcbe21475f3": {
+  "question": "短絡の近道が一度も成立しない反復照会では、判定を足した分どれだけ遅くなるか",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 5　探索的な測定結果]\n- 延べ236,544問のうち、入る肯定記録ゼロが163,657問、直接辺が5,269問。独立な現役表からの探索と判定が一致し、経路と異議の出典も照合。肯定5,799問の経路除去と更新後の旧回答の拒否を別走行で検査。分母は方式や反復で水増ししていない。逐次と一括は照会列を共有し、適用版が異なる。\n- 既存12テストが通過。試作と軽量差分は乱数種923、500更新×36対で証拠が完全一致。負荷対照は64辺の鎖で、同一始点から距離2〜64だけを32,768回照会。順序交替10回の中央値比は **1.111**。近道が成立せず、行を使い回せる場合には余分な判定が響く。\n- 公開グラフ2組と一様乱数を多く含む既知条件の結果。6列は独立データセットではない。各段の単独寄与、未知分",
+  "label": null,
+  "reason": null
+ },
+ "A02-7447139d1437": {
+  "question": "短絡の近道が一度も成立しない反復照会では、判定を足した分どれだけ遅くなるか",
+  "text": "[F-SHARED-SUFFIX 合流後の検査の共有]\n出典: docs/shared-suffix-dev.md\n問題: 異なる始点が合流した先の検査を一度で済ませられるか\n状態: preregistration=NONE, implementation=EXPERIMENT_MODULE, correctness=CHECKED_IN_SCOPE, performance=",
+  "label": null,
+  "reason": null
+ },
+ "A02-cb3d41843dec": {
+  "question": "短絡の近道が一度も成立しない反復照会では、判定を足した分どれだけ遅くなるか",
+  "text": "[docs/LogiStream_Paper_ja.md > 6. Y軸：Semantic Hourglass > 6.1 照会契約付きの因果的意味集約]\n**成立しない条件。** この演算は可換でない。例えば値列 $(1,2,3)$ と $(2,1,3)$ は同じ要約 $(3,6,3)$ を持つが最初の値は異なる。過去の任意時点の値、順序依存の規則、途中のニューラル出力は保存されない。上位ニューラル更新 $F(F(s,e_1),e_2)$ と $F(s,e_1\\otimes e_2)$ の一致も一般には成立しない。例えばスカラー更新 $s\\leftarrow 2s+v$ では初期値0、値1,2の逐次更新が4なのに、合計3だけを一回適用すると3となる。非線形ニューラルコアに適用するに",
+  "label": null,
+  "reason": null
+ },
+ "A03-1df8c98354d7": {
+  "question": "検査済みの行を先に使う方式は、前回の短絡判定と直接比べて何列で速かったか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会 > 同時比較]\n基準は SparseSupports。Gate は前回方式。RowFirst は行の優先に加え、毎回捨てる版番号の保存・比較と不要な登録判定も省く。このため行優先だけの因果効果には分離できない。",
+  "label": null,
+  "reason": null
+ },
+ "A03-2badf28e848b": {
+  "question": "検査済みの行を先に使う方式は、前回の短絡判定と直接比べて何列で速かったか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会]\n[前回](reachability-shortcuts-dev.md) の短絡判定は、始点が固定され間接経路しか出ないときにも毎回二つの条件を試していた。今回は既存の行があればその行だけで答える。開発実験であり、既定の推論経路や正式な採否は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "A03-34bc5ae6b0aa": {
+  "question": "検査済みの行を先に使う方式は、前回の短絡判定と直接比べて何列で速かったか",
+  "text": "[docs/branch-suffix-dev.md > 二つの分岐を共有し、撤回後に別の経路を選べるか > 反例を受けた追加比較]\n公開データで repeat が速かったのは single 比11/32列、",
+  "label": null,
+  "reason": null
+ },
+ "A03-74a9acbd836c": {
+  "question": "検査済みの行を先に使う方式は、前回の短絡判定と直接比べて何列で速かったか",
+  "text": "[F-ROW-FIRST 検査済み行の優先]\n出典: docs/row-first-dev.md\n問題: 検査済みの行があるときに短絡判定の手間を省けるか\n状態: preregistration=NONE, implementation=EXPERIMENT_MODULE, correctness=CHECKED_IN_SCOPE, performance=",
+  "label": null,
+  "reason": null
+ },
+ "A03-7d3639321e63": {
+  "question": "検査済みの行を先に使う方式は、前回の短絡判定と直接比べて何列で速かったか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会 > 同時比較]\n延べ354,816問で判定不一致ゼロ。",
+  "label": null,
+  "reason": null
+ },
+ "A03-a18831b6c045": {
+  "question": "検査済みの行を先に使う方式は、前回の短絡判定と直接比べて何列で速かったか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 反例からの改良]\n最初の [3方式比較](../results/adaptive-audit-dev.jsonl) で、直前世代を使う方式の時間比は ENVO・PATO の順に、固定 0.492・0.434、変動 1.070・1.036、切替 0.650・0.798 だった。変動時は毎回破棄の方が速かった。",
+  "label": null,
+  "reason": null
+ },
+ "A03-d6fe2c98cce4": {
+  "question": "検査済みの行を先に使う方式は、前回の短絡判定と直接比べて何列で速かったか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 公開データでの追加比較]\n最初の3方式は seed 821〜826、6反復。追加比較は seed 831〜836、8反復。各方式の実行順を巡回し、各列で所要時間の中央値を基準方式の中央値で割り、6列の比の中央値を掲載する。2実験の時間を直接比較しない。",
+  "label": null,
+  "reason": null
+ },
+ "A04-16cff16effea": {
+  "question": "行を優先する方式の生成の速さは、受け取る側が履歴を再生して検査する費用まで含めても、そのまま短縮率といえるか",
+  "text": "[F-ROW-FIRST 検査済み行の優先]\n出典: docs/row-first-dev.md\n反例: 受理側が履歴全体を再生する検査だけで約20〜24 ms かかる",
+  "label": null,
+  "reason": null
+ },
+ "A04-245843abef9e": {
+  "question": "行を優先する方式の生成の速さは、受け取る側が履歴を再生して検査する費用まで含めても、そのまま短縮率といえるか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "A04-2695adfb1791": {
+  "question": "行を優先する方式の生成の速さは、受け取る側が履歴を再生して検査する費用まで含めても、そのまま短縮率といえるか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会 > 外部受理の費用]\n[合成対照](../results/row-first-audit-dev.jsonl) は8層各64頂点で、次層の同じ位置および2つ先の位置に辺を張る。全終点に入辺があり、直接辺は解答にならない。各4,096問、9反復。始点候補1個と64個で RowFirst の生成時間は基準比0.883、0.938。別走行で初期登録から候補の組み立てと全履歴再生による検査終了までの中央値はそれぞれ32.97 ms、39.67 ms。再生検査だけでも約20〜24 ms を要した。生成の高速化を外部受理込みの短縮率に読み替えられない。",
+  "label": null,
+  "reason": null
+ },
+ "A04-92994ca3fc92": {
+  "question": "行を優先する方式の生成の速さは、受け取る側が履歴を再生して検査する費用まで含めても、そのまま短縮率といえるか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会 > 判定順と保証]\n1. [RowFirst](../logistream/experiments/reachability_shortcuts.py) は始点の検査済み行を探す。空の行も有効。行があれば到達先の欠落を未導出と扱える。\n2. 行がなければ、終点の肯定記録ゼロ、直接辺の出典、始点別の全行検査の順に試す。全行検査だけが行を登録する。256行の FIFO で、出典の交替を含む全更新で破棄する。明示的な異議は別に読む。\n3. 外部からの受理を想定した [",
+  "label": null,
+  "reason": null
+ },
+ "A04-e34b9e98dde9": {
+  "question": "行を優先する方式の生成の速さは、受け取る側が履歴を再生して検査する費用まで含めても、そのまま短縮率といえるか",
+  "text": "[F-ROW-FIRST 検査済み行の優先]\n出典: docs/row-first-dev.md\n測定 WALL_TIME: 32.97 ms と 39.67 ms（条件: 8層の合成グラフ、4,096問。始点候補1個と64個で、初",
+  "label": null,
+  "reason": null
+ },
+ "A04-f6b82de56bbb": {
+  "question": "行を優先する方式の生成の速さは、受け取る側が履歴を再生して検査する費用まで含めても、そのまま短縮率といえるか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会 > 判定順と保証]\n1. [RowFirst](../logistream/experiments/reachability_shortcuts.py) は始点の検査済み行を探す。空の行も有効。行があれば到達先の欠落を未導出と扱える。\n2. 行がなければ、終点の肯定記録ゼロ、直接辺の出典、始点別の全行検査の順に試す。全行検査だけが行を登録する。256行の FIFO で、出典の交替を含む全更新で破棄する。明示的な異議は別に読む。\n3. 外部からの受理を想定した [verify_batch](../logistream/experiments/reachability_audit.py) は信頼側が固定した履歴と版、照会を受け取る。原記録を SharedMemory で再生し、版を照合してから候補を検査する。生成側の件数表と行キャッシュは読まない。原記録は信頼できる単一書込器が発行したものに限る。探索実装の一部を共有するため独立実装による形式証明ではない。",
+  "label": null,
+  "reason": null
+ },
+ "A05-28a05d958ecc": {
+  "question": "追記だけを処理する検査器で、始点が固定のとき、行を保持すると破棄する場合の何倍の時間になるか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか]\n[前回の差分検査](incremental-audit-dev.md) は行破棄と FIFO 保持を呼出側が選んだ。今回は照会のあった版を一世代とし、需要の続く行だけを更新後も残す。変更のたびに行を破棄する方式を時間比の基準とする。既定経路は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "A05-43fdb60d6ff4": {
+  "question": "追記だけを処理する検査器で、始点が固定のとき、行を保持すると破棄する場合の何倍の時間になるか",
+  "text": "[docs/incremental-audit-dev.md > 再検査で何を残すか > 16版の総検査時間]\n|対象|始点|毎回全再生|追記・行破棄|追記・行保持|版をまたぐ行再利用回数|\n|---|---|---:|---:|---:|---:|\n|ENVO|変動|644.32|44.85|45.01|20|\n|ENVO|固定|724.89|54.51|50.69|462|\n|PATO|変動|346.98|26.40|41.82|40|\n|PATO|固定|382.26|29.65|29.91|453|",
+  "label": null,
+  "reason": null
+ },
+ "A05-47253759b341": {
+  "question": "追記だけを処理する検査器で、始点が固定のとき、行を保持すると破棄する場合の何倍の時間になるか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[追記だけを再生する検査器](docs/incremental-audit-dev.md)を試作した。16版連続の検査では毎回全再生より短縮した。行の保持は固定始点に有効で、変動時には遅くなる場合があった。",
+  "label": null,
+  "reason": null
+ },
+ "A05-71be27212d2d": {
+  "question": "追記だけを処理する検査器で、始点が固定のとき、行を保持すると破棄する場合の何倍の時間になるか",
+  "text": "[docs/incremental-audit-dev.md > 再検査で何を残すか]\n[前回の一括検査](row-first-dev.md) は版ごとに先頭から履歴を読む。今回の [IncrementalAudit](../logistream/experiments/incremental_audit.py) は検査側の台帳と索引を保持し、前回確認した版からの追記だけを処理する。新しい実験クラスの既定では更新時に検査済み行を破棄する。固定始点を繰り返す用途では retain=True で行の再利用も選べる。既存 API と既定の推論経路は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "A05-a86a9ad2d3b6": {
+  "question": "追記だけを処理する検査器で、始点が固定のとき、行を保持すると破棄する場合の何倍の時間になるか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[追記だけを再生す",
+  "label": null,
+  "reason": null
+ },
+ "A05-ac4d3c6157f7": {
+  "question": "追記だけを処理する検査器で、始点が固定のとき、行を保持すると破棄する場合の何倍の時間になるか",
+  "text": "[docs/unified-audit-protocol.md > 証明検査・保持方式の単独効果と統合効果（#505、事前登録） > 比べる構成]\n|記号|要素|なし|あり|差し替え候補|\n|---|---|---|---|---|\n|P|回答生成の短絡|SparseSupports|RowFirst|Gate|\n|V|検査側の台帳|毎版、先頭から全履歴を再生|追記だけを処理",
+  "label": null,
+  "reason": null
+ },
+ "A05-e2e300cc7a33": {
+  "question": "追記だけを処理する検査器で、始点が固定のとき、行を保持すると破棄する場合の何倍の時間になるか",
+  "text": "[F-INCR-AUDIT 追記分だけの再検査]\n出典: docs/incremental-audit-dev.md\n測定 WALL_TIME: 全再生比で約92〜93%短縮（条件: ENVO・PATO の変動と固定、行破棄",
+  "label": null,
+  "reason": null
+ },
+ "A05-f7f4ee63e389": {
+  "question": "追記だけを処理する検査器で、始点が固定のとき、行を保持すると破棄する場合の何倍の時間になるか",
+  "text": "[F-INCR-AUDIT 追記分だけの再検査]\n出典: docs/incremental-audit-dev.md\n反例: 変動始点で行を保持すると PATO で約12%遅い",
+  "label": null,
+  "reason": null
+ },
+ "A06-134dade1c965": {
+  "question": "追記だけを処理する検査器で、始点が毎回変わるのに行を保持すると、どれだけ悪化することがあるか",
+  "text": "[docs/unified-audit-protocol.md > ",
+  "label": null,
+  "reason": null
+ },
+ "A06-43fdb60d6ff4": {
+  "question": "追記だけを処理する検査器で、始点が毎回変わるのに行を保持すると、どれだけ悪化することがあるか",
+  "text": "[docs/incremental-audit-dev.md > 再検査で何を残すか > 16版の総検査時間]\n|対象|始点|毎回全再生|追記・行破棄|追記・行保持|版をまたぐ行再利用回数|\n|---|---|---:|---:|---:|---:|\n|ENVO|変動|644.32|44.85|45.01|20|\n|ENVO|固定|724.89|54.51|50.69|462|\n|PATO|変動|346.98|26.40|41.82|40|\n|PATO|固定|382.26|29.65|29.91|453|",
+  "label": null,
+  "reason": null
+ },
+ "A06-47253759b341": {
+  "question": "追記だけを処理する検査器で、始点が毎回変わるのに行を保持すると、どれだけ悪化することがあるか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[追記だけを再生する検査器](docs/incremental-audit-dev.md)を試作した。16版連続の検査では毎回全再生より短縮した。行の保持は固定始点に有効で、変動時には遅くなる場合があった。",
+  "label": null,
+  "reason": null
+ },
+ "A06-71be27212d2d": {
+  "question": "追記だけを処理する検査器で、始点が毎回変わるのに行を保持すると、どれだけ悪化することがあるか",
+  "text": "[docs/incremental-audit-dev.md > 再検査で何を残すか]\n[前回の一括検査](row-first-dev.md) は版ごとに先頭から履歴を読む。今回の [IncrementalAudit](../logistream/experiments/incremental_audit.py) は検査側の台帳と索引を保持し、前回確認した版からの追記だけを処理する。新しい実験クラスの既定では更新時に検査済み行を破棄する。固定始点を繰り返す用途では retain=True で行の再利用も選べる。既存 API と既定の推論経路は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "A06-9d5d59c82ff8": {
+  "question": "追記だけを処理する検査器で、始点が毎回変わるのに行を保持すると、どれだけ悪化することがあるか",
+  "text": "[F-INCR-AUDIT 追記分だけの再検査]\n出典: docs/incremental-audit-dev.md\n限界: 単一書込・信頼できる検査側メモリが前提。並行アクセスと永続化は対象外。履歴全体の容量は制限していな",
+  "label": null,
+  "reason": null
+ },
+ "A06-a86a9ad2d3b6": {
+  "question": "追記だけを処理する検査器で、始点が毎回変わるのに行を保持すると、どれだけ悪化することがあるか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[追記だけを再生す",
+  "label": null,
+  "reason": null
+ },
+ "A06-e3671c9ccead": {
+  "question": "追記だけを処理する検査器で、始点が毎回変わるのに行を保持すると、どれだけ悪化することがあるか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 仕組み]\n- 肯定記録の追加・撤回で、旧記録と新記録の始点を変更集合に入れる。記録番号だけの変更も含む。照会なしで複数回更新した場合は累積する。\n- 行の始点と全到達点が、検査以降の変更集合と交わらない場合に再利用する。経路や出典が変わるには、従来の到達範囲内から出る最初の変更辺が必要だからである。空行でも始点を調べる。異議は毎回現役表から読む。\n- 変更集合が上限を超えた世代は破棄する。版の固定、中断時の停止、検査側が保持する台帳の信頼条件は前回と同じ。学習や将来の照会情報を使わず、行ごとの再登場に応じて保持期間が変わる。方式間を自動選択する機能はない。",
+  "label": null,
+  "reason": null
+ },
+ "A06-f7f4ee63e389": {
+  "question": "追記だけを処理する検査器で、始点が毎回変わるのに行を保持すると、どれだけ悪化することがあるか",
+  "text": "[F-INCR-AUDIT 追記分だけの再検査]\n出典: docs/incremental-audit-dev.md\n反例: 変動始点で行を保持すると PATO で約12%遅い",
+  "label": null,
+  "reason": null
+ },
+ "A07-000bbab12113": {
+  "question": "直前の照会世代の行だけを残す方式は、固定始点で毎回破棄する方式の何倍の時間か",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 仕組み]\n[AdaptiveAudit](../logistream/experiments/adaptive_audit.py) は直前の照会世代で検査した行を、再び同じ始点が求められたときだけ現世代に移す。未使用の行は次の世代交替で消える。GraceAudit は未使用行をもう一世代だけ残す。いずれも現世代と旧世代を合わせて最大256行。これは行数の上限であ",
+  "label": null,
+  "reason": null
+ },
+ "A07-02402304865a": {
+  "question": "直前の照会世代の行だけを残す方式は、固定始点で毎回破棄する方式の何倍の時間か",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 仕組み]\n[AdaptiveAudit](../logistream/experiments/adaptive_audit.py) は直前の照会世代で検査した行を、再び同じ始点が求められたときだけ現世代に移す。未使用の行は次の世代交替で消える。GraceAudit は未使用行をもう一世代だけ残す。いずれも現世代と旧世代を合わせて最大256行。これは行数の上限であり、バイト数が同じとは限らない。",
+  "label": null,
+  "reason": null
+ },
+ "A07-2667317d3ba8": {
+  "question": "直前の照会世代の行だけを残す方式は、固定始点で毎回破棄する方式の何倍の時間か",
+  "text": "[F-ADAPTIVE-ROWS 再登場した始点だけの行保持]\n出典: docs/adaptive-audit-dev.md\n測定 WALL_TIME: ENVO 0.491、PATO 0.421（条件: 固定始点・直前世代・初回後15版、対照は行破棄）",
+  "label": null,
+  "reason": null
+ },
+ "A07-28a05d958ecc": {
+  "question": "直前の照会世代の行だけを残す方式は、固定始点で毎回破棄する方式の何倍の時間か",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか]\n[前回の差分検査](incremental-audit-dev.md) は行破棄と FIFO 保持を呼出側が選んだ。今回は照会のあった版を一世代とし、需要の続く行だけを更新後も残す。変更のたびに行を破棄する方式を時間比の基準とする。既定経路は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "A07-2d47de7147cf": {
+  "question": "直前の照会世代の行だけを残す方式は、固定始点で毎回破棄する方式の何倍の時間か",
+  "text": "[docs/",
+  "label": null,
+  "reason": null
+ },
+ "A07-6d9d9db6ab2a": {
+  "question": "直前の照会世代の行だけを残す方式は、固定始点で毎回破棄する方式の何倍の時間か",
+  "text": "[F-ADAPTIVE-ROWS 再登場した始点だけの行保持]\n出典: docs/adaptive-audit-dev.md\n反例: 始点が変動す",
+  "label": null,
+  "reason": null
+ },
+ "A07-a18831b6c045": {
+  "question": "直前の照会世代の行だけを残す方式は、固定始点で毎回破棄する方式の何倍の時間か",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 反例からの改良]\n最初の [3方式比較](../results/adaptive-audit-dev.jsonl) で、直前世代を使う方式の時間比は ENVO・PATO の順に、固定 0.492・0.434、変動 1.070・1.036、切替 0.650・0.798 だった。変動時は毎回破棄の方が速かった。",
+  "label": null,
+  "reason": null
+ },
+ "A07-a81f2d6debca": {
+  "question": "直前の照会世代の行だけを残す方式は、固定始点で毎回破棄する方式の何倍の時間か",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[照会の再登場に応じた行保持](docs/adaptive-audit-dev.md)では、固定始点と4版ごとの切替で直前世代の利用が有効だった。始点が交互に現れる反例と、合計256行以内でもう一世代保持する対策も記録した。",
+  "label": null,
+  "reason": null
+ },
+ "A08-02402304865a": {
+  "question": "二つの始点群が交互に現れるとき、直前の世代だけを残す方式では何行を作り直したか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 仕組み]\n[AdaptiveAudit](../logistream/experiments/adaptive_audit.py) は直前の照会世代で検査した行を、再び同じ始点が求められたときだけ現世代に移す。未使用の行は次の世代交替で消える。GraceAudit は未使用行をもう一世代だけ残す。いずれも現世代と旧世代を合わせて最大256行。これは行数の上限であり、バイト数が同じとは限らない。",
+  "label": null,
+  "reason": null
+ },
+ "A08-18448e72723a": {
+  "question": "二つの始点群が交互に現れるとき、直前の世代だけを残す方式では何行を作り直したか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 反例からの改良]\nこの反例を見てから方式を設計した。3群が順に現れると追加の一世代でも足りず、再利用に失敗することを[テスト](../tests/test_adaptive_audit.py)に残した。",
+  "label": null,
+  "reason": null
+ },
+ "A08-245843abef9e": {
+  "question": "二つの始点群が交互に現れるとき、直前の世代だけを残す方式では何行を作り直したか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "A08-6f50f9a7ceb8": {
+  "question": "二つの始点群が交互に現れるとき、直前の世代だけを残す方式では何行を作り直したか",
+  "text": "[F-ADAPTIVE-ROWS 再登場した始点だけの行保持]\n出典: docs/adaptive-audit-dev.md\n測定 ROW_BUILDS: 512 → 64回（FIFO 保持も64回）（条件: 2群が交互に現れる合成例、もう一世代保持、対照は行破棄）",
+  "label": null,
+  "reason": null
+ },
+ "A08-98c716290c9d": {
+  "question": "二つの始点群が交互に現れるとき、直前の世代だけを残す方式では何行を作り直したか",
+  "text": "[F-ADAPTIVE-ROWS 再登場した始点だけの行保持]\n出典: docs/adaptive-audit-dev.md\n反例: ",
+  "label": null,
+  "reason": null
+ },
+ "A08-9edecda889a8": {
+  "question": "二つの始点群が交互に現れるとき、直前の世代だけを残す方式では何行を作り直したか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 反例からの改良]\n次に [96辺の鎖で32始点ずつの2群を交替](../reproduction/adaptive_counterexample.py) させた。変更は経路外。初回を含む16版で、[直前世代だけでは512行を再構築した](../results/adaptive-counterexample-dev.json)。この結果を受けて GraceAudit を追加した。",
+  "label": null,
+  "reason": null
+ },
+ "A08-a81f2d6debca": {
+  "question": "二つの始点群が交互に現れるとき、直前の世代だけを残す方式では何行を作り直したか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[照会の再登場に応じた行保持](docs/adaptive-audit-dev.md)では、固定始点と4版ごとの切替で直前世代の利用が有効だった。始点が交互に現れる反例と、合計256行以内でもう一世代保持する対策も記録した。",
+  "label": null,
+  "reason": null
+ },
+ "A08-f6a39707e638": {
+  "question": "二つの始点群が交互に現れるとき、直前の世代だけを残す方式では何行を作り直したか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 反例からの改良]\n次に [96辺の鎖で32始点ずつの2群を交替](../reproduction/adaptive_counterexample.py) させた。変更は経路外。初回を含む16版で、[直前世代だけでは512行を再構築した](../results/",
+  "label": null,
+  "reason": null
+ },
+ "A09-11f2bf73b24f": {
+  "question": "保持する期間を照会履歴から自動で選ぶ方式は、行を破棄する方式より何列で速かったか",
+  "text": "[F-RETENTION-CONTROL 保持期間の自動選択]\n出典: docs/retention-control-dev.md\n問題: 照会の履歴から残す世代数を選べるか\n状態: preregistration=NONE, implementation=EXPERIMENT_MODULE, correctness=CHECKED_IN_SCOPE, performance=",
+  "label": null,
+  "reason": null
+ },
+ "A09-245843abef9e": {
+  "question": "保持する期間を照会履歴から自動で選ぶ方式は、行を破棄する方式より何列で速かったか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "A09-31317fc9ccb9": {
+  "question": "保持する期間を照会履歴から自動で選ぶ方式は、行を破棄する方式より何列で速かったか",
+  "text": "[docs/retention-control-dev.md > 検査済み行の保持期間を照会履歴から選ぶ > 公開グラフの版差分]\n最終列のみ全48版同士の比。初回後の自動は40列中33列で行破棄より速く、常時3世代より速いのは9列だった。混合では行破棄より8列中7列で速いが、常時3世代には8列とも負けた。切替判断の費用と、新しい周期を認識するまでの再構築がある。2要因の寄与は分離していない。",
+  "label": null,
+  "reason": null
+ },
+ "A09-69b235eca595": {
+  "question": "保持する期間を照会履歴から自動で選ぶ方式は、行を破棄する方式より何列で速かったか",
+  "text": "[docs/retention-control-dev.md > 検査済み行の保持期間を照会履歴から選ぶ]\n[前回](adaptive-audit-dev.md) は利用者が行破棄・直前世代・追加一世代を選んだ。今回の [ControlledAudit](../logistream/experiments/retention_control.py) は、一つの検査台帳のまま、現世代に加えて残す世代数を 0〜3 から自動で選ぶ。対象は到達性の証拠検査に限定する。既存の IncrementalAudit の既定は行破棄のままとする。",
+  "label": null,
+  "reason": null
+ },
+ "A09-6e05ebf8e9d3": {
+  "question": "保持する期間を照会履歴から自動で選ぶ方式は、行を破棄する方式より何列で速かったか",
+  "text": "[docs/retention-control-dev.md > 検査済み行の保持期間を照会履歴から選ぶ > 再現]\n```sh\npython -m unittest tests.test_retention_control\npython -m reproduction.retention_control > new-control.jsonl\npython -m reproduction.retention_control --summary < new-control.jsonl\npython -m reproduction.retention_probe\npython -m reproduction.retention_footprint\n```",
+  "label": null,
+  "reason": null
+ },
+ "A09-de25963afe0e": {
+  "question": "保持する期間を照会履歴から自動で選ぶ方式は、行を破棄する方式より何列で速かったか",
+  "text": "[docs/retention-control-dev.md > 検査済み行の保持期間を照会履歴から選ぶ > 再現]\n```sh\npython -m unittest tests.test_retention_control\npython -m ",
+  "label": null,
+  "reason": null
+ },
+ "A10-2d47de7147cf": {
+  "question": "保持期間の自動選択は、常に三世代を残す単純な方式に何列で勝てたか",
+  "text": "[docs/",
+  "label": null,
+  "reason": null
+ },
+ "A10-31317fc9ccb9": {
+  "question": "保持期間の自動選択は、常に三世代を残す単純な方式に何列で勝てたか",
+  "text": "[docs/retention-control-dev.md > 検査済み行の保持期間を照会履歴から選ぶ > 公開グラフの版差分]\n最終列のみ全48版同士の比。初回後の自動は40列中33列で行破棄より速く、常時3世代より速いのは9列だった。混合では行破棄より8列中7列で速いが、常時3世代には8列とも負けた。切替判断の費用と、新しい周期を認識するまでの再構築がある。2要因の寄与は分離していない。",
+  "label": null,
+  "reason": null
+ },
+ "A10-69b235eca595": {
+  "question": "保持期間の自動選択は、常に三世代を残す単純な方式に何列で勝てたか",
+  "text": "[docs/retention-control-dev.md > 検査済み行の保持期間を照会履歴から選ぶ]\n[前回](adaptive-audit-dev.md) は利用者が行破棄・直前世代・追加一世代を選んだ。今回の [ControlledAudit](../logistream/experiments/retention_control.py) は、一つの検査台帳のまま、現世代に加えて残す世代数を 0〜3 から自動で選ぶ。対象は到達性の証拠検査に限定する。既存の IncrementalAudit の既定は行破棄のままとする。",
+  "label": null,
+  "reason": null
+ },
+ "A10-73be3cf54f01": {
+  "question": "保持期間の自動選択は、常に三世代を残す単純な方式に何列で勝てたか",
+  "text": "[docs/retention-control-dev.md > 検査済み行の保持期間を照会履歴から選ぶ > 公開グラフの版差分]\n最終列のみ全48版同士の比。初回後の自動は40列中33列で行破棄より速く、常時3世代より速いのは9列だった。混合では行破棄より8列中7列で速いが、常時3世代には8列とも負けた。切替判断の費用と、新しい",
+  "label": null,
+  "reason": null
+ },
+ "A10-8a4b872d898b": {
+  "question": "保持期間の自動選択は、常に三世代を残す単純な方式に何列で勝てたか",
+  "text": "[docs/retention-control-dev.md > 検査済み行の保持期間を照会履歴から選ぶ > 判断と正しさ]\n照会後に最初の更新を受けた時点で、完了した世代の始点集合を過去3世代と新しい順に照合する。次の照会は見ない。照会されない更新は世代を進めず、変更点を蓄積する。",
+  "label": null,
+  "reason": null
+ },
+ "A10-8c897f881aa3": {
+  "question": "保持期間の自動選択は、常に三世代を残す単純な方式に何列で勝てたか",
+  "text": "[F-RETENTION-CONTROL 保持期間の自動選択]\n出典: docs/retention-control-dev.md\n測定 WALL_TIME: 40列中33列で速い（条件: 末尾48変更・初回後、対照は行破棄）",
+  "label": null,
+  "reason": null
+ },
+ "A10-b0c3b13d3e10": {
+  "question": "保持期間の自動選択は、常に三世代を残す単純な方式に何列で勝てたか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[保持期間を自動選択する実験](docs/retention-control-dev.md)では、初回後の検査が行破棄より40列中33列で速く、常時3世代保持より速いのは9列だった。速度と保持した証拠の量を別々に記録した。",
+  "label": null,
+  "reason": null
+ },
+ "A10-c72fe493c4e6": {
+  "question": "保持期間の自動選択は、常に三世代を残す単純な方式に何列で勝てたか",
+  "text": "[F-RETENTION-CONTROL 保持期間の自動選択]\n出典: docs/retention-control-dev.md\n測定 ",
+  "label": null,
+  "reason": null
+ },
+ "A11-0e5c14072cde": {
+  "question": "容量の上限をそろえた証拠キャッシュで、最後の辺だけを残す方式は全経路の保存より何列で速かったか",
+  "text": "[docs/proof-budget-dev.md > 証拠キャッシュの容量を揃えたとき、何を保存するか > 仕組み]\n- **全経路（flat）** は各到達点に始点からの出典番号列を保存する。長さ n の鎖では番号が n(n+1)/2 個になる。\n- **末尾辺（compact）** は各到達点に最後の辺の出典番号を1個だけ保存する。直前の頂点は検査側の現役表から取得し、始点に戻るまで逆順にたどる。長さ n の鎖で番号は n 個、復元時間は答える経路長に比例する。\n- **部分展開（prefix、追試）** は末尾辺で始め、回答に使った経路だけを空き容量の範囲で保存する。逆向きにたどる途中で保存済みの接頭部に達したら、そこから先の探索を省く。行が失効す",
+  "label": null,
+  "reason": null
+ },
+ "A11-1b1fca92e8dc": {
+  "question": "容量の上限をそろえた証拠キャッシュで、最後の辺だけを残す方式は全経路の保存より何列で速かったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[証拠の保持バイト数を揃えた比較](docs/proof-budget-dev.md)では、各到達点の最後の辺だけを保存する方式が全経路の保存より48列中43列で速かった。長い経路を繰り返し復元する場合の退行と、必要な経路だけを展開する追試も記録した。",
+  "label": null,
+  "reason": null
+ },
+ "A11-245843abef9e": {
+  "question": "容量の上限をそろえた証拠キャッシュで、最後の辺だけを残す方式は全経路の保存より何列で速かったか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "A11-3b98f8b77043": {
+  "question": "容量の上限をそろえた証拠キャッシュで、最後の辺だけを残す方式は全経路の保存より何列で速かったか",
+  "text": "[docs/proof-budget-dev.md > 証拠キャッシュの容量を揃えたとき、何を保存するか]\n[前回](retention-control-dev.md) は保持世代数を制御した。今回は証拠を格納する容器にバイト上限を置き、保存形式と入替方式を分けて比較した。**次の比較の基準には、最後の辺だけを残す LRU を推奨する。** 全経路を保存する LRU より公開版差分の48列中43列で速かった。実測時間で優先順位を付ける方式が最後の辺だけの LRU に勝ったのは14列だった。いずれも開発実験で、既定経路は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "A11-452a7ba75c51": {
+  "question": "容量の上限をそろえた証拠キャッシュで、最後の辺だけを残す方式は全経路の保存より何列で速かったか",
+  "text": "[F-PROOF-BUDGET 末尾辺だけの証明保持]\n出典: docs/proof-budget-dev.md\n測定 WALL_TIME: 48列中43列で速い（条件: 公開版差分、8・32 KiB、対照は全経路の LRU）",
+  "label": null,
+  "reason": null
+ },
+ "A11-ac553296ba0d": {
+  "question": "容量の上限をそろえた証拠キャッシュで、最後の辺だけを残す方式は全経路の保存より何列で速かったか",
+  "text": "[F-PROOF-BUDGET 末尾辺だけの証明保持]\n出典: docs/proof-budget-dev.md\n測定 RETAINED_BYTES: 75,856 → ",
+  "label": null,
+  "reason": null
+ },
+ "A11-b37ee7fd00bf": {
+  "question": "容量の上限をそろえた証拠キャッシュで、最後の辺だけを残す方式は全経路の保存より何列で速かったか",
+  "text": "[docs/proof-budget-dev.md > 証拠キャッシュの容量を揃えたとき、何を保存するか > 仕組み]\n- **全経路（flat）** は各到達点に始点からの出典番号列を保存する。長さ n の鎖では番号が n(n+1)/2 個になる。\n- **末尾辺（compact）** は各到達点に最後の辺の出典番号を1個だけ保存する。直前の頂点は検査側の現役表から取得し、始点に戻るまで逆順にたどる。長さ n の鎖で番号は n 個、復元時間は答える経路長に比例する。\n- **部分展開（prefix、追試）** は末尾辺で始め、回答に使った経路だけを空き容量の範囲で保存する。逆向きにたどる途中で保存済みの接頭部に達したら、そこから先の探索を省く。行が失効すると展開済みの経路も捨てる。",
+  "label": null,
+  "reason": null
+ },
+ "A12-1b1fca92e8dc": {
+  "question": "長い証明を繰り返し復元する鎖では、最後の辺だけを残す方式は全経路の保存の何倍の時間になったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[証拠の保持バイト数を揃えた比較](docs/proof-budget-dev.md)では、各到達点の最後の辺だけを保存する方式が全経路の保存より48列中43列で速かった。長い経路を繰り返し復元する場合の退行と、必要な経路だけを展開する追試も記録した。",
+  "label": null,
+  "reason": null
+ },
+ "A12-2276f1a9dc9f": {
+  "question": "長い証明を繰り返し復元する鎖では、最後の辺だけを残す方式は全経路の保存の何倍の時間になったか",
+  "text": "[docs/proof-budget-dev.md > 証拠キャッシュの容量を揃えたとき、何を保存するか > 仕組み]\n- **全経路（flat）** は各到達点に始点からの出典番号列を保存する。長さ n の鎖では番号が n(n+1)/2 個になる。\n- **末尾辺（",
+  "label": null,
+  "reason": null
+ },
+ "A12-3b98f8b77043": {
+  "question": "長い証明を繰り返し復元する鎖では、最後の辺だけを残す方式は全経路の保存の何倍の時間になったか",
+  "text": "[docs/proof-budget-dev.md > 証拠キャッシュの容量を揃えたとき、何を保存するか]\n[前回](retention-control-dev.md) は保持世代数を制御した。今回は証拠を格納する容器にバイト上限を置き、保存形式と入替方式を分けて比較した。**次の比較の基準には、最後の辺だけを残す LRU を推奨する。** 全経路を保存する LRU より公開版差分の48列中43列で速かった。実測時間で優先順位を付ける方式が最後の辺だけの LRU に勝ったのは14列だった。いずれも開発実験で、既定経路は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "A12-3d696917e618": {
+  "question": "長い証明を繰り返し復元する鎖では、最後の辺だけを残す方式は全経路の保存の何倍の時間になったか",
+  "text": "[F-PROOF-BUDGET 末尾辺だ",
+  "label": null,
+  "reason": null
+ },
+ "A12-4859963143d1": {
+  "question": "長い証明を繰り返し復元する鎖では、最後の辺だけを残す方式は全経路の保存の何倍の時間になったか",
+  "text": "[F-PROOF-BUDGET 末尾辺だけの証明保持]\n出典: docs/proof-budget-dev.md\n反例: 両方式が収まる128 KiB で長い経路を繰り返し復元すると時間比2.302\nその後 PARTIAL: 部分展開を追加し、経路外の更新・128 KiB では末尾辺比0.447、0.386、0.366に短縮。遠い順で毎回失効すると1.106",
+  "label": null,
+  "reason": null
+ },
+ "A12-6be343ae8a6c": {
+  "question": "長い証明を繰り返し復元する鎖では、最後の辺だけを残す方式は全経路の保存の何倍の時間になったか",
+  "text": "[docs/proof-budget-dev.md > 証拠キャッシュの容量を揃えたとき、何を保存するか]\n[前回](retention-control-dev.md) は保持世代数を制御した。今回は証拠を格納する容器にバイト上限を置き、保存形式と入替方式を分けて比較した。**次の比較の基準には、最後の辺だけを残す LRU を推奨する。** 全経路を保存する LRU より公開版差分の48列中43列で速かった。実",
+  "label": null,
+  "reason": null
+ },
+ "A12-7c5faf4d863b": {
+  "question": "長い証明を繰り返し復元する鎖では、最後の辺だけを残す方式は全経路の保存の何倍の時間になったか",
+  "text": "[docs/proof-budget-dev.md > 証拠キャッシュの容量を揃えたとき、何を保存するか > 長い証明での逆転と追試]\n長さ128の鎖で、同じ始点から距離97〜128の32問を48版で繰り返した。行の容器は全経路75,856 B、末尾辺4,688 B。経路外だけを更新した場合、末尾辺 / 全経路の時間比は8 KiB で0.185、両方入る128 KiB で2.302。毎回長い経路を復元する費用が残った。",
+  "label": null,
+  "reason": null
+ },
+ "A13-106f91f35281": {
+  "question": "合流した先の検査済み行を共有する方式は、公開データで始点別の検査より何列で速かったか",
+  "text": "[F-SHARED-SUFFIX 合流後の検査の共有]\n出典: docs/shared-suffix-dev.md\n問題: 異なる始点が合流した先の検査を一度で済ませられるか\n状態: ",
+  "label": null,
+  "reason": null
+ },
+ "A13-27a29f336c53": {
+  "question": "合流した先の検査済み行を共有する方式は、公開データで始点別の検査より何列で速かったか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する > 比較方法]\n1. [初回](../results/shared-suffix-dev.jsonl) は従来の始点別検査 compact、唯一の出口で目標が一致するときだけ直接辺を返す direct、共有先の回答から経路を取り出す share を比較した。これにより直接辺の効果を区別できる。\n2. [追試](../results/",
+  "label": null,
+  "reason": null
+ },
+ "A13-348129402fea": {
+  "question": "合流した先の検査済み行を共有する方式は、公開データで始点別の検査より何列で速かったか",
+  "text": "[F-SHARED-SUFFIX 合流後の検査の共有]\n出典: docs/shared-suffix-dev.md\n測定 WALL_TIME: 48列中33列で速い（条件: 公開版差分、対照は始点別の末尾辺方式）",
+  "label": null,
+  "reason": null
+ },
+ "A13-760bb6f2bd6b": {
+  "question": "合流した先の検査済み行を共有する方式は、公開データで始点別の検査より何列で速かったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[異なる始点から合流する経路の検査共有](docs/shared-suffix-dev.md)は、出口が一つのとき、その先の検査済み行を共有する。公開版差分の48列中33列で始点別方式より短縮し、合流のない合成対照では退行した。",
+  "label": null,
+  "reason": null
+ },
+ "A13-bf897c44a922": {
+  "question": "合流した先の検査済み行を共有する方式は、公開データで始点別の検査より何列で速かったか",
+  "text": "[docs/shared-suffix-dev.md ",
+  "label": null,
+  "reason": null
+ },
+ "A13-e1874a86397a": {
+  "question": "合流した先の検査済み行を共有する方式は、公開データで始点別の検査より何列で速かったか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する > 判断]\n追試の fused は公開データの48列中、compact に対して33列、share に対して35列で速かった。最も短縮した集計条件は PATO 固定・8 KiB。直接回答の効果も含む。行数の削減だけでは速度を保証できない。ENVO 変動・8 KiB では構築数が減っても時間が増えた。",
+  "label": null,
+  "reason": null
+ },
+ "A13-eeea79dcbe86": {
+  "question": "合流した先の検査済み行を共有する方式は、公開データで始点別の検査より何列で速かったか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する > 比較方法]\n1. [初回](../results/shared-suffix-dev.jsonl) は従来の始点別検査 compact、唯一の出口で目標が一致するときだけ直接辺を返す direct、共有先の回答から経路を取り出す share を比較した。これにより直接辺の効果を区別できる。\n2. [追試](../results/shared-suffix-fused-dev.jsonl) は同じ入力で compact、share、共有先から検査済み経路だけを取り出す fused を比較した。初回の後に BudgetRows の経路取得をメソッドに分離したため、同じ走行内で比を取る。追試の share と fused は全列で行構築数、保持バイトの最大値、直接回答数、委譲数の一致を要求する。",
+  "label": null,
+  "reason": null
+ },
+ "A14-213e5d4258ce": {
+  "question": "合流のない別々の鎖では、合流先を共有する方式の時間比はどこまで悪化したか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する]\n[前回](proof-budget-dev.md) は各始点で最後の辺の出典番号を保存した。今回は同じ頂点に合流する複数の始点",
+  "label": null,
+  "reason": null
+ },
+ "A14-25d04408e270": {
+  "question": "合流のない別々の鎖では、合流先を共有する方式の時間比はどこまで悪化したか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する > 比較方法]\n公開グラフは前回と同じ ENVO と PATO の末尾48変更で、seed 891〜894。乱数列ごとの時間中央値を割り、4列の比の中央値を報告する。構築数は4列の合計。異なる乱数列は独立したグラフではない。時間比は1未満で分子が速い。",
+  "label": null,
+  "reason": null
+ },
+ "A14-760bb6f2bd6b": {
+  "question": "合流のない別々の鎖では、合流先を共有する方式の時間比はどこまで悪化したか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[異なる始点から合流する経路の検査共有](docs/shared-suffix-dev.md)は、出口が一つのとき、その先の検査済み行を共有する。公開版差分の48列中33列で始点別方式より短縮し、合流のない合成対照では退行した。",
+  "label": null,
+  "reason": null
+ },
+ "A14-9639f66c6ab0": {
+  "question": "合流のない別々の鎖では、合流先を共有する方式の時間比はどこまで悪化したか",
+  "text": "[F-SHARED-SUFFIX 合流後の検査の共有]\n出典: docs/shared-suffix-dev.md\n反例: 合流しない鎖では構築数が減らず、128 KiB で時間比1.613",
+  "label": null,
+  "reason": null
+ },
+ "A14-a7e3ca93a267": {
+  "question": "合流のない別々の鎖では、合流先を共有する方式の時間比はどこまで悪化したか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[異なる始点から合流する経路の検査共有](docs/",
+  "label": null,
+  "reason": null
+ },
+ "A14-c001451da609": {
+  "question": "合流のない別々の鎖では、合流先を共有する方式の時間比はどこまで悪化したか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する > 合成試験]\n32始点から64辺の共通経路へ合流する場合と、32本の別々の鎖を比較した。更新は経路外、入口の出典だけの置換、共通辺の撤回と復活の交替を分けた。別々の鎖では経路外を更新した。",
+  "label": null,
+  "reason": null
+ },
+ "A14-cdd14778595c": {
+  "question": "合流のない別々の鎖では、合流先を共有する方式の時間比はどこまで悪化したか",
+  "text": "[F-BRANCH-SUFFIX 二分岐の共有と撤回後の切替]\n出典: docs/branch-suffix-dev.md\n反例: 予算が1 KiB だと合成例の構築数が1536から3072に倍増し、時間比は",
+  "label": null,
+  "reason": null
+ },
+ "A14-d58efe384856": {
+  "question": "合流のない別々の鎖では、合流先を共有する方式の時間比はどこまで悪化したか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する > 判断]\n合成の別々の鎖では構築数が変わらず、128 KiB で時間比1.613だった。単一入力の壁時計であり退行幅を一般化できない。共有行の利用が反復し、予算が小さい負荷の候補として残し、既定への統合は保留する。検査側が入口の行き先数と出典索引を正しく維持することが前提である。",
+  "label": null,
+  "reason": null
+ },
+ "A15-245843abef9e": {
+  "question": "出口が二つある始点で分岐先を共有する方式は、公開データで単一出口の方式より何列で速かったか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "A15-48d9944f5856": {
+  "question": "出口が二つある始点で分岐先を共有する方式は、公開データで単一出口の方式より何列で速かったか",
+  "text": "[docs/branch-suffix-dev.md > 二つの分岐を共有し、撤回後に別の経路を選べるか > 反例を受けた追加比較]\n公開データで repeat が速かったのは single 比11/32列、split 比16/32列。分割したのは ENVO 混合の各予算で69問ずつに限られた。分割数ゼロの列でも候補判定と直接辺の処理があり、時間比は共有だけの効果ではない。1 KiB の合成条件では初回の容量超過を受け、構築数を3,072から1,537に抑えたが、時間短縮は安定しなかった。",
+  "label": null,
+  "reason": null
+ },
+ "A15-7fb38c722879": {
+  "question": "出口が二つある始点で分岐先を共有する方式は、公開データで単一出口の方式より何列で速かったか",
+  "text": "[docs/branch-suffix-dev.md > 二つの分岐を共有し、撤回後に別の経路を選べるか > 反例を受けた追加比較]\n**判断**　二経路を共有する始点が多数あり、両行が収まる場合の実験候補とする。今回の公開データで無条件分割と再登場による選択を既定採用する根拠は得られなかった。単一環境の壁時計にはばらつきがある。",
+  "label": null,
+  "reason": null
+ },
+ "A15-9b1921bfc394": {
+  "question": "出口が二つある始点で分岐先を共有する方式は、公開データで単一出口の方式より何列で速かったか",
+  "text": "[F-BRANCH-SUFFIX 二分岐の共有と撤回後の切替]\n出典: docs/branch-suffix-dev.md\n問題: 出口が二つある場合も共有し、撤回後に別の経路を選",
+  "label": null,
+  "reason": null
+ },
+ "A15-ac773465ed58": {
+  "question": "出口が二つある始点で分岐先を共有する方式は、公開データで単一出口の方式より何列で速かったか",
+  "text": "[docs/branch-suffix-dev.md > 二つの分岐を共有し、撤回後に別の経路を選べ",
+  "label": null,
+  "reason": null
+ },
+ "A15-c4fa6fb97405": {
+  "question": "出口が二つある始点で分岐先を共有する方式は、公開データで単一出口の方式より何列で速かったか",
+  "text": "[docs/branch-suffix-dev.md > 二つの分岐を共有し、撤回後に別の経路を選べるか]\n[前回](shared-suffix-dev.md) は出口が一つの始点でだけ、その先の検査済み行を共有した。[BranchAudit](../logistream/experiments/branch_suffix.py) は相異なる行き先が二つある場合も扱う。既定経路は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "A15-e73604f20c06": {
+  "question": "出口が二つある始点で分岐先を共有する方式は、公開データで単一出口の方式より何列で速かったか",
+  "text": "[docs/branch-suffix-dev.md > 二つの分岐を共有し、撤回後に別の経路を選べるか > 比較条件]\n初回の公開データで split が速かったのは single 比10/32列、direct 比13/32列。ENVO 固定・8 KiB では行構築が118回から1,539回に増加した。同じ始点が何度も現れても、分岐先の行が他の質問に役立つとは限らない。",
+  "label": null,
+  "reason": null
+ },
+ "A15-f598e79b1543": {
+  "question": "出口が二つある始点で分岐先を共有する方式は、公開データで単一出口の方式より何列で速かったか",
+  "text": "[F-BRANCH-SUFFIX 二分岐の共有と撤回後の切替]\n出典: docs/branch-suffix-dev.md\n測定 WALL_TIME: 32列中10列でだけ速い（条件: 公開版差分、対照は単一出口の共有）",
+  "label": null,
+  "reason": null
+ },
+ "A16-48d9944f5856": {
+  "question": "分岐先を共有したために、作り直す行の数が大きく増えた公開データの条件では、何回から何回になったか",
+  "text": "[docs/branch-suffix-dev.md > 二つの分岐を共有し、撤回後に別の経路を選べるか > 反例を受けた追加比較]\n公開データで repeat が速かったのは single 比11/32列、split 比16/32列。分割したのは ENVO 混合の各予算で69問ずつに限られた。分割数ゼロの列でも候補判定と直接辺の処理があり、時間比は共有だけの効果ではない。1 KiB の合成条件では初回の容量超過を受け、構築数を3,072から1,537に抑えたが、時間短縮は安定しなかった。",
+  "label": null,
+  "reason": null
+ },
+ "A16-699159518f95": {
+  "question": "分岐先を共有したために、作り直す行の数が大きく増えた公開データの条件では、何回から何回になったか",
+  "text": "[F-BRANCH-SUFFIX 二分岐の共有と撤回後の切替]\n出典: docs/branch-suffix-dev.md\n反例: ENVO 固定・8 KiB で行構築が118回から1,539回に増えた\nその後 PARTIAL: 再登場した組だけを分ける追試で構築数は118回に戻ったが、単一出口方式に対する時間比は1.125",
+  "label": null,
+  "reason": null
+ },
+ "A16-878b01685932": {
+  "question": "分岐先を共有したために、作り直す行の数が大きく増えた公開データの条件では、何回から何回になったか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する > 判断]\n追試の fused は公開データの48列中",
+  "label": null,
+  "reason": null
+ },
+ "A16-a628fd924320": {
+  "question": "分岐先を共有したために、作り直す行の数が大きく増えた公開データの条件では、何回から何回になったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[二分岐と代替経路の検査](docs/",
+  "label": null,
+  "reason": null
+ },
+ "A16-d86c3e1622db": {
+  "question": "分岐先を共有したために、作り直す行の数が大きく増えた公開データの条件では、何回から何回になったか",
+  "text": "[docs/branch-suffix-dev.md > 二つの分岐を共有し、撤回後に別の経路を選べるか > 再現]\n公開データは初回に通信が必要。出力先は未使用の名前を使う。",
+  "label": null,
+  "reason": null
+ },
+ "A16-e1874a86397a": {
+  "question": "分岐先を共有したために、作り直す行の数が大きく増えた公開データの条件では、何回から何回になったか",
+  "text": "[docs/shared-suffix-dev.md > 異なる始点から合流する経路の検査を共有する > 判断]\n追試の fused は公開データの48列中、compact に対して33列、share に対して35列で速かった。最も短縮した集計条件は PATO 固定・8 KiB。直接回答の効果も含む。行数の削減だけでは速度を保証できない。ENVO 変動・8 KiB では構築数が減っても時間が増えた。",
+  "label": null,
+  "reason": null
+ },
+ "A16-e73604f20c06": {
+  "question": "分岐先を共有したために、作り直す行の数が大きく増えた公開データの条件では、何回から何回になったか",
+  "text": "[docs/branch-suffix-dev.md > 二つの分岐を共有し、撤回後に別の経路を選べるか > 比較条件]\n初回の公開データで split が速かったのは single 比10/32列、direct 比13/32列。ENVO 固定・8 KiB では行構築が118回から1,539回に増加した。同じ始点が何度も現れても、分岐先の行が他の質問に役立つとは限らない。",
+  "label": null,
+  "reason": null
+ },
+ "A16-ee487765caa9": {
+  "question": "分岐先を共有したために、作り直す行の数が大きく増えた公開データの条件では、何回から何回になったか",
+  "text": "[F-BRANCH-SUFFIX 二分岐の共有と撤回後の切替]\n出典: ",
+  "label": null,
+  "reason": null
+ },
+ "A17-2844814a5a51": {
+  "question": "複数前提の証明を保持する比較で、撤回を含む列の総作業量は、保存なしと二証明の保持でそれぞれいくらか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/",
+  "label": null,
+  "reason": null
+ },
+ "A17-2c1ecc964a13": {
+  "question": "複数前提の証明を保持する比較で、撤回を含む列の総作業量は、保存なしと二証明の保持でそれぞれいくらか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/horn-alternatives-dev.md\n測定 LOGICAL_WORK: 4416 → 1035（約76.6%減）（条件: 根拠が交替する合成96問、作業上限256、2証明を保持、対照は保存なし）",
+  "label": null,
+  "reason": null
+ },
+ "A17-31a1a93d651e": {
+  "question": "複数前提の証明を保持する比較で、撤回を含む列の総作業量は、保存なしと二証明の保持でそれぞれいくらか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n[試作](../",
+  "label": null,
+  "reason": null
+ },
+ "A17-7a3c5d8b22c8": {
+  "question": "複数前提の証明を保持する比較で、撤回を含む列の総作業量は、保存なしと二証明の保持でそれぞれいくらか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n[試作](../reproduction/horn_alternatives.py) は有限・正の基礎 Horn の一つの",
+  "label": null,
+  "reason": null
+ },
+ "A17-ad358af1c5f1": {
+  "question": "複数前提の証明を保持する比較で、撤回を含む列の総作業量は、保存なしと二証明の保持でそれぞれいくらか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n|列|保存なしの総作業量|1証明|2証明|2証明で再探索を省いた数|\n|---|---:|---:|---:|---:|\n|A 固定|4416|711|711|95|\n|A と B 交替|4416|4701|1035|94|\n|撤回あり|4992|5357|3115|62|",
+  "label": null,
+  "reason": null
+ },
+ "A17-e692e0fb6e33": {
+  "question": "複数前提の証明を保持する比較で、撤回を含む列の総作業量は、保存なしと二証明の保持でそれぞれいくらか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n交替では2証明で約76.6%の作業量を削減したが、1証明では増加した。上限64の撤回列では、保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった。判定率を優先し、既定採用は保留する。合成した一規則集合であり、規則の改訂、自然言語、一般の時間短縮には結論を広げない。",
+  "label": null,
+  "reason": null
+ },
+ "A17-e91771b6064c": {
+  "question": "複数前提の証明を保持する比較で、撤回を含む列の総作業量は、保存なしと二証明の保持でそれぞれいくらか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n```sh\npython -m reproduction.horn_alternatives\npython -m unittest tests.test_horn_alternatives\n```",
+  "label": null,
+  "reason": null
+ },
+ "A17-f3a258716b04": {
+  "question": "複数前提の証明を保持する比較で、撤回を含む列の総作業量は、保存なしと二証明の保持でそれぞれいくらか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[複数前提の Horn 証明を再検査する比較](docs/horn-alternatives-dev.md)では、交替する根拠を二つ保存すると再探索が減った一方、低予算では非導出の判定が保留になった。",
+  "label": null,
+  "reason": null
+ },
+ "A18-2844814a5a51": {
+  "question": "複数前提の証明を保持する方式で作業量の上限を小さくすると、導けない問いの判定はどうなったか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/",
+  "label": null,
+  "reason": null
+ },
+ "A18-4f0f3843405c": {
+  "question": "複数前提の証明を保持する方式で作業量の上限を小さくすると、導けない問いの判定はどうなったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n```sh\npython -m reproduction.horn_alternatives\npython -m unittest ",
+  "label": null,
+  "reason": null
+ },
+ "A18-558006337251": {
+  "question": "複数前提の証明を保持する方式で作業量の上限を小さくすると、導けない問いの判定はどうなったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n0 と 1 から 6、2 と 3 から 7 を導く。6 または 7 に共通前提4が揃うと目標8を導く。8 と 9 の相互依存も加えた。この循環だけでは8を導けない。",
+  "label": null,
+  "reason": null
+ },
+ "A18-61d51d3a02c5": {
+  "question": "複数前提の証明を保持する方式で作業量の上限を小さくすると、導けない問いの判定はどうなったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n|列|保存なしの総作業量|1証明|2証明|2証明で再探索を省いた数|\n|---|---:|---:|---:|---:|\n|A 固定",
+  "label": null,
+  "reason": null
+ },
+ "A18-8a866e8add04": {
+  "question": "複数前提の証明を保持する方式で作業量の上限を小さくすると、導けない問いの判定はどうなったか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/horn-alternatives-dev.md\n反例: 証明を一つだけ保持すると同じ問題列の作業量が4416から4701に増える\nその後 RESOLVED_IN_SCOPE: 二つ保持すると同じ問題列で1035に減る",
+  "label": null,
+  "reason": null
+ },
+ "A18-ad358af1c5f1": {
+  "question": "複数前提の証明を保持する方式で作業量の上限を小さくすると、導けない問いの判定はどうなったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n|列|保存なしの総作業量|1証明|2証明|2証明で再探索を省いた数|\n|---|---:|---:|---:|---:|\n|A 固定|4416|711|711|95|\n|A と B 交替|4416|4701|1035|94|\n|撤回あり|4992|5357|3115|62|",
+  "label": null,
+  "reason": null
+ },
+ "A18-e692e0fb6e33": {
+  "question": "複数前提の証明を保持する方式で作業量の上限を小さくすると、導けない問いの判定はどうなったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n交替では2証明で約76.6%の作業量を削減したが、1証明では増加した。上限64の撤回列では、保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった。判定率を優先し、既定採用は保留する。合成した一規則集合であり、規則の改訂、自然言語、一般の時間短縮には結論を広げない。",
+  "label": null,
+  "reason": null
+ },
+ "A18-f3a258716b04": {
+  "question": "複数前提の証明を保持する方式で作業量の上限を小さくすると、導けない問いの判定はどうなったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[複数前提の Horn 証明を再検査する比較](docs/horn-alternatives-dev.md)では、交替する根拠を二つ保存すると再探索が減った一方、低予算では非導出の判定が保留になった。",
+  "label": null,
+  "reason": null
+ },
+ "B01-245843abef9e": {
+  "question": "反復モデルを校正した基準で途中停止すると、論理的な費用は最大深さ固定の何倍になったか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "B01-92cf178bc0c2": {
+  "question": "反復モデルを校正した基準で途中停止すると、論理的な費用は最大深さ固定の何倍になったか",
+  "text": "[LS-DEPTH UNRESOLVED]\n出典: docs/phase6-stage-c.md\nStage Cの校正済み停止は",
+  "label": null,
+  "reason": null
+ },
+ "B01-996644bf3adb": {
+  "question": "反復モデルを校正した基準で途中停止すると、論理的な費用は最大深さ固定の何倍になったか",
+  "text": "[H-DEPTH UNRESOLVED]\n出典: docs/phase6-stage-c.md\nStage C adaptive stop: cost ratio UB<0.90 and accuracy difference LB>-1 pt vs fixed R=16",
+  "label": null,
+  "reason": null
+ },
+ "B01-bad638409de7": {
+  "question": "反復モデルを校正した基準で途中停止すると、論理的な費用は最大深さ固定の何倍になったか",
+  "text": "[docs/phase6-recurrent-research.md > Phase 6: Contrastive recurrent reasoning and bounded memory research > 4. #56 — Adaptive depth and transactional reasoning]\nUse delta, distribution change, unresolved subgoals and score margins to\ndecide whether to spend another loop or switch to direct search, not to\naccept a result. Fix thresholds on development data; include oscillation,\nfalse fixed points, premature convergence and distribution shift. Compare\nfixed R, proof-based early stop, calibrated heuristic stop and direct\nsolver under matched budgets. A control run executes the exact same\nshared model at its configured full depth. Include cost of scoring and\nstop checks; use actual enforced logical fuel, and separately report\nwall-time/RSS as observations unless OS enforcement is implemented.",
+  "label": null,
+  "reason": null
+ },
+ "B01-fee07caa12d3": {
+  "question": "反復モデルを校正した基準で途中停止すると、論理的な費用は最大深さ固定の何倍になったか",
+  "text": "[docs/phase6-stage-c.md > Phase 6 Stage C: #56 adaptive recurrent depth, frozen manifest > 9. Results (recorded)]\n* The calibrated stop cuts the logical cost by about 19% on the deeper G/H/I\n  cells and by about 53% on the shallower Stage A cells. The point loss is\n  about 0.3 pt. The preregistered accuracy constraint is not established,\n  however, so #56's adaptive-depth hypothesis is UNRESOLVED, not supported.\n  Most of the risk is in cell I, where premature stops (191) outnumber\n  late-better stops (109).\n* Iterative deepening by proof is more accurate than both fixed and\n  adaptive in G, ",
+  "label": null,
+  "reason": null
+ },
+ "B02-28a05d958ecc": {
+  "question": "反復モデルの途中停止で、早すぎる停止による失敗が目立った条件では何件あったか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか]\n[前回の差分検査](incremental-audit-dev.md) は行破棄と FIFO 保持を呼出側が選んだ。今回は照会のあった版を一世代とし、需要の続く行だけを更新後も残す。変更のたびに行を破棄する方式を時間比の基準とする。既定経路は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "B02-5151809813f3": {
+  "question": "反復モデルの途中停止で、早すぎる停止による失敗が目立った条件では何件あったか",
+  "text": "[LS-ENVO OBSERVED]\n出典: docs/envo-revisions.md\nENVO公開4版の実験では一意辺による分割が発生せず、現役記録索引も時間半減の基準に届かなかった。識別子衝突によって499〜512対の余分な到達関係が生じた。",
+  "label": null,
+  "reason": null
+ },
+ "B02-9648d781ae3c": {
+  "question": "反復モデルの途中停止で、早すぎる停止による失敗が目立った条件では何件あったか",
+  "text": "[docs/phase6-stage-c.md > Phase 6 Stage C: #56 adaptive recurrent depth, frozen manifest > 6. Primary decision]\nReported without status: per-cell cost ratio (required, since the pooled\nratio weights cell I, a + n about 500, about twice G and H), per-cell\naccuracy, positive coverage, stop-depth distribution, cost components,\nfixed shallower depths, iterative deepening, slice and direct cost, the\nshift check on Stage A cells, ",
+  "label": null,
+  "reason": null
+ },
+ "B02-a3028bebd348": {
+  "question": "反復モデルの途中停止で、早すぎる停止による失敗が目立った条件では何件あったか",
+  "text": "[F-ADAPTIVE-ROWS 再登場した始点だけの行保持]\n出典: docs/adaptive-audit-dev.md\n反例: 3群が順に現れる",
+  "label": null,
+  "reason": null
+ },
+ "B02-b9a29ffff517": {
+  "question": "反復モデルの途中停止で、早すぎる停止による失敗が目立った条件では何件あったか",
+  "text": "[docs/phase6-stage-c.md > Phase 6 Stage C: #56 adaptive recurrent depth, frozen manifest > 6. Primary decision]\nReported without status: per-cell cost ratio (required, since the pooled\nratio weights cell I, a + n about 500, about twice G and H), per-cell\naccuracy, positive coverage, stop-depth distribution, cost components,\nfixed shallower depths, iterative deepening, slice and direct cost, the\nshift check on Stage A cells, collision-stratified metrics, and counts of\npremature stops (adaptive stopped at r < 16 and failed a query that fixed\nsolved) and of late-better stops (the reverse). Beating the fixed neural\nroute alone changes no default; the exact direct evaluator is expected to\nremain cheaper (#44). For reference, Stage B test accuracy at R = 4 was\n5.8/3.8/3.2 pt below R = 16 in G/H/",
+  "label": null,
+  "reason": null
+ },
+ "B03-245843abef9e": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、二領域で双方向探索に対してどれだけ速かったか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "B03-3c4059acd800": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、二領域で双方向探索に対してどれだけ速かったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[領域間の橋を撤回・復活する試験](docs/reusable-cuts.md)では、探索で見つけた境界を使い、到達不能の判定と必ず通る辺での経路分割を試した。分割の速度基準は2領域で満たし、8領域では満たさなかった。",
+  "label": null,
+  "reason": null
+ },
+ "B03-629c00967143": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、二領域で双方向探索に対してどれだけ速かったか",
+  "text": "[docs/reusable-cuts.md > 撤回後に再利用できる到達不能の根拠（#74、#76） > 事前条件]\n基準 75e5eb9。#83 の履歴上の無向成分は橋を一度追加すると撤回後も分離できない。\n失敗探索で使い切った側の頂点集合を最大8個保存し、境界を越える現役の有向辺数が\n0に戻ると同じ集合を再び使う。比較は片方向早期終了、双方向、履歴成分付き、\n境界を越えた時点で集合を破棄する方式、計数方式。更新・照会・根拠検査・初期構築を\n含める。開発は seed 7、評価は未使用 seed 411–416。",
+  "label": null,
+  "reason": null
+ },
+ "B03-6eabceab01f2": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、二領域で双方向探索に対してどれだけ速かったか",
+  "text": "[LS-POINT OBSERVED]\n出典: docs/point-reachability.md\n4,096頂点の合成点対点探索で双方向探索は全域・一様条件の基準を満たしたが、領域分割条件",
+  "label": null,
+  "reason": null
+ },
+ "B03-ae4e25e6aff6": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、二領域で双方向探索に対してどれだけ速かったか",
+  "text": "[LS-CUTS OBSERVED]\n出典: docs/reusable-cuts.md\n再利用境界と一意辺による分割は2領域で有望だったが、8領域を含む主基準は未達であり、一般的な速度優位は確立していない。",
+  "label": null,
+  "reason": null
+ },
+ "B03-f1dd88fd59ec": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、二領域で双方向探索に対してどれだけ速かったか",
+  "text": "[docs/reusable-cuts.md > 撤回後に再利用できる到達不能の根拠（#74、#76） > 初回からの方針変更と追試の事前条件]\n[初回](../results/reusable-cuts-v1.json) は2領域で1/6、8領域で0/6と主基準未達。\n2領域では到達不能1,559件中1,547件で探索を省いた。さらに負例の処理だけを\n改善する余地は小さい。そこで境界の有向辺がちょうど1本なら全経路がその辺を\n通ることを利用し、肯定経路にも集合を活用する。負例の判定を先に行い、\n一意な境界辺がある場合は最初の1集合でのみ分割し、2区間を通常の双方向探索で\n求める。境界辺自体の現役記録番号も復元する。区間の両端が同じなら空経路を許す。\n主照会自体は正長を維持する。区間探索で得た集合も同じ8枠に保存する。",
+  "label": null,
+  "reason": null
+ },
+ "B03-f57000561d18": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、二領域で双方向探索に対してどれだけ速かったか",
+  "text": "[docs/reusable-cuts.md > 撤回後に再利用できる到達不能の根拠（#74、#76） > 事前条件]\n基準 75e5eb9。#83 の履歴上の無向成分は橋を一度追加すると撤回後も分離できない。\n失敗探索で使い切った側の頂点集合を最大8個保存し、境界を越える現役の有向辺数が\n0に戻ると同じ集合を再び使う。比較は片方向早期終了、双方向、履歴成分付き、\n境界を越えた時点で集合を破棄する方式、計数方式。更新・照会・根拠検査・初期構築を\n含める。開発は ",
+  "label": null,
+  "reason": null
+ },
+ "B04-04fdb9eac4e4": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、領域を増やすと基準をいくつの乱数種で満たしたか",
+  "text": "[docs/point-reachability.md > 改訂下の点対点探索（#76） > 実装と結果]\n全域・一様は最速対照比0.233–0.287。初期構築だけで双方向の中央値67.17 ms。\n初回の主基準を満たしたが、領域を越える経路がない負例では両側を広く探索し得る。",
+  "label": null,
+  "reason": null
+ },
+ "B04-3c4059acd800": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、領域を増やすと基準をいくつの乱数種で満たしたか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[領域間の橋を撤回・復活する試験](docs/reusable-cuts.md)では、探索で見つけた境界を使い、到達不能の判定と必ず通る辺での経路分割を試した。分割の速度基準は2領域で満たし、8領域では満たさなかった。",
+  "label": null,
+  "reason": null
+ },
+ "B04-629c00967143": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、領域を増やすと基準をいくつの乱数種で満たしたか",
+  "text": "[docs/reusable-cuts.md > 撤回後に再利用できる到達不能の根拠（#74、#76） > 事前条件]\n基準 75e5eb9。#83 の履歴上の無向成分は橋を一度追加すると撤回後も分離できない。\n失敗探索で使い切った側の頂点集合を最大8個保存し、境界を越える現役の有向辺数が\n0に戻ると同じ集合を再び使う。比較は片方向早期終了、双方向、履歴成分付き、\n境界を越えた時点で集合を破棄する方式、計数方式。更新・照会・根拠検査・初期構築を\n含める。開発は seed 7、評価は未使用 seed 411–416。",
+  "label": null,
+  "reason": null
+ },
+ "B04-6eabceab01f2": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、領域を増やすと基準をいくつの乱数種で満たしたか",
+  "text": "[LS-POINT OBSERVED]\n出典: docs/point-reachability.md\n4,096頂点の合成点対点探索で双方向探索は全域・一様条件の基準を満たしたが、領域分割条件",
+  "label": null,
+  "reason": null
+ },
+ "B04-9851ea7f1600": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、領域を増やすと基準をいくつの乱数種で満たしたか",
+  "text": "[docs/reusable-cuts.md > 撤回後に再利用できる到達不能の根拠（#74、#76） > 初回からの方針変更と追試の事前条件]\n[初回](../results/reusable-cuts-v1.json) は2領域で1/6、8領域で0/6と主基準未達。\n2領域では到達不能1,559件中1,547件で探索を省いた。さらに負例の処理だけを\n改善する余地は小さい。そこで境界の有向辺がちょうど1本なら全経路がその辺を\n通ることを利用し、肯定経",
+  "label": null,
+  "reason": null
+ },
+ "B04-ae4e25e6aff6": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、領域を増やすと基準をいくつの乱数種で満たしたか",
+  "text": "[LS-CUTS OBSERVED]\n出典: docs/reusable-cuts.md\n再利用境界と一意辺による分割は2領域で有望だったが、8領域を含む主基準は未達であり、一般的な速度優位は確立していない。",
+  "label": null,
+  "reason": null
+ },
+ "B04-df02ee44205b": {
+  "question": "境界を越える辺が一本だけのときに経路を分割する追試は、領域を増やすと基準をいくつの乱数種で満たしたか",
+  "text": "[docs/reusable-cuts.md > 撤回後",
+  "label": null,
+  "reason": null
+ },
+ "B05-05d0f8d6e89e": {
+  "question": "浅い段と深い段の対照で順位を補正する方式は、補正なしに比べ正答率を何ポイント上げたか",
+  "text": "[LS-CD REFUTED]\n出典: docs/phase6-stage-b.md\nStage Bの対照デコードによる差は+0.97ポイント、95%区間は[+0.04, ",
+  "label": null,
+  "reason": null
+ },
+ "B05-6e884c26809e": {
+  "question": "浅い段と深い段の対照で順位を補正する方式は、補正なしに比べ正答率を何ポイント上げたか",
+  "text": "[docs/binding.md > 人物の選択と語順の正規化（#115） > 観察]\n[包括版の集計表](LogiStream_Paper_v02_ja.md#LS-BINDING)参照。各条件で同じ文を\n5初期値で繰り返した。規則対照の反復は同一処理。既知構文4,416文の5回分で\n位置方式は全問、ID方式は21,863/22,080正答。差は+0.983ポイントで、対単位の\n再重み付け区間は+0.693〜+1.300ポイント。下限+5ポイント超の事前基準は未達。\nID方式の平均が既に99%を超え、この対照から5ポイント改善する余地はなかった。\n人物・初期値の新たな母集団への信頼区間とは解釈できない。",
+  "label": null,
+  "reason": null
+ },
+ "B05-8520c16eeea8": {
+  "question": "浅い段と深い段の対照で順位を補正する方式は、補正なしに比べ正答率を何ポイント上げたか",
+  "text": "[docs/binding-replication.md > 語順正規化の別分割・別除外構文での再現（#115、試験2） > 観察]\n- 補正なしの位置方式は H1・H2 とも除外構文で 0/7360（全件棄権）。試験1の\n  逆順受動と同じく、未知の語順では主体と対象を全件取り違えた。補正ありで全件回復。\n- 人物ID方式は補正ありで H1 7270/7360、H2 7259/7360。補正後の交換不一致は0でも\n  90件・101件を棄権した。不変性は同じ誤りを両順で返すことを防がない（試験1と同じ）。\n- H2 では受動の正順（form 2）を一度も見ずに逆順受動（form 3）だけを学んだ。\n  それでも位置方式は form 3 で全件正答し、補正で form 2 も回復した。\n- N では受動の助詞対を訓練で見ないため除外構文には補正が一件も適用されず、位置方式は\n  除外構文で全件棄権、人物ID方式は 234/14720 のみ正答。補正は態の汎化を与えない。\n- 規則方式は全セルで補正なしに全件正答。単文時間の中央値（初期値ごとの中央値の\n  中央値）は除外構文で規則（補正なし）2.8〜2.9 µs、H1・H2 の補正あり位置方式 14.3〜14.9 µs。学習時間の中央値は\n  位置方式 0.29〜0.30 秒（N は 0.20 秒）。計時は記述的。",
+  "label": null,
+  "reason": null
+ },
+ "B05-a4f5cfb7d45e": {
+  "question": "浅い段と深い段の対照で順位を補正する方式は、補正なしに比べ正答率を何ポイント上げたか",
+  "text": "[docs/binding.md > 人物の選択と語順の正規化（#115） > 観察]\n[包括版の集計表](LogiStream_Paper_v02_ja.md#LS-BINDING)参照。各条件で同じ文を\n5初期値で繰り返した。規則対照の反復は同一処理。既知構文4,416文の5回分で\n位置方式は全問、ID方式は21,863/22,080正答。差は+0.983ポイントで、対単位の\n再重み付け区間は+0.693〜",
+  "label": null,
+  "reason": null
+ },
+ "B05-c5111b03a9c3": {
+  "question": "浅い段と深い段の対照で順位を補正する方式は、補正なしに比べ正答率を何ポイント上げたか",
+  "text": "[docs/binding-replication.md > 語順正規化の別分割・別除外構文での再現（#115、試験2） > 観察]\n- 補正なしの位置方式は H1・H2 とも除外構文で 0/7360（全件棄権）。試験1の\n  逆順受動と同じく、未知の語順では主体と対象を全件取り違えた。補正ありで全件回復。\n- 人物ID方式は補正ありで H1 7270/7360、H2 7259/7360。補正後の交換不一致は0でも\n  90件・101件を棄権した。不変性は同じ誤りを両順で返すことを防がない（試験1と同じ）。\n- H2 では受動の正順（form 2）を一度も見ずに逆順受動（form ",
+  "label": null,
+  "reason": null
+ },
+ "B05-ca2ab2c2cb31": {
+  "question": "浅い段と深い段の対照で順位を補正する方式は、補正なしに比べ正答率を何ポイント上げたか",
+  "text": "[LS-BINDING REFUTED]\n出典: docs/binding.md\n既知構文の未見人物対で、位置方式の人物ID方式に対する検査後正答率差は+0.983ポイントで、区間下限が+5ポイントを超える基準は未達だった。",
+  "label": null,
+  "reason": null
+ },
+ "B06-17a00087ffc6": {
+  "question": "対照で順位を補正したモデルが、厳密な逆向き切片の順序より大きく劣った条件での差は何ポイントか",
+  "text": "[LS-CD REFUTED]\n出典: docs/phase6-stage-b.md\nStage Bの対照デコードによる差は+0.97ポイント、95%区間は[+0.04, +1.89]ポイントで、事前基準+3ポイントに届かなかった。",
+  "label": null,
+  "reason": null
+ },
+ "B06-245843abef9e": {
+  "question": "対照で順位を補正したモデルが、厳密な逆向き切片の順序より大きく劣った条件での差は何ポイントか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "B06-5a40fb4db369": {
+  "question": "対照で順位を補正したモデルが、厳密な逆向き切片の順序より大きく劣った条件での差は何ポイントか",
+  "text": "[LS-BINDING REFUTED]\n出典: docs/binding.md\n既知構文の未見人物対で、位置方式の人物ID方式に対する検査後正答率差は+0.983ポイ",
+  "label": null,
+  "reason": null
+ },
+ "B06-6e884c26809e": {
+  "question": "対照で順位を補正したモデルが、厳密な逆向き切片の順序より大きく劣った条件での差は何ポイントか",
+  "text": "[docs/binding.md > 人物の選択と語順の正規化（#115） > 観察]\n[包括版の集計表](LogiStream_Paper_v02_ja.md#LS-BINDING)参照。各条件で同じ文を\n5初期値で繰り返した。規則対照の反復は同一処理。既知構文4,416文の5回分で\n位置方式は全問、ID方式は21,863/22,080正答。差は+0.983ポイントで、対単位の\n再重み付け区間は+0.693〜+1.300ポイント。下限+5ポイント超の事前基準は未達。\nID方式の平均が既に99%を超え、この対照から5ポイント改善する余地はなかった。\n人物・初期値の新たな母集団への信頼区間とは解釈できない。",
+  "label": null,
+  "reason": null
+ },
+ "B06-9ee2ea72ab29": {
+  "question": "対照で順位を補正したモデルが、厳密な逆向き切片の順序より大きく劣った条件での差は何ポイントか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[Stage A の固定マニフェスト](docs/phase6-stage-a.md)では、#55 の前提となる反復参照モデルの課題生成器・独立オラクル・予算付き探索・非学習の順序基準を実装し、学習前に条件と判定規則を固定した。この課題群では厳密な直接推論が最も安価であり、Stage A は学習可能性の確認であって採用判断ではない。\n学習した共有重みの反復モデル（17,057 パラメータ、5 シード）は sealed test の 6 セルすべてで乱択・単純ヒューリスティックを上回り、探索的ゲートは PASS した（差 +0.247、95% 区間 [0.232, 0.262]）。ただし精度は厳密な後方スライス順やオラクルラベル順とほぼ同じ（各セル 500 課題中 2 課題以内）で、保存済みのどの経路と比べても改善の余地は最大 1.12 ポイントしかなく、しかも直接推論より遅い。#55 の確証実験には、モデルが上限から十分離れる別の課題群が必要である。",
+  "label": null,
+  "reason": null
+ },
+ "B06-bcb9eb2f4f35": {
+  "question": "対照で順位を補正したモデルが、厳密な逆向き切片の順序より大きく劣った条件での差は何ポイントか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[Stage A の固定マニフェスト](docs/phase6-stage-a.md)では、#55 の前提となる反復参照モデルの課題生成器・独立オラクル・予算付き探索・非学習の順序基準を実装し、学習前に条件と判定規則を固定した。この課題群では厳密な直接推論が最も安価であり、Stage A は学習可能性の確認であって採用判断ではない。\n学習した共有重みの反復モデル（17,057 パラメータ、5 シード）は sealed test の 6 セルすべてで乱択・単純",
+  "label": null,
+  "reason": null
+ },
+ "B06-fe257783ee7a": {
+  "question": "対照で順位を補正したモデルが、厳密な逆向き切片の順序より大きく劣った条件での差は何ポイントか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[Stage B の固定マニフェスト](docs/phase6-stage-b.md)では、Stage A と同じモデルと学習を 20 シードで使い、より深い証明（学習時より長い依存）で #55 の対照デコードを w=0 と比較する手順・選定順序・判定規則を、データ生成前に固定した。\n実行の結果、対照デコードの上乗せは +0.97 ポイント（95% 区間 [+0.04, +1.89]）で、事前に定めた +3 ポイントに届かず、#55 の仮説はこの範囲で REFUTED とした。",
+  "label": null,
+  "reason": null
+ },
+ "B07-0e7932652a18": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張すると検査済みの割合はどこまで上がったか",
+  "text": "[F-ROW-FIRST 検査済み行の優先]\n出典: docs/row-first-dev.md\n問題: 検査済みの行があるときに短絡判定の手間を省けるか\n状態: ",
+  "label": null,
+  "reason": null
+ },
+ "B07-9c0814775c2e": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張すると検査済みの割合はどこまで上がったか",
+  "text": "[docs/external-truth.md > 外部の真偽問題での誤受理の測定（#46） > 目的と資料]\n[外部転移試験](external-transfer.md)では肯定証明の要求だけを扱い、\n外部の負例を含む誤受理率を測れなかった。そこで同じ著者リポジトリの\n[固定版](https://github.com/asaparov/prontoqa/tree/",
+  "label": null,
+  "reason": null
+ },
+ "B07-9fc3ac89a38f": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張すると検査済みの割合はどこまで上がったか",
+  "text": "[docs/external-transfer.md > 外部生成器への転移試験（#46） > 追試の結果と設計判断]\n検査済みの割合は 5.33% から 82.83% に上昇した（+77.5 ポイント）。\n初回文法で成功した問題の取りこぼしは 0 件。拡張文法の棄権は 103 件\n（17.17%）。うち 94 件は未対応（選言結論 63、項 30、目標 1）で、\n9 件は解析できたが全分岐での証明が揃わなかった。参照末尾を照合できない\n69 件はすべて棄権に含まれる。未導出は偽を意味しない。",
+  "label": null,
+  "reason": null
+ },
+ "B07-cf2a5ea2d4f4": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張すると検査済みの割合はどこまで上がったか",
+  "text": "[LS-TRANSFER OBSERVED]\n出典: docs/external-transfer.md\n外部合成生成器の600件に対する検査済み回答数は32件から497件へ増加したが、一般的な自然言語理解を実証していない。",
+  "label": null,
+  "reason": null
+ },
+ "B07-d57d35c7c844": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張すると検査済みの割合はどこまで上がったか",
+  "text": "[docs/external-truth.md > 外部の真偽問題での誤受理の測定（#46） > 目的と資料]\n[外部転移試験](external-transfer.md)では肯定証明の要求だけを扱い、\n外部の負例を含む誤受理率を測れなかった。そこで同じ著者リポジトリの\n[固定版](https://github.com/asaparov/prontoqa/tree/0a6412b6fddf46324a1cb96e066dd7b3d89b87d6)\nに含まれる元の PrOntoQA（Saparov and He, 2023）の実験ログ\nmodel_outputs_v1.zip（11,729,361 バイト、SHA-256\na008e2ae8cade925e01adfe1d3a9b6ed59e2ca887689f37ea25e0fd8e85601dd、\nGit blob 4ad964927ee644609357268b29144f783349bbf0）を使う。各問題は\n「True or false: 〜」で、正解ラベルは True と False がほぼ半数ずつある。\nFalse の問題は外部の生成器が作った負例である。利用条件は前回と同じく\n同梱の Apache-2.0 で、ローカル評価",
+  "label": null,
+  "reason": null
+ },
+ "B07-dd61a9ef6d80": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張すると検査済みの割合はどこまで上がったか",
+  "text": "[docs/external-transfer.md > 外部生成器への転移試験（#46） > 初回と次の検証条件]\n次は以下の未使用ファイル（各 _random_noadj.json）の全 test_example で\n初回文法と拡張文法を比較する。再び入力・教師の経路は分離する。",
+  "label": null,
+  "reason": null
+ },
+ "B08-1f0480de6ec8": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張しても答えを控えた問題はどれだけ残ったか",
+  "text": "[docs/external-transfer.md > 外部生成器への転移試験（#46） > 追試の結果と設計判断]\n全入力の変換時間の中央値は初回文法 44.1 µs、拡張文法 388.8 µs。\n解析成功時の推論時間の中央値は全探索・需要駆動の順に初回文法\n184.2・174.2 µs、拡張文法 324.3・260.8 µs だった。解析成功の集合が\n異なるため、文法間の推論時間の差には問題構成の変化も含まれる。",
+  "label": null,
+  "reason": null
+ },
+ "B08-4b77aecb625f": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張しても答えを控えた問題はどれだけ残ったか",
+  "text": "[docs/external-transfer.md > 外部生成器への転移試験（#46） > 追試の結果と設計判断]\n全入力の変換時間の中央値は初回文法 44.1 µs、拡張文法 388.8 µs。\n解析成功時の推論時間の中央値は全探索・需要駆動の順に初回文法\n184.2・174.2 µs、拡張文法 324.3・260.8 µs だった。解析成功の集合が\n異なるため、文",
+  "label": null,
+  "reason": null
+ },
+ "B08-66d024a12be7": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張しても答えを控えた問題はどれだけ残ったか",
+  "text": "[docs/external-truth.md > 外部の真偽問題での誤受理の測定（#46） > 目的と資料]\n[外部転移試験](external-transfer.md)では肯定証明の要求だけを扱い、\n外部の負例を含む誤受理率を測れなかった。そこで同じ著者リポジトリの\n[固定版](https://github.com/asaparov/prontoqa/tree/0a6412b6fddf46324a1cb96e066dd7b3d89b87d6)\nに含まれる元の PrOntoQA（Saparov and He, 2023）の実験ログ\nmodel_outputs_v1.zip（11,729,361 バイト、SHA-256\na008e2ae8cade925e01adfe1d3a9b6ed59e2ca887689f37ea25e0fd8e85601dd、\nGit blob ",
+  "label": null,
+  "reason": null
+ },
+ "B08-7264792d151d": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張しても答えを控えた問題はどれだけ残ったか",
+  "text": "[LS-DIRECT OBSERVED]\n出典: docs/phase5.md\nPhase 5の受入済み有限範囲では、検査付き直接推論、厳密辞書、原記録からの再計算を既定として",
+  "label": null,
+  "reason": null
+ },
+ "B08-a87412fbac6d": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張しても答えを控えた問題はどれだけ残ったか",
+  "text": "[docs/external-truth.md > 外部の真偽問題での誤受理の測定（#46） > 目的と資料]\n[外部転移試験](external-transfer.md)では肯定証明の要求だけを扱い、\n外部の負例を含む誤受理率を測れなかった。そこで同じ著者リポジトリの\n[固定版](https://github.com/asaparov/prontoqa/tree/0a6412b6fddf46324a1cb96e066dd7b3d89b87d6)\nに含まれる元の PrOntoQA（Saparov and He, 2023）の実験ログ\nmodel_outputs_v1.zip（11,729,361 バイト、SHA-256\na008e2ae8cade925e01adfe1d3a9b6ed59e2ca887689f37ea25e0fd8e85601dd、\nGit blob 4ad964927ee644609357268b29144f783349bbf0）を使う。各問題は\n「True or false: 〜」で、正解ラベルは True と False がほぼ半数ずつある。\nFalse の問題は外部の生成器が作った負例である。利用条件は前回と同じく\n同梱の Apache-2.0 で、ローカル評価に限る。原文、Zip、模範解答の推論、\nモデル出力はコミットせず、件別の判定と数値だけを公表する。外部コードは\n実行しない。",
+  "label": null,
+  "reason": null
+ },
+ "B08-cf2a5ea2d4f4": {
+  "question": "外部の生成器が作った推論問題で、文法を拡張しても答えを控えた問題はどれだけ残ったか",
+  "text": "[LS-TRANSFER OBSERVED]\n出典: docs/external-transfer.md\n外部合成生成器の600件に対する検査済み回答数は32件から497件へ増加したが、一般的な自然言語理解を実証していない。",
+  "label": null,
+  "reason": null
+ },
+ "B09-307502b89cf6": {
+  "question": "共有重みの反復モデルが学んだ証明候補の順序は、比較対象の発見的な順序を平均でどれだけ上回ったか",
+  "text": "[LS-HME-E PROPOSED]\n出典: docs/hme.md\nNoPE 候補の共有容量が偏りに強いかを検証する。",
+  "label": null,
+  "reason": null
+ },
+ "B09-7fb2c5bfd7b4": {
+  "question": "共有重みの反復モデルが学んだ証明候補の順序は、比較対象の発見的な順序を平均でどれだけ上回ったか",
+  "text": "[docs/hme.md > ADR — 異種記憶を候補生成に限定する（#107、提案） > 計画の対応表]\n    {\"id\":\"H-HME-E\",\"issue\":108,\"target\":\"NoPE 候補の共有容量が偏りに強いか\",\"counterexample\":\"類似キー統合で別出典が消える\",\"controls\":\"辞書、固定枠、共有枠、追出しなし\",\"data\":\"偏った多値照会と改訂\",\"manifest\":null,\"result\":null,\"acceptance\":\"PENDING\"},\n    {\"id\":\"H-HME-ROUTER\",\"issue\":109,\"target\":\"版付き型判定と整合した読書きで探索費用を削減できるか\",\"counterexample\":\"閾値越え・旧版・更新漏れ\",\"controls\":\"全実行、決定的経路、学習スコア、上限専用オラクル\",\"data\":\"役割反転、分布変化、権限不一致を含む系列\",\"manifest\":null,\"result\":null,\"acceptance\":\"PENDING\"},\n    {\"id\":\"H-HME-R\",\"issue\":110,\"target\":\"因果的な意味束縛とテンソル積で未知組合せに転移できるか\",\"counterexample\":\"相関因子・相殺・未来情報漏洩\",\"",
+  "label": null,
+  "reason": null
+ },
+ "B09-9ee2ea72ab29": {
+  "question": "共有重みの反復モデルが学んだ証明候補の順序は、比較対象の発見的な順序を平均でどれだけ上回ったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[Stage A の固定マニフェスト](docs/phase6-stage-a.md)では、#55 の前提となる反復参照モデルの課題生成器・独立オラクル・予算付き探索・非学習の順序基準を実装し、学習前に条件と判定規則を固定した。この課題群では厳密な直接推論が最も安価であり、Stage A は学習可能性の確認であって採用判断ではない。\n学習した共有重みの反復モデル（17,057 パラメータ、5 シード）は sealed test の 6 セルすべてで乱択・単純ヒューリスティックを上回り、探索的ゲートは PASS した（差 +0.247、95% 区間 [0.232, 0.262]）。ただし精度は厳密な後方スライス順やオラクルラベル順とほぼ同じ（各セル 500 課題中 2 課題以内）で、保存済みのどの経路と比べても改善の余地は最大 1.12 ポイントしかなく、しかも直接推論より遅い。#55 の確証実験には、モデルが上限から十分離れる別の課題群が必要である。",
+  "label": null,
+  "reason": null
+ },
+ "B09-aca7b4f759a4": {
+  "question": "共有重みの反復モデルが学んだ証明候補の順序は、比較対象の発見的な順序を平均でどれだけ上回ったか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/horn-alternatives-dev.md\n限界: 合成した一つの規則",
+  "label": null,
+  "reason": null
+ },
+ "B09-bc57f0ab0df4": {
+  "question": "共有重みの反復モデルが学んだ証明候補の順序は、比較対象の発見的な順序を平均でどれだけ上回ったか",
+  "text": "[docs/phase6-stage-a.md > Phase 6 Stage A: recurrent reference model, frozen manifest (#55) > 5. Results (recorded)]\nGate: the model beats the comparator (overlap in every cell) in 6/6 cells;\ncell-averaged difference +0.247, two-level bootstrap 95% interval\n[0.232, 0.262]. Wrong VERIFIED/NONDERIVED over ",
+  "label": null,
+  "reason": null
+ },
+ "B09-e07cac3b4959": {
+  "question": "共有重みの反復モデルが学んだ証明候補の順序は、比較対象の発見的な順序を平均でどれだけ上回ったか",
+  "text": "[H-HME-E UNRESOLVED]\n出典: docs/hme.md\nNoPE 候補の共有容量が偏りに強いか",
+  "label": null,
+  "reason": null
+ },
+ "B10-28917b197c5f": {
+  "question": "学習した証明候補の順序は、厳密な直接評価器に対して費用で優位になったか",
+  "text": "[F-HORN-ALTERNATIVES 昇格審査 DEFERRED]\n出典: docs/horn-alternatives-dev.md\n基礎 Horn の合成規則集合一つで、二つの証明が交互に必要になる96問で",
+  "label": null,
+  "reason": null
+ },
+ "B10-300c625846d2": {
+  "question": "学習した証明候補の順序は、厳密な直接評価器に対して費用で優位になったか",
+  "text": "[LS-DIRECT OBSERVED]\n出典: docs/phase5.md\nPhase 5の受入済み有限範囲では、検査付き直接推論、厳密辞書、原記録からの再計算を既定として維持する。",
+  "label": null,
+  "reason": null
+ },
+ "B10-9a2bf1bb6e20": {
+  "question": "学習した証明候補の順序は、厳密な直接評価器に対して費用で優位になったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[Stage A の固定マニフェスト](docs/phase6-stage-a.md)では、#55 の前提となる反復参照モデルの課題生成器・独立オラクル・予算付き探索・非学習の順序基準を実装し、学習前に条件と判定規則を固定した。この課題群では厳密な直接推論が最も安価であり、Stage A は学習可能性の確認であって採用判断ではない。\n学習した共有重みの反復モデル（17,057 パラメータ、5 シード）は sealed test の 6 セルすべてで乱択・単純ヒューリスティックを上回り、探索的ゲートは PASS した（差 +0.247、95% 区間 [0.232, 0.262]）。ただし精度は厳密な後方スライス順やオラクルラベル順とほぼ同じ（各セル 500 課題中 2 課題以内）で、",
+  "label": null,
+  "reason": null
+ },
+ "B10-9ee2ea72ab29": {
+  "question": "学習した証明候補の順序は、厳密な直接評価器に対して費用で優位になったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[Stage A の固定マニフェスト](docs/phase6-stage-a.md)では、#55 の前提となる反復参照モデルの課題生成器・独立オラクル・予算付き探索・非学習の順序基準を実装し、学習前に条件と判定規則を固定した。この課題群では厳密な直接推論が最も安価であり、Stage A は学習可能性の確認であって採用判断ではない。\n学習した共有重みの反復モデル（17,057 パラメータ、5 シード）は sealed test の 6 セルすべてで乱択・単純ヒューリスティックを上回り、探索的ゲートは PASS した（差 +0.247、95% 区間 [0.232, 0.262]）。ただし精度は厳密な後方スライス順やオラクルラベル順とほぼ同じ（各セル 500 課題中 2 課題以内）で、保存済みのどの経路と比べても改善の余地は最大 1.12 ポイントしかなく、しかも直接推論より遅い。#55 の確証実験には、モデルが上限から十分離れる別の課題群が必要である。",
+  "label": null,
+  "reason": null
+ },
+ "B10-a6c78b4325b8": {
+  "question": "学習した証明候補の順序は、厳密な直接評価器に対して費用で優位になったか",
+  "text": "[docs/LogiStream_Paper_ja.md > 3. アーキテクチャと設計契約 > 3.1 構成 > 3.1.1 意味型・予算による実行ルーティング]\n各要求を `(query_ir, snapshot_id, type, budgets, required_guarantee)` として渡す。厳密な有限論理照会はまず形式経路の適用可能性を検査し、近似的想起・生成はニューラル経路を候補とし、知識不足時には許可された外部検索を利用する。形式探索にニューラル順位付けを使う場合も受理権限を与えない。候補の順序付けにかかる費用を含めて直接形式探索より有利かを評価し、有利でなければ直接経路を選ぶ。厳密",
+  "label": null,
+  "reason": null
+ },
+ "B10-e692e0fb6e33": {
+  "question": "学習した証明候補の順序は、厳密な直接評価器に対して費用で優位になったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n交替では2証明で約76.6%の作業量を削減したが、1証明では増加した。上限64の撤回列では、保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった。判定率を優先し、既定採用は保留する。合成した一規則集合であり、規則の改訂、自然言語、一般の時間短縮には結論を広げない。",
+  "label": null,
+  "reason": null
+ },
+ "B11-253a0980cc30": {
+  "question": "有限範囲の受入記録で、別担当が事前に固定した入力群の全入力正答は何件中何件か",
+  "text": "[docs/phase5.md > LogiStream の研究受入記録（2026年12月13日） > 主張と証拠]\n| 対象 | 結論と採否 | 追跡可能な証拠 |\n|---|---|---|\n| Phase 4、#15 #34 #35 | SUPPORTED 検査と履歴の有限試験。探索順の学習による実用速度改善はこの試験で不採用。永続化は履歴が必要な場合のみ | [統合条件](integration.md)、[査読修正後](../results/pilot-v1/integration-reviewed.json)、ea90aae、tests/test_ledger.py |\n| Phase 4、#36 | UNRESOLVED 大規模 LM。自作英文の循環窓 32/128 バイトで共有方式の平均 bits/byte が低い。規模拡大は保留 | [学習コード](../logistream/experiments/learning.py)、5系列のログ、GPU・外部モデル・有料計算なし |\n| Phase 5、#23 #37 | 初回失敗も含めて別担当が再実行。再現範囲は同一機の別チェックアウト | [独立実行報告](https://github.com/xmeta/LogiStream/pull/41#pullrequestreview-6314061333)、[修正査読](",
+  "label": null,
+  "reason": null
+ },
+ "B11-300c625846d2": {
+  "question": "有限範囲の受入記録で、別担当が事前に固定した入力群の全入力正答は何件中何件か",
+  "text": "[LS-DIRECT OBSERVED]\n出典: docs/phase5.md\nPhase 5の受入済み有限範囲では、検査付き直接推論、厳密辞書、原記録からの再計算を既定として維持する。",
+  "label": null,
+  "reason": null
+ },
+ "B11-56cfdbe11aee": {
+  "question": "有限範囲の受入記録で、別担当が事前に固定した入力群の全入力正答は何件中何件か",
+  "text": "[docs/LogiStream_Paper_v02_ja.md > 3. アーキテクチャと設計契約 > 3.1 受入済み経路と研究候補 > LS-DIRECT — OBSERVED]\nPhase 5の受入済み有限範囲では、検査付き直接推論、厳密辞書、原記録からの再計算を既定として維持する。",
+  "label": null,
+  "reason": null
+ },
+ "B11-a716a73ebc10": {
+  "question": "有限範囲の受入記録で、別担当が事前に固定した入力群の全入力正答は何件中何件か",
+  "text": "[docs/phase5.md > LogiStream の研究受入記録（2026年12月13日） > 主張と証拠]\n| 対象 | 結論と採否 | 追跡可能な証拠 |\n|---|---|---|\n| Phase 4、#15 #34 #35 | ",
+  "label": null,
+  "reason": null
+ },
+ "B11-a807d84a69be": {
+  "question": "有限範囲の受入記録で、別担当が事前に固定した入力群の全入力正答は何件中何件か",
+  "text": "[LS-DEPTH UNRESOLVED]\n出典: docs/phase6-stage-c.md\nStage Cの校正済み停止は論理費用比0.808（95%区間[0.771, 0.843]）で費用目標を満たしたが、",
+  "label": null,
+  "reason": null
+ },
+ "B11-ad8a34eb1bc6": {
+  "question": "有限範囲の受入記録で、別担当が事前に固定した入力群の全入力正答は何件中何件か",
+  "text": "[docs/LogiStream_Paper_v02_ja.md > 10. 予備数値実験（実施済み） > 10.18 Phase 2–5の限定実装と独立再実行]\n[Phase 5受入記録](phase5.md)および[Rust核の契約](../rust/semantic-kernel/ACCEPTANCE.md)を参照する。有限型付きHorn、固定入力文法、版付き撤回、証明検査を対象とする。独立入力の固定文法試験では73件中73件が評価契約に一致したが、41件は棄権である。これは全入力への肯定回答を意味しない。撤回後の単件再生が常に許容差内という仮説は初回45/60件の超過で反証され、形状を合わせた再試験は60/60件一致した。別担当の独立再実行は同一機の別チェックアウトであり、外部研究者・別ハードウェアによる再現とは区別する。",
+  "label": null,
+  "reason": null
+ },
+ "B11-d308d6eafce2": {
+  "question": "有限範囲の受入記録で、別担当が事前に固定した入力群の全入力正答は何件中何件か",
+  "text": "[docs/LogiStream_Research_Status.md > LogiStream v0.2 — 研究状況追補（改訂草稿） > 1. 最上位目的と既定経路 > LS-DIRECT — OBSERVED]\nPhase 5の受入済み有限範囲では、検査付き直接推論、厳密辞書、原記録からの再計算を既定として維持する。",
+  "label": null,
+  "reason": null
+ },
+ "B12-7b1ff7454a4a": {
+  "question": "受入記録で、一件ずつの演算による再生が常に許容誤差に収まるという仮説はどう判定されたか",
+  "text": "[LS-ROWS REFUTED]\n出典: docs/checked-rows.md\nPATO全問で検査共有が最速対照の総時間を6回中5回以上半減し、ヒープを索引方式の2倍以内に収めるという仮説は、時間基準を満たさなかった。",
+  "label": null,
+  "reason": null
+ },
+ "B12-9388b7b06448": {
+  "question": "受入記録で、一件ずつの演算による再生が常に許容誤差に収まるという仮説はどう判定されたか",
+  "text": "[docs/phase5.md > LogiStream の研究受入記録（2026年12月13日） > 主張と証拠]\n| 対象 | 結論と採否 | 追跡可能な証拠 |\n|---|---|---|\n| Phase 0–1 | 既存受入を維持。完全な有限基礎化、正の証明、指定作業領域の契約に限定 | [受入契約](../rust/semantic-kernel/ACCEPTANCE.md)、514f9d4、初版 results と再現 CI |\n| Phase 2、#13 #30 #31 | SUPPORTED 固定文法への適合。未知入力の自動登録なし。一般的な意味理解は UNRESOLVED | [評価仕様](../rust/semantic-kernel/EVALUATION.md)、[ストリーム](../rust/semantic-kernel/STREAM.md)、38d6cc1、129ed85、tests/compiler.rs |\n| ",
+  "label": null,
+  "reason": null
+ },
+ "B12-ad8a34eb1bc6": {
+  "question": "受入記録で、一件ずつの演算による再生が常に許容誤差に収まるという仮説はどう判定されたか",
+  "text": "[docs/LogiStream_Paper_v02_ja.md > 10. 予備数値実験（実施済み） > 10.18 Phase 2–5の限定実装と独立再実行]\n[Phase 5受入記録](phase5.md)および[Rust核の契約](../rust/semantic-kernel/ACCEPTANCE.md)を参照する。有限型付きHorn、固定入力文法、版付き撤回、証明検査を対象とする。独立入力の固定文法試験では73件中73件が評価契約に一致したが、41件は棄権である。これは全入力への肯定回答を意味しない。撤回後の単件再生が常に許容差内という仮説は初回45/60件の超過で反証され、形状を合わせた再試験は60/60件一致した。別担当の独立再実行は同一機の別チェックアウトであり、外部研究者・別ハードウェアによる再現とは区別する。",
+  "label": null,
+  "reason": null
+ },
+ "B12-b79437ec7267": {
+  "question": "受入記録で、一件ずつの演算による再生が常に許容誤差に収まるという仮説はどう判定されたか",
+  "text": "[docs/checked-rows.md > 始点別に検査した経路と未導出の共有（#74、#76） > 事前登録]\n主仮説は PATO 全問で共有方式の総時間が同一反復の最速対照の半分以下となる\n回が6回中5以上、かつヒープが #85 索引の2倍以内。短い負荷で同索引の\n1.25倍を超える回が2以上なら汎用採用を見送る。既知パネルは判定に使わない。",
+  "label": null,
+  "reason": null
+ },
+ "B12-d41a47e4b273": {
+  "question": "受入記録で、一件ずつの演算による再生が常に許容誤差に収まるという仮説はどう判定されたか",
+  "text": "[LS-FRONTIER REFUTED]\n出典: docs/system-frontier.md\n6経路の限定CPU比較における全負荷での一律優位の仮説は、その実験範囲で反証",
+  "label": null,
+  "reason": null
+ },
+ "B12-f396478bc091": {
+  "question": "受入記録で、一件ずつの演算による再生が常に許容誤差に収まるという仮説はどう判定されたか",
+  "text": "[docs/system-frontier.md > 履歴ごとの証明再利用と総費用の比較（#44） > 初回",
+  "label": null,
+  "reason": null
+ },
+ "B13-14184494a3be": {
+  "question": "六つの経路を比べた総費用の実験では、判定は全部で何件あり、誤って受理したものはあったか",
+  "text": "[docs/system-frontier.md > 履歴ごとの証明再利用と総費用の比較（#44） > 再現と記録]\n```bash\n# 97e0159\npython -m reproduction.system_frontier reproduced/new-system-frontier\n# 66e65c7\npython -m reproduction.system_frontier reproduced/new-frontier-fast --followup\n# 現行版での集計\npython -m reproduction.system_frontier --audit results/system-frontier\npython -m ",
+  "label": null,
+  "reason": null
+ },
+ "B13-28c499b6f97b": {
+  "question": "六つの経路を比べた総費用の実験では、判定は全部で何件あり、誤って受理したものはあったか",
+  "text": "[LS-ENVO OBSERVED]\n出典: docs/envo-revisions.md\nENVO公開4版の実験では一意辺による分割が発生せず、現役記録索引も時間半減の基準に届かなかった。識別子衝突によって499〜",
+  "label": null,
+  "reason": null
+ },
+ "B13-63eb3310e68d": {
+  "question": "六つの経路を比べた総費用の実験では、判定は全部で何件あり、誤って受理したものはあったか",
+  "text": "[LS-FRONTIER REFUTED]\n出典: docs/system-frontier.md\n6経路の限定CPU比較における全負荷での一律優位の仮説は、その実験範囲で反証された。",
+  "label": null,
+  "reason": null
+ },
+ "B13-6b8d462bde39": {
+  "question": "六つの経路を比べた総費用の実験では、判定は全部で何件あり、誤って受理したものはあったか",
+  "text": "[docs/system-frontier.md > 履歴ごとの証明再利用と総費用の比較（#44） > 再現と記録]\n```bash\n# 97e0159\npython -m reproduction.system_frontier reproduced/",
+  "label": null,
+  "reason": null
+ },
+ "B13-be4c4182707f": {
+  "question": "六つの経路を比べた総費用の実験では、判定は全部で何件あり、誤って受理したものはあったか",
+  "text": "[docs/system-frontier.md > 履歴ごとの証明再利用と総費用の比較（#44） > 初回結果]\n学習・変換は順に Transformer 1.95 秒、Gated Delta 5.94 秒、圧縮役割\n5.41 秒（各 5 シードの合計）。プロセスピークは学習を含む。照会のヒープ\n増分にはプロセス起動、モデル学習、ネイティブ一時領域を含めない。\n固定規則の JSON 部 36,099 バイトは共通。外部保存は使わず、履歴は RAM 上で\n渡した。探索案内と検査器の組合せを比較したもので単体の言語モデル比較ではない。",
+  "label": null,
+  "reason": null
+ },
+ "B13-cd1ed20b852d": {
+  "question": "六つの経路を比べた総費用の実験では、判定は全部で何件あり、誤って受理したものはあったか",
+  "text": "[docs/system-frontier.md > 履歴ごとの証明再利用と総費用の比較（#44） > 初回結果]\n97e0159 の全 15,000 判定で正答、誤受理 0。6 方式各 2,500 照会、\nシリアライズした入力各 522,294 バイト。各セルは中央値 ms / 時間予算内の正答数。\n1 回だけの負荷は 100 件、残りは各 800 件。メモリ予算内の正答数は全件。",
+  "label": null,
+  "reason": null
+ },
+ "B14-3c03e45b443e": {
+  "question": "直前の証明を使い回す方式は、始点が毎回変わる負荷ではどれだけ遅くなるか",
+  "text": "[docs/withdrawal-stream.md > #74 継続する撤回・訂正の小規模対照：実行前の固定条件 > 実行後の読み方]\n各方式5,248問で肯定1,537、直前版の肯定1,510件を再検査して誤受理0。\n探索呼出は full 5,248、index 2,392、cache 2,356。\nreplacements は「直前に使った原記録のいずれかが失効しても現在導出できる」\n問の",
+  "label": null,
+  "reason": null
+ },
+ "B14-75041ad53f82": {
+  "question": "直前の証明を使い回す方式は、始点が毎回変わる負荷ではどれだけ遅くなるか",
+  "text": "[docs/architecture-metrics.md > アーキテクチャ改善の比較結果]\n| 何を変えたか | 対照 → 変更後 | どの条件で成り立つか／逆の結果 | 根拠 |\n|---|---|---|---|\n| 最短証明を毎回探索 → 直前の肯定証明を再検査して再利用 | 同じ照会の反復で時間比 **0.709（約29.1%短縮; 95%区間 0.661–0.746）** | Windows CPU追試・5シード、`66e65c7`。両方式計5,000判定で一致。始点を変える負荷の時間比は1.026（約2.6%増）。同一端末の追試で、全負荷や実運用の速度優位ではない。 | [同品質の追試 #44](https://github.com/xmeta/LogiStream/blob/a1169dc7eb16404fb9c007ef9d6dfaf6d0eadac5/docs/system-frontier.md#変更後の再測定) |",
+  "label": null,
+  "reason": null
+ },
+ "B14-7c9fb9b994d2": {
+  "question": "直前の証明を使い回す方式は、始点が毎回変わる負荷ではどれだけ遅くなるか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[継続更新と探索木の保持](docs/revision-forest.md)では、改訂後に現役の出典を取り直す方式を評価した。固定始点では短縮し、始点が一様で更新ごとに1問だけの場合は遅くなった。既定の台帳は変更していない。",
+  "label": null,
+  "reason": null
+ },
+ "B14-959d7027787a": {
+  "question": "直前の証明を使い回す方式は、始点が毎回変わる負荷ではどれだけ遅くなるか",
+  "text": "[F-ADAPTIVE-ROWS 再登場した始点だけの行保持]\n出典: docs/adaptive-audit-dev.md\n反例: 始点が変動する PATO では直前世代でも比1.053で遅い",
+  "label": null,
+  "reason": null
+ },
+ "B14-9bcb34c62fe5": {
+  "question": "直前の証明を使い回す方式は、始点が毎回変わる負荷ではどれだけ遅くなるか",
+  "text": "[F-PROOF-BUDGET 末尾辺だけの証明保持]\n出典: docs/proof-budget-dev.md\n反例: 両方式が収まる128 KiB で長い経路を繰り返し復元すると時間比2.302\nその後",
+  "label": null,
+  "reason": null
+ },
+ "B14-c3f287a32514": {
+  "question": "直前の証明を使い回す方式は、始点が毎回変わる負荷ではどれだけ遅くなるか",
+  "text": "[docs/proof-budget-dev.md > 証拠キャッシュの容量を揃えたとき、何を保存するか > 仕組み]\n基本の LRU は最終使用が古い行から外す。追加の2方式は末尾辺を使用する。",
+  "label": null,
+  "reason": null
+ },
+ "B14-e3671c9ccead": {
+  "question": "直前の証明を使い回す方式は、始点が毎回変わる負荷ではどれだけ遅くなるか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 仕組み]\n- 肯定記録の追加・撤回で、旧記録と新記録の始点を変更集合に入れる。記録番号だけの変更も含む。照会なしで複数回更新した場合は累積する。\n- 行の始点と全到達点が、検査以降の変更集合と交わらない場合に再利用する。経路や出典が変わるには、従来の到達範囲内から出る最初の変更辺が必要だからである。空行でも始点を調べる。異議は毎回現役表から読む。\n- 変更集合が上限を超えた世代は破棄する。版の固定、中断時の停止、検査側が保持する台帳の信頼条件は前回と同じ。学習や将来の照会情報を使わず、行ごとの再登場に応じて保持期間が変わる。方式間を自動選択する機能はない。",
+  "label": null,
+  "reason": null
+ },
+ "B15-26f41099a34a": {
+  "question": "同じ発火数の予算で、探索状態を引き継いで段階的に深くする最良の計画は、固定深さと比べて正答率が何ポイント違ったか",
+  "text": "[LS-DEEPEN REFUTED]\n出典: docs/phase6-stage-d.md\nStage Dで反復深化を固定深度と同じ総予算で比べると、事前登録したdev段階で両経路とも基準を満たさず（最良でも-0.64ポイント）、判定はREFUTED (dev only)である。dev の結果は、Stage Cでの反復深化の優位が予算の差によることと整合する。",
+  "label": null,
+  "reason": null
+ },
+ "B15-77f944b753d1": {
+  "question": "同じ発火数の予算で、探索状態を引き継いで段階的に深くする最良の計画は、固定深さと比べて正答率が何ポイント違ったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[Stage D の固定マニフェスト](docs/phase6-stage-d.md)では、この反復深化を固定深度と同じ総予算で比べた（段ごとに探索を再開する DR と、1回の探索を続けたまま順位付けだけを深い層に切り替える DC、各26スケジュール）。結果は事前に定めた dev 段階の基準で REFUTED (dev only) となり、test は生成していない。同じ",
+  "label": null,
+  "reason": null
+ },
+ "B15-79f8544fe944": {
+  "question": "同じ発火数の予算で、探索状態を引き継いで段階的に深くする最良の計画は、固定深さと比べて正答率が何ポイント違ったか",
+  "text": "[LS-BINDING ",
+  "label": null,
+  "reason": null
+ },
+ "B15-8a36f1c86cd7": {
+  "question": "同じ発火数の予算で、探索状態を引き継いで段階的に深くする最良の計画は、固定深さと比べて正答率が何ポイント違ったか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > Phase 6 の研究提案と部分実験（未受入）]\n[Stage C の固定マニフェスト](docs/phase6-stage-c.md)では、#56 の適応深度（状態変化と順位分布の変化による校正付き停止）を、同じ 20 シードのモデルを全深度で動かした場合と比べる。総論理コスト比の上限が 0.90 未満で、精度低下が 1 ポイント以内なら採用候補とする判定規則を、データ生成前に固定した。結果は UNRESOLVED だった。論理コスト比は 0.808（95% 区間 [0.771, 0.843]）で、目標の 0.90 未満を満たした。一方、精度差は -0.31 ポイント（95% 区間 [-1.09, +0.54]）で、下限が -1 ポイントにわずかに届かなかった。副次結果として、証明が見つかるまで深さを段階的に増やす方式（iterative deepening）は、3セルすべてで固定深度・適応深度より精度が高く、論理コストもセルG・Iでは両者より低かった（セルHでは固定深度より低いが適応深度より高い）。ただしこの方式は各段階で予算を使い直すため、同じ予算での比較ではない。別途、事前登録して検証する候補とする。",
+  "label": null,
+  "reason": null
+ },
+ "B15-d06fbcd46425": {
+  "question": "同じ発火数の予算で、探索状態を引き継いで段階的に深くする最良の計画は、固定深さと比べて正答率が何ポイント違ったか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 iterative deepening at the same firing budget, frozen manifest > 9. Results (recorded)]\n* DC (continuation): the best of the 26 schedules is S = (8, 16), with dev\n  accuracy difference -0.64 pt and dev cost ratio 0.808. The next is\n  (4, 8, 16) at -1.02 pt and 0.670. No schedule is more accurate than fixed\n  R = 16 at the same budget.\n* DR (restart): every schedule loses at least 28.2 pt (best (1, 8), cost\n  0.337). Splitting B into restarted searches leaves each stage too little\n  budget to reach a proof.\n* All 52 candidates had dev cost ratio < ",
+  "label": null,
+  "reason": null
+ },
+ "B16-1f5cbb1ff14c": {
+  "question": "段階的に深くするとき探索を毎回やり直すと、同じ発火数の予算で正答率はどれだけ失われたか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 iterative deepening at the same firing budget, frozen manifest > 9. Results (recorded)]\n* DC (continuation): the best of the 26 schedules is S = (8, 16), with dev\n  accuracy difference -0.64 pt and dev cost ratio 0.808. The next is\n  (4, 8, 16) at -1.02 pt and 0.670. No schedule is more accurate than fixed\n  R = 16 at the same budget.\n* DR (restart): every schedule loses at least 28.2 pt (best (1, 8), cost\n  0.337). Splitting B into restarted searches leaves each stage too little\n  budget to reach a proof.\n* All 52 candidates had dev cost ratio < 1.0, so the cost filter excluded\n  ",
+  "label": null,
+  "reason": null
+ },
+ "B16-5d3ab2cb9a9f": {
+  "question": "段階的に深くするとき探索を毎回やり直すと、同じ発火数の予算で正答率はどれだけ失われたか",
+  "text": "[H-DEEPEN REFUTED]\n出典: docs/phase6-stage-d.md\nStage D: iterative deepening beats fixed R=16 by >1 pt at the same firing budget B without higher logical cost (refuted at the preregistered dev gate; no ",
+  "label": null,
+  "reason": null
+ },
+ "B16-bf15cb1efc2a": {
+  "question": "段階的に深くするとき探索を毎回やり直すと、同じ発火数の予算で正答率はどれだけ失われたか",
+  "text": "[docs/promotion.md > 開発成果を限定成果へ昇格させる手順（#504） > 手順]\n`pins` のどれかが変わると CI が失敗する。値だけを更新せず、審査をやり直す。実装が呼び出す別のファイルは固定しないので、\n変更したときは査読で影響を確かめる。見送りは失敗ではなく、成果の記録はそのまま残る。",
+  "label": null,
+  "reason": null
+ },
+ "B16-d06fbcd46425": {
+  "question": "段階的に深くするとき探索を毎回やり直すと、同じ発火数の予算で正答率はどれだけ失われたか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 iterative deepening at the same firing budget, frozen manifest > 9. Results (recorded)]\n* DC (continuation): the best of the 26 schedules is S = (8, 16), with dev\n  accuracy difference -0.64 pt and dev cost ratio 0.808. The next is\n  (4, 8, 16) at -1.02 pt and 0.670. No schedule is more accurate than fixed\n  R = 16 at the same budget.\n* DR (restart): every schedule loses at least 28.2 pt (best (1, 8), cost\n  0.337). Splitting B into restarted searches leaves each stage too little\n  budget to reach a proof.\n* All 52 candidates had dev cost ratio < ",
+  "label": null,
+  "reason": null
+ },
+ "B17-25930a07bd10": {
+  "question": "論理用の人工言語、英語、データ記述の各入力形式で、正しい中間表現はそれぞれ何件得られたか",
+  "text": "[docs/input-equivalence.md > 入力経路の比較計画（#48）]\n- 明示指定した形式ごとの完全な UTF-8 入力を最大 256 バイトまで受け取る。\n  形式推測や別形式への再試行は行わない。形式や引数が不正な場合は棄権する。\n- ロジバンは `la .alis. prami la .bob.` と `la .bob. se prami la .alis.`。\n  英語は `Alis loves Bob.` と `Bob is loved by Alis.` のみ。\n  JSON は `{\"prami\":[\"alis\",\"bob\"]}` の 1 キーだけ。重複キーを認めない。\n  Datalog は `prami(alis,bob).` のような閉じた単一事実のみ。\n- 全 64 組を各形式で評価する。奇数番の組は英語とロジバンで逆順構文を使用。\n  各方式に固定した負例 12 件を加える。独立担当はこれらの開発入力を除く\n  新しい負例と別表現を採点前に固定する。意味グラフは有限で共通。\n- 変換は提案のみ。評価用の一時スナップショットに承認した事実 1 個と\n  実験用の規則 likes(X,Y) ← prami(X,Y) を 64 個置く。各組について\n  順方向、逆方向、目的語を 1 人ずらした照会を行う。正の導出は既存の\n  検査器を必ず通す。",
+  "label": null,
+  "reason": null
+ },
+ "B17-687cb63c03e2": {
+  "question": "論理用の人工言語、英語、データ記述の各入力形式で、正しい中間表現はそれぞれ何件得られたか",
+  "text": "[LS-INPUT-EQUIVALENCE OBSERVED]\n出典: docs/input-equivalence.md\n限定された一つの二項関係の4形式比較では各76/76入力の判定と各192/192下流照会が一致し、ロジバン固有の精度上の利益は認められなかった。",
+  "label": null,
+  "reason": null
+ },
+ "B17-83088a989c8c": {
+  "question": "論理用の人工言語、英語、データ記述の各入力形式で、正しい中間表現はそれぞれ何件得られたか",
+  "text": "[docs/input-equivalence.md > 入力経路の比較計画（#48）]\n- 明示指定した形式ごとの完全な UTF-8 入力を最大 256 バイトまで受け取る。\n  形式推測や別形式への再試行は行わない。形式や引数が不正な場合は棄権する。\n- ロジバンは `la .alis. prami la .bob.` と `la .bob. se prami la .alis.`。\n  英語は `Alis loves Bob.` と `Bob is loved by Alis.` のみ。\n  JSON は `{\"prami\":[\"alis\"",
+  "label": null,
+  "reason": null
+ },
+ "B17-b65122ccfe83": {
+  "question": "論理用の人工言語、英語、データ記述の各入力形式で、正しい中間表現はそれぞれ何件得られたか",
+  "text": "[docs/LogiStream_Paper_v02_ja.md > 1. 序論 > 1.3 ロジバンの選定根拠と研究上の位置付け > LS-LOJBAN-SELECTION — POLICY]\n| 比較対象 | 主目的と特徴 | 本研究での役割 |\n|---|---|---|\n| ロジバン | 発話・文章による汎用コミュニケーション、述語中心の形式文法 | 人間・機械間の共通言語候補 |\n| JSON・S式 | 構造化データ交換・形式構造の表記。意味はスキーマ等で与える | 機械表現の費用・忠実度対照 |\n| Python・Datalog | 計算・規則記述。発話対話を目的とした独自の音韻体系はない | 実行・推論および形式入力の対照 |\n| 日本語・英語 | 広い人間のコミュニケーション、豊富な言語資源 | 自然言語理解・対話の対照 |\n| Attempto Controlled English（ACE） | 英語の制御部分言語。談話表示構造への変換を備える [53, 54] | 発話可能な形式意味表現の強い比較候補 |\n| Loglan等の論理言語 | 論理言語として近い設計目的 | 選定特性の比較候補。比較実験は未実施 |",
+  "label": null,
+  "reason": null
+ },
+ "B17-c3ec9630a647": {
+  "question": "論理用の人工言語、英語、データ記述の各入力形式で、正しい中間表現はそれぞれ何件得られたか",
+  "text": "[LS-LOJBAN-SELECTION POLICY]\n出典: \nロジバンを人間と機械の共通言語を研究するための第一候補とするが、",
+  "label": null,
+  "reason": null
+ },
+ "B18-037ae95a7bcc": {
+  "question": "入力形式の比較で、独立した正しい例を追加で用意できなかった形式はどれで、なぜか",
+  "text": "[docs/LogiStream_Paper_v02_ja.md > 1. 序論 > 1.3 ロジバンの選定根拠と研究上の位置付け > LS-INPUT-EQUIVALENCE — OBSERVED]\n限定された一つの二項関係の4形式比較では各76/76入力の判定と各192/192下流照会が一致し、ロジバン固有の精度上の利益は認められなか",
+  "label": null,
+  "reason": null
+ },
+ "B18-143fa36b9730": {
+  "question": "入力形式の比較で、独立した正しい例を追加で用意できなかった形式はどれで、なぜか",
+  "text": "[docs/LogiStream_Paper_v02_ja.md > 10. 予備数値実験（実施済み） > 10.19 強い直接探索との比較・等容量の役割比較 > LS-ROLE — REFUTED]\n等容量条件での役割固有の改善は事前基準に届かなかった。初期の異容量比較では状態容量の効果と役割の効果を分離できない。",
+  "label": null,
+  "reason": null
+ },
+ "B18-301fe5a2955e": {
+  "question": "入力形式の比較で、独立した正しい例を追加で用意できなかった形式はどれで、なぜか",
+  "text": "[docs/proof-root-layouts-dev.md > #",
+  "label": null,
+  "reason": null
+ },
+ "B18-5a2a4aa628f5": {
+  "question": "入力形式の比較で、独立した正しい例を追加で用意できなかった形式はどれで、なぜか",
+  "text": "[docs/input-equivalence.md > 入力経路の比較計画（#48） > 結果]\n別担当の LS48-A では完全一致する入力を除いた 448 件を事前固定した。\n別表記の正例 192 件と各形式の負例 64 件ずつが一致。576 照会の内訳は\n検査済み肯定 216 件、非導出 360 件。Datalog は全正例が公開済みなので\n独立の正例を追加できなかった。同じ端末、同じ意味グラフでの構文試験である。\nlikes の実験規則を現実の含意と解釈しない。名前は合成識別子である。",
+  "label": null,
+  "reason": null
+ },
+ "B18-687cb63c03e2": {
+  "question": "入力形式の比較で、独立した正しい例を追加で用意できなかった形式はどれで、なぜか",
+  "text": "[LS-INPUT-EQUIVALENCE OBSERVED]\n出典: docs/input-equivalence.md\n限定された一つの二項関係の4形式比較では各76/76入力の判定と各192/192下流照会が一致し、ロジバン固有の精度上の利益は認められなかった。",
+  "label": null,
+  "reason": null
+ },
+ "B18-7c1adec965b2": {
+  "question": "入力形式の比較で、独立した正しい例を追加で用意できなかった形式はどれで、なぜか",
+  "text": "[docs/input-equivalence.md > 入力経路の比較計画（#48） > 結果]\n計画 c328028、実行 b75d022。4 形式とも正しい IR は 64/64、誤受理・\n誤変換 0/76、棄権 12/76（すべて負例）。全入力の判定は各 76/76、\n下流照会は各 192/192。長さと時間は支持例のみ。p95 は昇順 61 番目。",
+  "label": null,
+  "reason": null
+ },
+ "B18-e2fb83b4dd48": {
+  "question": "入力形式の比較で、独立した正しい例を追加で用意できなかった形式はどれで、なぜか",
+  "text": "[docs/LogiStream_Paper_v02_ja.md > 1. 序論 > 1.3 ロジバンの選定根拠と研究上の位置付け > LS-INPUT-EQUIVALENCE — OBSERVED]\n限定された一つの二項関係の4形式比較では各76/76入力の判定と各192/192下流照会が一致し、ロジバン固有の精度上の利益は認められなかった。",
+  "label": null,
+  "reason": null
+ },
+ "B18-fec390534281": {
+  "question": "入力形式の比較で、独立した正しい例を追加で用意できなかった形式はどれで、なぜか",
+  "text": "[LS-ROLE REFUTED]\n出典: docs/role-controls.md docs/phase5.md\n等容量条件での",
+  "label": null,
+  "reason": null
+ },
+ "C01-04e6fc6eb251": {
+  "question": "主張に結び付けた報酬の計算で、保留の結果は品質の分母から除かれるか",
+  "text": "[docs/claim-bound-reward-dev.md > Claim-bound reward accounting (development only)]\nThis fixed one-question synthetic comparison holds the cost at 7 nominal\nunits. The legacy acceptance bonus counts unrelated receipts; the quality\nnumerator only counts a VERIFIED outcome bound to the same claim and version\nwith an independent accepted receipt. UNKNOWN still contributes one offered\nquestion to the denominator. An unsupported VERIFIED outcome is rejected\nbefore accounting, not excused for a lower score.",
+  "label": null,
+  "reason": null
+ },
+ "C01-1feec7255ee8": {
+  "question": "主張に結び付けた報酬の計算で、保留の結果は品質の分母から除かれるか",
+  "text": "[H-HME UNRESOLVED]",
+  "label": null,
+  "reason": null
+ },
+ "C01-26f41099a34a": {
+  "question": "主張に結び付けた報酬の計算で、保留の結果は品質の分母から除かれるか",
+  "text": "[LS-DEEPEN REFUTED]\n出典: docs/phase6-stage-d.md\nStage Dで反復深化を固定深度と同じ総予算で比べると、事前登録したdev段階で両経路とも基準を満たさず（最良でも-0.64ポイント）、判定はREFUTED (dev only)である。dev の結果は、Stage Cでの反復深化の優位が予算の差によることと整合する。",
+  "label": null,
+  "reason": null
+ },
+ "C01-5d13013b9e1d": {
+  "question": "主張に結び付けた報酬の計算で、保留の結果は品質の分母から除かれるか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 iterative deepening at the same firing budget, frozen manifest > 7. Tests before test generation]\nSchedule enumeration (26 per route) and budget split (sum = B, each stage\n>= 1). DR: equals the fixed route for S = (16) with budget B (sanity path,\nnot in the grid); a stage that proves stops the route; firings sum over\nstages and never exceed B; outcome of a stage at budget b equals the\ntruncation of the budget-B run of the same scores. DC: with S whose depths\nall give identical scores, equals the single search; stage switching occurs\nexactly at t =",
+  "label": null,
+  "reason": null
+ },
+ "C01-f5514b162136": {
+  "question": "主張に結び付けた報酬の計算で、保留の結果は品質の分母から除かれるか",
+  "text": "[docs/claim-bound-reward-dev.md > Claim-bound reward accounting (development only)]\nReceipt labels are trusted fixture inputs, not authenticated identities or\nsignatures. No formal evidence is rechecked, no reward is deployed or tuned,\nand the arbitrary cost units do not measure performance. ",
+  "label": null,
+  "reason": null
+ },
+ "C02-02dccf1253d0": {
+  "question": "主張に結び付けた報酬の計算で、受領票に付いた名札は本人確認を経たものか",
+  "text": "[docs/claim-bound-reward-dev.md > Claim-bound reward accounting (development only)]\nThis fixed one-question synthetic comparison holds the cost at 7 nominal\nunits. The legacy acceptance bonus counts unrelated receipts; the quality\nnumerator only counts a VERIFIED outcome bound to the same claim and version\nwith an independent accepted ",
+  "label": null,
+  "reason": null
+ },
+ "C02-245843abef9e": {
+  "question": "主張に結び付けた報酬の計算で、受領票に付いた名札は本人確認を経たものか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "C02-5dc4534a7113": {
+  "question": "主張に結び付けた報酬の計算で、受領票に付いた名札は本人確認を経たものか",
+  "text": "[docs/claim-bound-reward-dev.md > Claim-bound reward accounting (development only)]\nReceipt labels are trusted fixture inputs, not authenticated identities or\nsignatures. No formal evidence is rechecked, no reward is deployed or tuned,\nand the arbitrary cost units do not measure performance. This is not #431\nacceptance or a general multi-agent evaluation. Run the focused ordinary\nunittest discovery with -s tests -t . -p test_claim_bound_reward_dev.py.",
+  "label": null,
+  "reason": null
+ },
+ "C02-635403f5a05b": {
+  "question": "主張に結び付けた報酬の計算で、受領票に付いた名札は本人確認を経たものか",
+  "text": "[PR #375 #358]\n出典: \nA fresh #56 proof's query-reachable leaves are compared to #99 supporting raw ",
+  "label": null,
+  "reason": null
+ },
+ "C02-8a4b872d898b": {
+  "question": "主張に結び付けた報酬の計算で、受領票に付いた名札は本人確認を経たものか",
+  "text": "[docs/retention-control-dev.md > 検査済み行の保持期間を照会履歴から選ぶ > 判断と正しさ]\n照会後に最初の更新を受けた時点で、完了した世代の始点集合を過去3世代と新しい順に照合する。次の照会は見ない。照会されない更新は世代を進めず、変更点を蓄積する。",
+  "label": null,
+  "reason": null
+ },
+ "C02-a77ffbccf677": {
+  "question": "主張に結び付けた報酬の計算で、受領票に付いた名札は本人確認を経たものか",
+  "text": "[F-RETENTION-CONTROL 保持期間の自動選択]\n出典: docs/retention-control-dev.md\n反例: 常時3世代より速いのは9列だけで、混合の8列はすべて負けた",
+  "label": null,
+  "reason": null
+ },
+ "C03-06403ceee287": {
+  "question": "在庫の日単位の合成試験で、入庫が取り消された後に、三日目の残高はいくらと答えるか",
+  "text": "[docs/gkr-event-grid-dev.md > #87 日単位のイベント順と遅着・撤回の合成回帰]\n1日認識の初期値0、2日認識の4日入庫予定1、3日認識の同日入庫3と出庫2、\n4日認識の2日分の遅着入庫2、5日認識の3日入庫の撤回を順に追加する。\n同じ有効日かつ認識日の2件は登録順を反転した別履歴も調べる。\n3日認識で3日の残高は入庫先なら1、出庫先なら途中で負になるため UNKNOWN。\n4日認識なら同じ3日の残高は両順序とも3、5日認識なら0。\n完全性の宣言を与えないため数値はすべて CONDITIONAL。認識日より後の\n有効日を問う場合の値は当時の予定に基づく投影で、実績ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C03-245843abef9e": {
+  "question": "在庫の日単位の合成試験で、入庫が取り消された後に、三日目の残高はいくらと答えるか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "C03-9abf3dff2876": {
+  "question": "在庫の日単位の合成試験で、入庫が取り消された後に、三日目の残高はいくらと答えるか",
+  "text": "[docs/gkr-event-grid-dev.md > #87 日単位のイベント順と遅着・撤回の合成回帰]\n[既存の GKR 日付規則](gkr.md) の在庫だけを対象にする。\n[時計の変換](gkr-clock.md)や[照会の再照合](gkr-replay.md)を実装し直さない。\n#35 の永続履歴や #74 の親子関係の撤回試験ではなく、メモリ上の Store\nに対する手計算表である。実行は\n`python3 -B -m unittest tests.test_gkr_event_grid_dev -v`。",
+  "label": null,
+  "reason": null
+ },
+ "C03-c58e7292c127": {
+  "question": "在庫の日単位の合成試験で、入庫が取り消された後に、三日目の残高はいくらと答えるか",
+  "text": "[docs/gkr-event-grid-dev.md > #87 日単位のイベント順と遅着・撤回の合成回帰]\n2順序×5認識日×4有効日の40件で値・状態・依存 ID 順を照合し、\n各接頭辞で固定した結果と最終ログの過去照会の Result 全体を比較する。\n同じ ID の再登録と撤回後の ID 再利用は拒否、新 ID の訂正は別記録。\nこの手計算は日単位・UTC・既定走査予算の例だけで、同日内の途中版指定、\n独立の証明検査、再起動後の永続履歴、任意時区・予",
+  "label": null,
+  "reason": null
+ },
+ "C03-e2bfdca90e47": {
+  "question": "在庫の日単位の合成試験で、入庫が取り消された後に、三日目の残高はいくらと答えるか",
+  "text": "[LS-REVISION OBSERVED]\n出典: docs/revision-forest.md\n改訂をまたぐ探索木の保持は固定始点の初回試験で有望だったが、独立再実行では事前速度基準を再現できず、速度仮説の支持は保留された。",
+  "label": null,
+  "reason": null
+ },
+ "C03-f0ae5639b6cc": {
+  "question": "在庫の日単位の合成試験で、入庫が取り消された後に、三日目の残高はいくらと答えるか",
+  "text": "[docs/revision-forest.md > 改訂をまたぐ探索木の保持（#76、#74 の部分実験） > 実行前の固定条件]\n基準 cc863c5。既定の8定数・128記録の台帳を変更しない。別の合成実験で\n正長の有向到達性と、その命題への直接の異議を独立に扱う。両方、支持のみ、\n異議のみ、いずれもなしを区別する。異議は辺を消さず、撤回は否定を作らない。\n出典スロットの新しい記録は前の記録を置換し、空なら撤回。現在の履歴ハッシュ、\n質問、経路の全辺と異議の現役記録番号を検査。不存在は探索器に依存し、\n独立した再計算で採点する。経験的真偽・確率・Lean の検証ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C03-f0f5173db1aa": {
+  "question": "在庫の日単位の合成試験で、入庫が取り消された後に、三日目の残高はいくらと答えるか",
+  "text": "[LS-FRONTIER REFUTED]\n出典: docs/system-frontier.md\n6経路の限定CPU比較における全負荷での一律優位の仮説は、その実験範囲",
+  "label": null,
+  "reason": null
+ },
+ "C04-06403ceee287": {
+  "question": "在庫の日単位の合成試験で、記録がそろっているという宣言がないとき、数値の信頼状態は何になるか",
+  "text": "[docs/gkr-event-grid-dev.md > #87 日単位のイベント順と遅着・撤回の合成回帰]\n1日認識の初期値0、2日認識の4日入庫予定1、3日認識の同日入庫3と出庫2、\n4日認識の2日分の遅着入庫2、5日認識の3日入庫の撤回を順に追加する。\n同じ有効日かつ認識日の2件は登録順を反転した別履歴も調べる。\n3日認識で3日の残高は入庫先なら1、出庫先なら途中で負になるため UNKNOWN。\n4日認識なら同じ3日の残高は両順序とも3、5日認識なら0。\n完全性の宣言を与えないため数値はすべて CONDITIONAL。認識日より後の\n有効日を問う場合の値は当時の予定に基づく投影で、実績ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C04-1ec101be2c82": {
+  "question": "在庫の日単位の合成試験で、記録がそろっているという宣言がないとき、数値の信頼状態は何になるか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n保存するのは肯定証明の元規則番号列。新しいものから順に現在の事実と元規則ですべて再検査し、不成立なら次を試す。使える証明がなければ従来の待機再開探索を行い、肯定証明または非導出の閉集合を",
+  "label": null,
+  "reason": null
+ },
+ "C04-6af996f5163e": {
+  "question": "在庫の日単位の合成試験で、記録がそろっているという宣言がないとき、数値の信頼状態は何になるか",
+  "text": "[F-HORN-ALTERNATIVES 昇格審査 DEFERRED]\n出典: docs/horn-alternatives-dev.md\n基礎 Horn の合成規則集合一つで、二つの証明が交互に必要になる96問では、証明を二つ保持して再検査する方式の論理作業量は、保持しない場合の4416に対して1035だった。\n理由: 数値は再現したが、76.6%減は証明の種類が保持数に収まる例での値で、必要な",
+  "label": null,
+  "reason": null
+ },
+ "C04-9abf3dff2876": {
+  "question": "在庫の日単位の合成試験で、記録がそろっているという宣言がないとき、数値の信頼状態は何になるか",
+  "text": "[docs/gkr-event-grid-dev.md > #87 日単位のイベント順と遅着・撤回の合成回帰]\n[既存の GKR 日付規則](gkr.md) の在庫だけを対象にする。\n[時計の変換](gkr-clock.md)や[照会の再照合](gkr-replay.md)を実装し直さない。\n#35 の永続履歴や #74 の親子関係の撤回試験ではなく、メモリ上の Store\nに対する手計算表である。実行は\n`python3 -B -m unittest tests.test_gkr_event_grid_dev -v`。",
+  "label": null,
+  "reason": null
+ },
+ "C04-b57cc145b290": {
+  "question": "在庫の日単位の合成試験で、記録がそろっているという宣言がないとき、数値の信頼状態は何になるか",
+  "text": "[docs/gkr.md > GKR：生成的知識表現と型付き時間依存関係の契約（#86） > 4. 例題での表現能力]\n| 例 | 入力 | 規則 | 注意 |\n|---|---|---|---|\n| 年齢（満年齢） | 生年月日の Fact | `completed_years` | 2/29 生まれの非閏年は `Context.leap_birthday`（`feb28` / `mar1`）で明示。日ごとの独立参照と 400 件の乱択・閏日 3000 日で",
+  "label": null,
+  "reason": null
+ },
+ "C04-e692e0fb6e33": {
+  "question": "在庫の日単位の合成試験で、記録がそろっているという宣言がないとき、数値の信頼状態は何になるか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n交替では2証明で約76.6%の作業量を削減したが、1証明では増加した。上限64の撤回列では、保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった。判定率を優先し、既定採用は保留する。合成した一規則集合であり、規則の改訂、自然言語、一般の時間短縮には結論を広げない。",
+  "label": null,
+  "reason": null
+ },
+ "C05-6470221eb42c": {
+  "question": "同じ台帳を別の人工世界で採点すると、検査を通ったのに結論が誤っていた肯定は何件あったか",
+  "text": "[F-REACH-GATE 到達性の短絡判定]\n出典: docs/reachability-shortcuts-dev.md\n問題: 一問のために始点別の全行検査を作らずに済む条件は何か\n状態: preregistration=NONE, implementation=EXPERIMENT_MODULE, correctness=CHECKED_IN_SCOPE, performance=",
+  "label": null,
+  "reason": null
+ },
+ "C05-8d685c73f244": {
+  "question": "同じ台帳を別の人工世界で採点すると、検査を通ったのに結論が誤っていた肯定は何件あったか",
+  "text": "[docs/paired-worlds-dev.md > #76：台帳で証明できることと観測の正しさ（合成 dev の事前条件）]\n静的な二世界 ",
+  "label": null,
+  "reason": null
+ },
+ "C05-a54f827a9d27": {
+  "question": "同じ台帳を別の人工世界で採点すると、検査を通ったのに結論が誤っていた肯定は何件あったか",
+  "text": "[docs/paired-worlds-dev.md > #76：台帳で証明できることと観測の正しさ（合成 dev の事前条件）]\n基準 56b8398。#46 の外部正解ラベル、#74 の[撤回列](withdrawal-stream.md)の\n台帳内到達性と異なり、**同じ入力のまま別の人工世界で採点したとき**の差を調べる。\n#71 の理論上の確実性、#72 の支持と異議、#75 の群校正を混同しない。\n#69 の探索性能・#103 の整理・GKR の時点 API は比較しない。",
+  "label": null,
+  "reason": null
+ },
+ "C05-b35a6ec2342b": {
+  "question": "同じ台帳を別の人工世界で採点すると、検査を通ったのに結論が誤っていた肯定は何件あったか",
+  "text": "[docs/paired-worlds-dev.md > #76：台帳で証明できることと観測の正しさ（合成 dev の事前条件） > 結果と限界]\n台帳上の導出可否は512/512一致、うち肯定証明47、未導出465。\n旧肯定封筒は36/36拒否。対して人工世界で結論が誤った肯定は6/512\n（肯定に限れば6/47）、誤った葉を含む正しい結論は3/512。\n未導出でも人工世界では真が3/512。これは不在を偽と判定した件数ではない。\n有効報告の誤り5/36、異議の誤り3/6。source_versions は版ごとの有効報告の\n出典名の異なり数の和32であり、独立標本数ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C05-c3a572ab853e": {
+  "question": "同じ台帳を別の人工世界で採点すると、検査を通ったのに結論が誤っていた肯定は何件あったか",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 1　",
+  "label": null,
+  "reason": null
+ },
+ "C05-d3b92b69bf52": {
+  "question": "同じ台帳を別の人工世界で採点すると、検査を通ったのに結論が誤っていた肯定は何件あったか",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 6　次の実験と判断案]\n採用基準案は、未知グラフで誤受理・判定不一致ゼロ、逐次と一括の両方で軽量差分比の総時間中央値0.80以下、同一始点の退行5%以内、ピーク1.10倍以内。全再構築とも比較する。独立検査を含めた費用を別掲し、実行前に条件を固定する。今回の同一始点対照はこの案の基準を満たさないため、既定採用は保留する。",
+  "label": null,
+  "reason": null
+ },
+ "C05-e5640f885d71": {
+  "question": "同じ台帳を別の人工世界で採点すると、検査を通ったのに結論が誤っていた肯定は何件あったか",
+  "text": "[docs/paired-worlds-dev.md > #76：台帳で証明できることと観測の正しさ（合成 dev の事前条件）]\n仮説：R の訂正前は ab,ae の肯定証明が検査を通っても結論は誤りで、\nac は誤った前提を使うのに結論だけ正しい。訂正後はこの差が消える。\n固定合成のみで乱数・学習・封印分割・実データなし。性能採否・論文や\n研究登録簿の採用記録ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C06-6005a7c56558": {
+  "question": "人工世界の比較で、支持に向けられた反対の申告自体が誤っていた割合はどれだけか",
+  "text": "[docs/selective-replay-dev.md > #76 異議付き",
+  "label": null,
+  "reason": null
+ },
+ "C06-687cb63c03e2": {
+  "question": "人工世界の比較で、支持に向けられた反対の申告自体が誤っていた割合はどれだけか",
+  "text": "[LS-INPUT-EQUIVALENCE OBSERVED]\n出典: docs/input-equivalence.md\n限定された一つの二項関係の4形式比較では各76/76入力の判定と各192/192下流照会が一致し、ロジバン固有の精度上の利益は認められなかった。",
+  "label": null,
+  "reason": null
+ },
+ "C06-a54f827a9d27": {
+  "question": "人工世界の比較で、支持に向けられた反対の申告自体が誤っていた割合はどれだけか",
+  "text": "[docs/paired-worlds-dev.md > #76：台帳で証明できることと観測の正しさ（合成 dev の事前条件）]\n基準 56b8398。#46 の外部正解ラベル、#74 の[撤回列](withdrawal-stream.md)の\n台帳内到達性と異なり、**同じ入力のまま別の人工世界で採点したとき**の差を調べる。\n#71 の理論上の確実性、#72 の支持と異議、#75 の群校正を混同しない。\n#69 の探索性能・#103 の整理・GKR の時点 API は比較しない。",
+  "label": null,
+  "reason": null
+ },
+ "C06-b2b68e4a8afc": {
+  "question": "人工世界の比較で、支持に向けられた反対の申告自体が誤っていた割合はどれだけか",
+  "text": "[LS-FRONTIER REFUTED]\n出典: docs/system-frontier.md\n6経路の限定CPU比較における全",
+  "label": null,
+  "reason": null
+ },
+ "C06-b35a6ec2342b": {
+  "question": "人工世界の比較で、支持に向けられた反対の申告自体が誤っていた割合はどれだけか",
+  "text": "[docs/paired-worlds-dev.md > #76：台帳で証明できることと観測の正しさ（合成 dev の事前条件） > 結果と限界]\n台帳上の導出可否は512/512一致、うち肯定証明47、未導出465。\n旧肯定封筒は36/36拒否。対して人工世界で結論が誤った肯定は6/512\n（肯定に限れば6/47）、誤った葉を含む正しい結論は3/512。\n未導出でも人工世界では真が3/512。これは不在を偽と判定した件数ではない。\n有効報告の誤り5/36、異議の誤り3/6。source_versions は版ごとの有効報告の\n出典名の異なり数の和32であり、独立標本数ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C06-e99645d8da7e": {
+  "question": "人工世界の比較で、支持に向けられた反対の申告自体が誤っていた割合はどれだけか",
+  "text": "[docs/input-equivalence.md > 入力経路の比較計画（#48）]\n- 採用には誤受理・誤変換・照会間違いゼロを要求する。ロジバン以外でも\n  同じ意味と全照会判定を保持できれば",
+  "label": null,
+  "reason": null
+ },
+ "C06-ed8e15eb8377": {
+  "question": "人工世界の比較で、支持に向けられた反対の申告自体が誤っていた割合はどれだけか",
+  "text": "[docs/paired-worlds-dev.md > #76：台帳で証明できることと観測の正しさ（合成 dev の事前条件）]\n静的な二世界 L・R を手で固定する。L の真の直接辺は ab,bc,be,dc、\nR は ad,bc,be,dc。正長到達には L で ac,ae、R で ac を加える。\n真の辺は採点専用で、推論器は台帳の観測・承認だけを使う。\n閉世界での誤り判定はこの全指定された人工世界だけ。撤回や未導出を否定にしない。",
+  "label": null,
+  "reason": null
+ },
+ "C06-f97522799f8d": {
+  "question": "人工世界の比較で、支持に向けられた反対の申告自体が誤っていた割合はどれだけか",
+  "text": "[docs/system-frontier.md > 履歴ごとの証明再利用と総費用の比較（#44） > 追試の事前条件]\n不一致時にも照会の構文解析を繰り返していたため、前回の文字列と異なる場合は\n直ちに新規探索する。再利用時は版・要求・証明を必ず再検査する。\n新規 seed 21–25、同じ 4 負荷、同じ判定条件で最短と改善版だけを比較。\n元の全 6 方式の測定は 97e0159 に固定し、追試を混ぜない。",
+  "label": null,
+  "reason": null
+ },
+ "C07-580a55f89918": {
+  "question": "登録済みの基底証明を再検査する門で、設定を選び直す前に保存した証明はどう扱われるか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/horn-alternatives-dev.md\n問題: 撤回後に、保存した別の Horn 証明を再検査して再探索を省けるか\n状態: preregistration=NONE, implementation=REPRODUCTION_SCRIPT, correctness=CHECKED_IN_SCOPE, ",
+  "label": null,
+  "reason": null
+ },
+ "C07-63f3fc9e2423": {
+  "question": "登録済みの基底証明を再検査する門で、設定を選び直す前に保存した証明はどう扱われるか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に",
+  "label": null,
+  "reason": null
+ },
+ "C07-6409aba52736": {
+  "question": "登録済みの基底証明を再検査する門で、設定を選び直す前に保存した証明はどう扱われるか",
+  "text": "[docs/ground-revalidation.md > 登録済み基底証明を使う時点での再検査（#74 部分）]\n例：承認済み規則を a→q から b→q のみに変更する。台帳の撤回も\nスナップショット変更もなく、両事実が公理でも旧経路は使えない。\nb→q の候補は再検査で通るが、次に b の公理承認を外すと再び保留する。\n[テスト](../rust/semantic-kernel/tests/revalidation.rs) は同じ版番号での\n規則本体の変更、検査停止と復帰、別インスタンス、予算不足も確認する。\nrust/semantic-kernel で ",
+  "label": null,
+  "reason": null
+ },
+ "C07-7accf4e27202": {
+  "question": "登録済みの基底証明を再検査する門で、設定を選び直す前に保存した証明はどう扱われるか",
+  "text": "[docs/ground-revalidation.md > 登録済み基底証明を使う時点での再検査（#74 部分）]\n[#71](epistemic-contract.md) の Claim::current は既に理論 ID と証明の\nスナップショットを照合する。ProvenCert::verifier は ground::verify/v1 固定で、\n承認を停止してから同じ検証器名に戻ったかどうかは扱わない。\n[#147](amc-transactions.md) は整理結果を公開する時の版照合、\n[#159](withdrawal-audit.md) は固定規則のもとでの原記録撤回を扱う。",
+  "label": null,
+  "reason": null
+ },
+ "C07-b78e373efdb0": {
+  "question": "登録済みの基底証明を再検査する門で、設定を選び直す前に保存した証明はどう扱われるか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n保存するのは肯定証明の元規則番号列。新しいものから順に現在の事実と元規則ですべて再検査し、不成立なら次を試す。使える証明がなければ従来の待機再開探索を行い、肯定証明または非導出の閉集合を元入力で再検査する。保存証明の失敗だけでは非導出としない。再検査・索引構築・探索・最終検査は同じ作業予算から引き、足りなければ UNKNOWN。リスト操作や実時間、バイト数は測定しない。入力は検証済み整数を前提とする。",
+  "label": null,
+  "reason": null
+ },
+ "C07-b91f595a65a8": {
+  "question": "登録済みの基底証明を再検査する門で、設定を選び直す前に保存した証明はどう扱われるか",
+  "text": "[docs/ground-revalidation.md > 登録済み基底証明を使う時点での再検査（#74 部分）]\nここでは [ProofGate](../rust/semantic-kernel/src/epistemic/revalidation.rs)\nを明示的に使う場合に限り、単一プロセスの所有者が選択した検証器・理論・\nスナップショットの組を1世代とする。既存の Claim・証明書や台帳は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "C08-13af08cf226d": {
+  "question": "登録済みの基底証明を再検査する門では防げない使い方は何か",
+  "text": "[docs/ground-revalidation.md > 登録済み基底証明を使う時点での再検査（#74 部分）]\n例：承認済み規則を a→q から b→q のみに変更する。台帳の撤回も\nスナップショット変更もなく、両事実が公理でも旧経路は使えない。\nb→q の候補は再検査で通るが、次に b の公理承認を外すと再び保留する。\n[テスト](../rust/semantic-kernel/tests/revalidation.rs) は同じ版番号での\n規則本体の変更、検査停止と復帰、別インスタンス、予算不足も確認する。\nrust/semantic-kernel で `cargo test --locked --offline --test revalidation`。",
+  "label": null,
+  "reason": null
+ },
+ "C08-580a55f89918": {
+  "question": "登録済みの基底証明を再検査する門では防げない使い方は何か",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/horn-alternatives-dev.md\n問題: 撤回後に、保存した別の Horn 証明を再検査して再探索を省けるか\n状態: preregistration=NONE, implementation=REPRODUCTION_SCRIPT, correctness=CHECKED_IN_SCOPE, ",
+  "label": null,
+  "reason": null
+ },
+ "C08-5fe014661f37": {
+  "question": "登録済みの基底証明を再検査する門では防げない使い方は何か",
+  "text": "[docs/ground-revalidation.md > 登録済み基底証明を使う時点での再検査（#74 部分）]\n[#71](epistemic-contract.md) の Claim::current は既に理論 ID と証明の\nスナップショットを照合する。ProvenCert::verifier は ground::verify/v1 固定で、\n承認を停止してから同じ検証器名に戻ったかどうかは扱わない。\n[#147](amc-transactions.md) は整理結果を公開する時の版照合、\n[",
+  "label": null,
+  "reason": null
+ },
+ "C08-a08287d95352": {
+  "question": "登録済みの基底証明を再検査する門では防げない使い方は何か",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n保存するのは肯定証明の元規則番号列。新しいものから順に現在の事実と元規則ですべて再検査し、不成立なら次を試す。使える証明がなければ従来の待機再開探索を行い、肯定証明または非導出の閉集合を元入力で再検査する。保存証明の失敗だけでは非導出としない。再検査・索引構築・探索・最終検査は同じ作業予算から引",
+  "label": null,
+  "reason": null
+ },
+ "C08-b91f595a65a8": {
+  "question": "登録済みの基底証明を再検査する門では防げない使い方は何か",
+  "text": "[docs/ground-revalidation.md > 登録済み基底証明を使う時点での再検査（#74 部分）]\nここでは [ProofGate](../rust/semantic-kernel/src/epistemic/revalidation.rs)\nを明示的に使う場合に限り、単一プロセスの所有者が選択した検証器・理論・\nスナップショットの組を1世代とする。既存の Claim・証明書や台帳は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "C08-e692e0fb6e33": {
+  "question": "登録済みの基底証明を再検査する門では防げない使い方は何か",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n交替では2証明で約76.6%の作業量を削減したが、1証明では増加した。上限64の撤回列では、保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった。判定率を優先し、既定採用は保留する。合成した一規則集合であり、規則の改訂、自然言語、一般の時間短縮には結論を広げない。",
+  "label": null,
+  "reason": null
+ },
+ "C09-74a9acbd836c": {
+  "question": "合成した実行の受領票で、時刻が同じとき、締めの受領票はどの順に並ぶ必要があるか",
+  "text": "[F-ROW-FIRST 検査済み行の優先]\n出典: docs/row-first-dev.md\n問題: 検査済みの行があるときに短絡判定の手間を省けるか\n状態: preregistration=NONE, implementation=EXPERIMENT_MODULE, correctness=CHECKED_IN_SCOPE, performance=",
+  "label": null,
+  "reason": null
+ },
+ "C09-821964388ed8": {
+  "question": "合成した実行の受領票で、時刻が同じとき、締めの受領票はどの順に並ぶ必要があるか",
+  "text": "[docs/amc-transactions.md > AMC：トランザクション型スナ",
+  "label": null,
+  "reason": null
+ },
+ "C09-d542beb23f04": {
+  "question": "合成した実行の受領票で、時刻が同じとき、締めの受領票はどの順に並ぶ必要があるか",
+  "text": "[docs/snapshot-verifier-selection-dev.md > 検査器選択世代の公開直前照合（合成開発対照）]\nこの対照では信頼側が同じ生きたStoreの一回の新規stageを所有し、その前後で選択に変化がないことを観測する。復帰後の新規jobは再検査できるが、再開されたjob・別Store・復元できない証拠は棄権する。公開済みjobの再送は以前の受領票で、このhookには到達しない。旧版を明示した読者の回答は旧派生版と現在の可視性の既存契約のまま。履歴票の再送前後で公開ポインターと選択世代が一致することも確認する。これらを現行世代の承認とは扱わない。",
+  "label": null,
+  "reason": null
+ },
+ "C09-dbd167825e3f": {
+  "question": "合成した実行の受領票で、時刻が同じとき、締めの受領票はどの順に並ぶ必要があるか",
+  "text": "[docs/stage-d-run-receipt-dev.md > Synthetic Stage D run receipt (development only)]\nThe trust side fixes one run ID and ",
+  "label": null,
+  "reason": null
+ },
+ "C09-e05fac560db5": {
+  "question": "合成した実行の受領票で、時刻が同じとき、締めの受領票はどの順に並ぶ必要があるか",
+  "text": "[docs/stage-d-run-receipt-dev.md > Synthetic Stage D run receipt (development only)]\nThe trust side fixes one run ID and its job keys. The verifier compares the\nsame run ID across the opening marker, one terminal event per key, and the\nclosing receipt, then recomputes the receipt digest from the supplied output.\nExplicit sequence resolves a tie in the synthetic ticks: the closing receipt\nmust come after every terminal event. No tie can be resolved by clock alone.",
+  "label": null,
+  "reason": null
+ },
+ "C09-f6b82de56bbb": {
+  "question": "合成した実行の受領票で、時刻が同じとき、締めの受領票はどの順に並ぶ必要があるか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会 > 判定順と保証]\n1. [RowFirst](../logistream/experiments/reachability_shortcuts.py) は始点の検査済み行を探す。空の行も有効。行があれば到達先の欠落を未導出と扱える。\n2. 行がなければ、終点の肯定記録ゼロ、直接辺の出典、始点別の全行検査の順に試す。全行検査だけが行を登録する。256行の FIFO で、出典の交替を含む全更新で破棄する。明示的な異議は別に読む。\n3. 外部からの受理を想定した [verify_batch](../logistream/experiments/reachability_audit.py) は信頼側が固定した履歴と版、照会を受け取る。原記録を SharedMemory で再生し、版を照合してから候補を検査する。生成側の件数表と行キャッシュは読まない。原記録は信頼できる単一書込器が発行したものに限る。探索実装の一部を共有するため独立実装による形式証明ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C10-26f41099a34a": {
+  "question": "合成した実行の受領票の検査は、項目の真正性まで保証するか",
+  "text": "[LS-DEEPEN REFUTED]\n出典: docs/phase6-stage-d.md\nStage Dで反復深化を固定深度と同じ総予算で比べると、事前登録したdev段階で両経路とも基準を満たさず（最良でも-0.64ポイント）、判定はREFUTED (dev only)である。dev の結果は、Stage Cでの反復深化の優位が予算の差によることと整合する。",
+  "label": null,
+  "reason": null
+ },
+ "C10-4f69d8ef4736": {
+  "question": "合成した実行の受領票の検査は、項目の真正性まで保証するか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 ",
+  "label": null,
+  "reason": null
+ },
+ "C10-5ca22f641fdd": {
+  "question": "合成した実行の受領票の検査は、項目の真正性まで保証するか",
+  "text": "[docs/stage-d-run-receipt-dev.md > Synthetic Stage D run receipt (development only)]\nThe existing Stage D runner and saved results are unchanged. This checks an\ninternally consistent synthetic trace; it does not authenticate any fields,\nvalidate output semantics or real timestamps, repair old provenance, or\nrecover a historical execution. It is not a scientific verdict or a benchmark.",
+  "label": null,
+  "reason": null
+ },
+ "C10-6b5e1dbae42d": {
+  "question": "合成した実行の受領票の検査は、項目の真正性まで保証するか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 iterative deepening at the same firing budget, frozen manifest > 9. Results (recorded)]\nInterpretation and limits.",
+  "label": null,
+  "reason": null
+ },
+ "C10-ae4290227d2d": {
+  "question": "合成した実行の受領票の検査は、項目の真正性まで保証するか",
+  "text": "[F-REACH-GATE 到達性の",
+  "label": null,
+  "reason": null
+ },
+ "C10-ef0ddbe2aa13": {
+  "question": "合成した実行の受領票の検査は、項目の真正性まで保証するか",
+  "text": "[docs/amc-transactions.md > AMC：トランザクション型スナップショットと",
+  "label": null,
+  "reason": null
+ },
+ "C10-f4a87d02e01e": {
+  "question": "合成した実行の受領票の検査は、項目の真正性まで保証するか",
+  "text": "[docs/s3-run-right.md > S3 公式評価の実行権（#127、#292） > 信頼の境界]\n- 協力者向け状態機械は責任者の自己申告文字列を承認ファイルと照合するだけで、\n  GitHub の身元を認証しない。公式入口の `--responsible` は起動を許可しない。\n- `panel(\"test\", …)` は常に拒否する。これは通常の診断による誤生成の防護であり、\n  公開の生成条件を独立隔離するアクセス制御ではない。\n- 合成対照が示す一回性は、新規作成の受理と既存参照の拒否に限る。公式運用の一回性は、\n  中央タグの保護、認証済みの主体、および同一試行の受領の検証がそろわなければ成立しない。\n- 実行環境は4項目の一致だけを見る。依存ライブラリ全体やハードウェアの同一性は保証しない。",
+  "label": null,
+  "reason": null
+ },
+ "C11-15f907ac7dd2": {
+  "question": "矛盾する観測を二回整理する比較で、準備完了の応答は整理の確定を意味するか",
+  "text": "[H-AMC UNRESOLVED]\n出典: \nlongitudinal capability and cost of consolidation",
+  "label": null,
+  "reason": null
+ },
+ "C11-16503fc67477": {
+  "question": "矛盾する観測を二回整理する比較で、準備完了の応答は整理の確定を意味するか",
+  "text": "[docs/amc-consolidation.md > AMC：適応的記憶整理の契約（#94） > 1. 決定（ADR）]\n**帰結",
+  "label": null,
+  "reason": null
+ },
+ "C11-1a37e5bcdbeb": {
+  "question": "矛盾する観測を二回整理する比較で、準備完了の応答は整理の確定を意味するか",
+  "text": "[LS-AMC PROPOSED]\n出典: \nAMCによる周期的・イベント駆動の記憶整理と技能抽出は研究提案であり、確立済みの機能ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C11-5a3da4884e11": {
+  "question": "矛盾する観測を二回整理する比較で、準備完了の応答は整理の確定を意味するか",
+  "text": "[docs/amc-consolidation.md > AMC：適応的記憶整理の契約（#94） > 1. 決定（ADR）]\n**帰結。** 整理の採否は全費用を含む多目的比較でしか決められない（§7）。本 PR はその比較の前提となる契約だけを固定する。",
+  "label": null,
+  "reason": null
+ },
+ "C11-9085b9e5927c": {
+  "question": "矛盾する観測を二回整理する比較で、準備完了の応答は整理の確定を意味するか",
+  "text": "[LS-LOJBAN-EFFECT UNRESOLVED]\n出典: docs/",
+  "label": null,
+  "reason": null
+ },
+ "C11-e6814f356110": {
+  "question": "矛盾する観測を二回整理する比較で、準備完了の応答は整理の確定を意味するか",
+  "text": "[docs/amc-consolidation.md > AMC：適応的記憶整理の契約（#94） > 7. トリガーと資源]\n**安全上の失効は整理のトリガーではない。** 撤回・期限切れ・ACL 変更は #74/#90 の経路で即時に反映し、定期整理を待たない。",
+  "label": null,
+  "reason": null
+ },
+ "C11-fdd3775f960e": {
+  "question": "矛盾する観測を二回整理する比較で、準備完了の応答は整理の確定を意味するか",
+  "text": "[docs/amc-conflict-repeat-dev.md > Repeated conflict comparison with explicit raw fallback]\nREADY is only a preflight response; it does not commit the AMC job or call\na publisher. ORIGINAL returns the separately checked raw replay, never the\nuntrusted derived answer. If the fixed trusted original is unavailable or\ncannot be pinned and replayed, UNKNOWN has no answer. The test does not\nestablish a production publication hook, durable recovery, general\nequivalence, Lean certification, natural-language semantics or #96 acceptance.",
+  "label": null,
+  "reason": null
+ },
+ "C12-0dce70cc8c4d": {
+  "question": "矛盾する観測を二回整理する比較で、信頼できる原本が使えないとき、答えはどうなるか",
+  "text": "[LS-AMC ",
+  "label": null,
+  "reason": null
+ },
+ "C12-15f907ac7dd2": {
+  "question": "矛盾する観測を二回整理する比較で、信頼できる原本が使えないとき、答えはどうなるか",
+  "text": "[H-AMC UNRESOLVED]\n出典: \nlongitudinal capability and cost of consolidation",
+  "label": null,
+  "reason": null
+ },
+ "C12-434d84dc9b1d": {
+  "question": "矛盾する観測を二回整理する比較で、信頼できる原本が使えないとき、答えはどうなるか",
+  "text": "[docs/papers/README.md > LogiStream の論文構成]\n|テーマ|中心となる問い|現状と独立原稿に必要な証拠|\n|---|---|---|\n|1　全体設計と研究枠組み|どの入出力・証明・費用の契約で異種機構を比較できるか|LS-DIRECT、",
+  "label": null,
+  "reason": null
+ },
+ "C12-5a3da4884e11": {
+  "question": "矛盾する観測を二回整理する比較で、信頼できる原本が使えないとき、答えはどうなるか",
+  "text": "[docs/amc-consolidation.md > AMC：適応的記憶整理の契約（#94） > 1. 決定（ADR）]\n**帰結。** 整理の採否は全費用を含む多目的比較でしか決められない（§7）。本 PR はその比較の前提となる契約だけを固定する。",
+  "label": null,
+  "reason": null
+ },
+ "C12-5cd1d8eecfa8": {
+  "question": "矛盾する観測を二回整理する比較で、信頼できる原本が使えないとき、答えはどうなるか",
+  "text": "[docs/amc-conflict-repeat-dev.md > Repeated conflict comparison with explicit raw fallback]\nREADY is only a preflight response; it does not commit the AMC job or call\na publisher. ORIGINAL returns the separately checked raw replay, never the\nuntrusted derived answer. If the fixed ",
+  "label": null,
+  "reason": null
+ },
+ "C12-789b7f3df119": {
+  "question": "矛盾する観測を二回整理する比較で、信頼できる原本が使えないとき、答えはどうなるか",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 2　信頼境界を先に決める]\n試作は既存と同様、信頼できる単一書込器からの更新を前提にする。版ハッシュが一致しても、派生索引の内容が正しいとは限らない。[破損試験](../tests/test_reachability_shortcuts.py) で 0→1→2 がある状態から終点2のカウンタだけを壊すと、試作自身の check_evidence は空経路を受理した。別に再生した SparseSupports は拒否した。これは前提を意図的に破った反例で、通常の更新から生じた障害ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C12-e20c1103e4c2": {
+  "question": "矛盾する観測を二回整理する比較で、信頼できる原本が使えないとき、答えはどうなるか",
+  "text": "[F-REACH-GATE 到達性の短絡判定]\n出典: docs/reachability-shortcuts-dev.md\n限界: 信頼できる単一書込器が前提。一括時に全再構築より速いとは確定していない。独立検査の費用は計時外",
+  "label": null,
+  "reason": null
+ },
+ "C12-fdd3775f960e": {
+  "question": "矛盾する観測を二回整理する比較で、信頼できる原本が使えないとき、答えはどうなるか",
+  "text": "[docs/amc-conflict-repeat-dev.md > Repeated conflict comparison with explicit raw fallback]\nREADY is only a preflight response; it does not commit the AMC job or call\na publisher. ORIGINAL returns the separately checked raw replay, never the\nuntrusted derived answer. If the fixed trusted original is unavailable or\ncannot be pinned and replayed, UNKNOWN has no answer. The test does not\nestablish a production publication hook, durable recovery, general\nequivalence, Lean certification, natural-language semantics or #96 acceptance.",
+  "label": null,
+  "reason": null
+ },
+ "C13-5560fcbdf96c": {
+  "question": "時差を明示した年齢の再照合では、照会と候補日をいくつ比べたか",
+  "text": "[PR #407 #358]\n出典: docs/commit-day-hme-live-spike.md\nCompare 14 ordered arrivals against independent replay of old/current knowledge days and publication ABA, including an on-disk reader reopen with ",
+  "label": null,
+  "reason": null
+ },
+ "C13-5630bc0f8cd3": {
+  "question": "時差を明示した年齢の再照合では、照会と候補日をいくつ比べたか",
+  "text": "[docs/gkr-fixed-offset-replay-dev.md > 明示固定オフセットでの合成年齢再照合（#87）]\n`python -B -E -S -m unittest tests.test_gkr_fixed_offset_replay_dev`",
+  "label": null,
+  "reason": null
+ },
+ "C13-a96a10eaca81": {
+  "question": "時差を明示した年齢の再照合では、照会と候補日をいくつ比べたか",
+  "text": "[docs/gkr-fixed-offset-replay-dev.md > 明示固定オフセットでの合成年齢再照合（#87）]\nこれは同じ内容の再計算であり、発行履歴・署名・認証・改竄耐性を保証しない。\n未加工の旧wire票や異なるscopeの票は拒否するが、旧wireで正しい現行scopeに\nついて生成した完全同内容を明示modeで包み直し、正規バイトが一致すれば通る。",
+  "label": null,
+  "reason": null
+ },
+ "C13-af9ab89fdf03": {
+  "question": "時差を明示した年齢の再照合では、照会と候補日をいくつ比べたか",
+  "text": "[docs/gkr-fixed-offset-replay-dev.md > 明示固定オフセットでの合成年齢再照合（#87）]\n固定された40照会・1,180候補日は同一プロセスで比較する。別プロセスでは\nPOSIXパイプ経由で原本・候補・信頼scopeを分離し、現行票／同じ値の旧cut票／\n未加工の裸票の3例のみを検査する。耐障害・物理永続性や実地域の時区・法的\n年齢、性能、#87全体の受入は対象外。",
+  "label": null,
+  "reason": null
+ },
+ "C13-d06e4169d650": {
+  "question": "時差を明示した年齢の再照合では、照会と候補日をいくつ比べたか",
+  "text": "[docs/gkr-replay.md > #86 ローカル日付照会結果の再照合（合成・任意利用） > #87 月精度を保った訂正の対照]\n月精度用の照会と票（`gkr_month_age`）を使い、日付版の入口や票とは\n区別する。合成の同一 Store に 2000 年 2 月の出生記録を入れ、翌知識日に\n取り消して 2000 年 3 月の記録を登録する。5 有効日 × 閏日方針 2 種 ×\n知識日 2 日 × 追記前後の 2 履歴で、40 照会の期待を候補日ごとの独立計算\n（1,180 件）と照合する。未出生の候補が一つでもあれば年齢は返さず、\n",
+  "label": null,
+  "reason": null
+ },
+ "C13-edb5a536f902": {
+  "question": "時差を明示した年齢の再照合では、照会と候補日をいくつ比べたか",
+  "text": "[docs/commit-day-hme-live-spike.md > Current commit, knowledge day and HME receipt (Refs #358)]\nThis optional development test joins existing fixed-profile checks on one\nsynthetic SQLite file. The #400 fixture is the only writer of canonical\nraw records and matching commit annotations. A #389 receiver stays\nalive while the committed view is read again through a separate read-only\nconnection at receipt. The native proof and public-principal visibility\nchecks, actual HME candidate, native receipt settlement and projection\nstill run. The caller fixes the pin, expected current commit cut and\n",
+  "label": null,
+  "reason": null
+ },
+ "C14-5630bc0f8cd3": {
+  "question": "時差を明示した年齢の再照合が一致しても、保証されないことは何か",
+  "text": "[docs/gkr-fixed-offset-replay-dev.md > 明示固定オフセットでの合成年齢再照合（#87）]\n`python -B -E -S -m unittest tests.test_gkr_fixed_offset_replay_dev`",
+  "label": null,
+  "reason": null
+ },
+ "C14-5bffe8512a17": {
+  "question": "時差を明示した年齢の再照合が一致しても、保証されないことは何か",
+  "text": "[F-REACH-GATE 到達性の短絡判定]\n出典: docs/reachability-shortcuts-dev.md\n問題:",
+  "label": null,
+  "reason": null
+ },
+ "C14-687cb63c03e2": {
+  "question": "時差を明示した年齢の再照合が一致しても、保証されないことは何か",
+  "text": "[LS-INPUT-EQUIVALENCE OBSERVED]\n出典: docs/input-equivalence.md\n限定された一つの二項関係の4形式比較では各76/76入力の判定と各192/192下流照会が一致し、ロジバン固有の精度上の利益は認められなかった。",
+  "label": null,
+  "reason": null
+ },
+ "C14-789b7f3df119": {
+  "question": "時差を明示した年齢の再照合が一致しても、保証されないことは何か",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 2　信頼境界を先に決める]\n試作は既存と同様、信頼できる単一書込器からの更新を前提にする。版ハッシュが一致しても、派生索引の内容が正しいとは限らない。[破損試験](../tests/test_reachability_shortcuts.py) で 0→1→2 がある状態から終点2のカウンタだけを壊すと、試作自身の check_evidence は空経路を受理した。別に再生した SparseSupports は拒否した。これは前提を意図的に破った反例で、通常の更新から生じた障害ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C14-7c5980a908de": {
+  "question": "時差を明示した年齢の再照合が一致しても、保証されないことは何か",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 5　探索的な測定結果]\n- 延べ",
+  "label": null,
+  "reason": null
+ },
+ "C14-7f6f6779325d": {
+  "question": "時差を明示した年齢の再照合が一致しても、保証されないことは何か",
+  "text": "[docs/gkr-fixed-offset-replay-dev.md > 明示固定オフセットでの合成年齢再照合（#87）]\n既定は変更しない。既存 wire/1 の tz は原本選択ラベルで、時計規則とは別。\n固定オフセットを要求する呼出側だけが、別に指定する信頼scopeで\nfixed-offset-age-archive-dev/1 を選ぶ。UTCまたは固定 UTC±HH:MM を使い、\n時計の前後オフセットと、選択cutおよび知識日に含まれる対象原本のラベルを\n照合する。記号ラベル、UTC-00:00、型不正、ラベル別名は受け入れない。",
+  "label": null,
+  "reason": null
+ },
+ "C14-9d0f7bdab817": {
+  "question": "時差を明示した年齢の再照合が一致しても、保証されないことは何か",
+  "text": "[docs/snapshot-verifier-selection-dev.md > 検査器選択世代の公開直前照合（合成開発対照）]\nこの対照では信頼側が同じ生きたStoreの一回の新規stageを所有し、その前後で選択に変化がないことを観測する。復帰後の新規jobは再検査できるが、再開されたjob・別Store・復元できない証拠は棄権する。公開済みjobの再送は以前の受領票で、このhookには到達しない。",
+  "label": null,
+  "reason": null
+ },
+ "C14-a96a10eaca81": {
+  "question": "時差を明示した年齢の再照合が一致しても、保証されないことは何か",
+  "text": "[docs/gkr-fixed-offset-replay-dev.md > 明示固定オフセットでの合成年齢再照合（#87）]\nこれは同じ内容の再計算であり、発行履歴・署名・認証・改竄耐性を保証しない。\n未加工の旧wire票や異なるscopeの票は拒否するが、旧wireで正しい現行scopeに\nついて生成した完全同内容を明示modeで包み直し、正規バイトが一致すれば通る。",
+  "label": null,
+  "reason": null
+ },
+ "C15-0067124a3a85": {
+  "question": "導けない問いの飽和を調べた事後診断で、需要駆動の規則発火数の中央値はいくつか",
+  "text": "[docs/stage-b-negative-diagnostic.md > #69: Stage B H-cell negative saturation diagnosis > Reproduction and results]\nSee the new per-task [result JSON](",
+  "label": null,
+  "reason": null
+ },
+ "C15-18922816428b": {
+  "question": "導けない問いの飽和を調べた事後診断で、需要駆動の規則発火数の中央値はいくつか",
+  "text": "[docs/stage-b-negative-diagnostic.md > #69: Stage B H-cell negative saturation diagnosis > Reproduction and results]\n| Counter on these 242 tasks | min | median | max |\n| --- | ---: | ---: | ---: |\n| All rules | 46 | 108 | 281 |\n| Full-graph firings | 17 | 66 | 225 |\n| Demand-selected rules | 7 | 25 | 54 |\n| Demand rule firings | 0 | 10 | 29 |\n| Demand backward body visits | 11 | 40 | 94 |\n| Demand forward body visits | 2 | 24 | 62 |",
+  "label": null,
+  "reason": null
+ },
+ "C15-19812e061724": {
+  "question": "導けない問いの飽和を調べた事後診断で、需要駆動の規則発火数の中央値はいくつか",
+  "text": "[docs/binding.md > 人物の選択と語順の正規化（#115）]\n[事前登録](binding-protocol.md) 99acb1d、[生成器](../reproduction/binding_panel.py)、\n[初回結果](../results/binding-v1.json) 実行 681ad0008ce782595f05447e5e7a45f4925031d5。\n[事後診断の条件](binding-repair.md) e3ec374、\n[診断結果](../results/binding-repair-v1.json) 実行 f7436dfbba7a33ce9b7ee7896187885762158f72。\n初回の検査後正答率差に限り判定基準を事前に固定した。",
+  "label": null,
+  "reason": null
+ },
+ "C15-1a37e5bcdbeb": {
+  "question": "導けない問いの飽和を調べた事後診断で、需要駆動の規則発火数の中央値はいくつか",
+  "text": "[LS-AMC PROPOSED]\n出典: \nAMCによる周期的・イベント駆動の記憶整理と技能抽出は研究提案であり、確立済みの機能ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C15-1f0480de6ec8": {
+  "question": "導けない問いの飽和を調べた事後診断で、需要駆動の規則発火数の中央値はいくつか",
+  "text": "[docs/external-transfer.md > 外部生成器への転移試験（#46） > 追試の結果と設計判断]\n全入力の変換時間の中央値は初回文法 44.1 µs、拡張文法 388.8 µs。\n解析成功時の推論時間の中央値は全探索・需要駆動の順に初回文法\n184.2・174.2 µs、拡張文法 324.3・260.8 µs だった。解析成功の集合が\n異なるため、文法間の推論時間の差には問題構成の変化も含まれる。",
+  "label": null,
+  "reason": null
+ },
+ "C15-68da255f4f2e": {
+  "question": "導けない問いの飽和を調べた事後診断で、需要駆動の規則発火数の中央値はいくつか",
+  "text": "[H-CD REFUTED]\n出典: docs/phase6-stage-b.md\n",
+  "label": null,
+  "reason": null
+ },
+ "C15-8b78c10a06d4": {
+  "question": "導けない問いの飽和を調べた事後診断で、需要駆動の規則発火数の中央値はいくつか",
+  "text": "[LS-ORDER OBSERVED]\n出典: docs/binding.md\n逆順受動で全件棄権した位置方式は、助詞ごと項を並べ直す事後診断で同じ問題に全件正答した。",
+  "label": null,
+  "reason": null
+ },
+ "C15-b1bb8394984b": {
+  "question": "導けない問いの飽和を調べた事後診断で、需要駆動の規則発火数の中央値はいくつか",
+  "text": "[docs/stage-b-negative-diagnostic.md > #69: Stage B H-cell negative saturation diagnosis > Reproduction and results]\n| Counter on these 242 tasks | min | median | max |\n| --- | ---: | ---: | ---: |\n| All rules | 46 | 108 | 281 |\n| Full-graph firings | ",
+  "label": null,
+  "reason": null
+ },
+ "C16-19812e061724": {
+  "question": "導けない問いの飽和を調べた事後診断で、二種類の発火数はそのまま比べてよいか",
+  "text": "[docs/binding.md > 人物の選択と語順の正規化（#115）]\n[事前登録](binding-protocol.md) 99acb1d、[生成器](../reproduction/binding_panel.py)、\n[初回結果](../results/binding-v1.json) 実行 681ad0008ce782595f05447e5e7a45f4925031d5。\n[事後診断の条件](binding-repair.md) e3ec374、\n[診断結果](../results/binding-repair-v1.json) 実行 f7436dfbba7a33ce9b7ee7896187885762158f72。\n初回の検査後正答率差に限り判定基準を事前に固定した。",
+  "label": null,
+  "reason": null
+ },
+ "C16-245843abef9e": {
+  "question": "導けない問いの飽和を調べた事後診断で、二種類の発火数はそのまま比べてよいか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "C16-8b78c10a06d4": {
+  "question": "導けない問いの飽和を調べた事後診断で、二種類の発火数はそのまま比べてよいか",
+  "text": "[LS-ORDER OBSERVED]\n出典: docs/binding.md\n逆順受動で全件棄権した位置方式は、助詞ごと項を並べ直す事後診断で同じ問題に全件正答した。",
+  "label": null,
+  "reason": null
+ },
+ "C16-a65faf403cc8": {
+  "question": "導けない問いの飽和を調べた事後診断で、二種類の発火数はそのまま比べてよいか",
+  "text": "[docs/stage-b-negative-diagnostic.md > #69: Stage B H-cell negative saturation diagnosis > Reproduction and results]\nSee the new per-task [result JSON](../results/stage-b-negative-diagnostic.json).\nFull-graph firings add unique derived atoms; the demand counter may count\nmultiple rules with the same head. They are **not identical work units**.\nDemand's index construction, slicing, proof checks, allocations and runtime\nare not represented by its firing count. No latency, RSS, equal-budget\nimprovement or generally superior architecture is inferred. NONDERIVED is an\nevaluator's saturation report, not a standalone checked negative certificate.",
+  "label": null,
+  "reason": null
+ },
+ "C16-b4f1566aac5f": {
+  "question": "導けない問いの飽和を調べた事後診断で、二種類の発火数はそのまま比べてよいか",
+  "text": "[H-CD REFUTED]\n出典: docs/phase6-stage-b.md\nStage B improvement greater than +3 percentage points at fixed selection",
+  "label": null,
+  "reason": null
+ },
+ "C16-da9c28c75717": {
+  "question": "導けない問いの飽和を調べた事後診断で、二種類の発火数はそのまま比べてよいか",
+  "text": "[docs/stage-b-negative-diagnostic.md > #69: Stage B H-cell negative saturation diagnosis > Reproduction and results]\nSee the new per-task [result JSON](../results/stage-b-negative-diagnostic.json).\nFull-graph firings add unique derived atoms; the ",
+  "label": null,
+  "reason": null
+ },
+ "C16-fbff5771631e": {
+  "question": "導けない問いの飽和を調べた事後診断で、二種類の発火数はそのまま比べてよいか",
+  "text": "[docs/stage-b-negative-diagnostic.md > #69: Stage B H-cell negative saturation diagnosis > Reproduction and results]\n| Counter on these 242 tasks | min |",
+  "label": null,
+  "reason": null
+ },
+ "C17-25cb398d9807": {
+  "question": "出生月を後から足す合成履歴で、同じ原記録でも確定の区切り方によって何が変わるか",
+  "text": "[docs/envo-revisions.md > ENVO の公開版をまたぐ再照会（#46、#74、#76） > 実測]\n- 仮説1は不支持。探索省略12,611件でも分割0、双方向比1.204–1.439。\n  旧試験のように橋が規則的に戻る負荷での短縮は移らなかった。\n- 仮説2も半減基準は未達。最速対照比0.645–0.821、ヒープ比1.103。\n  索引は現役記録ごとに不変の履歴バイト列への参照、スロット、入力タプルを\n  持つ。参照時に履歴の該当バイト列と現役表の両方を照合する。信頼済みの\n  書込処理が入力から直列化を行う前提で、読込時の独立再デコードとは信頼境界が\n  異なる。外部からの台帳復元、書込器の誤り、同一プロセス内の改ざん耐性は\n  評価していない。索引の追加空間は現役記録数に線形。\n- 旧版の到達対を再利用するため、同じ始点の多い負荷である。他の問い合わせ\n  分布や頻繁な更新、別の体系での優位性は未検証。既定の台帳は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "C17-5151809813f3": {
+  "question": "出生月を後から足す合成履歴で、同じ原記録でも確定の区切り方によって何が変わるか",
+  "text": "[LS-ENVO OBSERVED]\n出典: docs/envo-revisions.md\nENVO公開4版の実験では一意辺による分割が発生せず、現役記録索引も時間半減の基準に届かなかった。識別子衝突によって499〜512対の余分な到達関係が生じた。",
+  "label": null,
+  "reason": null
+ },
+ "C17-76dc6dbb3ff3": {
+  "question": "出生月を後から足す合成履歴で、同じ原記録でも確定の区切り方によって何が変わるか",
+  "text": "[docs/parent-birth-month-commit-dev.md > Birth-month replay from a fixed synthetic committed history (#87 / #35)]\nThe internal #400 writer and reader are reused: one SQLite transaction writes native transition/encode rows, typed annotation and real boundary marker; legacy schema, digest version and operations remain unchanged. The new profile has its own annotation columns and digest domain. Read-only reopen verifies the full authoritative history, annotation chain and markers before honoring a selected cut. Only that verified boundary maps to the projected archive boundary. The existing #409 derive/check processes the projected #382 archive; the outer comparison also binds owner, current raw and commit tips, selected cut and selected raw tip. There is no derived-data write during reading.",
+  "label": null,
+  "reason": null
+ },
+ "C17-a60805c0eff5": {
+  "question": "出生月を後から足す合成履歴で、同じ原記録でも確定の区切り方によって何が変わるか",
+  "text": "[docs/parent-birth-month-commit-dev.md > Birth-month replay from a fixed synthetic committed history (#87 / #35)]\nThe internal #400 writer and reader are reused: ",
+  "label": null,
+  "reason": null
+ },
+ "C17-cce2b99d7585": {
+  "question": "出生月を後から足す合成履歴で、同じ原記録でも確定の区切り方によって何が変わるか",
+  "text": "[LS-DIRECT OBSERVED]\n出典: docs/phase5.md\nPhase 5の受入済み有限範囲では、検査付き直接推論、厳密辞書、原記",
+  "label": null,
+  "reason": null
+ },
+ "C18-19fb8cb83a9c": {
+  "question": "出生月を後から足す合成履歴の試験は、どのような障害を対象にしていないか",
+  "text": "[docs/parent-birth-month-commit-dev.md > Birth-month replay from a fixed synthetic committed history (#87 / #35)]\n`python -B -E -S -m unittest tests.test_parent_temporal_commit_dev tests.test_gkr_fixed_offset_replay_dev tests.test_parent_birth_month_commit_dev` runs the standard, synthetic comparison. Coverage is normal close/reopen and controlled rollback, not power-loss, crash, authentication, protection from clones, concurrent access, atomic external-pin maintenance, migration, regional timezone or legal-age semantics, production or performance. The entire #87/#35 acceptance is not claimed.",
+  "label": null,
+  "reason": null
+ },
+ "C18-1bd06bdd589a": {
+  "question": "出生月を後から足す合成履歴の試験は、どのような障害を対象にしていないか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会 > 外部受理の費用]\n既知の版差分と合成例に限定した探索結果。未知の実グラフでの事前登録試験は未実施。次の比較では信頼側で版ごとの検査器を再利用し、再構築費、履歴増加、途中障害と再開時の検査を含めて測る。",
+  "label": null,
+  "reason": null
+ },
+ "C18-687a65aa3fae": {
+  "question": "出生月を後から足す合成履歴の試験は、どのような障害を対象にしていないか",
+  "text": "[F-ROW-FIRST 検査済み行の優先]\n出典: docs/row-first-dev.md\n限界: 行の優先だけの効果は分離していない。受理側と生成側は探索実装の一部を共有する。未知の実グラフでの事前登録試験は未実施",
+  "label": null,
+  "reason": null
+ },
+ "C18-a189326d68e6": {
+  "question": "出生月を後から足す合成履歴の試験は、どのような障害を対象にしていないか",
+  "text": "[docs/parent-birth-month-commit-dev.md > Birth-month replay from a fixed synthetic committed history (#87 / #35)]\nOne four-row commit and two two-row commits can produce the same #35 raw history and ",
+  "label": null,
+  "reason": null
+ },
+ "C18-a6122542ba47": {
+  "question": "出生月を後から足す合成履歴の試験は、どのような障害を対象にしていないか",
+  "text": "[LS-TRANSFER OBSERVED]\n出典: docs/external-transfer.md\n外部合成生成器の600件に対する検査済み回答数は32件から497件へ増加",
+  "label": null,
+  "reason": null
+ },
+ "C18-b66947031b0e": {
+  "question": "出生月を後から足す合成履歴の試験は、どのような障害を対象にしていないか",
+  "text": "[docs/parent-birth-month-commit-dev.md > Birth-month replay from a fixed synthetic committed history (#87 / #35)]\n`python -B -E -S -m unittest tests.test_parent_temporal_commit_dev tests.test_gkr_fixed_offset_replay_dev tests.test_parent_birth_month_commit_dev` runs the standard, synthetic comparison. Coverage is normal close/reopen and controlled rollback, not power-loss, crash, authentication, protection from clones, concurrent access, atomic ",
+  "label": null,
+  "reason": null
+ },
+ "C19-2c1ecc964a13": {
+  "question": "待機と再開による探索は、作業量の上限が最も小さいとき、切替方式と比べて何問を回収し何問を失ったか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/horn-alternatives-dev.md\n測定 LOGICAL_WORK: 4416 → 1035（約76.6%減）（条件: 根拠が交替する合成96問、作業上限256、2証明を保持、対照は保存なし）",
+  "label": null,
+  "reason": null
+ },
+ "C19-4432ec49049d": {
+  "question": "待機と再開による探索は、作業量の上限が最も小さいとき、切替方式と比べて何問を回収し何問を失ったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n保存するのは肯定証明の元規則番号列。新しいものから順に現在の事実と元規則ですべて再検査し、不成立なら次を試す。使える証明がなければ従来の待機再開探索を行い、肯定証明または非導出の閉集合を元入力で再検査する。保存証明の失敗だけでは非導出としない。再検査・索引構築・探索・最終検査は同じ作業予算から引き、足りなければ UNKNOWN。リスト操作",
+  "label": null,
+  "reason": null
+ },
+ "C19-5fde895a5fff": {
+  "question": "待機と再開による探索は、作業量の上限が最も小さいとき、切替方式と比べて何問を回収し何問を失ったか",
+  "text": "[docs/horn-suspension-dev.md > #69 循環対応・継続型タブリングと証明検査費用を考慮した探索計画の開発比較 > 結果と再現]\n切替から待機再開への変更で768では13問を回収し2問を失った。256では27問を回収し16問を失った。\n短い規則優先を併用すると両上限で待機再開単独を下回る。\n既定経路は変更せず、次の比較には待機再開単独を残す。",
+  "label": null,
+  "reason": null
+ },
+ "C19-943253f42324": {
+  "question": "待機と再開による探索は、作業量の上限が最も小さいとき、切替方式と比べて何問を回収し何問を失ったか",
+  "text": "[F-HORN-ALTERNATIVES 昇格審査 DEFERRED]\n出典: docs/",
+  "label": null,
+  "reason": null
+ },
+ "C19-e692e0fb6e33": {
+  "question": "待機と再開による探索は、作業量の上限が最も小さいとき、切替方式と比べて何問を回収し何問を失ったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n交替では2証明で約76.6%の作業量を削減したが、1証明では増加した。上限64の撤回列では、保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった。判定率を優先し、既定採用は保留する。合成した一規則集合であり、規則の改訂、自然言語、一般の時間短縮には結論を広げない。",
+  "label": null,
+  "reason": null
+ },
+ "C19-f7994a6dcc9c": {
+  "question": "待機と再開による探索は、作業量の上限が最も小さいとき、切替方式と比べて何問を回収し何問を失ったか",
+  "text": "[docs/architecture-metrics.md > アーキテクチャ改善の比較結果]\n| 何を変えたか | 対照 → 変更後 | どの条件で成り立つか／逆の結果 | 根拠 |\n|---|---|---|---|\n| 循環時切替 → 待機再開（R-A） | 検査済み正決定 **241/256 → 252/256（+11、+4.30 pp）** | 開発256問、上限768作業単位。13問を回収、2問を失った。上限2048では全方式が256問。実時間・ピークメモリは未計測。 | [開発比較 #199](https://github.com/xmeta/LogiStream/blob/a1169dc7eb16404fb9c007ef9d6dfaf6d0eadac5/docs/horn-suspension-dev.md#L27-L46) |\n| 待機再開 → 短い規則の優先を追加（R-Bの簡易対照） | 検査済み正決定 **252/256 → 250/256（−2、−0.78 pp）** | R-Aと同じ256問・上限768。規則を振り分ける費用も課金。検査費を見積もるR-B本案の結果ではない。 | [開発比較 #199](https://github.com/xmeta/LogiStream/blob/a1169dc7eb16404fb9c007ef9d6dfaf6d0eadac5/docs/",
+  "label": null,
+  "reason": null
+ },
+ "C20-1859ef18527e": {
+  "question": "待機と再開による探索に、短い規則を優先する工夫を加えると良くなったか",
+  "text": "[docs/architecture-metrics.md > アーキテクチャ改善の比較結果]\n| 何を変えたか | 対照 → 変更後 | どの条件で成り立つか／逆の結果 | 根拠 |\n|---|---|---|---|\n| 循環時切替 → 待機再開（R-A） | 検査済み正決定 **241/256 → 252/256（+11、+4.30 pp）** | 開発256問、上限768作業単位。13問を回収、2問を失った。上限2048では全方式が256問。実時間・ピークメモリは未計測。 | [開発比較 #199](https://github.com/xmeta/LogiStream/blob/",
+  "label": null,
+  "reason": null
+ },
+ "C20-2844814a5a51": {
+  "question": "待機と再開による探索に、短い規則を優先する工夫を加えると良くなったか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/",
+  "label": null,
+  "reason": null
+ },
+ "C20-4432ec49049d": {
+  "question": "待機と再開による探索に、短い規則を優先する工夫を加えると良くなったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n保存するのは肯定証明の元規則番号列。新しいものから順に現在の事実と元規則ですべて再検査し、不成立なら次を試す。使える証明がなければ従来の待機再開探索を行い、肯定証明または非導出の閉集合を元入力で再検査する。保存証明の失敗だけでは非導出としない。再検査・索引構築・探索・最終検査は同じ作業予算から引き、足りなければ UNKNOWN。リスト操作",
+  "label": null,
+  "reason": null
+ },
+ "C20-5fde895a5fff": {
+  "question": "待機と再開による探索に、短い規則を優先する工夫を加えると良くなったか",
+  "text": "[docs/horn-suspension-dev.md > #69 循環対応・継続型タブリングと証明検査費用を考慮した探索計画の開発比較 > 結果と再現]\n切替から待機再開への変更で768では13問を回収し2問を失った。256では27問を回収し16問を失った。\n短い規則優先を併用すると両上限で待機再開単独を下回る。\n既定経路は変更せず、次の比較には待機再開単独を残す。",
+  "label": null,
+  "reason": null
+ },
+ "C20-8a866e8add04": {
+  "question": "待機と再開による探索に、短い規則を優先する工夫を加えると良くなったか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/horn-alternatives-dev.md\n反例: 証明を一つだけ保持すると同じ問題列の作業量が4416から4701に増える\nその後 RESOLVED_IN_SCOPE: 二つ保持すると同じ問題列で1035に減る",
+  "label": null,
+  "reason": null
+ },
+ "C20-e09e549e2b06": {
+  "question": "待機と再開による探索に、短い規則を優先する工夫を加えると良くなったか",
+  "text": "[docs/horn-suspension-dev.md > #69 循環対応・継続型タブリングと証明検査費用を考慮した探索計画の開発比較 > 結果と再現]\n|方式|上限256|768|2048|768の合計作業量|\n|---|---:|---:|---:|---:|\n|索引付き全体|8|228|256|128568|\n|関連範囲継続|12|240|256|122031|\n|循環時切替|36|241|256|104085|\n|切替＋短い規則優先|38|241|256|102340|\n|待機再開|47|252|256|95377|\n|待機再開＋短い規則優先|36|250|256|99270|",
+  "label": null,
+  "reason": null
+ },
+ "C20-e692e0fb6e33": {
+  "question": "待機と再開による探索に、短い規則を優先する工夫を加えると良くなったか",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n交替では2証明で約76.6%の作業量を削減したが、1証明では増加した。上限64の撤回列では、保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった。判定率を優先し、既定採用は保留する。合成した一規則集合であり、規則の改訂、自然言語、一般の時間短縮には結論を広げない。",
+  "label": null,
+  "reason": null
+ },
+ "C21-1813264ecc80": {
+  "question": "識別子の別名を戻す再生で、準備完了の判定が及ぶ範囲はどこまでか",
+  "text": "[docs/amc-finite-alias-map-dev.md > Finite alias-map replay (development only)]\nREADY covers only this reversible fixture; ORIGINAL means reuse the checked original rather than the candidate; UNKNOWN means the required original, mapping or pin is unavailable or out of scope. ",
+  "label": null,
+  "reason": null
+ },
+ "C21-41b1ea486151": {
+  "question": "識別子の別名を戻す再生で、準備完了の判定が及ぶ範囲はどこまでか",
+  "text": "[docs/amc-finite-alias-map-dev.md > Finite alias-map replay (development only)]\nFor the fixed four-event history and two UTC queries, a caller supplies the original store, its pin, and a trusted bijection from derived IDs to original IDs. Replay decodes the candidate, including the withdrawal target, in original order and compares the full ",
+  "label": null,
+  "reason": null
+ },
+ "C21-5151809813f3": {
+  "question": "識別子の別名を戻す再生で、準備完了の判定が及ぶ範囲はどこまでか",
+  "text": "[LS-ENVO OBSERVED]\n出典: docs/envo-revisions.md\nENVO公開4版の実験では一意辺による分割が発生せず、現役記録索引も時間半減の基準に届かなかった。識別子衝突によって499〜512対の余分な到達関係が生じた。",
+  "label": null,
+  "reason": null
+ },
+ "C21-c19f1fb92816": {
+  "question": "識別子の別名を戻す再生で、準備完了の判定が及ぶ範囲はどこまでか",
+  "text": "[docs/envo-revisions.md > ENVO の公開版をまたぐ再照会（#46、#74、#76） > 事前条件]\n各更新で直前版の全到達対とその逆順の和集合を再照会する。さらに直前版の\n全クラスから一様独立に復元抽出した同数の対を加える。重複・自己対も含む。\n質問は直前版だけから生成し、順序を混ぜる（乱数 seed 610 + 更新番号0始まり）。\n削除・追加はそれぞれ辺の昇順。途中状態は照会せず各版の完了時だけ回答する。\n新規クラスだけの関係は次回まで質問生成に使わない。頂点は URI の数値部分を\n整数化し衝突を拒否。前の版の証人は履歴変更後に拒否する。辺集合が同一の場合は\n同一の履歴として扱い、外部版の識別と区別する。",
+  "label": null,
+  "reason": null
+ },
+ "C21-e8c5375fa3a4": {
+  "question": "識別子の別名を戻す再生で、準備完了の判定が及ぶ範囲はどこまでか",
+  "text": "[docs/amc-finite-alias-map-dev.md > Finite alias-map replay (development only)]\nREADY covers only this reversible fixture; ORIGINAL means reuse the checked original rather than the candidate; UNKNOWN means the required original, mapping or pin is unavailable or out of scope. No general omission, arbitrary C^k, authentication, deployment, or #96 acceptance. The older repeat test covers reorder and omission; this check adds trusted reversible renaming.",
+  "label": null,
+  "reason": null
+ },
+ "C21-f1c6041a5584": {
+  "question": "識別子の別名を戻す再生で、準備完了の判定が及ぶ範囲はどこまでか",
+  "text": "[H-FRONTIER REFUTED]\n出典: docs/system-frontier.md\nuniversal dominance ",
+  "label": null,
+  "reason": null
+ },
+ "C22-34f2f5befd72": {
+  "question": "識別子の別名を戻す再生で、値や出典名が同じなら二つの反対記録をまとめてよいか",
+  "text": "[docs/amc-finite-alias-map-dev.md > Finite alias-map replay (development only)]\nFor the fixed four-event history and two UTC queries, a caller supplies the original store, its pin, and a trusted bijection from derived IDs to original IDs. Replay decodes the candidate, including the withdrawal ",
+  "label": null,
+  "reason": null
+ },
+ "C22-5151809813f3": {
+  "question": "識別子の別名を戻す再生で、値や出典名が同じなら二つの反対記録をまとめてよいか",
+  "text": "[LS-ENVO OBSERVED]\n出典: docs/envo-revisions.md\nENVO公開4版の実験では一意辺による分割が発生せず、現役記録索引も時間半減の基準に届かなかった。識別子衝突によって499〜512対の余分な到達関係が生じた。",
+  "label": null,
+  "reason": null
+ },
+ "C22-599ef2dd875d": {
+  "question": "識別子の別名を戻す再生で、値や出典名が同じなら二つの反対記録をまとめてよいか",
+  "text": "[docs/envo-revisions.md > ENVO の公開版をまたぐ再照会（#46、#74、#76） > 事前条件]\n仮説1は #84 の一意辺方式が分割機会を持ち、双方向より総時間を半減できること。\n仮説2は出典検査用に現役記録番号から不変の直列化バイト列とデコード済み内容を\n引ける索引を維持すると、毎回 JSON を読む費用を大きく削減できること。\n片方向早期終了、双方向、一意辺、版内始点別 BFS、同 BFS ＋現役記録索引を比較。\n同じ照会順、同じ履歴、同じ検査要件。索引は読込時の履歴照合と現役表の照合を\n省略しない。索引は開発用の固定スキーマ・信頼済み書込器を前提とする。",
+  "label": null,
+  "reason": null
+ },
+ "C22-c6aa541c5278": {
+  "question": "識別子の別名を戻す再生で、値や出典名が同じなら二つの反対記録をまとめてよいか",
+  "text": "[docs/amc-finite-alias-map-dev.md > Finite alias-map replay (development only)]\nFor the fixed four-event history and two UTC queries, a caller supplies the original store, its pin, and a trusted bijection from derived IDs to original IDs. Replay decodes the candidate, including the withdrawal target, in original order and compares the full result against the original. Matching values or a shared source label cannot justify collapsing the two opposition records.",
+  "label": null,
+  "reason": null
+ },
+ "C22-dc521f42c194": {
+  "question": "識別子の別名を戻す再生で、値や出典名が同じなら二つの反対記録をまとめてよいか",
+  "text": "[docs/amc-consolidation.md > AMC：適応的記憶整理の契約（#94） > 4. ジョブ manifest]\n**出力。** `Job.result()` は #94 が求める出力をまとめた記録を返し、スキーマの `$defs/result` に従う：`candidate_digest`（候補スナップショット）、`mapping`（項目ごとの出典＝変換写像、保証、階層、`rationale`＝根拠／証明の参照、認識状態）、`diff`（`added`＝追加項目、`retired`＝`Candidate.retires` で置き換える派生項目。原記録 ID は退役できない）、`cost`（`spent`）、`verdict`（検証結果）、",
+  "label": null,
+  "reason": null
+ },
+ "C22-e75d94ab2f86": {
+  "question": "識別子の別名を戻す再生で、値や出典名が同じなら二つの反対記録をまとめてよいか",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/horn-alternatives-dev.md\n反例: 証",
+  "label": null,
+  "reason": null
+ },
+ "C23-1a37e5bcdbeb": {
+  "question": "閉包の公開を整理契約に結び付けた試験で、一原子の閉包は処理上限がいくつあれば準備できるか",
+  "text": "[LS-AMC PROPOSED]\n出典: \nAMCによる周期的・イベント駆動の記憶整理と技能抽出は研究提案であり、確立済みの機能ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C23-54bb4ff9a807": {
+  "question": "閉包の公開を整理契約に結び付けた試験で、一原子の閉包は処理上限がいくつあれば準備できるか",
+  "text": "[docs/amc-closure-publication-dev.md > Synthetic closure publication bound to an AMC index contract]\nThe two designated synthetic accounting charges are 1 logical step to stage and 1 to validate, with one staged item. They are not #99 closure work, performance or storage bytes. For a one-atom closure the actual native cap 0 refuses staging while cap 1 suffices. With native cap unchanged, AMC budgets 3 / 1 / 2 distinguish an old valid stage, a forbidden reuse under an insufficient new contract, and a legitimately revalidated new contract. Same native logical answer with a different independently admitted support gives a distinct plan. Tests build a real foreign body under the old job name in a separate temporary origin; additional fault controls supply the wrong observed body or a nominal ",
+  "label": null,
+  "reason": null
+ },
+ "C23-5a0c01717f3b": {
+  "question": "閉包の公開を整理契約に結び付けた試験で、一原子の閉包は処理上限がいくつあれば準備できるか",
+  "text": "[docs/receiver-journal-dev.md > Fixed synthetic receiver restart]\nThis development fixture uses one serial trusted owner generation, an independently pinned #99 SnapshotStore and one new scratch SQLite journal. The original store is not copied into the journal. The journal persists only request identity, scope (owner generation, tip, snapshot/epoch, known query/route/principal), allowance, verified charge and a synthetic handover bit. Both initialization and resume bind a fixed lifecycle scope. A later publication change is refused before the first reservation, including an empty journal or a ",
+  "label": null,
+  "reason": null
+ },
+ "C23-a9bf451b4c5b": {
+  "question": "閉包の公開を整理契約に結び付けた試験で、一原子の閉包は処理上限がいくつあれば準備できるか",
+  "text": "[PR #411 #358]\n出典: docs/receiver-journal-dev.md\nUnder one trusted serial owner, distinguish five process termination positions ",
+  "label": null,
+  "reason": null
+ },
+ "C24-1a37e5bcdbeb": {
+  "question": "閉包の公開を整理契約に結び付けた試験で、予算の期待値を変えてから元に戻すと何が起こり得るか",
+  "text": "[LS-AMC PROPOSED]\n出典: \nAMCによる周期的・イベント駆動の記憶整理と技能抽出は研究提案であり、確立済みの機能ではない。",
+  "label": null,
+  "reason": null
+ },
+ "C24-4cb40d009861": {
+  "question": "閉包の公開を整理契約に結び付けた試験で、予算の期待値を変えてから元に戻すと何が起こり得るか",
+  "text": "[docs/amc-closure-publication-dev.md > Synthetic closure publication bound to an AMC index contract]\nThe trusted controller supplies a separate current expectation to both execute and finish. Its full genuine #94 manifest, #99 tip, base pointer/epoch, policy/verifier profile and native cap must agree with the candidate and the fixture. Missing expectation does not fall back to the candidate. An old 3-step plan cannot be resumed under current budgets 1 or 2. A new budget-2 plan gets a different key and passes only through its own validation. An explicitly matching budget-3 expectation permits its exact staged plan. This model does not bind a separate authority-selection generation, so changing the expectation away from 3 and back to exactly 3 can make the earlier plan eligible again if all ",
+  "label": null,
+  "reason": null
+ },
+ "C24-79034fcacea5": {
+  "question": "閉包の公開を整理契約に結び付けた試験で、予算の期待値を変えてから元に戻すと何が起こり得るか",
+  "text": "[LS-DEEPEN REFUTED]\n出典: docs/phase6-stage-d.md\nStage Dで反復深化を固定深度と同じ総予算で比べると、事前登録したdev段階で両経路とも基準を満たさず（最良でも-0.64ポイント）、判定はREFUTED (",
+  "label": null,
+  "reason": null
+ },
+ "C24-f55255978be2": {
+  "question": "閉包の公開を整理契約に結び付けた試験で、予算の期待値を変えてから元に戻すと何が起こり得るか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 iterative deepening at the same firing budget, frozen manifest > 2. Data, models and budgets (all reused, nothing retrained)]\nStage B weights `results/stage-b/perdepth-seed{0..19}.npz` (hash-checked\nagainst `results/stage-b/train.json`), cells G/H/I with budgets\nB = 8/16/16, loop cap 16, float32 forward, the Stage C forward pass\n(`stage_c.loops`). Dev: indices 200..399 (Stage B/C dev; dev SHA-256 must\nequal `results/stage-b/selection.json`). Test: a fresh range, indices\n1000..1499 per cell, generated only after the §5 selection is committed\n(",
+  "label": null,
+  "reason": null
+ },
+ "S01-08ac4fd68194": {
+  "question": "同じ始点から間接経路だけを繰り返し問うとき、短絡判定を使う最新の方式は軽量差分より遅いか",
+  "text": "[F-REACH-GATE 到達性の短絡判定]\n出典: docs/reachability-shortcuts-dev.md\n測定 WALL_TIME: 全24列で対照より短い（条件: ENVO・PATO の末尾",
+  "label": null,
+  "reason": null
+ },
+ "S01-1b1fca92e8dc": {
+  "question": "同じ始点から間接経路だけを繰り返し問うとき、短絡判定を使う最新の方式は軽量差分より遅いか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[証拠の保持バイト数を揃えた比較](docs/proof-budget-dev.md)では、各到達点の最後の辺だけを保存する方式が全経路の保存より48列中43列で速かった。長い経路を繰り返し復元する場合の退行と、必要な経路だけを展開する追試も記録した。",
+  "label": null,
+  "reason": null
+ },
+ "S01-1f75db07a6ad": {
+  "question": "同じ始点から間接経路だけを繰り返し問うとき、短絡判定を使う最新の方式は軽量差分より遅いか",
+  "text": "[README.md > ",
+  "label": null,
+  "reason": null
+ },
+ "S01-2badf28e848b": {
+  "question": "同じ始点から間接経路だけを繰り返し問うとき、短絡判定を使う最新の方式は軽量差分より遅いか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会]\n[前回](reachability-shortcuts-dev.md) の短絡判定は、始点が固定され間接経路しか出ないときにも毎回二つの条件を試していた。今回は既存の行があればその行だけで答える。開発実験であり、既定の推論経路や正式な採否は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "S01-2d47de7147cf": {
+  "question": "同じ始点から間接経路だけを繰り返し問うとき、短絡判定を使う最新の方式は軽量差分より遅いか",
+  "text": "[docs/",
+  "label": null,
+  "reason": null
+ },
+ "S01-7b1c67072140": {
+  "question": "同じ始点から間接経路だけを繰り返し問うとき、短絡判定を使う最新の方式は軽量差分より遅いか",
+  "text": "[docs/reachability-shortcuts-dev.md > LogiStream 設計提案 ｜ 問いごとに証明の範囲を選ぶ > 5　探索的な測定結果]\n|データ・照会|全再構築|軽量差分|試作|試作 / 軽量差分|短絡率|ピーク比（対軽量差分）|\n|---|---:|---:|---:|---:|---:|---:|\n|ENVO 逐次|2364.90|133.41|80.67|0.561|70.72%|0.977|\n|ENVO 一括|99.61|186.98|97.61|0.563|69.55%|1.009|\n|PATO 逐次|576.73|76.83|38.29|0.495|73.29%|1.002|\n|PATO 一括|50.81|91.00|48.00|0.549|73.86%|1.005|",
+  "label": null,
+  "reason": null
+ },
+ "S01-7c5faf4d863b": {
+  "question": "同じ始点から間接経路だけを繰り返し問うとき、短絡判定を使う最新の方式は軽量差分より遅いか",
+  "text": "[docs/proof-budget-dev.md > 証拠キャッシュの容量を揃えたとき、何を保存するか > 長い証明での逆転と追試]\n長さ128の鎖で、同じ始点から距離97〜128の32問を48版で繰り返した。行の容器は全経路75,856 B、末尾辺4,688 B。経路外だけを更新した場合、末尾辺 / 全経路の時間比は8 KiB で0.185、両方入る128 KiB で2.302。毎回長い経路を復元する費用が残った。",
+  "label": null,
+  "reason": null
+ },
+ "S01-95f67101d0da": {
+  "question": "同じ始点から間接経路だけを繰り返し問うとき、短絡判定を使う最新の方式は軽量差分より遅いか",
+  "text": "[F-REACH-GATE 到達性の短絡判定]\n出典: docs/reachability-shortcuts-dev.md\n反例: 同じ始点の間接経路だけを問うと時間比1.111に悪化",
+  "label": null,
+  "reason": null
+ },
+ "S01-da6bfb080a8c": {
+  "question": "同じ始点から間接経路だけを繰り返し問うとき、短絡判定を使う最新の方式は軽量差分より遅いか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[到達性の短絡判定](docs/reachability-shortcuts-dev.md)では、終点に入る肯定記録がない場合と直接辺がある場合に始点別の探索を省いた。ENVO・PATO の開発比較では延べ236,544問のうち168,926問で適用できた。同一始点で間接経路だけを問う対照では約11%遅く、既定採用は保留している。",
+  "label": null,
+  "reason": null
+ },
+ "S02-92cf178bc0c2": {
+  "question": "反復モデルの深さを適応的に決める実験は終わったか。結論は何か",
+  "text": "[LS-DEPTH UNRESOLVED]\n出典: docs/phase6-stage-c.md\nStage Cの校正済み停止は",
+  "label": null,
+  "reason": null
+ },
+ "S02-996644bf3adb": {
+  "question": "反復モデルの深さを適応的に決める実験は終わったか。結論は何か",
+  "text": "[H-DEPTH UNRESOLVED]\n出典: docs/phase6-stage-c.md\nStage C adaptive stop: cost ratio UB<0.90 and accuracy difference LB>-1 pt vs fixed R=16",
+  "label": null,
+  "reason": null
+ },
+ "S02-a340e509ef0e": {
+  "question": "反復モデルの深さを適応的に決める実験は終わったか。結論は何か",
+  "text": "[docs/phase6-stage-c.md > Phase 6 Stage C: #56 adaptive recurrent depth, frozen manifest > 9. Results (recorded)]\n* The calibrated stop cuts the logical cost by about 19% on the ",
+  "label": null,
+  "reason": null
+ },
+ "S02-cb11c53a9651": {
+  "question": "反復モデルの深さを適応的に決める実験は終わったか。結論は何か",
+  "text": "[docs/phase6-stage-c.md > Phase 6 Stage C: #56 adaptive recurrent depth, frozen manifest]\nStatus: manifest frozen at the merge commit of PR #67 (written 2026-12-13\nJST; base commit e07179c); results recorded in section 9 (outcome:\nUNRESOLVED). Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)\n§4 and §9 row #56. \"Stage C\" names this #56 experiment; the design's §9\nstage letters are not reused. Scope: the adaptive-depth half of #56. The\ntransactional workspace (snapshot/tip/request capture, isolated\nworkspace, publication check) is a separate change with its own tests and\nno ",
+  "label": null,
+  "reason": null
+ },
+ "S02-cc27fe8d38fe": {
+  "question": "反復モデルの深さを適応的に決める実験は終わったか。結論は何か",
+  "text": "[docs/phase6-stage-c.md > Phase 6 Stage C: #56 adaptive recurrent depth, frozen manifest]\nStatus: manifest frozen at the merge commit of PR #67 (written 2026-12-13\nJST; base commit e07179c); results recorded in section 9 (outcome:\nUNRESOLVED). Design: [phase6-recurrent-research.md](phase6-recurrent-research.md)\n§4 and §9 row #56. \"Stage C\" names this #56 experiment; the design's §9\nstage letters are not reused. Scope: the adaptive-depth half of #56. The\ntransactional workspace (snapshot/tip/request capture, isolated\nworkspace, publication check) is a separate change with its own tests and\nno performance claim.",
+  "label": null,
+  "reason": null
+ },
+ "S03-0ef652d2c9f5": {
+  "question": "段階的に深くする探索が固定深さより正確だという利点は、予算をそろえても残るか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 iterative deepening at the same firing budget, frozen manifest > 9. Results (recorded)]\n* The dev results are consistent with the Stage C advantage of iterative\n  deepening (+5.6/+4.6/+10.9 pt, measured on test) ",
+  "label": null,
+  "reason": null
+ },
+ "S03-5d3ab2cb9a9f": {
+  "question": "段階的に深くする探索が固定深さより正確だという利点は、予算をそろえても残るか",
+  "text": "[H-DEEPEN REFUTED]\n出典: docs/phase6-stage-d.md\nStage D: iterative deepening beats fixed R=16 by >1 pt at the same firing budget B without higher logical cost (refuted at the preregistered dev gate; no ",
+  "label": null,
+  "reason": null
+ },
+ "S03-bdfdc67d13ff": {
+  "question": "段階的に深くする探索が固定深さより正確だという利点は、予算をそろえても残るか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 iterative deepening at the same firing budget, frozen manifest > 1. Motivation and hypothesis]\nH-DEEPEN: at the same total firing budget B and loop cap 16 as the fixed\nroute, an iterative-deepening schedule is more accurate than fixed R = 16 by\nmore than 1 pt, without a higher logical cost.",
+  "label": null,
+  "reason": null
+ },
+ "S03-d1627b780424": {
+  "question": "段階的に深くする探索が固定深さより正確だという利点は、予算をそろえても残るか",
+  "text": "[docs/phase6-stage-d.md > Phase 6 Stage D: #56 iterative deepening at the same firing budget, frozen manifest > 9. Results (recorded)]\n* The dev results are consistent with the Stage C advantage of iterative\n  deepening (+5.6/+4.6/+10.9 pt, measured on test) being a budget effect:\n  at the same total budget B no deepening schedule beats fixed R = 16, and\n  at the larger cap 5B the plain fixed route is more accurate than deepening\n  in every cell (by 14.5/",
+  "label": null,
+  "reason": null
+ },
+ "S04-2da2a89e1128": {
+  "question": "外部の生成器が作った推論問題600件のうち、現在の入力文法で証明を検査できるのは何件か",
+  "text": "[docs/external-truth.md > 外部の真偽問題での誤受理の測定（#46） > 目的と資料]\n[外部転移試験](external-transfer.md)では肯定証明の要求だけを扱い、\n外部の負例を含む誤受理率を測れなかった。そこで同じ著者リポジトリの\n[固定版](https://github.com/asaparov/prontoqa/tree/0a6412b6fddf46324a1cb96e066dd7b3d89b87d6)\nに含まれる元の PrOntoQA（Saparov and He, 2023）の実験ログ\nmodel_outputs_v1.zip（11,729,361 バイト、SHA-256\na008e2ae8cade925e01adfe1d3a9b6ed59e2ca887689f37ea25e0fd8e85601dd、\nGit blob 4ad964927ee644609357268b29144f783349bbf0）を使う。各問題は\n「True or false: 〜」で、正解ラベルは True と False がほぼ半数ずつある。\nFalse の問題は外部の生成器が作った負例である。利用条件は前回と同じく\n同梱の Apache-2.0 で、ローカル評価に限る。原文、Zip、模範解答の推論、\nモデル出力はコミットせず、件別の判定と数値だけを公表する。",
+  "label": null,
+  "reason": null
+ },
+ "S04-4a5e89a2ce44": {
+  "question": "外部の生成器が作った推論問題600件のうち、現在の入力文法で証明を検査できるのは何件か",
+  "text": "[F-INCR-AUDIT 追記分だけの再検査]\n出典: docs/incremental-audit-dev.md\n問題: 受理側が版ごとに履歴全体を再生せずに検査できるか\n",
+  "label": null,
+  "reason": null
+ },
+ "S04-5cb5feba4592": {
+  "question": "外部の生成器が作った推論問題600件のうち、現在の入力文法で証明を検査できるのは何件か",
+  "text": "[docs/external-transfer.md > 外部生成器への転移試験（#46） > 追試の結果と設計判断]\n解析できた 506 件の 2,806 分岐中 2,797 分岐で証明を検査できた。\n全探索と需要駆動で結果は一致し、検査済みの分岐の証明ノード数は\nそれぞれ 12,994 と ",
+  "label": null,
+  "reason": null
+ },
+ "S04-9fc3ac89a38f": {
+  "question": "外部の生成器が作った推論問題600件のうち、現在の入力文法で証明を検査できるのは何件か",
+  "text": "[docs/external-transfer.md > 外部生成器への転移試験（#46） > 追試の結果と設計判断]\n検査済みの割合は 5.33% から 82.83% に上昇した（+77.5 ポイント）。\n初回文法で成功した問題の取りこぼしは 0 件。拡張文法の棄権は 103 件\n（17.17%）。うち 94 件は未対応（選言結論 63、項 30、目標 1）で、\n9 件は解析できたが全分岐での証明が揃わなかった。参照末尾を照合できない\n69 件はすべて棄権に含まれる。未導出は偽を意味しない。",
+  "label": null,
+  "reason": null
+ },
+ "S04-cf2a5ea2d4f4": {
+  "question": "外部の生成器が作った推論問題600件のうち、現在の入力文法で証明を検査できるのは何件か",
+  "text": "[LS-TRANSFER OBSERVED]\n出典: docs/external-transfer.md\n外部合成生成器の600件に対する検査済み回答数は32件から497件へ増加したが、一般的な自然言語理解を実証していない。",
+  "label": null,
+  "reason": null
+ },
+ "S04-dd0bf927c715": {
+  "question": "外部の生成器が作った推論問題600件のうち、現在の入力文法で証明を検査できるのは何件か",
+  "text": "[docs/LogiStream_Paper_v02_ja.md > 10. 予備数値実験（実施済み） > 10.21 外部入力と継続知識 > LS-TRANSFER — OBSERVED]\n[外部生成器への転移評価](external-transfer.md)の追試600件。全分岐で検査済み証明が得られた場合だけを検査済みと数える。入力文法の対応範囲を増やす実験であり一般自然言語の精度ではない。",
+  "label": null,
+  "reason": null
+ },
+ "S05-02402304865a": {
+  "question": "検査済みの行を残すかどうかを自動で切り替える方式は評価されているか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 仕組み]\n[AdaptiveAudit](../logistream/experiments/adaptive_audit.py) は直前の照会世代で検査した行を、再び同じ始点が求められたときだけ現世代に移す。未使用の行は次の世代交替で消える。GraceAudit は未使用行をもう一世代だけ残す。いずれも現世代と旧世代を合わせて最大256行。これは行数の上限であり、バイト数が同じとは限らない。",
+  "label": null,
+  "reason": null
+ },
+ "S05-28a05d958ecc": {
+  "question": "検査済みの行を残すかどうかを自動で切り替える方式は評価されているか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか]\n[前回の差分検査](incremental-audit-dev.md) は行破棄と FIFO 保持を呼出側が選んだ。今回は照会のあった版を一世代とし、需要の続く行だけを更新後も残す。変更のたびに行を破棄する方式を時間比の基準とする。既定経路は変更しない。",
+  "label": null,
+  "reason": null
+ },
+ "S05-57708d0bd1b6": {
+  "question": "検査済みの行を残すかどうかを自動で切り替える方式は評価されているか",
+  "text": "[F-ADAPTIVE-ROWS 再登場した始点だけの行保持]\n出典: docs/adaptive-audit-dev.md\n問題: 検査済みの行をいつまで残すか\n状態: preregistration=NONE, implementation=EXPERIMENT_MODULE, correctness=CHECKED_IN_SCOPE, performance=",
+  "label": null,
+  "reason": null
+ },
+ "S05-a47e4cd0171f": {
+  "question": "検査済みの行を残すかどうかを自動で切り替える方式は評価されているか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 公開データでの追加比較]\n[4方式の記録](../results/grace-audit-dev.jsonl)。Linux、Python 3.12.14。前回と同じ ENVO・PATO の先頭16変更、各版32問。変更対象1問を含み、残り31問の始点を固定、毎回抽選、または4版ごとに変動・固定・変動・固定と切り替えた。切替は他の2条件の部分列を共有する。初回以降の15版について履歴追記と証拠検査を計時。原記録の初回再生と回答生成は含めない。",
+  "label": null,
+  "reason": null
+ },
+ "S05-aff2e3bb0560": {
+  "question": "検査済みの行を残すかどうかを自動で切り替える方式は評価されているか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 仕組み]\n[AdaptiveAudit](../logistream/experiments/adaptive_audit.py) は直前の照会世代で検査した行を、再び同じ始点が求められたときだけ現世代に移す。未使用の行は次の世",
+  "label": null,
+  "reason": null
+ },
+ "S05-f3ca60fe406d": {
+  "question": "検査済みの行を残すかどうかを自動で切り替える方式は評価されているか",
+  "text": "[docs/adaptive-audit-dev.md > 検査済みの行をいつ捨てるか > 公開データでの追加比較]\n固定・切替では直前世代を第一候補とする。変動時は効果が安定せず、行破棄を維持する。交替が既知ならもう一世代保持を検",
+  "label": null,
+  "reason": null
+ },
+ "S06-1bce3508fd5d": {
+  "question": "循環を含む前向き規則の探索で、作業量の上限768のとき最も多く判定できる方式は何問か",
+  "text": "[docs/horn-budget-h-followup.md > H系列の循環を含む証明探索：共通作業量上限での追試（#69） > 結果 > 同じ問題での判定差]\n上限768で循環時の切替方式と関連範囲での継続方式を問題ごとに突き合わせた。両方式で判定した場合はすべて正解と一致した。",
+  "label": null,
+  "reason": null
+ },
+ "S06-8d7094b730b3": {
+  "question": "循環を含む前向き規則の探索で、作業量の上限768のとき最も多く判定できる方式は何問か",
+  "text": "[F-HORN-ALTERNATIVES 昇格審査 DEFERRED]\n出典: docs/horn-alternatives-dev.md\n基礎 Horn の合成規則集合一つで",
+  "label": null,
+  "reason": null
+ },
+ "S06-995c0a6c0ce6": {
+  "question": "循環を含む前向き規則の探索で、作業量の上限768のとき最も多く判定できる方式は何問か",
+  "text": "[docs/horn-budget-h-followup.md > H系列の循環を含む証明探索：共通作業量上限での追試（#69） > 結果]\n768では切替方式が直接探索より104件多く判定したが、関連範囲で継続する対照との差は1件だけ。内訳は切替方式が正例117・負例128、継続方式が正例115・負例129で、**切替方式が負例を一律に改善したわけではない**。全256問の合計計量は102,432対120,726だったが、単位作業の実費・実メモリ・レイテンシは異なるため、その差を速度改善とは呼ばない。2048でも循環をそのまま保留する直接探索では114件残った。",
+  "label": null,
+  "reason": null
+ },
+ "S06-afea9bcbff8e": {
+  "question": "循環を含む前向き規則の探索で、作業量の上限768のとき最も多く判定できる方式は何問か",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n|列|保存なしの総作業量|1証明|2証明|2証明で再探索を省いた数|\n|---|---:|---:|---:|---:|\n|A 固定|4416|711|711|95|\n|A と B 交替|4416|4701|1035|94|\n|撤回",
+  "label": null,
+  "reason": null
+ },
+ "S06-bfe620b3bb94": {
+  "question": "循環を含む前向き規則の探索で、作業量の上限768のとき最も多く判定できる方式は何問か",
+  "text": "[docs/horn-budget-h-followup.md > H系列の循環を含む証明探索：共通作業量上限での追試（#69） > 結果]\n| 作業量上限 | 索引付き全体探索 | 関連範囲で継続 | ゴール指向のみ | ゴール指向＋循環時の全体探索 |\n|",
+  "label": null,
+  "reason": null
+ },
+ "S06-d4fd364f8fb9": {
+  "question": "循環を含む前向き規則の探索で、作業量の上限768のとき最も多く判定できる方式は何問か",
+  "text": "[docs/context-research-plan.md > 研究ロードマップと文脈依存理解の計画（2026-12-13） > 2026-12-14 の進行判断案 > 記号推論と記憶の改善候補]\n上記の優先課題と並行して、[#69 の開発比較と7案の進め方](horn-suspension-dev.md)を参照する。\n循環時に規則を中断・再開する方式は、作業量上限768で切替方式より11問多く判定できたが、\n実時間での優劣は未評価。次の独立比較に残し、既定経路は維持する。",
+  "label": null,
+  "reason": null
+ },
+ "S06-e692e0fb6e33": {
+  "question": "循環を含む前向き規則の探索で、作業量の上限768のとき最も多く判定できる方式は何問か",
+  "text": "[docs/horn-alternatives-dev.md > 複数前提の証明を撤回後に再検査する]\n交替では2証明で約76.6%の作業量を削減したが、1証明では増加した。上限64の撤回列では、保存なしで判定できた非導出32問すべてが1証明・2証明で保留になった。判定率を優先し、既定採用は保留する。合成した一規則集合であり、規則の改訂、自然言語、一般の時間短縮には結論を広げない。",
+  "label": null,
+  "reason": null
+ },
+ "S06-eb21022c7467": {
+  "question": "循環を含む前向き規則の探索で、作業量の上限768のとき最も多く判定できる方式は何問か",
+  "text": "[F-HORN-ALTERNATIVES 複数前提の代替証明の再検査]\n出典: docs/horn-alternatives-dev.md\n反例: 上限64で撤回を含む問題列では、判定できていた非導出32問がすべて保留になる",
+  "label": null,
+  "reason": null
+ },
+ "S07-245843abef9e": {
+  "question": "役割を位置で選ぶモデルは、未見の逆順の受け身文に今も答えられないのか",
+  "text": "[",
+  "label": null,
+  "reason": null
+ },
+ "S07-50b8945c11f9": {
+  "question": "役割を位置で選ぶモデルは、未見の逆順の受け身文に今も答えられないのか",
+  "text": "[H-BINDING REFUTED]\n出典: docs/binding.md\n未見対の既知構文で位置による主体選択の正答率差の区間下限が+5ポイント超か",
+  "label": null,
+  "reason": null
+ },
+ "S07-729c41c17025": {
+  "question": "役割を位置で選ぶモデルは、未見の逆順の受け身文に今も答えられないのか",
+  "text": "[docs/binding.md > 人物の選択と語順の正規化（#115） > 何を比較したか]\n「u3 が u9 を 支援した」と「u9 が u3 に 支援された」は同じ主体・対象を持つ。\n逆順受動「u3 に u9 が 支援された」は学習から除いた。助詞を含む全5語を\nモデルに与えた。ID方式は文中の2人の語彙列だけ、位置方式は共通の2列だけを\n比較して主体を選ぶ。相手は残る人物。両方式は同じ隠れ層と極性分類器を持つ。\n位置方式は出力の共有を変えるので、内部の潜在表現だけの比較にはならない。\n訓練での主体ラベルを例ごとに乱したID方式を負の対照とした。",
+  "label": null,
+  "reason": null
+ },
+ "S07-899bad81b428": {
+  "question": "役割を位置で選ぶモデルは、未見の逆順の受け身文に今も答えられないのか",
+  "text": "[docs/binding-protocol.md > 人物名の直接選択と位置参照の比較（#115、試験1） > 固定条件]\n- 生成器はこのPRの reproduction/binding_panel.py。Python 3.13、NumPy 2.3.5、\n  CPU、BLAS 1スレッド。32人物の異なる無順序対を seed 11501 で並べ、\n  96対を訓練、32対を実装確認、残り368対を評価に隔離する。訓練は\n  form 0–2 のみ。評価は既知構文での未見対4,416文を主対象とし、さらに\n  未見の逆順受動1,472文を別掲。全方向、極性と言い換えを同じ分割に置く。\n  校正なし。事前登録のマージと実行版コミットまで test の生成・採点を行わない。\n- 両モデルの入力は同じ2つの人物ID（各32）、二つの助詞（各3）、動詞形（4）の\n  位置別one-hot。全結合74→64（tanh）→34、先頭32ロジットのうち2つの\n  softmax で主体、末尾2つで極性。残る人物を対象とする。直接方",
+  "label": null,
+  "reason": null
+ },
+ "S07-a1326c21e7c8": {
+  "question": "役割を位置で選ぶモデルは、未見の逆順の受け身文に今も答えられないのか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[制御日本語の役割選択](docs/binding.md)では、文内位置で選ぶモデルが既知構文で全問正解し、未見の逆順受動では全問棄権した。語順の正規化で同じ問題は回復したが、規則だけの方が速かった。\nこの補正は別の分割・除外構文でも[事前登録どおり再現](docs/binding-replication.md)した（補正後の文は既知構文と一致するため、ほぼ構成から従う）。[研究ロードマップ](docs/context-research-plan.md)では形式的信頼基盤を先に固め、規則だけでは一意に読めない省略・照応・多義はその後の第3段階で扱う。",
+  "label": null,
+  "reason": null
+ },
+ "S07-ec166fe7cf3d": {
+  "question": "役割を位置で選ぶモデルは、未見の逆順の受け身文に今も答えられないのか",
+  "text": "[LS-ROLE REFUTED]\n出典: docs/role-controls.md docs/phase5.md\n等容量条件での役割固有の改善は事前基準に届かなかった。初期の異容量比較では状態容量の効果と役割の効果を分離できない。",
+  "label": null,
+  "reason": null
+ },
+ "S07-ed9bf0ab3315": {
+  "question": "役割を位置で選ぶモデルは、未見の逆順の受け身文に今も答えられないのか",
+  "text": "[README.md > LogiStream — 研究論文・再現資料 > 研究管理と論文の同期（#104）]\n[制御日本語の役割選択](docs/binding.md)では、文内位置で選ぶモデルが既知構文で全問正解し、未見の逆順受動では全問棄権した。語順の正規化で同じ問題は回復したが、規則だけの方が速かった。\nこの補正は別の分割・除外構文でも[事前登録どおり再現](docs/binding-replication.md)した（補正後の文は既知構文と一致するため、ほぼ構成から従う）。[研究ロードマップ](docs/context-research-plan.md)では形式的信頼基盤を先に固め、規則だけでは一意に読めない省略・照応・多",
+  "label": null,
+  "reason": null
+ },
+ "S08-2d47de7147cf": {
+  "question": "全変更後にまとめて照会する場合、差分方式の改良版は今も全再構築に勝てないか",
+  "text": "[docs/",
+  "label": null,
+  "reason": null
+ },
+ "S08-3bc6f48bb47c": {
+  "question": "全変更後にまとめて照会する場合、差分方式の改良版は今も全再構築に勝てないか",
+  "text": "[docs/row-first-dev.md > 現行版の検査済み行を優先する到達性照会 > 同時比較]\n[実測記録](../results/row-first-dev.jsonl) は Linux、Python 3.12.14。前回と同じ ENVO・PATO 版差分を使い、各変更に付随する32問を1変更、16変更、または全変更後にまとめて照会した。端数は最後に処理した。照会時の版が異なるため正解も変わる。seed 811〜816、各3反復、順番を巡回。初期登録・更新・回答発行の各方式の中央値を割り、6列の比の中央値を掲載。ピークは seed 811 のみ別走行で tracemalloc 測定。独立探索による採点と外部再生は時間外。",
+  "label": null,
+  "reason": null
+ },
+ "S08-88ff5a507abf": {
+  "question": "全変更後にまとめて照会する場合、差分方式の改良版は今も全再構築に勝てないか",
+  "text": "[docs/versioned-rows.md > 改訂をまたぐ検査済み経路の選択保持（#74、#90、#91、#96） > 初回の結果と追試の事前登録 > 追試]\n初回と同じ2体系の最後の2版で実際に変化した is_a 辺を #85 と同じく削除、\n追加の順で適用。1件ずつ照会する場合と、全変更をまとめてから照会する場合を\n比較する。実際の変更順や途中版の存在を仮定しない。各条件で同一質問を使い、\n1変更につき変更対と31個の一様な始点・終点対（両版のクラスの和集合、\n未使用 seed 811–816）。最後にまとめる条件は全質問を変更後に一括実行。\n初期版の構築を毎回含め、1件ずつと一括で正解が異なることを許す。",
+  "label": null,
+  "reason": null
+ },
+ "S08-96121bc838dc": {
+  "question": "全変更後にまとめて照会する場合、差分方式の改良版は今も全再構築に勝てないか",
+  "text": "[LS-DELTA SUPPORTED]\n出典: docs/versioned-rows.md\n既知の2体系の版差分を1辺ずつ適用して毎回32問を照会すると、軽量版が全再構築の総時間の3分の1以下、ヒープの",
+  "label": null,
+  "reason": null
+ },
+ "S08-ad7a4f9d76e1": {
+  "question": "全変更後にまとめて照会する場合、差分方式の改良版は今も全再構築に勝てないか",
+  "text": "[H-DELTA SUPPORTED]\n出典: docs/versioned-rows.md\n実際の版差分で毎変更後32問の軽量版が全再構築の総時間の3分の1以下かつヒープ1.25倍以内か",
+  "label": null,
+  "reason": null
+ },
+ "S08-de53ae619734": {
+  "question": "全変更後にまとめて照会する場合、差分方式の改良版は今も全再構築に勝てないか",
+  "text": "[docs/papers/revision-cost.md > 改訂ごとの照会と一括照会で検査用索引の費用はどう変わるか > 二つのオントロジーの版差分を用いた到達性検査の比較 > 要旨]\n有向グラフ上の到達性に答える際、経路の出典と到達先の漏れを検査するための索引を、どの時点で構築すべきか。二つの公開オントロジーに同じ手続きで版差分",
+  "label": null,
+  "reason": null
+ },
+ "S08-f0d54040bd2b": {
+  "question": "全変更後にまとめて照会する場合、差分方式の改良版は今も全再構築に勝てないか",
+  "text": "[docs/versioned-rows.md > 改訂をまたぐ検査済み経路の選択保持（#74、#90、#91、#96） > 根拠と信頼境界]\n検査用索引は探索用隣接表から独立に、出典スロットへの書込み時に作る。\n#111 の全再構築は照会のある各改訂で現役表を再走査する。差分方式では\n既存の検査結果を信頼し、追加時に現役番号と履歴を照合して対応表を更新する。\n再利用時に依存先の変更番号を走査するのは更新後の最初の参照だけ。\n正当性は全書込みが所定の API を通り割込みなく完了することに依存する。\nメモリの直接改変、並列、障害復旧への耐性は評価しない。",
+  "label": null,
+  "reason": null
+ }
+}
