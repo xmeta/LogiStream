@@ -213,6 +213,7 @@
   "docs/transfer-cost-dev.md": ["PROOF", "DEV"],
   "docs/two-step-evi-dev.md": ["TRUST", "DEV"],
   "docs/v02-resource-scope-dev.md": ["GOVERNANCE", "AUDIT"],
+  "docs/unified-audit.md": ["REVISION", "RESULT"],
   "docs/unified-audit-protocol.md": ["REVISION", "PLAN"],
   "docs/varied-revisions.md": ["PROOF", "DEV"],
   "docs/versioned-rows.md": ["REVISION", "RESULT"],
