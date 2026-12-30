@@ -19,7 +19,13 @@ end are kept. ``read_rows`` keeps every complete line, drops only an unfinished 
 reports a damaged complete line as abnormal. Queries not reached are UNKNOWN and charged 100 ms
 each by ``summarize``, which keeps measured times and penalties in separate fields; the parent's
 monotonic clock gives the run's total wall time, from which the preparation time of a run that
-died while preparing is taken.
+died while preparing is taken. A query interrupted by the alarm leaves no outcome, so its check
+work and rejected evidence are not known (``None``; counted as ``rejected_unknown``).
+
+``rounds`` runs every method on one condition in five rounds, in an order drawn anew for each
+round, one timed process at a time, and records the environment (the fields of
+``evidence_cost.environment``, plus NumPy and PyTorch). The environment is read again before
+each condition is written; if anything differs, nothing more is written or decided.
 """
 import argparse
 import json
@@ -96,8 +102,9 @@ def child(method, condition, split, indices, seed, budget, out_path):
                "returned": None if timeout else o.status,
                "false_acceptance": status not in ("UNKNOWN", gold),
                "phases": {} if timeout else o.ns, "route": [] if timeout else o.route,
-               "check_ticks": 0 if timeout else o.check_ticks,
-               "rejected": 0 if timeout else o.rejected})
+               "check_ticks": None if timeout else o.check_ticks,
+               # An interrupted query leaves no outcome: its checks and rejections are unknown.
+               "rejected": None if timeout else o.rejected})
     write({"kind": "end", "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss})
     out.close()
 
@@ -171,23 +178,116 @@ def summarize(rows, abnormal, indices, wall_ns=None):
         "timeouts": sum(r["timeout"] for r in queries),
         "over_limit": sum(r.get("over_limit", False) for r in queries),
         "false_acceptances": sum(r["false_acceptance"] for r in queries),
-        "rejected_evidence": sum(r.get("rejected", 0) for r in queries),
+        "rejected_evidence": sum(r.get("rejected") or 0 for r in queries),
+        "rejected_unknown": sum(r.get("rejected") is None for r in queries),
         "queries": len(indices),
     }
 
 
-def environment():
-    def git(*a):
-        return subprocess.run(("git", *a), cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    import numpy
+ROUNDS = 5
+OUTPUT = "results/neural-crossover/dev-runs.jsonl"
+
+
+def _torch():
+    """What fixes the PyTorch build: version, the CUDA it was built for, whether a GPU is
+    visible (the protocol runs on the CPU), the thread count the scorer sets, and the hash of
+    the shared library that runs the arithmetic."""
     try:
         import torch
-        torch_version = torch.__version__
     except ImportError:
-        torch_version = None
-    return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain")),
-            "python": platform.python_version(), "numpy": numpy.__version__, "torch": torch_version,
-            "machine": platform.machine(), "system": platform.platform()}
+        return None
+    from hashlib import sha256
+    lib = Path(torch.__file__).parent / "lib" / "libtorch_cpu.so"
+    return {"version": torch.__version__, "cuda_build": torch.version.cuda,
+            "cuda_available": torch.cuda.is_available(),
+            "config": sha256(torch.__config__.show().encode()).hexdigest(),
+            "libtorch_cpu": sha256(lib.read_bytes()).hexdigest() if lib.exists() else None}
+
+
+def environment(output=OUTPUT):
+    """``evidence_cost.environment`` without the Rust fields (added with S-rust), plus the
+    Python executable, NumPy and PyTorch. The study's own output is not a change."""
+    from hashlib import sha256
+    from reproduction import evidence_cost as E
+    import numpy
+    return dict(commit=E.git("rev-parse", "HEAD"), changes=changes(output),
+                host=E.digest(E.identity()), system=E.read("/etc/os-release"),
+                kernel=[platform.system(), platform.release(), platform.version(), platform.machine()],
+                python=platform.python_version(),
+                executable=sha256(Path(sys.executable).resolve().read_bytes()).hexdigest(),
+                numpy=numpy.__version__, torch=_torch(),
+                processors=E.processors(), memory=E.memory())
+
+
+def changes(output=OUTPUT):
+    """None for a clean checkout; otherwise a digest of what differs from the commit (the
+    tracked diff and the untracked files with their bytes), so that another edit on top of a
+    dirty tree is another environment. The study's own output is not a change."""
+    from hashlib import sha256
+    from reproduction import evidence_cost as E
+    lines = [line for line in E.git("status", "--porcelain", "--untracked-files=all").splitlines()
+             if line != "?? " + output]
+    if not lines:
+        return None
+    h = sha256()
+    h.update(subprocess.run(("git", "diff", "--binary", "HEAD"), cwd=ROOT, capture_output=True,
+                            check=True).stdout)
+    for line in sorted(lines):
+        h.update(line.encode() + b"\0")
+        if line.startswith("?? "):
+            f = ROOT / line[3:]
+            h.update(f.read_bytes() if f.is_file() else b"")
+    return h.hexdigest()
+
+
+SCHEMA = 1  # of an output line; a line written under another schema is not resumed
+
+
+def settings(methods, rounds, limit, seed, budget):
+    """Everything besides the environment that has to be the same for a run to be resumed."""
+    return {"schema": SCHEMA, "methods": sorted(methods), "rounds": rounds, "limit": limit,
+            "seed": seed, "budget": budget}
+
+
+def round_order(condition, r, methods):
+    """The order of the methods in round ``r``: fixed by the condition and the round, so a
+    rerun draws the same orders, and different from round to round."""
+    from random import Random
+    return Random(json.dumps(["neural-crossover", condition, r])).sample(sorted(methods), len(methods))
+
+
+def rounds(condition, indices, methods, seed, budget, rounds=ROUNDS, run=None):
+    """Every method on one condition, ``rounds`` times, one timed process at a time."""
+    run = run or spawn
+    out = []
+    for r in range(rounds):
+        for position, method in enumerate(round_order(condition, r, methods)):
+            rows, abnormal, wall_ns = run(method, condition, "dev", indices, seed, budget)
+            out.append({"round": r, "position": position, "method": method,
+                        **summarize(rows, abnormal, indices, wall_ns), "rows": rows})
+    return out
+
+
+def written(path, env, setting, indices):
+    """Conditions already in ``path`` from the same environment and settings, each over the
+    same queries (``indices(condition)``). Anything else is refused before the file is touched;
+    only then is an unfinished last line (an interrupted write) dropped, so that condition runs
+    again."""
+    if not path.exists():
+        return set()
+    text = path.read_text(encoding="utf-8")
+    whole = text[:text.rfind("\n") + 1]
+    rows = [json.loads(line) for line in whole.splitlines()]
+    for r in rows:
+        if r.get("environment") != env:
+            raise SystemExit("the output belongs to another environment")
+        if r.get("settings") != setting:
+            raise SystemExit("the output was written with other settings")
+        if r.get("indices") != indices(r["condition"]):
+            raise SystemExit(f"the output holds other queries for {r['condition']}")
+    if whole != text:
+        path.write_text(whole, encoding="utf-8", newline="\n")
+    return {r["condition"] for r in rows}
 
 
 def main(argv=None):
@@ -200,20 +300,35 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=nc.PER_CONDITION)
     ap.add_argument("--seed", type=int, default=M.DEFAULT_SEED)
     ap.add_argument("--budget", type=int, default=M.DEFAULT_BUDGET)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--rounds", type=int, default=ROUNDS)
+    ap.add_argument("--out", default=OUTPUT)
     a = ap.parse_args(argv)
-    with open(a.out, "w", encoding="utf-8") as f:
-        f.write(json.dumps({"kind": "environment", **environment()}) + "\n")
-        for cond in a.conditions.split(","):
-            indices = list(nc.index_range(cond, "dev"))[:a.limit]
-            for method in a.methods.split(","):
-                rows, abnormal, wall_ns = spawn(method, cond, "dev", indices, a.seed, a.budget)
-                s = summarize(rows, abnormal, indices, wall_ns)
-                f.write(json.dumps({"kind": "run", "condition": cond, "method": method,
-                                    "seed": a.seed, "budget": a.budget, **s, "rows": rows}) + "\n")
-                print(cond, method, {k: s[k] for k in ("decided", "queries", "timeouts",
-                                                         "false_acceptances", "abnormal")},
-                      f"{(s['measured_query_ns'] + s['penalty_ns']) / 1e6 / len(indices):.3f} ms/query")
+    path = ROOT / a.out if not Path(a.out).is_absolute() else Path(a.out)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else a.out
+    methods = a.methods.split(",")
+    if sorted(set(methods)) != sorted(methods) or not set(methods) <= set(M.METHODS):
+        raise SystemExit("methods: each of " + ", ".join(M.METHODS) + " at most once")
+    env = environment(rel)
+    setting = settings(methods, a.rounds, a.limit, a.seed, a.budget)
+
+    def queries(cond):
+        return list(nc.index_range(cond, "dev"))[:a.limit]
+    done = written(path, env, setting, queries)
+    for cond in a.conditions.split(","):
+        if cond in done:
+            continue
+        indices = queries(cond)
+        runs = rounds(cond, indices, methods, a.seed, a.budget, a.rounds)
+        if environment(rel) != env:
+            raise SystemExit(f"the environment changed during {cond}; nothing written")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"environment": env, "settings": setting, "condition": cond,
+                                "indices": indices, "runs": runs}, sort_keys=True) + "\n")
+        for s in runs:
+            print(cond, s["round"], s["method"], {k: s[k] for k in ("decided", "queries", "timeouts",
+                                                  "over_limit", "false_acceptances", "abnormal")},
+                  f"{(s['measured_query_ns'] + s['penalty_ns']) / 1e6 / len(indices):.3f} ms/query")
     return 0
 
 

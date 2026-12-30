@@ -157,25 +157,129 @@ class Run(unittest.TestCase):
         self.assertEqual((len(rows), damaged), (2, "damaged record on line 2"))
         self.assertEqual(R.read_rows(""), ([], None, False))
 
-    def test_over_limit_return_is_not_a_decision(self):
-        """A method that returns a decision after the limit (native code can delay the alarm) is
-        UNKNOWN. Run in a separate process, since the child lowers the memory limit for good."""
-        import json, subprocess, sys, tempfile
-        indices = list(nc.index_range("C00", "dev"))[:3]
+    def _child_rows(self, prelude, n=3):
+        """Run ``child`` in a separate process after ``prelude`` (the child lowers the memory
+        limit for good, so never in this one)."""
+        import subprocess, sys, tempfile
+        from pathlib import Path
+        indices = list(nc.index_range("C00", "dev"))[:n]
         with tempfile.TemporaryDirectory() as d:
             out = f"{d}/rows.jsonl"
             code = ("import sys; sys.path.insert(0, sys.argv[2]); "
-                    "from reproduction import neural_crossover_run as R; R.QUERY_NS = 1; "
+                    "from reproduction import neural_crossover_run as R; " + prelude + "; "
                     f"R.child('S-demand', 'C00', 'dev', {indices!r}, 0, 16, sys.argv[1])")
             subprocess.run([sys.executable, "-I", "-c", code, out, str(R.ROOT)], cwd=R.ROOT,
                            check=True, env={"PATH": "/usr/bin:/bin"})
-            rows, damaged, partial = R.read_rows(open(out, encoding="utf-8").read())
-        qs = [r for r in rows if r["kind"] == "query"]
-        self.assertEqual((len(qs), damaged, partial), (3, None, False))
-        self.assertTrue(all(r["status"] == "UNKNOWN" and (r["over_limit"] or r["timeout"]) for r in qs))
-        self.assertTrue(any(r["over_limit"] and r["returned"] in ("VERIFIED", "NONDERIVED") for r in qs)
-                        or all(r["timeout"] for r in qs))
+            rows, damaged, partial = R.read_rows(Path(out).read_text(encoding="utf-8"))
+        self.assertEqual((damaged, partial), (None, False))
+        return [r for r in rows if r["kind"] == "query"]
 
+    def test_late_return_is_not_a_decision(self):
+        """A decision returned after the limit (native code can delay the alarm) is UNKNOWN. The
+        alarm is switched off, so every query takes the late-return path, not the interruption."""
+        qs = self._child_rows("import signal; R.signal.setitimer = lambda *a: None; R.QUERY_NS = 1")
+        self.assertEqual(len(qs), 3)
+        for r in qs:
+            self.assertEqual((r["status"], r["over_limit"], r["timeout"]), ("UNKNOWN", True, False))
+            self.assertIn(r["returned"], ("VERIFIED", "NONDERIVED"))
+            self.assertGreaterEqual(r["ns"], 1)
+            self.assertEqual(r["rejected"], 0)
+        s = R.summarize(qs, None, [r["index"] for r in qs])
+        self.assertEqual((s["decided"], s["over_limit"], s["timeouts"]), (0, 3, 0))
+
+    def test_interrupted_query_leaves_no_outcome(self):
+        """Every query is interrupted: the method sleeps far past a 10 ms limit, and the sleep
+        returns to Python at once when the alarm comes. No check work or rejections are known."""
+        qs = self._child_rows("import time; R.QUERY_NS = 10_000_000; "
+                              "from reproduction import neural_crossover_methods as M; "
+                              "M.answer = lambda *a, **k: time.sleep(30)")
+        self.assertEqual(len(qs), 3)
+        for r in qs:
+            self.assertEqual((r["status"], r["timeout"], r["over_limit"]), ("UNKNOWN", True, False))
+            self.assertEqual((r["rejected"], r["check_ticks"], r["returned"]), (None, None, None))
+            self.assertLess(r["ns"], 5 * 10 ** 9)
+        s = R.summarize(qs, None, [r["index"] for r in qs])
+        self.assertEqual((s["timeouts"], s["rejected_unknown"], s["rejected_evidence"]), (3, 3, 0))
+
+class Rounds(unittest.TestCase):
+    def fake(self, log):
+        def run(method, condition, split, indices, seed, budget):
+            log.append(method)
+            rows = [{"kind": "query", "index": i, "status": "VERIFIED", "gold": "VERIFIED", "ns": 1,
+                     "timeout": False, "false_acceptance": False} for i in indices]
+            return rows, None, 10
+        return run
+
+    def test_every_method_once_per_round_in_a_new_order(self):
+        log, methods = [], ["S-demand", "S-cut", "H-order", "H-slice", "N-guided", "N-slice"]
+        runs = R.rounds("C00", [1, 2], methods, 0, 16, run=self.fake(log))
+        self.assertEqual(len(runs), 5 * len(methods))
+        orders = [log[i:i + len(methods)] for i in range(0, len(log), len(methods))]
+        self.assertTrue(all(sorted(o) == sorted(methods) for o in orders))
+        self.assertGreater(len({tuple(o) for o in orders}), 1)
+        self.assertEqual(orders, [R.round_order("C00", r, methods) for r in range(5)])
+        self.assertEqual([(s["round"], s["position"]) for s in runs[:2]], [(0, 0), (0, 1)])
+
+    def test_environment_is_stable_and_complete(self):
+        a, b = R.environment(), R.environment()
+        self.assertEqual(a, b)
+        for k in ("commit", "changes", "host", "kernel", "python", "executable", "numpy", "torch",
+                  "processors", "memory"):
+            self.assertIn(k, a)
+
+    def _resume(self, lines, env, setting, indices=lambda c: [1, 2]):
+        import json, tempfile
+        from pathlib import Path
+        d = tempfile.mkdtemp()
+        p = Path(d) / "out.jsonl"
+        p.write_text("".join(json.dumps(x) + "\n" for x in lines) + '{"environment": {"a": 1}, "cond',
+                     encoding="utf-8")
+        before = p.read_text(encoding="utf-8")
+        return p, before, (lambda: R.written(p, env, setting, indices))
+
+    def test_written_resumes_only_the_same_run(self):
+        setting = R.settings(["S-demand", "S-cut"], 5, 2, 0, 16)
+        line = {"environment": {"a": 1}, "settings": setting, "condition": "C00", "indices": [1, 2]}
+        p, before, call = self._resume([line], {"a": 1}, setting)
+        self.assertEqual(call(), {"C00"})
+        self.assertTrue(p.read_text(encoding="utf-8").endswith("\n"))
+        self.assertEqual(R.settings(["S-cut", "S-demand"], 5, 2, 0, 16), setting)
+
+    def test_written_refuses_another_run_and_leaves_the_file(self):
+        setting = R.settings(["S-demand", "S-cut"], 5, 2, 0, 16)
+        line = {"environment": {"a": 1}, "settings": setting, "condition": "C00", "indices": [1, 2]}
+        other = {"limit": R.settings(["S-demand", "S-cut"], 5, 200, 0, 16),
+                 "rounds": R.settings(["S-demand", "S-cut"], 2, 2, 0, 16),
+                 "seed": R.settings(["S-demand", "S-cut"], 5, 2, 1, 16),
+                 "budget": R.settings(["S-demand", "S-cut"], 5, 2, 0, 32),
+                 "methods": R.settings(["S-demand"], 5, 2, 0, 16),
+                 "schema": {**setting, "schema": R.SCHEMA + 1}}
+        cases = [("environment", {"a": 2}, setting, lambda c: [1, 2]),
+                 ("indices", {"a": 1}, setting, lambda c: [1, 3]),
+                 *((k, {"a": 1}, s, lambda c: [1, 2]) for k, s in other.items())]
+        for name, env, s, indices in cases:
+            p, before, call = self._resume([line], env, s, indices)
+            with self.assertRaises(SystemExit, msg=name):
+                call()
+            self.assertEqual(p.read_text(encoding="utf-8"), before, name)
+
+    def test_changes_tell_one_dirty_tree_from_another(self):
+        import os, tempfile
+        clean = R.changes()
+        fd, path = tempfile.mkstemp(dir=R.ROOT, prefix="nc-changes-")
+        try:
+            os.write(fd, b"one")
+            first = R.changes()
+            os.lseek(fd, 0, 0)
+            os.write(fd, b"two")
+            second = R.changes()
+        finally:
+            os.close(fd)
+            os.unlink(path)
+        self.assertIsNotNone(first)
+        self.assertNotEqual(first, second)
+        self.assertNotEqual(first, clean)
+        self.assertEqual(R.changes(), clean)
 
 if __name__ == "__main__":
     unittest.main()
