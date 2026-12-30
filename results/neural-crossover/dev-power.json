@@ -3,9 +3,9 @@
  "environment": {
   "binary": "b515415ebd12946ee20859c98623e94366dd72528d90394b38c93e289cf3fad1",
   "changes": null,
-  "commit": "3446f45ca52d351aea28292245926349a25bfad3",
+  "commit": "bf76440bcdc2fbd8726069fecfa8bc898d39eadc",
   "executable": "dc9c6efba6e3583b8a2570140928b5278d8d39858dfcfe3792ca39daba7e045f",
-  "host": "78f88af126223fa553efbc7c63253ef20fe4b30e55e1783df1d7e11cf646c481",
+  "host": "566c2c408a63a189c1f2d9a95d7501de0d9aa6cea4b2b85bddc1ff2f2411f3f7",
   "kernel": [
    "Linux",
    "6.18.44-fc-v5796",
@@ -15,20 +15,20 @@
   "memory": {
    "huge_pages": "always [madvise] never",
    "swap": "0 kB",
-   "total": "16473216 kB"
+   "total": "16473212 kB"
   },
   "numpy": "2.5.3",
   "processors": {
-   "all": "2a81fa3cb6a1de51cad39fe5f6b7f9d0f5561d244e6a4b97f86e31915e732e1e",
+   "all": "8902ad879e2960e80c5474ed43a5724d2076f4cd3ec65b6904753664eef543f7",
    "caches": [
     "48K",
-    "64K",
+    "32K",
     "2048K",
-    "516096K"
+    "266240K"
    ],
    "governor": null,
    "microcode": "0x1",
-   "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+   "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
    "usable": [
     0,
     1,
@@ -2150,740 +2150,740 @@
   "C00": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.750594785,
+    "ms_per_decided": 1.00064715,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.65474847,
+    "ms_per_decided": 0.89239607,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 10.554246995,
+    "ms_per_decided": 15.470206215,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.66611581,
+    "ms_per_decided": 14.157406575,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.34975514,
+    "ms_per_decided": 0.49005826,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.362006465,
+    "ms_per_decided": 0.51262376,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.49816106,
+    "ms_per_decided": 1.06398158,
     "queries": 200
    }
   },
   "C01": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.738436035,
+    "ms_per_decided": 0.906120485,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.6886074499999999,
+    "ms_per_decided": 0.87699359,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 10.753624845000001,
+    "ms_per_decided": 16.064985565,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.630661795,
+    "ms_per_decided": 13.67434284,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.35377441,
+    "ms_per_decided": 0.46396114,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.360433815,
+    "ms_per_decided": 0.475578725,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.51265338,
+    "ms_per_decided": 1.073352875,
     "queries": 200
    }
   },
   "C02": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.727298345,
+    "ms_per_decided": 0.87335863,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.6700545400000001,
+    "ms_per_decided": 0.85446931,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 10.541837495,
+    "ms_per_decided": 14.81496687,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.49320048,
+    "ms_per_decided": 12.62327232,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.38150778,
+    "ms_per_decided": 0.498883875,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.36611027,
+    "ms_per_decided": 0.46666598,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.538129525,
+    "ms_per_decided": 1.01329703,
     "queries": 200
    }
   },
   "C03": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.24042270999999998,
+    "ms_per_decided": 0.31299134,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.24140455,
+    "ms_per_decided": 0.30799947,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 8.460674825,
+    "ms_per_decided": 11.58309308,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 8.377080985000001,
+    "ms_per_decided": 11.74918933,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.13900936,
+    "ms_per_decided": 0.184333435,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.142050555,
+    "ms_per_decided": 0.186423335,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.232937855,
+    "ms_per_decided": 0.543670335,
     "queries": 200
    }
   },
   "C04": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 1.967591535,
+    "ms_per_decided": 2.4647628950000002,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 1.985151325,
+    "ms_per_decided": 2.4660860550000003,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 17.420382005,
+    "ms_per_decided": 24.37504268,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 14.12451179,
+    "ms_per_decided": 20.241804645,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 1.137778345,
+    "ms_per_decided": 1.4290328,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 1.10850852,
+    "ms_per_decided": 1.420577165,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 1.42629182,
+    "ms_per_decided": 2.39743046,
     "queries": 200
    }
   },
   "C05": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.32862121,
+    "ms_per_decided": 0.45283408,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.332073155,
+    "ms_per_decided": 0.5381224050000001,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 9.064064615,
+    "ms_per_decided": 13.675130035,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 8.281061424999999,
+    "ms_per_decided": 11.804075025,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.20021881,
+    "ms_per_decided": 0.26797053000000004,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.194935595,
+    "ms_per_decided": 0.27617627,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.301747875,
+    "ms_per_decided": 0.7303609350000001,
     "queries": 200
    }
   },
   "C06": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 1.2669148899999998,
+    "ms_per_decided": 1.5948046999999999,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 1.213165535,
+    "ms_per_decided": 1.4942884250000001,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 13.371880195000001,
+    "ms_per_decided": 18.459313915,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 11.474598365,
+    "ms_per_decided": 15.78042745,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.604862505,
+    "ms_per_decided": 0.7720102099999999,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.6136329549999999,
+    "ms_per_decided": 0.75041305,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.830502415,
+    "ms_per_decided": 1.4310316950000002,
     "queries": 200
    }
   },
   "C07": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.44880971000000003,
+    "ms_per_decided": 0.554069575,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.482885825,
+    "ms_per_decided": 0.6136431800000001,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 9.43571322,
+    "ms_per_decided": 12.53382146,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.01057928,
+    "ms_per_decided": 12.081209855,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.19949316,
+    "ms_per_decided": 0.24793714,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.2299441,
+    "ms_per_decided": 0.289116755,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.343984615,
+    "ms_per_decided": 0.7390206899999999,
     "queries": 200
    }
   },
   "C08": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 1.5077917749999998,
+    "ms_per_decided": 1.867033345,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 1.241342925,
+    "ms_per_decided": 1.524389325,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 15.082697015,
+    "ms_per_decided": 21.151339405,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 11.955914345,
+    "ms_per_decided": 15.352808845,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.823122065,
+    "ms_per_decided": 1.012184005,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.7486616899999999,
+    "ms_per_decided": 0.91807667,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 1.031035035,
+    "ms_per_decided": 1.71546151,
     "queries": 200
    }
   },
   "C09": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.86573585,
+    "ms_per_decided": 1.05809528,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.54023358,
+    "ms_per_decided": 0.66762666,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 11.371365990000001,
+    "ms_per_decided": 15.07679513,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.093532535,
+    "ms_per_decided": 12.055033495,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.324266055,
+    "ms_per_decided": 0.35990185999999996,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.32365064,
+    "ms_per_decided": 0.399112105,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.50873117,
+    "ms_per_decided": 0.870841205,
     "queries": 200
    }
   },
   "C10": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.5411474549999999,
+    "ms_per_decided": 0.6729111600000001,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.85447461,
+    "ms_per_decided": 1.03145019,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 10.601094535,
+    "ms_per_decided": 14.45493829,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 10.859776965,
+    "ms_per_decided": 14.736093435,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.340395805,
+    "ms_per_decided": 0.422402935,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.406266365,
+    "ms_per_decided": 0.505910265,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.5866753,
+    "ms_per_decided": 1.01995335,
     "queries": 200
    }
   },
   "C11": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.66067062,
+    "ms_per_decided": 0.8320149250000001,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.5364342099999999,
+    "ms_per_decided": 0.6361290749999999,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 10.2521699,
+    "ms_per_decided": 14.554120505,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.778453555,
+    "ms_per_decided": 12.637789699999999,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.32504471,
+    "ms_per_decided": 0.514941015,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.32467959,
+    "ms_per_decided": 0.39522016,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.462205215,
+    "ms_per_decided": 0.8520123549999999,
     "queries": 200
    }
   },
   "C12": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.900339755,
+    "ms_per_decided": 1.10869208,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.969461475,
+    "ms_per_decided": 1.2100907749999998,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 11.52235191,
+    "ms_per_decided": 15.94724907,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 10.196057255000001,
+    "ms_per_decided": 13.99619869,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.448420575,
+    "ms_per_decided": 0.52682732,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.48128246500000005,
+    "ms_per_decided": 0.60792001,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.63918229,
+    "ms_per_decided": 1.153106895,
     "queries": 200
    }
   },
   "C13": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.6142369449999999,
+    "ms_per_decided": 0.74614992,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.54067385,
+    "ms_per_decided": 0.6514059799999999,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 10.65323251,
+    "ms_per_decided": 13.636143644999999,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.54066515,
+    "ms_per_decided": 12.473527789999999,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.30519845500000004,
+    "ms_per_decided": 0.379543485,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.32386215999999995,
+    "ms_per_decided": 0.39679262,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.45435981,
+    "ms_per_decided": 0.839411585,
     "queries": 200
    }
   },
   "C14": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.7696843000000001,
+    "ms_per_decided": 0.933236005,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.7041909300000001,
+    "ms_per_decided": 0.85542884,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 11.34017536,
+    "ms_per_decided": 14.615211095000001,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 10.017672215,
+    "ms_per_decided": 13.283267925,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.367890235,
+    "ms_per_decided": 0.4462374,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.36931739,
+    "ms_per_decided": 0.44860271999999995,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.53016268,
+    "ms_per_decided": 0.942438335,
     "queries": 200
    }
   },
   "C15": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.732838435,
+    "ms_per_decided": 0.91010837,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.685135665,
+    "ms_per_decided": 0.838193795,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 10.87161218,
+    "ms_per_decided": 15.56009502,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.730817535,
+    "ms_per_decided": 13.043859970000002,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.336590215,
+    "ms_per_decided": 0.42966991,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.33688006,
+    "ms_per_decided": 0.42319384000000004,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.4772367,
+    "ms_per_decided": 0.88140173,
     "queries": 200
    }
   },
   "C16": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.739114595,
+    "ms_per_decided": 0.886028035,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.67603771,
+    "ms_per_decided": 0.824520945,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 11.276156324999999,
+    "ms_per_decided": 14.986900105,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 10.076613235,
+    "ms_per_decided": 13.48202428,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.37957237,
+    "ms_per_decided": 0.492205645,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.387610775,
+    "ms_per_decided": 0.475660405,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.5741630400000001,
+    "ms_per_decided": 1.01596397,
     "queries": 200
    }
   },
   "G": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.5275169599999999,
+    "ms_per_decided": 0.65630174,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.369090765,
+    "ms_per_decided": 0.449212265,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 10.687463695,
+    "ms_per_decided": 14.16313974,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 8.670812925,
+    "ms_per_decided": 11.05670901,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.33929567499999996,
+    "ms_per_decided": 0.40931735999999996,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.272254075,
+    "ms_per_decided": 0.32775266,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.468807275,
+    "ms_per_decided": 0.77072708,
     "queries": 200
    }
   },
   "H": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.7623820849999999,
+    "ms_per_decided": 0.913336165,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.503061175,
+    "ms_per_decided": 0.611322055,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 11.248300265000001,
+    "ms_per_decided": 14.372124715,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.683432054999999,
+    "ms_per_decided": 11.92321407,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.29942771,
+    "ms_per_decided": 0.36349634999999997,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.28637858,
+    "ms_per_decided": 0.347731745,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.49555377500000003,
+    "ms_per_decided": 0.80377215,
     "queries": 200
    }
   },
   "I": {
    "H-order": {
     "decided": 200,
-    "ms_per_decided": 0.98130725,
+    "ms_per_decided": 1.1745916699999999,
     "queries": 200
    },
    "H-slice": {
     "decided": 200,
-    "ms_per_decided": 0.623106385,
+    "ms_per_decided": 0.75518899,
     "queries": 200
    },
    "N-guided": {
     "decided": 200,
-    "ms_per_decided": 13.679701810000001,
+    "ms_per_decided": 18.620911454999998,
     "queries": 200
    },
    "N-slice": {
     "decided": 200,
-    "ms_per_decided": 9.14602674,
+    "ms_per_decided": 11.531695485,
     "queries": 200
    },
    "S-cut": {
     "decided": 200,
-    "ms_per_decided": 0.602912615,
+    "ms_per_decided": 0.73498658,
     "queries": 200
    },
    "S-demand": {
     "decided": 200,
-    "ms_per_decided": 0.46762273,
+    "ms_per_decided": 0.563181085,
     "queries": 200
    },
    "S-rust": {
     "decided": 200,
-    "ms_per_decided": 0.7415463050000001,
+    "ms_per_decided": 1.1542298,
     "queries": 200
    }
   }
