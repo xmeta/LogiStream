@@ -172,8 +172,16 @@ class Conditions(unittest.TestCase):
 
     def test_index_plan(self):
         self.assertEqual(nc.overlaps(), [])
-        self.assertEqual(nc.index_range("C16", "test"), range(23200, 23400))
-        self.assertEqual(nc.index_range("I", "test"), range(24400, 24600))
+        self.assertEqual(nc.index_range("C00", "test"), range(40000, 40810))
+        self.assertEqual(nc.index_range("C16", "test"), range(52960, 53770))
+        self.assertEqual(nc.index_range("G", "test"), range(60000, 60810))
+        self.assertEqual(nc.index_range("I", "test"), range(61620, 62430))
+        self.assertEqual(nc.index_range("I", "dev"), range(34400, 34600))
+        # the confirmation split has enough problems for the -1 point interval with no
+        # discordant pairs (the dev estimate); the dev split keeps 200
+        from reproduction import neural_crossover_power as P
+        self.assertGreaterEqual(nc.PER_CONDITION["test"], P.needed(0, 0))
+        self.assertEqual(nc.PER_CONDITION["dev"], 200)
         self.assertEqual(nc.index_range("C00", "dev"), range(30000, 30200))
         self.assertEqual(nc.index_range("G", "dev"), range(34000, 34200))
 

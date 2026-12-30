@@ -156,7 +156,7 @@ class Run(unittest.TestCase):
 
     def test_only_dev(self):
         with self.assertRaises(SystemExit):
-            R.child("S-demand", "C00", "test", [20000], 0, 16, "/dev/null")
+            R.child("S-demand", "C00", "test", [40000], 0, 16, "/dev/null")
         with self.assertRaises(SystemExit):
             R.main(["test", "--out", "/dev/null"])
 
