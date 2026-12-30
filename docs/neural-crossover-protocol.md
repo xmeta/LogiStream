@@ -20,7 +20,7 @@
 |---|---|---|
 |`S-demand`|索引付き後方スライス|`demand_core.Index.checked`（`stop_after_proof=True`）。負例は `experimental_negative_certificate.verify_blocker` で証明書を作る|
 |`S-cut`|目標の切断と索引の併用|`horn_budget_solver.run(route="goal_cut_or_indexed")`|
-|`S-rust`|Rust の索引付き推論|`derive_indexed(Mode::Demand)`。言語の差を含むので H1 の判定には入れず、同じ証明契約のもとで別の判定（H2）にする|
+|`S-rust`|Rust の索引付き推論|`derive_indexed(Mode::Demand)`（例 `neural_crossover`）。負例の証明書（需要スライスのうち導けない原子）も Rust で作る。答えは他の方式と同じく Python の `horn_original_check` で検査する。時間は、Python から Rust の常駐プロセスに問題を渡して答えを受け取るまでの実時間と検査の合計で、受け渡しの費用（`transfer`）を含む。言語の差を含むので H1 の判定には入れず、同じ証明契約のもとで別の判定（H2）にする|
 |`N-guided`|学習した案内|Stage B の `perdepth` 重み20個を再学習せずに使い（ハッシュを照合）、採点した順で `guided_search` を進める。`UNKNOWN` なら `S-demand` に切り替え、その費用も含める|
 |`N-slice`|スライス後の案内|`S-demand` のスライスを作り、その中だけを学習した順で探索する|
 |`H-order`|学習しない順位付け|`N-guided` と同じ探索・切り替え・予算で、順位だけを既存の固定ヒューリスティック（Stage A の基準、`stage_a_baselines.orders`）にする|
@@ -126,9 +126,9 @@
    - **2a（済）**: 6方式（[`neural_crossover_methods`](../reproduction/neural_crossover_methods.py)）と、1方式・1条件を別プロセスで測る実行器（[`neural_crossover_run`](../reproduction/neural_crossover_run.py)）。答えはすべて `horn_original_check` で元の全規則に対して検査してから公開する。負例の証明書を持たない方式は証明書を作り、その費用を払う。採点前の分岐、切り替え、`RLIMIT_AS` 4 GiB、1照会 100 ms、1走行 900 s、異常終了時に終えた照会の実測を残すこと、未到達の照会の 100 ms の加算（実測とは別の欄）を実装した。実行器は dev 分割だけを受け付ける。PyTorch は所有者の確認の上で入れた（2026-12-29、PyPI の 2.16.0。学習は 2.15.0）。この版で Stage B の dev の記録（3セル×正例×20 seed×5深さ、30,400件の証明までの発火数）を全件再現した。
    - **2b**: 次の4つ。
      - 5巡の実行と順序の入れ替え（済）。`neural_crossover_run.rounds` が条件ごとに全方式を5巡、計時する走行を一つずつ実行する。巡ごとの順序は条件と巡の番号から決まる乱数で並べ替える（`round_order`）。
-     - 環境の固定（済）。`evidence_cost.environment()` の項目（Rust の項目は `S-rust` と一緒に足す）に、Python の実行ファイルのハッシュ、NumPy の版、PyTorch の版・CUDA の版・GPU が見えるか・ビルド設定のハッシュ・`libtorch_cpu` のハッシュを加えた。未コミットの変更は有無だけでなく、変更の中身（追跡中のファイルの差分と未追跡のファイルの内容）のハッシュで記録する。条件を書く前に読み直し、一つでも違えば書かずに止まる。途中まで書いた出力は、環境と設定（方式の集合、巡の数、問題数、seed、予算、出力の形式の版）と各条件の照会の index がすべて同じときだけ、終わった条件を飛ばして続ける。一つでも違えば、ファイルに手を付けずに止まる。
+     - 環境の固定（済）。`evidence_cost.environment()` の項目に、Python の実行ファイルのハッシュ、NumPy の版、PyTorch の版・CUDA の版・GPU が見えるか・ビルド設定のハッシュ・`libtorch_cpu` のハッシュを加えた。未コミットの変更は有無だけでなく、変更の中身（追跡中のファイルの差分と未追跡のファイルの内容）のハッシュで記録する。条件を書く前に読み直し、一つでも違えば書かずに止まる。途中まで書いた出力は、環境と設定（方式の集合、巡の数、問題数、seed、予算、出力の形式の版）と各条件の照会の index がすべて同じときだけ、終わった条件を飛ばして続ける。一つでも違えば、ファイルに手を付けずに止まる。
      - dev 分割での検出力の見積り（v1 の条件を含む）。
-     - `S-rust`（H2）。
+     - `S-rust`（H2、済）。Rust の例 `neural_crossover` を走行ごとに1つ常駐させ、1行に1問を渡して JSON で答えを受け取る。問題の書き出しは時間に入れない（Python の方式も問題を受け取った状態から測る）。Rust のプロセスは子の中で起動するので `RLIMIT_AS` を受け継ぐが、上限はプロセスごとにかかる。100 ms で中断した照会の後はプロセスを作り直し、その時間は照会とは別の欄（`restart_ns`）に記録して総時間に入れる。中断した照会の記録を先に書き、作り直しの開始・完了・失敗はその後に別の行で記録するので、作り直しが失敗しても途中で止まっても、測った照会は失わない（作り直しが失敗した走行は異常終了として扱う）。900 s の停止は子と Rust のプロセスをまとめて止める。メモリは、Python の子と Rust のプロセスのピークをそれぞれ記録するだけで、同時に使った合計は測らない。このため H2 ではメモリを比べない。Rust の例の Python 側の試験は、Rust kernel CI で `NEURAL_CROSSOVER_RUST=required` を付けて実行し、飛ばされないようにする。環境の記録に `rustc` の版と実行ファイルのハッシュを加えた。
    - **凍結前に決める値**: 学習した採点器の seed（実装の既定は 0。20 seed の平均は1照会あたりの採点が約 100 ms になり上限を超える）、案内の探索の予算（既定は 16 発火で、超えたら `S-demand` に切り替える）、`H-order` の固定ヒューリスティック（既定は Stage A の `overlap`）。
 3. 判定コード（別 PR）。開発用の index だけで試走する。
 4. この文書の閾値と seed を凍結する PR。

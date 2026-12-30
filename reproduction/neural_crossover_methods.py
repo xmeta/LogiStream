@@ -16,12 +16,20 @@ is per run, the rest per query. The learned scorer is the Stage B ``perdepth`` m
 results/stage-b/train.json. Which seed, and the guided search budget before falling back, are
 parameters to fix before the protocol is frozen.
 
-S-rust (the protocol's separate H2) is not here.
+S-rust (the protocol's separate H2) runs ``derive_indexed(Mode::Demand)`` in the Rust example
+``neural_crossover``, one long-lived process per run (``RustSolver``). The process answers with
+the rule IDs of its proof, or a cut it builds; the answer is checked here like every other one.
+Its time is the wall time of the exchange plus the check, so it includes passing the task over a
+pipe and reading the answer (``transfer``), a cost of crossing the language boundary that the
+protocol's H2 reports as such; the times Rust measures itself are kept as ``search`` and
+``certificate``. The task is written out before the query's clock starts, as the Python methods
+get their task ready-made.
 """
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
+import subprocess
 import time
 
 from logistream.core.demand_core import Index
@@ -32,7 +40,7 @@ from reproduction import horn_budget_solver as HB
 from reproduction.horn_original_check import check_original
 
 ROOT = Path(__file__).resolve().parents[1]
-METHODS = ("S-demand", "S-cut", "N-guided", "N-slice", "H-order", "H-slice")
+METHODS = ("S-demand", "S-cut", "S-rust", "N-guided", "N-slice", "H-order", "H-slice")
 LEARNED = ("N-guided", "N-slice")
 DEFAULT_SEED = 0          # pre-freeze decision
 DEFAULT_BUDGET = 16       # guided firings before the S-demand fallback; pre-freeze decision
@@ -267,8 +275,94 @@ def heuristic_scorer(snap, q):
     return overlap_order
 
 
-def answer(method, task, scorer=None, budget=DEFAULT_BUDGET):
-    """Answer one task with one method. ``scorer`` is a LearnedScorer for N-*, ignored otherwise."""
+CRATE = ROOT / "rust" / "semantic-kernel"
+RUST_EXAMPLE = "neural_crossover"
+
+
+def rust_binary(build=True):
+    """The release build of the Rust example, built the way evidence_cost builds its own."""
+    from reproduction import evidence_cost as E
+    path = CRATE / "target" / "release" / "examples" / RUST_EXAMPLE
+    if build:
+        subprocess.run((*E.CARGO, "build", "--release", "--locked", "--offline", "--quiet",
+                        "--example", RUST_EXAMPLE), cwd=CRATE, env=E.build_environment(), check=True)
+    return path
+
+
+def encode(task):
+    """One input line of the Rust example (its header gives the format)."""
+    s = task.snapshot
+    words = ["q", *task.query, str(len(s.facts))]
+    for a in sorted(s.facts):
+        words += a
+    words.append(str(len(s.rules)))
+    for head, body in s.rules:
+        words += [*head, str(len(body))]
+        for a in body:
+            words += a
+    return " ".join(words)
+
+
+def _atom(text):
+    """``p(a,b)`` as written by the Rust example."""
+    p, rest = text.split("(", 1)
+    x, y = rest.rstrip(")").split(",")
+    return (p, x, y)
+
+
+class RustSolver:
+    """The Rust example as a long-lived process: one task line in, one JSON answer out. No
+    variable of the caller reaches it, as in evidence_cost."""
+
+    def __init__(self, binary):
+        self.binary = str(binary)
+        self.start()
+
+    def start(self):
+        self.proc = subprocess.Popen([self.binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     text=True, encoding="ascii", bufsize=1, env={})
+
+    def restart(self):
+        """After an interrupted exchange the pipe holds a late answer: start afresh."""
+        self.close()
+        self.start()
+
+    def ask(self, line):
+        self.proc.stdin.write(line + "\n")
+        self.proc.stdin.flush()
+        reply = self.proc.stdout.readline()
+        if not reply:
+            raise RuntimeError("the Rust process ended")
+        return json.loads(reply)
+
+    def close(self):
+        self.proc.kill()
+        self.proc.wait()
+        self.proc.stdin.close()
+        self.proc.stdout.close()
+
+
+def s_rust(task, out, clock, checker, solver, line):
+    with clock("transfer"):
+        reply = solver.ask(line if line is not None else encode(task))
+    if reply["status"] == "ERROR":
+        raise RuntimeError(reply["error"])
+    # The Rust times are part of the exchange; keep them apart from the rest of it.
+    out.ns["search"], out.ns["certificate"] = reply["search_ns"], reply["certificate_ns"]
+    out.ns["transfer"] -= reply["search_ns"] + reply["certificate_ns"]
+    if reply["status"] == "VERIFIED":
+        with clock("check"):
+            return _publish(out, "VERIFIED", checker.positive(reply["rules"]))
+    if reply["status"] == "NONDERIVED":
+        with clock("check"):
+            return _publish(out, "NONDERIVED", checker.negative({_atom(a) for a in reply["cut"]}))
+    out.status = "UNKNOWN"
+    return out
+
+
+def answer(method, task, scorer=None, budget=DEFAULT_BUDGET, line=None):
+    """Answer one task with one method. ``scorer`` is a LearnedScorer for N-*, the RustSolver
+    for S-rust, ignored otherwise; ``line`` is ``encode(task)`` made ahead for S-rust."""
     if method not in METHODS:
         raise ValueError("method")
     out = Outcome("UNKNOWN")
@@ -279,6 +373,10 @@ def answer(method, task, scorer=None, budget=DEFAULT_BUDGET):
         return s_demand(task, out, clock, checker)
     if method == "S-cut":
         return s_cut(task, out, clock, checker)
+    if method == "S-rust":
+        if not isinstance(scorer, RustSolver):
+            raise ValueError("S-rust needs a RustSolver")
+        return s_rust(task, out, clock, checker, scorer, line)
     if method in LEARNED and scorer is None:
         raise ValueError("learned methods need a scorer")
     use = scorer if method in LEARNED else heuristic_scorer

@@ -15,3 +15,7 @@ test = true
 [[example]]
 name = "evidence_cost"
 test = true
+
+[[example]]
+name = "neural_crossover"
+test = true
