@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 reproduced/
 /rust/semantic-kernel/target/
+/results/neural-crossover/dev-runs.jsonl

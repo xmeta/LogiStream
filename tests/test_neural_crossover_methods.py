@@ -341,7 +341,9 @@ class Rounds(unittest.TestCase):
 
     def test_written_resumes_only_the_same_run(self):
         setting = R.settings(["S-demand", "S-cut"], 5, 2, 0, 16)
-        line = {"environment": {"a": 1}, "settings": setting, "condition": "C00", "indices": [1, 2]}
+        line = {"environment": {"a": 1}, "settings": setting, "condition": "C00", "indices": [1, 2],
+                "runs": [{"round": r, "method": m, "queries": 2} for r in range(5)
+                         for m in ("S-demand", "S-cut")]}
         p, before, call = self._resume([line], {"a": 1}, setting)
         self.assertEqual(call(), {"C00"})
         self.assertTrue(p.read_text(encoding="utf-8").endswith("\n"))
@@ -364,6 +366,49 @@ class Rounds(unittest.TestCase):
             with self.assertRaises(SystemExit, msg=name):
                 call()
             self.assertEqual(p.read_text(encoding="utf-8"), before, name)
+
+    def test_changes_read_names_with_spaces_and_other_letters(self):
+        import os
+        path = R.ROOT / "nc changes \u00e9 test.txt"
+        try:
+            path.write_bytes(b"one")
+            first = R.changes()
+            path.write_bytes(b"two")
+            second = R.changes()
+        finally:
+            path.unlink()
+        self.assertNotEqual(first, second)
+
+    def test_changes_refuse_what_cannot_be_hashed(self):
+        import os
+        link = R.ROOT / "nc-changes-link"
+        os.symlink("/nonexistent", link)
+        try:
+            with self.assertRaises(SystemExit):
+                R.changes()
+        finally:
+            link.unlink()
+
+    def test_main_refuses_bad_arguments_before_anything_runs(self):
+        bad = (["--conditions", "C00,C00"], ["--conditions", "C99"], ["--methods", "S-cut,S-cut"],
+               ["--methods", "X"], ["--rounds", "0"], ["--limit", "0"], ["--limit", "201"],
+               ["--budget", "-1"])
+        for args in bad:
+            with self.assertRaises(SystemExit, msg=args):
+                R.main(["dev", "--out", "/nonexistent-dir/never/out.jsonl", *args])
+
+    def test_written_refuses_incomplete_records(self):
+        setting = R.settings(["S-demand", "S-cut"], 2, 2, 0, 16)
+        runs = [{"round": r, "method": m, "queries": 2} for r in range(2) for m in ("S-demand", "S-cut")]
+        line = {"environment": {"a": 1}, "settings": setting, "condition": "C00", "indices": [1, 2]}
+        for name, broken in (("missing", runs[:-1]), ("repeated", runs[:-1] + runs[:1]),
+                             ("short", runs[:-1] + [{**runs[-1], "queries": 1}])):
+            p, before, call = self._resume([{**line, "runs": broken}], {"a": 1}, setting)
+            with self.assertRaises(SystemExit, msg=name):
+                call()
+            self.assertEqual(p.read_text(encoding="utf-8"), before, name)
+        p, _, call = self._resume([{**line, "runs": runs}], {"a": 1}, setting)
+        self.assertEqual(call(), {"C00"})
 
     def test_changes_tell_one_dirty_tree_from_another(self):
         import os, tempfile

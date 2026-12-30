@@ -272,24 +272,46 @@ def environment(output=OUTPUT, binary=None):
                 processors=E.processors(), memory=E.memory())
 
 
+def _status_entries():
+    """``git status --porcelain=v1 -z`` as (code, raw path bytes): paths come unquoted, so a
+    name with spaces or non-ASCII characters is read as it is. A rename or copy entry is
+    followed by its source path, kept as an entry of its own."""
+    out = subprocess.run(("git", "status", "--porcelain=v1", "-z", "--untracked-files=all"),
+                         cwd=ROOT, capture_output=True, check=True).stdout
+    parts = out.split(b"\0")
+    entries, i = [], 0
+    while i < len(parts) and parts[i]:
+        code, path = parts[i][:2], parts[i][3:]
+        entries.append((code, path))
+        if code[:1] in (b"R", b"C"):
+            i += 1
+            entries.append((b"<-", parts[i]))
+        i += 1
+    return entries
+
+
 def changes(output=OUTPUT):
     """None for a clean checkout; otherwise a digest of what differs from the commit (the
     tracked diff and the untracked files with their bytes), so that another edit on top of a
-    dirty tree is another environment. The study's own output is not a change."""
+    dirty tree is another environment. The study's own output is not a change. An untracked
+    path that is not a readable file stops the run (fail closed) rather than be hashed blind."""
     from hashlib import sha256
-    from reproduction import evidence_cost as E
-    lines = [line for line in E.git("status", "--porcelain", "--untracked-files=all").splitlines()
-             if line != "?? " + output]
-    if not lines:
+    entries = [(c, p) for c, p in _status_entries() if not (c == b"??" and p == output.encode())]
+    if not entries:
         return None
     h = sha256()
     h.update(subprocess.run(("git", "diff", "--binary", "HEAD"), cwd=ROOT, capture_output=True,
                             check=True).stdout)
-    for line in sorted(lines):
-        h.update(line.encode() + b"\0")
-        if line.startswith("?? "):
-            f = ROOT / line[3:]
-            h.update(f.read_bytes() if f.is_file() else b"")
+    for code, path in sorted(entries):
+        h.update(code + b" " + path + b"\0")
+        if code == b"??":
+            f = ROOT / os.fsdecode(path)
+            try:
+                if not f.is_file() or f.is_symlink():
+                    raise OSError("not a regular file")
+                h.update(f.read_bytes())
+            except OSError as e:
+                raise SystemExit(f"cannot hash the untracked {os.fsdecode(path)!r}: {e}")
     return h.hexdigest()
 
 
@@ -338,6 +360,10 @@ def written(path, env, setting, indices):
             raise SystemExit("the output was written with other settings")
         if r.get("indices") != indices(r["condition"]):
             raise SystemExit(f"the output holds other queries for {r['condition']}")
+        want = {(n, m) for n in range(setting["rounds"]) for m in setting["methods"]}
+        got = [(s.get("round"), s.get("method")) for s in r.get("runs", ())]
+        if sorted(got) != sorted(want) or any(s.get("queries") != len(r["indices"]) for s in r["runs"]):
+            raise SystemExit(f"the output's record of {r['condition']} is incomplete")
     if whole != text:
         path.write_text(whole, encoding="utf-8", newline="\n")
     return {r["condition"] for r in rows}
@@ -356,12 +382,18 @@ def main(argv=None):
     ap.add_argument("--rounds", type=int, default=ROUNDS)
     ap.add_argument("--out", default=OUTPUT)
     a = ap.parse_args(argv)
-    path = ROOT / a.out if not Path(a.out).is_absolute() else Path(a.out)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else a.out
     methods = a.methods.split(",")
     if sorted(set(methods)) != sorted(methods) or not set(methods) <= set(M.METHODS):
         raise SystemExit("methods: each of " + ", ".join(M.METHODS) + " at most once")
+    conditions = a.conditions.split(",")
+    known = {n for n, _, _ in nc.conditions()}
+    if len(set(conditions)) != len(conditions) or not set(conditions) <= known:
+        raise SystemExit("conditions: each of " + ", ".join(sorted(known)) + " at most once")
+    if a.rounds < 1 or not 1 <= a.limit <= nc.PER_CONDITION or a.budget < 0:
+        raise SystemExit(f"rounds at least 1, limit from 1 to {nc.PER_CONDITION}, budget at least 0")
+    path = ROOT / a.out if not Path(a.out).is_absolute() else Path(a.out)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else a.out
     binary = M.rust_binary() if "S-rust" in methods else None
     env = environment(rel, binary)
     setting = settings(methods, a.rounds, a.limit, a.seed, a.budget)
@@ -369,7 +401,7 @@ def main(argv=None):
     def queries(cond):
         return list(nc.index_range(cond, "dev"))[:a.limit]
     done = written(path, env, setting, queries)
-    for cond in a.conditions.split(","):
+    for cond in conditions:
         if cond in done:
             continue
         indices = queries(cond)
