@@ -210,15 +210,43 @@ def environment(output=OUTPUT):
     from hashlib import sha256
     from reproduction import evidence_cost as E
     import numpy
-    changed = [line for line in E.git("status", "--porcelain", "--untracked-files=all").splitlines()
-               if line != "?? " + output]
-    return dict(commit=E.git("rev-parse", "HEAD"), dirty=bool(changed),
+    return dict(commit=E.git("rev-parse", "HEAD"), changes=changes(output),
                 host=E.digest(E.identity()), system=E.read("/etc/os-release"),
                 kernel=[platform.system(), platform.release(), platform.version(), platform.machine()],
                 python=platform.python_version(),
                 executable=sha256(Path(sys.executable).resolve().read_bytes()).hexdigest(),
                 numpy=numpy.__version__, torch=_torch(),
                 processors=E.processors(), memory=E.memory())
+
+
+def changes(output=OUTPUT):
+    """None for a clean checkout; otherwise a digest of what differs from the commit (the
+    tracked diff and the untracked files with their bytes), so that another edit on top of a
+    dirty tree is another environment. The study's own output is not a change."""
+    from hashlib import sha256
+    from reproduction import evidence_cost as E
+    lines = [line for line in E.git("status", "--porcelain", "--untracked-files=all").splitlines()
+             if line != "?? " + output]
+    if not lines:
+        return None
+    h = sha256()
+    h.update(subprocess.run(("git", "diff", "--binary", "HEAD"), cwd=ROOT, capture_output=True,
+                            check=True).stdout)
+    for line in sorted(lines):
+        h.update(line.encode() + b"\0")
+        if line.startswith("?? "):
+            f = ROOT / line[3:]
+            h.update(f.read_bytes() if f.is_file() else b"")
+    return h.hexdigest()
+
+
+SCHEMA = 1  # of an output line; a line written under another schema is not resumed
+
+
+def settings(methods, rounds, limit, seed, budget):
+    """Everything besides the environment that has to be the same for a run to be resumed."""
+    return {"schema": SCHEMA, "methods": sorted(methods), "rounds": rounds, "limit": limit,
+            "seed": seed, "budget": budget}
 
 
 def round_order(condition, r, methods):
@@ -240,18 +268,25 @@ def rounds(condition, indices, methods, seed, budget, rounds=ROUNDS, run=None):
     return out
 
 
-def written(path, env):
-    """Conditions already in ``path`` from the same environment; an unfinished last line (an
-    interrupted write) is dropped so that condition runs again."""
+def written(path, env, setting, indices):
+    """Conditions already in ``path`` from the same environment and settings, each over the
+    same queries (``indices(condition)``). Anything else is refused before the file is touched;
+    only then is an unfinished last line (an interrupted write) dropped, so that condition runs
+    again."""
     if not path.exists():
         return set()
     text = path.read_text(encoding="utf-8")
     whole = text[:text.rfind("\n") + 1]
+    rows = [json.loads(line) for line in whole.splitlines()]
+    for r in rows:
+        if r.get("environment") != env:
+            raise SystemExit("the output belongs to another environment")
+        if r.get("settings") != setting:
+            raise SystemExit("the output was written with other settings")
+        if r.get("indices") != indices(r["condition"]):
+            raise SystemExit(f"the output holds other queries for {r['condition']}")
     if whole != text:
         path.write_text(whole, encoding="utf-8", newline="\n")
-    rows = [json.loads(line) for line in whole.splitlines()]
-    if any(r["environment"] != env for r in rows):
-        raise SystemExit("the output belongs to another environment")
     return {r["condition"] for r in rows}
 
 
@@ -271,20 +306,25 @@ def main(argv=None):
     path = ROOT / a.out if not Path(a.out).is_absolute() else Path(a.out)
     path.parent.mkdir(parents=True, exist_ok=True)
     rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else a.out
-    env = environment(rel)
-    done = written(path, env)
     methods = a.methods.split(",")
+    if sorted(set(methods)) != sorted(methods) or not set(methods) <= set(M.METHODS):
+        raise SystemExit("methods: each of " + ", ".join(M.METHODS) + " at most once")
+    env = environment(rel)
+    setting = settings(methods, a.rounds, a.limit, a.seed, a.budget)
+
+    def queries(cond):
+        return list(nc.index_range(cond, "dev"))[:a.limit]
+    done = written(path, env, setting, queries)
     for cond in a.conditions.split(","):
         if cond in done:
             continue
-        indices = list(nc.index_range(cond, "dev"))[:a.limit]
+        indices = queries(cond)
         runs = rounds(cond, indices, methods, a.seed, a.budget, a.rounds)
         if environment(rel) != env:
             raise SystemExit(f"the environment changed during {cond}; nothing written")
         with open(path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"environment": env, "condition": cond, "seed": a.seed,
-                                "budget": a.budget, "limit": a.limit, "runs": runs},
-                               sort_keys=True) + "\n")
+            f.write(json.dumps({"environment": env, "settings": setting, "condition": cond,
+                                "indices": indices, "runs": runs}, sort_keys=True) + "\n")
         for s in runs:
             print(cond, s["round"], s["method"], {k: s[k] for k in ("decided", "queries", "timeouts",
                                                   "over_limit", "false_acceptances", "abnormal")},
