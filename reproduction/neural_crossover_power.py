@@ -1,6 +1,7 @@
 """#69: how wide the decision-rate interval of docs/neural-crossover-protocol.md is, from dev runs.
 
-    python -m reproduction.neural_crossover_power results/neural-crossover/dev-runs.jsonl
+    python -m reproduction.neural_crossover_power results/neural-crossover/dev-runs.jsonl \
+        --write results/neural-crossover/dev-power.json
 
 The protocol compares the decision rates of two methods on the same queries. With b queries
 decided only by the first, c only by the second, and n queries, the lower end of the difference
@@ -10,6 +11,11 @@ to be at least -0.01. This reads dev runs (``neural_crossover_run``), takes each
 by majority over the rounds as the protocol does, and reports for every pair the bounds at the
 dev n and the n that the observed rates of b and c would need. It decides nothing: the dev split
 only informs how many problems the frozen protocol uses.
+
+``--write`` keeps the result small enough to commit: the environment of the runs, the pairs, and
+per condition and method the decided queries and the time per decided query (the protocol's
+summary: the median preparation over the rounds plus each query's median time), with the raw
+runs left out.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -94,21 +100,44 @@ def needed(pb, pc, alpha=ALPHA, margin=MARGIN, cap=20_000):
 
 def decisions(path):
     """{condition: {method: {index: decided}}} by majority over rounds (decided in 3 of 5)."""
-    out = defaultdict(lambda: defaultdict(dict))
+    out = {}
     with open(path, encoding="utf-8") as f:
         for line in f:
             row = json.loads(line)
-            votes = defaultdict(Counter)
-            rounds = Counter()
+            out[row["condition"]] = decisions_of(row)
+    return out
+
+
+def times(path):
+    """{condition: {method: (decided by majority, ms per decided query)}} as the protocol sums."""
+    from statistics import median
+    out = defaultdict(dict)
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            row = json.loads(line)
+            prepare, query = defaultdict(list), defaultdict(lambda: defaultdict(list))
             for run in row["runs"]:
-                rounds[run["method"]] += 1
+                prepare[run["method"]].append(run["prepare_ns"] or 0)
                 for q in run["rows"]:
                     if q.get("kind") == "query":
-                        votes[run["method"]][q["index"]] += q["status"] in ("VERIFIED", "NONDERIVED")
-            for method, counts in votes.items():
-                need = rounds[method] // 2 + 1
-                out[row["condition"]][method] = {i: v >= need for i, v in counts.items()}
+                        query[run["method"]][q["index"]].append(q["ns"])
+            decided = decisions_of(row)
+            for m in query:
+                total = median(prepare[m]) + sum(median(v) for v in query[m].values())
+                d = sum(decided[m].values())
+                out[row["condition"]][m] = {"decided": d, "queries": len(query[m]),
+                                            "ms_per_decided": total / d / 1e6 if d else None}
     return out
+
+
+def decisions_of(row):
+    votes, rounds = defaultdict(Counter), Counter()
+    for run in row["runs"]:
+        rounds[run["method"]] += 1
+        for q in run["rows"]:
+            if q.get("kind") == "query":
+                votes[run["method"]][q["index"]] += q["status"] in ("VERIFIED", "NONDERIVED")
+    return {m: {i: v >= rounds[m] // 2 + 1 for i, v in c.items()} for m, c in votes.items()}
 
 
 def estimate(table):
@@ -134,8 +163,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("runs")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--write")
     a = ap.parse_args(argv)
     rows = estimate(decisions(a.runs))
+    if a.write:
+        with open(a.runs, encoding="utf-8") as f:
+            first = json.loads(f.readline())
+        doc = {"environment": first["environment"], "settings": first["settings"],
+               "alpha": ALPHA, "margin": MARGIN, "pairs": rows, "times": times(a.runs)}
+        with open(a.write, "w", encoding="utf-8") as f:
+            json.dump(doc, f, indent=1, sort_keys=True)
+            f.write("\n")
     if a.json:
         json.dump(rows, sys.stdout, indent=1)
         print()

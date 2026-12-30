@@ -40,8 +40,9 @@ class Estimate(unittest.TestCase):
         runs = []
         for method, rounds in statuses.items():
             for r, row in enumerate(rounds):
-                runs.append({"method": method, "round": r, "rows": [
-                    {"kind": "query", "index": i, "status": s} for i, s in enumerate(row)]})
+                runs.append({"method": method, "round": r, "prepare_ns": 1000 * r, "rows": [
+                    {"kind": "query", "index": i, "status": s, "ns": 10 ** 6 * (i + 1)}
+                    for i, s in enumerate(row)]})
         return {"condition": "C00", "runs": runs}
 
     def test_majority_and_pairs(self):
@@ -62,6 +63,14 @@ class Estimate(unittest.TestCase):
         self.assertFalse(r["non_inferior"])
         self.assertTrue(math.isclose(r["lower"], P.bounds(0, 1, 3)[0]))
         self.assertEqual(rows[("H1b", "N-slice", "H-slice")]["c"], 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "runs.jsonl"
+            path.write_text(json.dumps(self.runs(statuses)) + "\n", encoding="utf-8")
+            t = P.times(path)["C00"]
+        # median preparation 2000 ns plus 1 + 2 + 3 ms, over the decided queries
+        self.assertEqual(t["N-guided"]["decided"], 2)
+        self.assertAlmostEqual(t["N-guided"]["ms_per_decided"], (2000 + 6e6) / 2 / 1e6)
+        self.assertAlmostEqual(t["S-demand"]["ms_per_decided"], (2000 + 6e6) / 3 / 1e6)
 
 
 if __name__ == "__main__":
