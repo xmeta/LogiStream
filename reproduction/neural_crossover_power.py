@@ -7,15 +7,19 @@ The protocol compares the decision rates of two methods on the same queries. Wit
 decided only by the first, c only by the second, and n queries, the lower end of the difference
 is the one-sided alpha/4 Clopper-Pearson lower bound of b/n minus the upper bound of c/n, with
 alpha = 0.05/40 (Bonferroni over the 40 pairs). Non-inferiority at -1 point needs that lower end
-to be at least -0.01. This reads dev runs (``neural_crossover_run``), takes each query's decision
-by majority over the rounds as the protocol does, and reports for every pair the bounds at the
-dev n and the n that the observed rates of b and c would need. It decides nothing: the dev split
-only informs how many problems the frozen protocol uses.
+to be at least -0.01.
 
-``--write`` keeps the result small enough to commit: the environment of the runs, the pairs, and
-per condition and method the decided queries and the time per decided query (the protocol's
-summary: the median preparation over the rounds plus each query's median time), with the raw
-runs left out.
+This reads dev runs (``neural_crossover_run``), refuses a file whose rows do not belong together
+(``load``), takes each planned query's decision by majority over the rounds as the protocol does
+(``condition``), and reports for every pair the bounds at the dev n and ``needed_n``: the n at
+which counts in the observed proportions of b and c would first give a lower end of at least
+-1 point. That is a threshold on the interval's width given those proportions, not a power: it
+is not the n at which the test succeeds with any stated probability. It decides nothing; the dev
+split only informs how many problems the frozen protocol uses.
+
+``--write`` keeps a result small enough to commit: the environment and settings of the runs,
+the SHA-256 of the run file, the pairs, and per condition and method the decided queries, the
+time per decided query and the counts of the protocol's events, with the raw runs left out.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -98,63 +102,101 @@ def needed(pb, pc, alpha=ALPHA, margin=MARGIN, cap=20_000):
     return lo
 
 
-def decisions(path):
-    """{condition: {method: {index: decided}}} by majority over rounds (decided in 3 of 5)."""
-    out = {}
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            row = json.loads(line)
-            out[row["condition"]] = decisions_of(row)
-    return out
+QUERY_NS = 100_000_000  # the protocol's per-query limit, charged to a query a run did not reach
+DECIDED = ("VERIFIED", "NONDERIVED")
+COUNTS = ("false_acceptances", "timeouts", "over_limit", "rejected_evidence", "rejected_unknown",
+          "restarts", "restart_failures", "restart_unfinished")
 
 
-def times(path):
-    """{condition: {method: (decided by majority, ms per decided query)}} as the protocol sums."""
+def load(path):
+    """The rows of one dev run file, refused unless they belong together: one environment and
+    one set of settings throughout, each condition once, each with its indices and every round
+    of every method exactly once, each run over all of the condition's queries. Returns
+    (rows, sha256 of the file's bytes)."""
+    from hashlib import sha256
+    from pathlib import Path
+    raw = Path(path).read_bytes()
+    rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line]
+    if not rows:
+        raise ValueError("no rows")
+    env, setting = rows[0].get("environment"), rows[0].get("settings")
+    seen = set()
+    for r in rows:
+        c = r.get("condition")
+        if r.get("environment") != env or r.get("settings") != setting:
+            raise ValueError(f"{c}: another environment or other settings than the first row")
+        if c in seen:
+            raise ValueError(f"{c}: condition written twice")
+        seen.add(c)
+        indices = r.get("indices")
+        if not isinstance(indices, list) or not indices or len(set(indices)) != len(indices):
+            raise ValueError(f"{c}: no planned queries")
+        want = sorted((n, m) for n in range(setting["rounds"]) for m in setting["methods"])
+        if sorted((s.get("round"), s.get("method")) for s in r.get("runs", ())) != want:
+            raise ValueError(f"{c}: not every round of every method exactly once")
+        for s in r["runs"]:
+            got = [q["index"] for q in s["rows"] if q.get("kind") == "query"]
+            if s.get("queries") != len(indices) or not set(got) <= set(indices) or len(set(got)) != len(got):
+                raise ValueError(f"{c}: a run of {s['method']} over other queries")
+    return rows, sha256(raw).hexdigest()
+
+
+def condition(row):
+    """Per method: the protocol's summary of one condition.
+
+    - A method with 2 or more abnormal runs of 5 is missing (the protocol's rule), and is in
+      no pair.
+    - Otherwise each planned query is decided when 3 of 5 rounds decided it; a query a run did
+      not reach is UNKNOWN in that round.
+    - The time is the median preparation over the rounds, plus the median restart time
+      (S-rust), plus each planned query's median time over the rounds, a query a round did not
+      reach counting 100 ms in that round. It is divided by the decided queries.
+    - The counts of the protocol's events are summed over the rounds.
+    """
     from statistics import median
-    out = defaultdict(dict)
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            row = json.loads(line)
-            prepare, query = defaultdict(list), defaultdict(lambda: defaultdict(list))
-            for run in row["runs"]:
-                prepare[run["method"]].append(run["prepare_ns"] or 0)
-                for q in run["rows"]:
-                    if q.get("kind") == "query":
-                        query[run["method"]][q["index"]].append(q["ns"])
-            decided = decisions_of(row)
-            for m in query:
-                total = median(prepare[m]) + sum(median(v) for v in query[m].values())
-                d = sum(decided[m].values())
-                out[row["condition"]][m] = {"decided": d, "queries": len(query[m]),
-                                            "ms_per_decided": total / d / 1e6 if d else None}
+    indices = row["indices"]
+    runs = defaultdict(list)
+    for s in row["runs"]:
+        runs[s["method"]].append(s)
+    out = {}
+    for m, rs in runs.items():
+        abnormal = sum(s.get("abnormal") is not None for s in rs)
+        votes, times = Counter(), defaultdict(list)
+        for s in rs:
+            done = {q["index"]: q for q in s["rows"] if q.get("kind") == "query"}
+            for i in indices:
+                q = done.get(i)
+                votes[i] += q is not None and q["status"] in DECIDED
+                times[i].append(q["ns"] if q is not None else QUERY_NS)
+        decided = {i: votes[i] >= len(rs) // 2 + 1 for i in indices}
+        total = (median(s["prepare_ns"] or 0 for s in rs) + median(s.get("restart_ns", 0) for s in rs)
+                 + sum(median(times[i]) for i in indices))
+        d = sum(decided.values())
+        out[m] = {"missing": abnormal >= 2, "abnormal_runs": abnormal, "decided": decided,
+                  "decided_count": d, "queries": len(indices),
+                  "ms_per_decided": total / d / 1e6 if d else None,
+                  "unreached": sum(s.get("unreached", 0) for s in rs),
+                  **{k: sum(s.get(k) or 0 for s in rs) for k in COUNTS}}
     return out
 
 
-def decisions_of(row):
-    votes, rounds = defaultdict(Counter), Counter()
-    for run in row["runs"]:
-        rounds[run["method"]] += 1
-        for q in run["rows"]:
-            if q.get("kind") == "query":
-                votes[run["method"]][q["index"]] += q["status"] in ("VERIFIED", "NONDERIVED")
-    return {m: {i: v >= rounds[m] // 2 + 1 for i, v in c.items()} for m, c in votes.items()}
-
-
-def estimate(table):
+def estimate(summaries):
+    """The pairs of every condition. A pair with a missing method is reported as missing."""
     rows = []
-    for condition, methods in table.items():
+    for cond, methods in summaries.items():
         for role, g, other in PAIRS:
             if g not in methods or other not in methods:
                 continue
-            shared = sorted(set(methods[g]) & set(methods[other]))
-            n = len(shared)
-            if n == 0:
+            base = {"condition": cond, "role": role, "method": g, "against": other}
+            if methods[g]["missing"] or methods[other]["missing"]:
+                rows.append({**base, "missing": True})
                 continue
-            b = sum(methods[g][i] and not methods[other][i] for i in shared)
-            c = sum(methods[other][i] and not methods[g][i] for i in shared)
+            dg, do = methods[g]["decided"], methods[other]["decided"]
+            n = len(dg)
+            b = sum(dg[i] and not do[i] for i in dg)
+            c = sum(do[i] and not dg[i] for i in dg)
             lo, hi = bounds(b, c, n)
-            rows.append({"condition": condition, "role": role, "method": g, "against": other,
-                         "n": n, "b": b, "c": c, "lower": lo, "upper": hi,
+            rows.append({**base, "missing": False, "n": n, "b": b, "c": c, "lower": lo, "upper": hi,
                          "non_inferior": lo >= -MARGIN, "needed_n": needed(b / n, c / n)})
     return rows
 
@@ -165,20 +207,25 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--write")
     a = ap.parse_args(argv)
-    rows = estimate(decisions(a.runs))
+    rows, digest = load(a.runs)
+    summaries = {r["condition"]: condition(r) for r in rows}
+    pairs = estimate(summaries)
     if a.write:
-        with open(a.runs, encoding="utf-8") as f:
-            first = json.loads(f.readline())
-        doc = {"environment": first["environment"], "settings": first["settings"],
-               "alpha": ALPHA, "margin": MARGIN, "pairs": rows, "times": times(a.runs)}
+        doc = {"environment": rows[0]["environment"], "settings": rows[0]["settings"],
+               "runs_sha256": digest, "alpha": ALPHA, "margin": MARGIN, "pairs": pairs,
+               "conditions": {c: {m: {k: v for k, v in s.items() if k != "decided"}
+                                  for m, s in ms.items()} for c, ms in summaries.items()}}
         with open(a.write, "w", encoding="utf-8") as f:
             json.dump(doc, f, indent=1, sort_keys=True)
             f.write("\n")
     if a.json:
-        json.dump(rows, sys.stdout, indent=1)
+        json.dump(pairs, sys.stdout, indent=1)
         print()
         return 0
-    for r in rows:
+    for r in pairs:
+        if r["missing"]:
+            print(f"{r['condition']:4} {r['role']:4} {r['method']:9} vs {r['against']:9} missing")
+            continue
         print(f"{r['condition']:4} {r['role']:4} {r['method']:9} vs {r['against']:9} n={r['n']:4} "
               f"b={r['b']:3} c={r['c']:3} [{100 * r['lower']:+.2f}, {100 * r['upper']:+.2f}] pt  "
               f"needed n={r['needed_n']}")
