@@ -102,9 +102,18 @@ def load(path, split):
         want = sorted((n, m) for n in range(ROUNDS) for m in M.METHODS)
         if sorted((s.get("round"), s.get("method")) for s in r.get("runs", ())) != want:
             raise Refused(f"{c}: not every round of every method exactly once")
+        gold = {}
         for s in r["runs"]:
             _check_run(c, s, planned)
+            for q in s["rows"]:
+                if q.get("kind") == "query" and gold.setdefault(q["index"], q["gold"]) != q["gold"]:
+                    raise Refused(f"{c}: query {q['index']} has two different true answers")
     return rows, sha256(raw).hexdigest()
+
+
+def _count(x):
+    """A count or a time in nanoseconds: a non-negative integer (bool is not one)."""
+    return type(x) is int and x >= 0
 
 
 def _check_run(c, s, planned):
@@ -118,19 +127,38 @@ def _check_run(c, s, planned):
     for q in queries:
         if q["status"] not in (*DECIDED, "UNKNOWN") or q.get("gold") not in DECIDED:
             raise Refused(f"{where}: query {q['index']} has no valid status or answer")
+        if not _count(q.get("ns")) or type(q.get("timeout")) is not bool \
+                or type(q.get("over_limit", False)) is not bool:
+            raise Refused(f"{where}: query {q['index']} has no valid time or flags")
+        if (q["timeout"] or q.get("over_limit", False)) and q["status"] != "UNKNOWN":
+            raise Refused(f"{where}: query {q['index']} is past the limit but decided")
+        if q.get("over_limit", False) and q["timeout"]:
+            raise Refused(f"{where}: query {q['index']} is both interrupted and late")
         if q["false_acceptance"] != (q["status"] in DECIDED and q["status"] != q["gold"]):
             raise Refused(f"{where}: query {q['index']} miscounts a false acceptance")
+    for k in ("prepare_ns", "restart_ns", "measured_query_ns", "penalty_ns"):
+        if not _count(s.get(k)):
+            raise Refused(f"{where}: {k} is not a non-negative integer")
+    restarts = [x for x in s["rows"] if x.get("kind") in ("restart", "restart_failed")]
+    if not all(_count(x.get("ns")) for x in restarts):
+        raise Refused(f"{where}: a restart without a valid time")
     counts = {"queries": len(planned),
               "decided": sum(q["status"] in DECIDED for q in queries),
               "timeouts": sum(bool(q["timeout"]) for q in queries),
               "false_acceptances": sum(q["status"] in DECIDED and q["status"] != q["gold"] for q in queries),
-              "unreached": len(planned) - len(queries)}
+              "over_limit": sum(q.get("over_limit", False) for q in queries),
+              "unreached": len(planned) - len(queries),
+              "measured_query_ns": sum(q["ns"] for q in queries),
+              "restarts": len(restarts),
+              "restart_failures": sum(x["kind"] == "restart_failed" for x in restarts),
+              "restart_ns": sum(x["ns"] for x in restarts)}
     for k, v in counts.items():
         if s.get(k) != v:
             raise Refused(f"{where}: {k} is {s.get(k)}, its rows say {v}")
     if s.get("penalty_ns") != QUERY_NS * counts["unreached"]:
         raise Refused(f"{where}: penalty does not match the unreached queries")
-    if s.get("restart_unfinished", 0):
+    if s.get("restart_unfinished", 0) or (sum(x.get("kind") == "restart_start" for x in s["rows"])
+                                           != len(restarts)):
         raise Refused(f"{where}: a restart without an end; its cost is unknown")
 
 
@@ -210,8 +238,9 @@ def _per_decided(total, decided):
 
 def ratio_interval(tot, dec, g, c, alpha=ALPHA):
     """Percentile interval of (guided per decided) / (control per decided) over the draws. A
-    draw where the guided method decides nothing is infinite; where only the control decides
-    nothing, 0."""
+    draw where the guided method decides nothing is infinite, also when the control decides
+    nothing in that draw; where only the control decides nothing, 0. (The whole-sample cases
+    are decided before any draw is made: see ``pair``.)"""
     import numpy as np
     a, b = _per_decided(tot[g], dec[g]), _per_decided(tot[c], dec[c])
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -220,10 +249,14 @@ def ratio_interval(tot, dec, g, c, alpha=ALPHA):
     return float(lo), float(hi)
 
 
-def pair(summary, boot, g, c, n):
-    """One comparison of the guided method ``g`` with ``c`` on one condition."""
+def pair(summary, boot, g, c, n, invalid=()):
+    """One comparison of the guided method ``g`` with ``c`` on one condition. A comparison with
+    an INVALID method is not made at all, so that no verdict can be read off it."""
     sg, sc = summary[g]["summary"], summary[c]["summary"]
     base = {"method": g, "against": c}
+    bad = [m for m in (g, c) if m in invalid]
+    if bad:
+        return {**base, "verdict": "excluded", "invalid": bad}
     if sg["missing"] or sc["missing"]:
         return {**base, "verdict": "missing", "missing": [m for m, s in ((g, sg), (c, sc)) if s["missing"]]}
     dg, dc = summary[g]["decided"], summary[c]["decided"]
@@ -268,7 +301,7 @@ def decide(rows, seed, reps=REPS):
             if g in invalid:
                 entry["excluded"] = "INVALID"
             for role, others in (("H1", CONTROLS), ("H1b", (LEARNING[g],)), ("H2", ("S-rust",))):
-                entry[role] = [pair(s, boot, g, c, n) for c in others]
+                entry[role] = [pair(s, boot, g, c, n, invalid) for c in others]
             pairs.append(entry)
     return {"invalid": invalid, "H1": _h1(pairs, invalid), "H1b": _h1b(pairs, invalid),
             "H2": _h2(pairs, invalid), "pairs": pairs,
@@ -319,9 +352,12 @@ def main(argv=None):
     ap.add_argument("runs")
     ap.add_argument("--split", choices=["dev"], required=True)
     ap.add_argument("--seed", type=int, required=True)
-    ap.add_argument("--reps", type=int, default=REPS)
+    ap.add_argument("--reps", type=int, default=REPS,
+                    help=f"bootstrap draws; the confirmation uses {REPS} and nothing else")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
+    if a.reps < 1:
+        raise SystemExit("--reps must be a positive integer")
     rows, digest = load(a.runs, a.split)
     result = decide(rows, a.seed, a.reps)
     doc = {"environment": rows[0]["environment"], "settings": rows[0]["settings"], "split": a.split,

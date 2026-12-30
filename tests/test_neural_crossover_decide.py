@@ -30,9 +30,10 @@ def run(method, r, ns, undecided=(), wrong=(), abnormal=None, unreached=(), prep
     return {"method": method, "round": r, "position": 0, "rows": rows, "abnormal": abnormal,
             "prepare_ns": prepare, "restart_ns": 0, "queries": N,
             "decided": sum(q["status"] != "UNKNOWN" for q in rows),
-            "timeouts": 0, "false_acceptances": sum(q["false_acceptance"] for q in rows),
+            "timeouts": 0, "over_limit": 0, "false_acceptances": sum(q["false_acceptance"] for q in rows),
             "unreached": len(unreached), "penalty_ns": D.QUERY_NS * len(unreached),
-            "measured_query_ns": sum(q["ns"] for q in rows), "restart_unfinished": 0}
+            "measured_query_ns": sum(q["ns"] for q in rows), "restarts": 0, "restart_failures": 0,
+            "restart_unfinished": 0}
 
 
 def rows(ns, special=None):
@@ -109,6 +110,24 @@ class Rules(unittest.TestCase):
         # the other 20 pairs are inferior, but an excluded pair is not, so H1 is not REFUTED
         self.assertEqual((out["H1"]["verdict"], len(out["H1"]["inferior"])), ("UNRESOLVED", 20))
         self.assertTrue(all(x["verdict"] == "excluded" for x in out["H1b"] if x["method"] == "N-guided"))
+        # no comparison with an INVALID method carries a verdict that could be read off it
+        for p in out["pairs"]:
+            for x in p["H1"] + p["H1b"] + p["H2"]:
+                if p["method"] == "N-guided":
+                    self.assertEqual((x["verdict"], x["invalid"]), ("excluded", ["N-guided"]))
+                    self.assertNotIn("ratio", x)
+
+    def test_an_invalid_heuristic_or_rust_method_is_never_compared(self):
+        special = {("C02", "H-order", 0): {"wrong": {4}}, ("C02", "S-rust", 0): {"wrong": {4}}}
+        out = D.decide(rows(with_guided(10 ** 7), special), seed=1, reps=REPS)
+        self.assertEqual(out["invalid"], ["H-order", "S-rust"])
+        self.assertEqual(out["H1"]["verdict"], "REFUTED")
+        self.assertEqual(out["H2"]["verdict"], "INVALID")
+        for p in out["pairs"]:
+            self.assertEqual(p["H2"][0]["verdict"], "excluded")
+            if p["method"] == "N-guided":
+                self.assertEqual(p["H1b"][0]["verdict"], "excluded")
+        self.assertTrue(all(x["verdict"] == "excluded" for x in out["H1b"] if x["method"] == "N-guided"))
 
     def test_a_missing_control_is_never_beaten(self):
         lost = set(range(0, N, 5))
@@ -168,6 +187,13 @@ class Load(unittest.TestCase):
         rs, digest = D.load(self.file(rows(FAST)), SPLIT)
         self.assertEqual((len(rs), len(digest)), (20, 64))
 
+    def test_accepts_a_recorded_restart(self):
+        rs = rows(FAST)
+        s = rs[0]["runs"][0]
+        s["rows"] += [{"kind": "restart_start", "index": 0}, {"kind": "restart", "index": 0, "ns": 5}]
+        s.update(restart_ns=5, restarts=1)
+        D.load(self.file(rs), SPLIT)
+
     def test_refuses_incomplete_or_inconsistent_records(self):
         good = rows(FAST)
 
@@ -192,6 +218,24 @@ class Load(unittest.TestCase):
             "penalty miscounted": lambda rs: first_run(rs).update(penalty_ns=5),
             "unfinished restart": lambda rs: first_run(rs).update(restart_unfinished=1),
             "two environments": lambda rs: rs[5].update(environment={"e": 2}),
+            "two true answers": lambda rs: [q.update(gold="VERIFIED" if q["gold"] == "NONDERIVED" else "NONDERIVED",
+                                                     status="VERIFIED" if q["gold"] == "NONDERIVED" else "NONDERIVED")
+                                            for q in rs[0]["runs"][3]["rows"][:1]],
+            "negative time": lambda rs: first_run(rs)["rows"][0].update(ns=-1),
+            "fractional time": lambda rs: first_run(rs)["rows"][0].update(ns=1.5),
+            "a flag that is not a bool": lambda rs: first_run(rs)["rows"][0].update(timeout=0),
+            "interrupted but decided": lambda rs: (first_run(rs)["rows"][0].update(timeout=True),
+                                                    first_run(rs).update(timeouts=1)),
+            "late but decided": lambda rs: (first_run(rs)["rows"][0].update(over_limit=True),
+                                             first_run(rs).update(over_limit=1)),
+            "measured time miscounted": lambda rs: first_run(rs).update(measured_query_ns=1),
+            "preparation not a count": lambda rs: first_run(rs).update(prepare_ns=None),
+            "restart time without a restart": lambda rs: first_run(rs).update(restart_ns=7),
+            "restart miscounted": lambda rs: (first_run(rs)["rows"].append({"kind": "restart_start", "index": 0}),
+                                              first_run(rs)["rows"].append({"kind": "restart", "index": 0, "ns": 5}),
+                                              first_run(rs).update(restart_ns=5)),
+            "restart started, never ended": lambda rs: first_run(rs)["rows"].append(
+                {"kind": "restart_start", "index": 0}),
         }
         for name, f in cases.items():
             with self.assertRaises(D.Refused, msg=name):
@@ -206,6 +250,8 @@ class Load(unittest.TestCase):
         self.assertIsNone(doc["conditions"]["C00"]["N-guided"]["ms_per_decided"])
         with self.assertRaises(SystemExit):
             D.main([str(path), "--split", "test", "--seed", "3", "--out", str(out)])
+        with self.assertRaises(SystemExit):
+            D.main([str(path), "--split", "dev", "--seed", "3", "--reps", "0", "--out", str(out)])
 
 
 if __name__ == "__main__":
