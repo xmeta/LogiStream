@@ -62,6 +62,11 @@ CONTROLS = ("S-demand", "S-cut")
 LEARNING = {"N-guided": "H-order", "N-slice": "H-slice"}
 DECIDED = ("VERIFIED", "NONDERIVED")
 CHUNK = 4000
+SCHEMA = 1  # neural_crossover_run.SCHEMA of the lines this reads
+# neural_crossover_run.environment's fields; those that must name something are not empty
+ENVIRONMENT = ("binary", "changes", "commit", "executable", "host", "kernel", "memory", "numpy",
+               "processors", "python", "rustc", "system", "torch")
+NAMED = ("binary", "commit", "executable", "host", "python", "rustc")
 
 
 class Refused(ValueError):
@@ -81,8 +86,14 @@ def load(path, split):
     if not rows:
         raise Refused("no rows")
     env, setting = rows[0].get("environment"), rows[0].get("settings")
-    if not isinstance(setting, dict):
+    if not isinstance(env, dict) or sorted(env) != sorted(ENVIRONMENT) \
+            or not all(isinstance(env[k], str) and env[k] for k in NAMED):
+        raise Refused("no complete environment (S-rust's binary and rustc included)")
+    if not isinstance(setting, dict) or sorted(setting) != ["budget", "limit", "methods", "rounds",
+                                                            "schema", "seed"]:
         raise Refused("no settings")
+    if setting["schema"] != SCHEMA or not all(_count(setting[k]) for k in ("budget", "seed")):
+        raise Refused(f"settings of another schema than {SCHEMA}")
     if setting.get("rounds") != ROUNDS:
         raise Refused(f"{setting.get('rounds')} rounds, not {ROUNDS}")
     if setting.get("limit") != nc.PER_CONDITION[split]:
@@ -127,9 +138,15 @@ def _check_run(c, s, planned):
     for q in queries:
         if q["status"] not in (*DECIDED, "UNKNOWN") or q.get("gold") not in DECIDED:
             raise Refused(f"{where}: query {q['index']} has no valid status or answer")
-        if not _count(q.get("ns")) or type(q.get("timeout")) is not bool \
+        # a measured time is never 0, and a time of 0 would make a time per decision 0
+        if not _count(q.get("ns")) or q["ns"] == 0 or type(q.get("timeout")) is not bool \
                 or type(q.get("over_limit", False)) is not bool:
             raise Refused(f"{where}: query {q['index']} has no valid time or flags")
+        # the runner's boundary: a query that returned at or past the limit is over it, one that
+        # returned before it is not (an interrupted query's own time is not compared)
+        if not q["timeout"] and q.get("over_limit", False) != (q["ns"] >= QUERY_NS):
+            raise Refused(f"{where}: query {q['index']} took {q['ns']} ns, "
+                          f"but over_limit is {q.get('over_limit', False)}")
         if (q["timeout"] or q.get("over_limit", False)) and q["status"] != "UNKNOWN":
             raise Refused(f"{where}: query {q['index']} is past the limit but decided")
         if q.get("over_limit", False) and q["timeout"]:
@@ -140,8 +157,9 @@ def _check_run(c, s, planned):
         if not _count(s.get(k)):
             raise Refused(f"{where}: {k} is not a non-negative integer")
     restarts = [x for x in s["rows"] if x.get("kind") in ("restart", "restart_failed")]
-    if not all(_count(x.get("ns")) for x in restarts):
+    if not all(_count(x.get("ns")) and x["ns"] > 0 for x in restarts):
         raise Refused(f"{where}: a restart without a valid time")
+    _check_restarts(where, s)
     counts = {"queries": len(planned),
               "decided": sum(q["status"] in DECIDED for q in queries),
               "timeouts": sum(bool(q["timeout"]) for q in queries),
@@ -160,6 +178,37 @@ def _check_run(c, s, planned):
     if s.get("restart_unfinished", 0) or (sum(x.get("kind") == "restart_start" for x in s["rows"])
                                            != len(restarts)):
         raise Refused(f"{where}: a restart without an end; its cost is unknown")
+
+
+def _check_restarts(where, s):
+    """The runner's order: only S-rust restarts, right after each interrupted query, as
+    restart_start then restart (or restart_failed, which ends the run abnormally) for that same
+    query. An interrupted S-rust query with no restart after it is allowed only as the last row
+    of an abnormal run, which was stopped before it could restart."""
+    rows = s["rows"]
+    rust = s["method"] == "S-rust"
+    for k, x in enumerate(rows):
+        kind = x.get("kind")
+        prev = rows[k - 1] if k else {}
+        nxt = rows[k + 1] if k + 1 < len(rows) else None
+        if kind == "query" and x["timeout"] and rust:
+            if nxt is None:
+                if s.get("abnormal") is None:
+                    raise Refused(f"{where}: query {x['index']} was interrupted and never restarted")
+            elif nxt.get("kind") != "restart_start" or nxt.get("index") != x["index"]:
+                raise Refused(f"{where}: query {x['index']} was interrupted and not restarted next")
+        elif kind == "restart_start":
+            if not (rust and prev.get("kind") == "query" and prev["timeout"]
+                    and prev["index"] == x.get("index")):
+                raise Refused(f"{where}: a restart not right after its interrupted query")
+            if nxt is None or nxt.get("kind") not in ("restart", "restart_failed") \
+                    or nxt.get("index") != x.get("index"):
+                raise Refused(f"{where}: restart of query {x.get('index')} without its own end")
+        elif kind in ("restart", "restart_failed"):
+            if prev.get("kind") != "restart_start":
+                raise Refused(f"{where}: a restart end without its start")
+            if kind == "restart_failed" and (s.get("abnormal") is None or nxt is not None):
+                raise Refused(f"{where}: a failed restart that did not end the run abnormally")
 
 
 def _median(values):
@@ -271,6 +320,8 @@ def pair(summary, boot, g, c, n, invalid=()):
         return {**out, "verdict": "inferior", "reason": "the guided method decided nothing"}
     tot, dec = boot
     lo, hi = ratio_interval(tot, dec, g, c)
+    if sc["decided"] and sc["ms_per_decided"] <= 0:
+        raise Refused(f"{c}: a time per decision of 0, which no measurement gives")
     point = 0.0 if sc["decided"] == 0 else sg["ms_per_decided"] / sc["ms_per_decided"]
     out.update(ratio_point=point, ratio=(lo, hi))
     if hi < SUPERIOR_RATIO and diff[0] >= -MARGIN:

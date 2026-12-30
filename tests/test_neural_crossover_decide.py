@@ -36,6 +36,9 @@ def run(method, r, ns, undecided=(), wrong=(), abnormal=None, unreached=(), prep
             "restart_unfinished": 0}
 
 
+ENV = {k: "x" for k in D.ENVIRONMENT}
+
+
 def rows(ns, special=None):
     """All 20 conditions; ``ns[method]`` per query; ``special[(cond, method, round)]`` replaces
     a run (as keyword arguments to ``run``)."""
@@ -52,7 +55,7 @@ def rows(ns, special=None):
                 for q in s["rows"]:
                     q["index"] += base
                 runs.append(s)
-        out.append({"environment": {"e": 1}, "settings": setting, "condition": c,
+        out.append({"environment": ENV, "settings": setting, "condition": c,
                     "indices": list(nc.index_range(c, SPLIT)), "runs": runs})
     return out
 
@@ -116,6 +119,10 @@ class Rules(unittest.TestCase):
                 if p["method"] == "N-guided":
                     self.assertEqual((x["verdict"], x["invalid"]), ("excluded", ["N-guided"]))
                     self.assertNotIn("ratio", x)
+
+    def test_a_zero_time_per_decision_is_refused_not_divided(self):
+        with self.assertRaises(D.Refused):
+            D.decide(rows({**FAST, "S-demand": 0}), seed=1, reps=REPS)
 
     def test_an_invalid_heuristic_or_rust_method_is_never_compared(self):
         special = {("C02", "H-order", 0): {"wrong": {4}}, ("C02", "S-rust", 0): {"wrong": {4}}}
@@ -187,11 +194,71 @@ class Load(unittest.TestCase):
         rs, digest = D.load(self.file(rows(FAST)), SPLIT)
         self.assertEqual((len(rs), len(digest)), (20, 64))
 
+    def rust_restart(self, rs, after=0, index=None, end="restart"):
+        """S-rust's first query interrupted, with the restart after query ``after``."""
+        s = next(s for s in rs[0]["runs"] if s["method"] == "S-rust")
+        q = s["rows"][0]
+        q.update(timeout=True, status="UNKNOWN", false_acceptance=False, ns=D.QUERY_NS + 5)
+        i = q["index"] if index is None else index
+        k = s["rows"].index(s["rows"][after]) + 1
+        s["rows"][k:k] = [{"kind": "restart_start", "index": i}, {"kind": end, "index": i, "ns": 5}]
+        s.update(decided=s["decided"] - 1, timeouts=1, restart_ns=5, restarts=1,
+                 restart_failures=int(end == "restart_failed"),
+                 measured_query_ns=sum(x["ns"] for x in s["rows"] if x["kind"] == "query"))
+        return s
+
     def test_accepts_a_recorded_restart(self):
         rs = rows(FAST)
-        s = rs[0]["runs"][0]
-        s["rows"] += [{"kind": "restart_start", "index": 0}, {"kind": "restart", "index": 0, "ns": 5}]
-        s.update(restart_ns=5, restarts=1)
+        self.rust_restart(rs)
+        D.load(self.file(rs), SPLIT)
+
+    def test_refuses_a_restart_out_of_order(self):
+        cases = {"restart after another query": dict(after=1),
+                 "restart of another query": dict(index=7)}
+        for name, kw in cases.items():
+            with self.subTest(name):
+                rs = rows(FAST)
+                self.rust_restart(rs, **kw)
+                with self.assertRaises(D.Refused):
+                    D.load(self.file(rs), SPLIT)
+        with self.subTest("start and end swapped"):
+            rs = rows(FAST)
+            s = self.rust_restart(rs)
+            s["rows"][1:3] = s["rows"][2:0:-1]
+            with self.assertRaises(D.Refused):
+                D.load(self.file(rs), SPLIT)
+        with self.subTest("a failed restart in a run that ended normally"):
+            rs = rows(FAST)
+            self.rust_restart(rs, end="restart_failed")
+            with self.assertRaises(D.Refused):
+                D.load(self.file(rs), SPLIT)
+        with self.subTest("a restart by a Python method"):
+            rs = rows(FAST)
+            s = rs[0]["runs"][0]
+            self.assertNotEqual(s["method"], "S-rust")
+            q = s["rows"][0]
+            q.update(timeout=True, status="UNKNOWN", false_acceptance=False)
+            s["rows"][1:1] = [{"kind": "restart_start", "index": q["index"]},
+                              {"kind": "restart", "index": q["index"], "ns": 5}]
+            s.update(decided=s["decided"] - 1, timeouts=1, restart_ns=5, restarts=1)
+            with self.assertRaises(D.Refused):
+                D.load(self.file(rs), SPLIT)
+        with self.subTest("an interrupted S-rust query never restarted"):
+            rs = rows(FAST)
+            s = self.rust_restart(rs)
+            del s["rows"][1:3]
+            s.update(restart_ns=0, restarts=0)
+            with self.assertRaises(D.Refused):
+                D.load(self.file(rs), SPLIT)
+
+    def test_a_run_stopped_after_an_interrupted_query_is_accepted_as_abnormal(self):
+        rs = rows(FAST)
+        s = next(s for s in rs[0]["runs"] if s["method"] == "S-rust")
+        q = s["rows"][0]
+        q.update(timeout=True, status="UNKNOWN", false_acceptance=False)
+        del s["rows"][1:]
+        s.update(abnormal="run timeout", decided=0, timeouts=1, unreached=N - 1,
+                 penalty_ns=D.QUERY_NS * (N - 1), measured_query_ns=q["ns"])
         D.load(self.file(rs), SPLIT)
 
     def test_refuses_incomplete_or_inconsistent_records(self):
@@ -236,6 +303,23 @@ class Load(unittest.TestCase):
                                               first_run(rs).update(restart_ns=5)),
             "restart started, never ended": lambda rs: first_run(rs)["rows"].append(
                 {"kind": "restart_start", "index": 0}),
+            "past the limit, not marked": lambda rs: (first_run(rs)["rows"][0].update(ns=D.QUERY_NS + 1),
+                                                       first_run(rs).update(
+                                                           measured_query_ns=first_run(rs)["measured_query_ns"]
+                                                           + D.QUERY_NS + 1 - 10 ** 6)),
+            "marked late, under the limit": lambda rs: (first_run(rs)["rows"][0].update(
+                over_limit=True, status="UNKNOWN", false_acceptance=False),
+                first_run(rs).update(over_limit=1, decided=first_run(rs)["decided"] - 1)),
+            "a time of 0": lambda rs: (first_run(rs)["rows"][0].update(ns=0),
+                                       first_run(rs).update(measured_query_ns=first_run(rs)["measured_query_ns"]
+                                                            - 10 ** 6)),
+            "no environment": lambda rs: [r.update(environment=None) for r in rs],
+            "an environment without S-rust's binary": lambda rs: [r.update(environment={**ENV, "binary": None})
+                                                                  for r in rs],
+            "an environment field missing": lambda rs: [r.update(environment={k: v for k, v in ENV.items()
+                                                                              if k != "torch"}) for r in rs],
+            "another schema": lambda rs: [r["settings"].update(schema=2) for r in rs],
+            "a setting missing": lambda rs: [r["settings"].pop("budget", None) for r in rs],
         }
         for name, f in cases.items():
             with self.assertRaises(D.Refused, msg=name):
@@ -256,3 +340,15 @@ class Load(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Agreement(unittest.TestCase):
+    def test_the_runners_schema_and_environment(self):
+        from reproduction import neural_crossover_run as R
+        import inspect
+        self.assertEqual(D.SCHEMA, R.SCHEMA)
+        src = inspect.getsource(R.environment)
+        for k in D.ENVIRONMENT:
+            self.assertIn(f"{k}=", src)
+        self.assertEqual(sorted(R.settings(M.METHODS, 5, N, 0, 16)),
+                         ["budget", "limit", "methods", "rounds", "schema", "seed"])
