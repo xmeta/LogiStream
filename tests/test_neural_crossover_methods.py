@@ -13,14 +13,18 @@ HAS_TORCH = importlib.util.find_spec("torch") is not None
 
 
 def _rust():
-    """The Rust example, built once; None where the pinned toolchain is missing."""
-    import shutil, subprocess
-    if shutil.which("cargo") is None:
+    """The Rust example, built once. None only where the pinned toolchain is not installed, and
+    not even then when NEURAL_CROSSOVER_RUST=required (the CI job that has it sets this, so the
+    integration tests cannot be skipped there). A build that fails with the toolchain present
+    is an error, not a skip."""
+    import os, shutil, subprocess
+    have = shutil.which("rustup") is not None and "1.85.1" in subprocess.run(
+        ("rustup", "toolchain", "list"), capture_output=True, text=True).stdout
+    if not have:
+        if os.environ.get("NEURAL_CROSSOVER_RUST") == "required":
+            raise RuntimeError("NEURAL_CROSSOVER_RUST=required, but Rust 1.85.1 is not installed")
         return None
-    try:
-        return M.rust_binary()
-    except (OSError, subprocess.CalledProcessError):
-        return None
+    return M.rust_binary()
 
 
 RUST = _rust()
@@ -171,10 +175,11 @@ class Run(unittest.TestCase):
         self.assertEqual((len(rows), damaged), (2, "damaged record on line 2"))
         self.assertEqual(R.read_rows(""), ([], None, False))
 
-    def _child_rows(self, prelude, n=3, method="S-demand", keep=("query",)):
+    def _child_rows(self, prelude, n=3, method="S-demand", keep=("query",), ok=True, stop=None):
         """Run ``child`` in a separate process after ``prelude`` (the child lowers the memory
-        limit for good, so never in this one)."""
-        import subprocess, sys, tempfile
+        limit for good, so never in this one). ``ok``: the child must end normally; ``stop``:
+        seconds after which the child and what it started are killed, as the parent does."""
+        import os, signal, subprocess, sys, tempfile
         from pathlib import Path
         indices = list(nc.index_range("C00", "dev"))[:n]
         with tempfile.TemporaryDirectory() as d:
@@ -182,10 +187,20 @@ class Run(unittest.TestCase):
             code = ("import sys; sys.path.insert(0, sys.argv[2]); "
                     "from reproduction import neural_crossover_run as R; " + prelude + "; "
                     f"R.child({method!r}, 'C00', 'dev', {indices!r}, 0, 16, sys.argv[1])")
-            subprocess.run([sys.executable, "-I", "-c", code, out, str(R.ROOT)], cwd=R.ROOT,
-                           check=True, env={"PATH": "/usr/bin:/bin"})
-            rows, damaged, partial = R.read_rows(Path(out).read_text(encoding="utf-8"))
-        self.assertEqual((damaged, partial), (None, False))
+            p = subprocess.Popen([sys.executable, "-I", "-c", code, out, str(R.ROOT)], cwd=R.ROOT,
+                                 env={"PATH": "/usr/bin:/bin"}, stderr=subprocess.DEVNULL,
+                                 start_new_session=True)
+            try:
+                p.wait(timeout=stop if stop is not None else 300)
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
+            if ok:
+                self.assertEqual(p.returncode, 0)
+            else:
+                self.assertNotEqual(p.returncode, 0)
+            rows, damaged, _ = R.read_rows(Path(out).read_text(encoding="utf-8"))
+        self.assertIsNone(damaged)
         return [r for r in rows if r["kind"] in keep]
 
     def test_late_return_is_not_a_decision(self):
@@ -250,6 +265,35 @@ class Rust(unittest.TestCase):
         s = R.summarize(rows, abnormal, indices, wall)
         self.assertEqual((s["decided"], s["false_acceptances"], s["restarts"]), (6, 0, 0))
         self.assertGreater(rows[-1]["children_peak_rss_kib"], 0)
+
+    def test_failed_restart_keeps_the_interrupted_query(self):
+        """A restart that fails ends the run, but the interrupted query is already on record as
+        measured and UNKNOWN, and the failure is recorded; the rest is charged as unreached."""
+        rows = Run._child_rows(self, "R.QUERY_NS = 10_000_000; import time; "
+                                     "from reproduction import neural_crossover_methods as M; "
+                                     "M.RustSolver.ask = lambda self, line: time.sleep(30); "
+                                     "M.RustSolver.restart = lambda self: 1 / 0",
+                               method="S-rust", keep=("query", "restart_start", "restart_failed"),
+                               ok=False)
+        self.assertEqual([r["kind"] for r in rows], ["query", "restart_start", "restart_failed"])
+        self.assertEqual((rows[0]["status"], rows[0]["timeout"]), ("UNKNOWN", True))
+        self.assertIn("ZeroDivisionError", rows[2]["error"])
+        indices = list(nc.index_range("C00", "dev"))[:3]
+        s = R.summarize(rows, "exit 1", indices)
+        self.assertEqual((s["unreached"], s["timeouts"], s["restart_failures"]), (2, 1, 1))
+        self.assertEqual(s["penalty_ns"], 2 * R.QUERY_NS)
+        self.assertGreater(s["measured_query_ns"], 0)
+
+    def test_stop_during_restart_keeps_the_interrupted_query(self):
+        rows = Run._child_rows(self, "R.QUERY_NS = 10_000_000; import time; "
+                                     "from reproduction import neural_crossover_methods as M; "
+                                     "M.RustSolver.ask = lambda self, line: time.sleep(30); "
+                                     "M.RustSolver.restart = lambda self: time.sleep(60)",
+                               method="S-rust", keep=("query", "restart_start", "restart"),
+                               ok=False, stop=8)
+        self.assertEqual([r["kind"] for r in rows], ["query", "restart_start"])
+        s = R.summarize(rows, "run timeout", list(nc.index_range("C00", "dev"))[:3])
+        self.assertEqual((s["unreached"], s["timeouts"], s["restart_unfinished"]), (2, 1, 1))
 
     def test_interrupted_s_rust_query_restarts_the_process(self):
         qs = Run._child_rows(self, "R.QUERY_NS = 1", method="S-rust", keep=("query", "restart"))

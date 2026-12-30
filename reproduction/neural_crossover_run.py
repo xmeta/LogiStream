@@ -24,7 +24,10 @@ work and rejected evidence are not known (``None``; counted as ``rejected_unknow
 
 S-rust's process is started by the child, inside its memory limit (a separate process, with
 a limit of its own), and is replaced after an interrupted query; the replacement is timed and
-recorded apart (``restart_ns``). The child runs in a session of its own, so the 900 s stop ends
+recorded apart (``restart_ns``), after the query's own record, with its start, end or failure
+on record. The two processes' peaks are recorded apart (``peak_rss_kib``,
+``children_peak_rss_kib``); their sum at any one moment is not measured, so H2 compares no
+memory. The child runs in a session of its own, so the 900 s stop ends
 both. The parent builds the Rust example before the runs.
 
 ``rounds`` runs every method on one condition in five rounds, in an order drawn anew for each
@@ -105,11 +108,6 @@ def child(method, condition, split, indices, seed, budget, out_path):
             _armed = False
             signal.setitimer(signal.ITIMER_REAL, 0)
         ns = time.perf_counter_ns() - start
-        if timeout and method == "S-rust":
-            # The late answer is still on its way: a new process, timed and recorded apart.
-            t1 = time.perf_counter_ns()
-            scorer.restart()
-            write({"kind": "restart", "index": i, "ns": time.perf_counter_ns() - t1})
         over = not timeout and ns >= QUERY_NS  # returned, but past the limit: not a decision
         gold = "VERIFIED" if oracle(task.snapshot, task.query) else "NONDERIVED"
         status = "UNKNOWN" if timeout or over else o.status
@@ -121,6 +119,18 @@ def child(method, condition, split, indices, seed, budget, out_path):
                "check_ticks": None if timeout else o.check_ticks,
                # An interrupted query leaves no outcome: its checks and rejections are unknown.
                "rejected": None if timeout else o.rejected})
+        if timeout and method == "S-rust":
+            # The late answer is still on its way: a new process, timed and recorded apart, after
+            # the query itself is on record, so a failed or stopped restart loses no measurement.
+            write({"kind": "restart_start", "index": i})
+            t1 = time.perf_counter_ns()
+            try:
+                scorer.restart()
+            except Exception as e:
+                write({"kind": "restart_failed", "index": i, "ns": time.perf_counter_ns() - t1,
+                       "error": f"{type(e).__name__}: {e}"[:300]})
+                raise
+            write({"kind": "restart", "index": i, "ns": time.perf_counter_ns() - t1})
     if method == "S-rust":
         scorer.close()
     write({"kind": "end", "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
@@ -192,7 +202,9 @@ def summarize(rows, abnormal, indices, wall_ns=None):
     if prepare is None:
         prepare, source = (wall_ns, "parent_wall") if wall_ns is not None else (None, "unknown")
     missing = [i for i in indices if i not in done]
-    restarts = [r["ns"] for r in rows if r.get("kind") == "restart"]
+    restarts = [r["ns"] for r in rows if r.get("kind") in ("restart", "restart_failed")]
+    started = sum(r.get("kind") == "restart_start" for r in rows)
+    ended = sum(r.get("kind") in ("restart", "restart_failed") for r in rows)
     return {
         "abnormal": abnormal,
         "run_wall_ns": wall_ns,
@@ -201,6 +213,8 @@ def summarize(rows, abnormal, indices, wall_ns=None):
         "measured_query_ns": sum(r["ns"] for r in queries),
         "restart_ns": sum(restarts),  # S-rust only: part of the total, apart from the queries
         "restarts": len(restarts),
+        "restart_failures": sum(r.get("kind") == "restart_failed" for r in rows),
+        "restart_unfinished": started - ended,  # stopped while restarting: its time is unknown
         "penalty_ns": QUERY_NS * len(missing),
         "unreached": len(missing),
         "decided": sum(r["status"] in ("VERIFIED", "NONDERIVED") for r in queries),

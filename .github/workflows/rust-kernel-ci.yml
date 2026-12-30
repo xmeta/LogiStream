@@ -33,6 +33,8 @@ jobs:
       - run: python3 -m reproduction.rust_wire_interop
       - run: python3 -m reproduction.rust_revision_benchmark
       - run: python3 -m reproduction.compiler_eval
+      # #69 S-rust: the Python side of the Rust example (pipe, checker, restart), never skipped here.
+      - run: NEURAL_CROSSOVER_RUST=required python3 -m unittest -v tests.test_neural_crossover_methods.Rust
   lean-stage2:
     # #73 stage 2a and the stage 2b sandbox: run the Lean executor on a pinned toolchain.
     runs-on: ubuntu-24.04
