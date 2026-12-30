@@ -376,7 +376,7 @@ def main(argv=None):
     ap.add_argument("split", choices=["dev"])
     ap.add_argument("--conditions", default=",".join(n for n, _, _ in nc.conditions()))
     ap.add_argument("--methods", default=",".join(M.METHODS))
-    ap.add_argument("--limit", type=int, default=nc.PER_CONDITION)
+    ap.add_argument("--limit", type=int, default=nc.PER_CONDITION["dev"])
     ap.add_argument("--seed", type=int, default=M.DEFAULT_SEED)
     ap.add_argument("--budget", type=int, default=M.DEFAULT_BUDGET)
     ap.add_argument("--rounds", type=int, default=ROUNDS)
@@ -389,8 +389,8 @@ def main(argv=None):
     known = {n for n, _, _ in nc.conditions()}
     if len(set(conditions)) != len(conditions) or not set(conditions) <= known:
         raise SystemExit("conditions: each of " + ", ".join(sorted(known)) + " at most once")
-    if a.rounds < 1 or not 1 <= a.limit <= nc.PER_CONDITION or a.budget < 0:
-        raise SystemExit(f"rounds at least 1, limit from 1 to {nc.PER_CONDITION}, budget at least 0")
+    if a.rounds < 1 or not 1 <= a.limit <= nc.PER_CONDITION["dev"] or a.budget < 0:
+        raise SystemExit(f"rounds at least 1, limit from 1 to {nc.PER_CONDITION["dev"]}, budget at least 0")
     path = ROOT / a.out if not Path(a.out).is_absolute() else Path(a.out)
     path.parent.mkdir(parents=True, exist_ok=True)
     rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else a.out

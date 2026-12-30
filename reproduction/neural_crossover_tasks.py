@@ -13,7 +13,10 @@ import sys
 from logistream.core import proof_tasks as v1
 from logistream.core import proof_tasks_v2 as v2
 
-PER_CONDITION = 200
+# Problems per condition. The dev split keeps 200; the confirmation (test) split has 810, which
+# the owner chose on 2026-12-30 after the dev estimate: with no discordant pairs, the decision-
+# rate interval reaches -1 point at 804 problems (docs/neural-crossover-protocol.md).
+PER_CONDITION = {"dev": 200, "test": 810}
 CENTER = v2.ConfigV2()
 _VARIED = (("constants", 16), ("constants", 40), ("depth", 3), ("depth", 10), ("branch", 1),
            ("branch", 3), ("distractors", 1), ("distractors", 8), ("relevant", 0.0),
@@ -26,7 +29,7 @@ V2_CONDITIONS = {"C00": CENTER} | {
 V1_CONDITIONS = {"G": v1.Config(depth=8, branch=1, distractors=4, constants=20),
                  "H": v1.Config(depth=6, branch=2, distractors=3, constants=24),
                  "I": v1.Config(depth=10, branch=1, distractors=6, constants=24)}
-TEST_START = {"v2": 20000, "v1": 24000}
+TEST_START = {"v2": 40000, "v1": 60000}
 DEV_START = {"v2": 30000, "v1": 34000}
 # Every proof_tasks v1 configuration used elsewhere in the repository. The Stage A grid is
 # stage_a_baselines.GRID (A-F); "R" is the index_reuse / timed_horn configuration.
@@ -71,8 +74,9 @@ def conditions():
 def index_range(name, split):
     names = [n for n, g, _ in conditions() if g == generator(name)]
     start = (TEST_START if split == "test" else DEV_START)[generator(name)]
-    lo = start + PER_CONDITION * names.index(name)
-    return range(lo, lo + PER_CONDITION)
+    n = PER_CONDITION[split]
+    lo = start + n * names.index(name)
+    return range(lo, lo + n)
 
 
 def generator(name):
