@@ -298,9 +298,10 @@ def ratio_interval(tot, dec, g, c, alpha=ALPHA):
     return float(lo), float(hi)
 
 
-def pair(summary, boot, g, c, n, invalid=()):
+def pair(summary, boot, g, c, n, invalid=(), alpha=ALPHA):
     """One comparison of the guided method ``g`` with ``c`` on one condition. A comparison with
-    an INVALID method is not made at all, so that no verdict can be read off it."""
+    an INVALID method is not made at all, so that no verdict can be read off it. ``alpha`` is the
+    time ratio's level: the protocol's, except in the coverage check (step 3b)."""
     sg, sc = summary[g]["summary"], summary[c]["summary"]
     base = {"method": g, "against": c}
     bad = [m for m in (g, c) if m in invalid]
@@ -319,7 +320,7 @@ def pair(summary, boot, g, c, n, invalid=()):
     if sg["decided"] == 0:
         return {**out, "verdict": "inferior", "reason": "the guided method decided nothing"}
     tot, dec = boot
-    lo, hi = ratio_interval(tot, dec, g, c)
+    lo, hi = ratio_interval(tot, dec, g, c, alpha)
     if sc["decided"] and sc["ms_per_decided"] <= 0:
         raise Refused(f"{c}: a time per decision of 0, which no measurement gives")
     point = 0.0 if sc["decided"] == 0 else sg["ms_per_decided"] / sc["ms_per_decided"]
