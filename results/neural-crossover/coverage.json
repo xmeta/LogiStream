@@ -115,14 +115,14 @@
    "condition": "I",
    "dev_ratio_at_n": 18.820949646080024,
    "method": "N-guided",
-   "relative_se": 0.007977100873052772
+   "relative_se": 0.007988481219404374
   },
   "widest": {
    "against": "S-cut",
    "condition": "C02",
    "dev_ratio_at_n": 16.36011022877471,
    "method": "N-slice",
-   "relative_se": 0.044952934950185056
+   "relative_se": 0.045058902393132774
   }
  },
  "ratio": [
@@ -136,13 +136,20 @@
    "level": "protocol",
    "low_miss": 0,
    "low_miss_upper95": 0.029513049607039932,
+   "no_interval": 0,
    "nominal_per_side": 0.000625,
    "population": "narrowest",
    "reps": 200000,
    "scale": 0.03187936906918862,
    "sims": 100,
    "target": 0.6,
-   "true": 0.6
+   "true": 0.6,
+   "verdicts": {
+    "inferior": 0,
+    "superior": 100,
+    "unresolved": 0
+   },
+   "with_interval": 100
   },
   {
    "above_inferior": 0,
@@ -154,13 +161,20 @@
    "level": "protocol",
    "low_miss": 0,
    "low_miss_upper95": 0.029513049607039932,
+   "no_interval": 0,
    "nominal_per_side": 0.000625,
    "population": "narrowest",
    "reps": 200000,
    "scale": 0.04250582542558483,
    "sims": 100,
    "target": 0.8,
-   "true": 0.8
+   "true": 0.8,
+   "verdicts": {
+    "inferior": 0,
+    "superior": 0,
+    "unresolved": 100
+   },
+   "with_interval": 100
   },
   {
    "above_inferior": 0,
@@ -172,13 +186,20 @@
    "level": "protocol",
    "low_miss": 0,
    "low_miss_upper95": 0.029513049607039932,
+   "no_interval": 0,
    "nominal_per_side": 0.000625,
    "population": "narrowest",
    "reps": 200000,
    "scale": 0.05313228178198103,
    "sims": 100,
    "target": 1.0,
-   "true": 1.0
+   "true": 1.0,
+   "verdicts": {
+    "inferior": 0,
+    "superior": 0,
+    "unresolved": 100
+   },
+   "with_interval": 100
   },
   {
    "above_inferior": 100,
@@ -190,13 +211,20 @@
    "level": "protocol",
    "low_miss": 0,
    "low_miss_upper95": 0.029513049607039932,
+   "no_interval": 0,
    "nominal_per_side": 0.000625,
    "population": "narrowest",
    "reps": 200000,
    "scale": 0.06641535222747628,
    "sims": 100,
    "target": 1.25,
-   "true": 1.2499999999999998
+   "true": 1.2499999999999998,
+   "verdicts": {
+    "inferior": 100,
+    "superior": 0,
+    "unresolved": 0
+   },
+   "with_interval": 100
   },
   {
    "above_inferior": 0,
@@ -208,13 +236,20 @@
    "level": "protocol",
    "low_miss": 1,
    "low_miss_upper95": 0.046559811453538755,
+   "no_interval": 0,
    "nominal_per_side": 0.000625,
    "population": "widest",
    "reps": 200000,
    "scale": 0.036674569523663714,
    "sims": 100,
    "target": 0.6,
-   "true": 0.6000000000000001
+   "true": 0.6000000000000001,
+   "verdicts": {
+    "inferior": 0,
+    "superior": 100,
+    "unresolved": 0
+   },
+   "with_interval": 100
   },
   {
    "above_inferior": 0,
@@ -226,13 +261,20 @@
    "level": "protocol",
    "low_miss": 1,
    "low_miss_upper95": 0.046559811453538755,
+   "no_interval": 0,
    "nominal_per_side": 0.000625,
    "population": "widest",
    "reps": 200000,
    "scale": 0.04889942603155162,
    "sims": 100,
    "target": 0.8,
-   "true": 0.8000000000000002
+   "true": 0.8000000000000002,
+   "verdicts": {
+    "inferior": 0,
+    "superior": 0,
+    "unresolved": 100
+   },
+   "with_interval": 100
   },
   {
    "above_inferior": 2,
@@ -244,13 +286,20 @@
    "level": "protocol",
    "low_miss": 2,
    "low_miss_upper95": 0.06161920039604009,
+   "no_interval": 0,
    "nominal_per_side": 0.000625,
    "population": "widest",
    "reps": 200000,
    "scale": 0.06112428253943952,
    "sims": 100,
    "target": 1.0,
-   "true": 1.0
+   "true": 1.0,
+   "verdicts": {
+    "inferior": 2,
+    "superior": 0,
+    "unresolved": 98
+   },
+   "with_interval": 100
   },
   {
    "above_inferior": 95,
@@ -262,13 +311,20 @@
    "level": "protocol",
    "low_miss": 2,
    "low_miss_upper95": 0.06161920039604009,
+   "no_interval": 0,
    "nominal_per_side": 0.000625,
    "population": "widest",
    "reps": 200000,
    "scale": 0.0764053531742994,
    "sims": 100,
    "target": 1.25,
-   "true": 1.2500000000000002
+   "true": 1.2500000000000002,
+   "verdicts": {
+    "inferior": 95,
+    "superior": 0,
+    "unresolved": 5
+   },
+   "with_interval": 100
   },
   {
    "above_inferior": 0,
@@ -280,13 +336,20 @@
    "level": "protocol",
    "low_miss": 0,
    "low_miss_upper95": 0.029513049607039932,
+   "no_interval": 0,
    "nominal_per_side": 0.000625,
    "population": "widest, guided decides 1 %",
    "reps": 200000,
    "scale": 0.0006112428253943951,
    "sims": 100,
    "target": 1.0,
-   "true": 0.9999999999999999
+   "true": 0.9999999999999999,
+   "verdicts": {
+    "inferior": 100,
+    "superior": 0,
+    "unresolved": 0
+   },
+   "with_interval": 100
   },
   {
    "above_inferior": 0,
@@ -298,13 +361,20 @@
    "level": "check",
    "low_miss": 17,
    "low_miss_upper95": 0.02539074877618126,
+   "no_interval": 0,
    "nominal_per_side": 0.025,
    "population": "narrowest",
    "reps": 20000,
    "scale": 0.03187936906918862,
    "sims": 1000,
    "target": 0.6,
-   "true": 0.6
+   "true": 0.6,
+   "verdicts": {
+    "inferior": 0,
+    "superior": 1000,
+    "unresolved": 0
+   },
+   "with_interval": 1000
   },
   {
    "above_inferior": 0,
@@ -316,13 +386,20 @@
    "level": "check",
    "low_miss": 35,
    "low_miss_upper95": 0.046138336093646225,
+   "no_interval": 0,
    "nominal_per_side": 0.025,
    "population": "narrowest",
    "reps": 20000,
    "scale": 0.04250582542558483,
    "sims": 1000,
    "target": 0.8,
-   "true": 0.8
+   "true": 0.8,
+   "verdicts": {
+    "inferior": 0,
+    "superior": 9,
+    "unresolved": 991
+   },
+   "with_interval": 1000
   },
   {
    "above_inferior": 28,
@@ -334,13 +411,20 @@
    "level": "check",
    "low_miss": 28,
    "low_miss_upper95": 0.03818886502517567,
+   "no_interval": 0,
    "nominal_per_side": 0.025,
    "population": "narrowest",
    "reps": 20000,
    "scale": 0.05313228178198103,
    "sims": 1000,
    "target": 1.0,
-   "true": 1.0
+   "true": 1.0,
+   "verdicts": {
+    "inferior": 28,
+    "superior": 0,
+    "unresolved": 972
+   },
+   "with_interval": 1000
   },
   {
    "above_inferior": 1000,
@@ -352,13 +436,20 @@
    "level": "check",
    "low_miss": 24,
    "low_miss_upper95": 0.03358742809860871,
+   "no_interval": 0,
    "nominal_per_side": 0.025,
    "population": "narrowest",
    "reps": 20000,
    "scale": 0.06641535222747628,
    "sims": 1000,
    "target": 1.25,
-   "true": 1.2499999999999998
+   "true": 1.2499999999999998,
+   "verdicts": {
+    "inferior": 1000,
+    "superior": 0,
+    "unresolved": 0
+   },
+   "with_interval": 1000
   },
   {
    "above_inferior": 0,
@@ -370,13 +461,20 @@
    "level": "check",
    "low_miss": 80,
    "low_miss_upper95": 0.09555106639977477,
+   "no_interval": 0,
    "nominal_per_side": 0.025,
    "population": "widest",
    "reps": 20000,
    "scale": 0.036674569523663714,
    "sims": 1000,
    "target": 0.6,
-   "true": 0.6000000000000001
+   "true": 0.6000000000000001,
+   "verdicts": {
+    "inferior": 0,
+    "superior": 1000,
+    "unresolved": 0
+   },
+   "with_interval": 1000
   },
   {
    "above_inferior": 0,
@@ -388,13 +486,20 @@
    "level": "check",
    "low_miss": 79,
    "low_miss_upper95": 0.09447292918393399,
+   "no_interval": 0,
    "nominal_per_side": 0.025,
    "population": "widest",
    "reps": 20000,
    "scale": 0.04889942603155162,
    "sims": 1000,
    "target": 0.8,
-   "true": 0.8000000000000002
+   "true": 0.8000000000000002,
+   "verdicts": {
+    "inferior": 0,
+    "superior": 13,
+    "unresolved": 987
+   },
+   "with_interval": 1000
   },
   {
    "above_inferior": 84,
@@ -406,13 +511,20 @@
    "level": "check",
    "low_miss": 84,
    "low_miss_upper95": 0.09985729905177558,
+   "no_interval": 0,
    "nominal_per_side": 0.025,
    "population": "widest",
    "reps": 20000,
    "scale": 0.06112428253943952,
    "sims": 1000,
    "target": 1.0,
-   "true": 1.0
+   "true": 1.0,
+   "verdicts": {
+    "inferior": 84,
+    "superior": 0,
+    "unresolved": 916
+   },
+   "with_interval": 1000
   },
   {
    "above_inferior": 993,
@@ -424,31 +536,45 @@
    "level": "check",
    "low_miss": 68,
    "low_miss_upper95": 0.08256760433169254,
+   "no_interval": 0,
    "nominal_per_side": 0.025,
    "population": "widest",
    "reps": 20000,
    "scale": 0.0764053531742994,
    "sims": 1000,
    "target": 1.25,
-   "true": 1.2500000000000002
+   "true": 1.2500000000000002,
+   "verdicts": {
+    "inferior": 993,
+    "superior": 0,
+    "unresolved": 7
+   },
+   "with_interval": 1000
   },
   {
-   "above_inferior": 55,
+   "above_inferior": 54,
    "alpha": 0.05,
    "below_superior": 2,
    "high_miss": 11,
-   "high_miss_upper95": 0.01814189224007573,
+   "high_miss_upper95": 0.018159986531900138,
    "infinite_draws": 139301,
    "level": "check",
-   "low_miss": 55,
-   "low_miss_upper95": 0.06836974864905043,
+   "low_miss": 54,
+   "low_miss_upper95": 0.06733760946044043,
+   "no_interval": 1,
    "nominal_per_side": 0.025,
    "population": "widest, guided decides 1 %",
    "reps": 20000,
    "scale": 0.0006112428253943951,
    "sims": 1000,
    "target": 1.0,
-   "true": 0.9999999999999999
+   "true": 0.9999999999999999,
+   "verdicts": {
+    "inferior": 1000,
+    "superior": 0,
+    "unresolved": 0
+   },
+   "with_interval": 999
   }
  ],
  "runs_sha256": "bc22d562cd6eaf0ad42b3ec12911af1b04127ad1f02c880cda4829e5fd0b16e5",
@@ -470,56 +596,71 @@
   "seed": 0
  },
  "verdict": {
+  "counts": {
+   "inconclusive": 21,
+   "shortfall": 8,
+   "supported": 17
+  },
+  "passes": false,
   "result": "shortfall",
   "shortfalls": [
    {
     "level": "protocol",
     "population": "widest",
+    "result": "shortfall",
     "side": "low_miss",
     "target": 1.0
    },
    {
     "level": "protocol",
     "population": "widest",
+    "result": "shortfall",
     "side": "low_miss",
     "target": 1.25
    },
    {
     "level": "check",
     "population": "narrowest",
+    "result": "shortfall",
     "side": "low_miss",
     "target": 0.8
    },
    {
     "level": "check",
     "population": "widest",
+    "result": "shortfall",
     "side": "low_miss",
     "target": 0.6
    },
    {
     "level": "check",
     "population": "widest",
+    "result": "shortfall",
     "side": "low_miss",
     "target": 0.8
    },
    {
     "level": "check",
     "population": "widest",
+    "result": "shortfall",
     "side": "low_miss",
     "target": 1.0
    },
    {
     "level": "check",
     "population": "widest",
+    "result": "shortfall",
     "side": "low_miss",
     "target": 1.25
    },
    {
     "level": "check",
     "population": "widest, guided decides 1 %",
+    "result": "shortfall",
     "side": "low_miss",
     "target": 1.0
    }
-  ]
+  ],
+  "tests": 46
  }
 }
