@@ -57,14 +57,19 @@ def pairs(rows):
     return out
 
 
-def spread(p):
-    """Relative standard error of the ratio estimate at the test's size (delta method), used
+def spread(p, n=N):
+    """Relative standard error of the ratio estimate at ``n`` queries (delta method on its
+    logarithm, with the fixed costs and the decided counts): log R = log(F_g + sum t_g)
+    - log(sum d_g) - log(F_c + sum t_c) + log(sum d_c), so each query contributes
+    t_g / A_g - d_g / D_g - (t_c / A_c - d_c / D_c), where A = F / n + E t and D = E d. Used
     only to pick the populations with the widest and the narrowest intervals."""
     import numpy as np
-    g, c = p["method"], p["against"]
-    tg, tc = (np.asarray(p[m]["times"], dtype=float) for m in (g, c))
-    z = tg / tg.mean() - tc / tc.mean()
-    return float(z.std(ddof=1) / math.sqrt(N))
+    z = 0.0
+    for m, sign in ((p["method"], 1), (p["against"], -1)):
+        t = np.asarray(p[m]["times"], dtype=float)
+        d = np.asarray(p[m]["decided"], dtype=float)
+        z = z + sign * (t / (p[m]["fixed_ns"] / n + t.mean()) - d / d.mean())
+    return float(np.std(z, ddof=1) / math.sqrt(n))
 
 
 def true_ratio(p, scale=1.0, n=N):
@@ -78,9 +83,21 @@ def true_ratio(p, scale=1.0, n=N):
     return float(per(g, scale) / per(c, 1.0))
 
 
+def _summary(times, decided, fixed):
+    """One method's sample as ``neural_crossover_decide.summarize`` gives it to ``pair``."""
+    d = int(decided.sum())
+    total = fixed + float(times.sum())
+    return {"times": times, "decided": [bool(x) for x in decided], "fixed_ns": fixed,
+            "summary": {"decided": d, "ms_per_decided": total / d / 1e6 if d else None,
+                        "missing": False}}
+
+
 def simulate(p, target, alpha, reps, sims, rng, n=N):
     """``sims`` studies of ``n`` queries from population ``p`` with the guided method scaled
-    so that the true ratio is ``target``. Counts of each side's miss and of each verdict side."""
+    so that the true ratio is ``target``. Each study goes through the decision's own path
+    (``bootstrap`` then ``pair``), so a sample in which a method decides nothing gets the
+    decision's rule for it and no interval. Counts each side's miss among the studies with an
+    interval, the studies without one, each ratio side and each verdict."""
     import numpy as np
     g, c = p["method"], p["against"]
     scale = target / true_ratio(p, n=n)
@@ -91,21 +108,28 @@ def simulate(p, target, alpha, reps, sims, rng, n=N):
     fg, fc = p[g]["fixed_ns"] * scale, p[c]["fixed_ns"]
     out = {"target": target, "true": true_ratio(p, scale, n), "scale": scale, "sims": sims,
            "alpha": alpha, "reps": reps, "low_miss": 0, "high_miss": 0,
-           "below_superior": 0, "above_inferior": 0, "infinite_draws": 0}
+           "below_superior": 0, "above_inferior": 0, "infinite_draws": 0, "no_interval": 0,
+           "verdicts": {"superior": 0, "inferior": 0, "unresolved": 0}}
     m = len(tg)
     for _ in range(sims):
         i = rng.integers(0, m, size=n)
-        sample = {g: {"times": tg[i], "decided": dg[i], "fixed_ns": fg},
-                  c: {"times": tc[i], "decided": dc[i], "fixed_ns": fc}}
-        tot, dec = D.bootstrap(sample, reps, rng)
-        out["infinite_draws"] += int((dec[g] == 0).sum())
-        lo, hi = D.ratio_interval(tot, dec, g, c, alpha)
+        sample = {g: _summary(tg[i], dg[i], fg), c: _summary(tc[i], dc[i], fc)}
+        boot = D.bootstrap(sample, reps, rng)
+        out["infinite_draws"] += int((boot[1][g] == 0).sum())
+        r = D.pair(sample, boot, g, c, n, alpha=alpha)
+        out["verdicts"][r["verdict"]] += 1
+        if r["ratio"] is None:
+            out["no_interval"] += 1
+            continue
+        lo, hi = r["ratio"]
         out["low_miss"] += lo > out["true"]
         out["high_miss"] += hi < out["true"]
         out["below_superior"] += hi < D.SUPERIOR_RATIO
         out["above_inferior"] += lo > D.INFERIOR_RATIO
+    with_interval = sims - out["no_interval"]
+    out["with_interval"] = with_interval
     for k in ("low_miss", "high_miss"):
-        out[k + "_upper95"] = P.upper(out[k], sims, 0.05)
+        out[k + "_upper95"] = P.upper(out[k], with_interval, 0.05) if with_interval else None
     out["nominal_per_side"] = alpha / 2
     return out
 
@@ -175,23 +199,41 @@ def study(rows, seed, levels=None, sims=None, ratios=RATIOS, diff_sims=DIFF_SIMS
     return out
 
 
+def side(misses, studies, nominal):
+    """``shortfall`` when the miss rate is above ``nominal`` by more than chance (one-sided
+    binomial test at 5 %); ``supported`` when the one-sided 95 % Clopper-Pearson upper bound of
+    the miss rate is at most ``nominal``; otherwise ``inconclusive``: not refuted, not shown.
+    (0 misses in 100 studies leaves an upper bound of 2.95 %, far above a nominal 0.0625 %.)"""
+    if not studies:
+        return "inconclusive"
+    if misses and 1 - _cdf(misses - 1, studies, nominal) < 0.05:
+        return "shortfall"
+    return "supported" if P.upper(misses, studies, 0.05) <= nominal else "inconclusive"
+
+
 def verdict(out):
-    """``covered`` when no observed miss rate is significantly above nominal (the 95 % upper
-    bound is only reported: with few studies it cannot be below the nominal rate). A side
-    whose observed miss rate exceeds its nominal rate by more than chance at 5 % one-sided is
-    a shortfall."""
-    short = []
+    """Every side of every case, judged by ``side``. The result is ``shortfall`` if any side
+    is one, ``supported`` only if every side is, and ``inconclusive`` otherwise. Only
+    ``supported`` lets an interval through the protocol's check (``passes``); each side is
+    one of many tests at 5 %, so a few shortfalls can be chance (see the report)."""
+    cases = []
     for r in out["ratio"]:
-        for side in ("low_miss", "high_miss"):
-            # one-sided binomial test of miss rate <= nominal
-            if r[side] and 1 - _cdf(r[side] - 1, r["sims"], r["nominal_per_side"]) < 0.05:
-                short.append({"level": r["level"], "population": r["population"],
-                              "target": r["target"], "side": side})
+        for s in ("low_miss", "high_miss"):
+            cases.append({"level": r["level"], "population": r["population"], "target": r["target"],
+                          "side": s, "result": side(r[s], r.get("with_interval", r["sims"]),
+                                                    r["nominal_per_side"])})
     for r in out["difference"]:
-        for side in ("low_miss", "high_miss"):
-            if r[side] and 1 - _cdf(r[side] - 1, r["sims"], r["nominal_per_side_at_most"]) < 0.05:
-                short.append({"difference": [r["pb"], r["pc"]], "side": side})
-    return {"result": "covered" if not short else "shortfall", "shortfalls": short}
+        for s in ("low_miss", "high_miss"):
+            cases.append({"difference": [r["pb"], r["pc"]], "side": s,
+                          "result": side(r[s], r["sims"], r["nominal_per_side_at_most"])})
+    results = {c["result"] for c in cases}
+    result = ("shortfall" if "shortfall" in results else
+              "supported" if results == {"supported"} else "inconclusive")
+    return {"result": result, "passes": result == "supported",
+            "counts": {k: sum(c["result"] == k for c in cases)
+                       for k in ("shortfall", "inconclusive", "supported")},
+            "shortfalls": [c for c in cases if c["result"] == "shortfall"],
+            "tests": len(cases)}
 
 
 def _cdf(k, n, p):
@@ -215,11 +257,11 @@ def main(argv=None):
             f.write(text)
     for r in out["ratio"]:
         print(f"{r['level']:8} {r['population']:28} R={r['target']:<5} "
-              f"miss low {r['low_miss']}/{r['sims']} high {r['high_miss']}/{r['sims']}  "
-              f"superior {r['below_superior']} inferior {r['above_inferior']}")
+              f"miss low {r['low_miss']}/{r['with_interval']} high {r['high_miss']}/{r['with_interval']}  "
+              f"superior {r['below_superior']} inferior {r['above_inferior']} no interval {r['no_interval']}")
     for r in out["difference"]:
         print(f"diff pb={r['pb']} pc={r['pc']} miss {r['low_miss']}/{r['high_miss']} of {r['sims']}")
-    print(out["verdict"]["result"])
+    print(out["verdict"]["result"], out["verdict"]["counts"])
     return 0
 
 
